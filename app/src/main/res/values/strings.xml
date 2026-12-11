@@ -145,4 +145,34 @@
     <string name="about_title">عن إتقان</string>
     <string name="about_body">إتقان تطبيق مجاني بلا إعلانات لتلاوة القرآن الكريم وحفظه، يستمع إلى تلاوتك على هاتفك ويتابعها كلمة بكلمة وينبّهك إلى مواضع الخطأ.</string>
     <string name="about_credits">شكر وتراخيص</string>
+    <!-- Recognition feedback (1.0.1) -->
+    <string name="mode_free">حرة</string>
+    <string name="free_title">تلاوة حرة</string>
+    <string name="free_intro">اقرأ أي آية من أي سورة، وسأتعرّف عليها وأتابعك.</string>
+    <string name="free_empty">اضغط الميكروفون واقرأ من أي موضع في القرآن. ستظهر هنا الآيات التي أتعرّف عليها.</string>
+    <string name="free_ready">اضغط الميكروفون وابدأ القراءة من أي موضع</string>
+    <string name="free_listening">أستمع… اقرأ أي آية وسأتعرّف عليها</string>
+    <string name="free_summary">تعرّفت على %1$s آيات</string>
+    <string name="error_detail">تفاصيل الخطأ: %1$s</string>
+    <string name="where_surah_ayah">سورة %1$s، الآية %2$s</string>
+    <string name="where_ayah">الآية %1$s</string>
+    <string name="mistake_title">خطأ في %1$s</string>
+    <string name="mistake_wrong">أخطأت في كلمة «%1$s».</string>
+    <string name="mistake_omitted">نسيت كلمة «%1$s».</string>
+    <string name="mistake_added">زدت كلامًا ليس في الآية عند «%1$s».</string>
+    <string name="mistake_skipped">تخطّيت جزءًا من الآية عند «%1$s».</string>
+    <string name="mistake_again">أعد قراءة الآية من أولها، وسيختفي التنبيه إذا قرأتها صحيحة.</string>
+    <string name="retry_from">أعد المحاولة من الآية %1$s</string>
+    <string name="off_title">هذه ليست من المقطع المطلوب</string>
+    <string name="off_heard">قرأت من سورة %1$s، الآية %2$s:</string>
+    <string name="off_expected">المطلوب: سورة %1$s، الآيات %2$s–%3$s</string>
+    <string name="off_retry">أعد المحاولة من موضعك</string>
+    <string name="err_engine">التعرّف على التلاوة غير جاهز بعد. انتظر حتى ينتهي التجهيز ثم حاول مجددًا.</string>
+    <string name="err_mic">تعذّر فتح الميكروفون. تأكد أن التطبيق مسموح له باستخدامه.</string>
+    <string name="err_mic_busy">الميكروفون مستخدم في تطبيق آخر أو مكالمة. أغلقه ثم حاول مجددًا.</string>
+    <string name="status_starting">جارٍ تشغيل الميكروفون…</string>
+    <string name="status_saving">جارٍ حفظ التسميع…</string>
+    <string name="status_silent">لا يصل صوت من الميكروفون. تأكد أنه غير مكتوم واقترب من الهاتف.</string>
+    <string name="status_following">أتابعك في الآية %1$s</string>
+    <string name="status_begin">أستمع… ابدأ من أول الآية %1$s</string>
 </resources>

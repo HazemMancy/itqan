@@ -45,6 +45,17 @@ android {
     }
 
     signingConfigs {
+        // Preview builds use this throwaway test key (public on purpose, password "android"), so each preview installs over
+        // the previous one. It is not the release key and never signs a release.
+        getByName("debug") {
+            val preview = file("preview-debug.keystore")
+            if (preview.exists()) {
+                storeFile = preview
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         if (releaseStoreFile != null) {
             create("release") {
                 storeFile = rootProject.file(releaseStoreFile)

@@ -135,4 +135,34 @@
     <string name="about_title">About Itqan</string>
     <string name="about_body">Itqan is a free, ad-free app for reciting and memorizing the Holy Quran. It listens to your recitation on your phone, follows it word by word and points out mistakes.</string>
     <string name="about_credits">Credits and licenses</string>
+    <!-- Recognition feedback (1.0.1) -->
+    <string name="mode_free">Free</string>
+    <string name="free_title">Free recitation</string>
+    <string name="free_intro">Recite any ayah from any surah, and I\'ll recognise it and follow along.</string>
+    <string name="free_empty">Tap the mic and recite from anywhere in the Quran. The ayahs I recognise appear here.</string>
+    <string name="free_ready">Tap the mic and recite from anywhere</string>
+    <string name="free_listening">Listening… recite any ayah and I\'ll find it</string>
+    <string name="free_summary">Recognised %1$s ayahs</string>
+    <string name="error_detail">Error details: %1$s</string>
+    <string name="where_surah_ayah">Surah %1$s, ayah %2$s</string>
+    <string name="where_ayah">ayah %1$s</string>
+    <string name="mistake_title">Mistake in %1$s</string>
+    <string name="mistake_wrong">The word «%1$s» was recited wrongly.</string>
+    <string name="mistake_omitted">You left out «%1$s».</string>
+    <string name="mistake_added">You added words that aren\'t in the ayah, near «%1$s».</string>
+    <string name="mistake_skipped">You skipped part of the ayah at «%1$s».</string>
+    <string name="mistake_again">Recite the ayah again from its start; the note goes away once it\'s right.</string>
+    <string name="retry_from">Try again from ayah %1$s</string>
+    <string name="off_title">That isn\'t from the chosen passage</string>
+    <string name="off_heard">You recited Surah %1$s, ayah %2$s:</string>
+    <string name="off_expected">Expected: Surah %1$s, ayahs %2$s–%3$s</string>
+    <string name="off_retry">Try again from where you were</string>
+    <string name="err_engine">Recitation recognition isn\'t ready yet. Wait for it to finish preparing, then try again.</string>
+    <string name="err_mic">Couldn\'t open the microphone. Check that the app is allowed to use it.</string>
+    <string name="err_mic_busy">The microphone is in use by another app or a call. Close it and try again.</string>
+    <string name="status_starting">Starting the microphone…</string>
+    <string name="status_saving">Saving this recitation…</string>
+    <string name="status_silent">No sound is reaching the microphone. Check it isn\'t muted and hold the phone closer.</string>
+    <string name="status_following">Following you in ayah %1$s</string>
+    <string name="status_begin">Listening… start from the beginning of ayah %1$s</string>
 </resources>
