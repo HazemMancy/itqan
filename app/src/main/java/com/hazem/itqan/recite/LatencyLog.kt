@@ -15,7 +15,10 @@ object LatencyLog {
      * placed the reader on the word before it, so a rough figure). [fromSuspectMs]: from the engine's first suspicion to
      * the alert. [early]: alerted on the suspicion, before the engine confirmed it.
      */
-    data class Alert(val word: WordPos, val errorClass: String, val early: Boolean, val fromWordMs: Long?, val fromSuspectMs: Long?)
+    data class Alert(val word: WordPos, val errorClass: String, val early: Boolean, val fromWordMs: Long?, val fromSuspectMs: Long?, val mode: String = "")
+
+    /** One detection speed's results, to compare the modes before and after a change. */
+    data class ModeStats(val mode: String, val alerts: Int, val avgFromWordMs: Long?, val avgFromSuspectMs: Long?, val withdrawn: Int)
 
     data class Stats(
         /** How far the engine's answers trail the microphone: model look-ahead plus processing, per event. */
@@ -24,6 +27,10 @@ object LatencyLog {
         val lagMaxMs: Long? = null,
         val events: Int = 0,
         val alerts: List<Alert> = emptyList(),
+        /** Early marks the engine later dropped, per detection speed. */
+        val withdrawn: Map<String, Int> = emptyMap(),
+        /** Every alert since the last clear, kept for the per-mode figures (the list above keeps only the latest). */
+        val all: List<Alert> = emptyList(),
         val threads: Int = 0,
         val model: String? = null,
     )
@@ -44,7 +51,18 @@ object LatencyLog {
         }
     }
 
-    fun alert(a: Alert) = _stats.update { it.copy(alerts = (it.alerts + a).takeLast(MAX_ALERTS)) }
+    fun alert(a: Alert) = _stats.update { it.copy(alerts = (it.alerts + a).takeLast(MAX_ALERTS), all = (it.all + a).takeLast(MAX_ALL)) }
+
+    fun withdrawn(mode: String) = _stats.update { it.copy(withdrawn = it.withdrawn + (mode to (it.withdrawn[mode] ?: 0) + 1)) }
+
+    /** Per-mode figures, in the order the modes are given. */
+    fun byMode(st: Stats, modes: List<String>): List<ModeStats> = modes.mapNotNull { m ->
+        val list = st.all.filter { it.mode == m }
+        val dropped = st.withdrawn[m] ?: 0
+        if (list.isEmpty() && dropped == 0) return@mapNotNull null
+        fun avg(xs: List<Long>) = if (xs.isEmpty()) null else xs.sum() / xs.size
+        ModeStats(m, list.size, avg(list.mapNotNull { it.fromWordMs }), avg(list.mapNotNull { it.fromSuspectMs }), dropped)
+    }
 
     fun clear() {
         lagSum = 0
@@ -52,4 +70,5 @@ object LatencyLog {
     }
 
     private const val MAX_ALERTS = 30
+    private const val MAX_ALL = 500
 }

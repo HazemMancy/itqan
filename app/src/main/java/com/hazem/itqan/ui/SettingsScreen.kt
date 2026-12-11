@@ -61,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
 import com.hazem.itqan.data.AlertStrength
 import com.hazem.itqan.data.AppData
+import com.hazem.itqan.data.DetectSpeed
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.reminder.Reminder
@@ -180,6 +181,20 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 SwitchRow(stringResource(R.string.settings_mistake_sound), stringResource(R.string.settings_mistake_sound_sub), s.mistakeSound) { on ->
                     store.updateSettings { it.copy(mistakeSound = on) }
                 }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.settings_detect_speed), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.settings_detect_speed_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DetectSpeed.entries.forEach { level ->
+                        FilterChip(
+                            selected = s.detectSpeed == level,
+                            onClick = { store.updateSettings { it.copy(detectSpeed = level) } },
+                            label = { Text(stringResource(level.label())) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.Green),
+                        )
+                    }
+                }
                 if (s.mistakeVibrate || s.mistakeSound) {
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.settings_alert_strength), style = MaterialTheme.typography.bodyLarge)
@@ -268,6 +283,12 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
             Spacer(Modifier.height(16.dp))
         }
     }
+}
+
+fun DetectSpeed.label() = when (this) {
+    DetectSpeed.INSTANT -> R.string.detect_instant
+    DetectSpeed.BALANCED -> R.string.detect_balanced
+    DetectSpeed.CONFIRMED -> R.string.detect_confirmed
 }
 
 private fun AlertStrength.label() = when (this) {

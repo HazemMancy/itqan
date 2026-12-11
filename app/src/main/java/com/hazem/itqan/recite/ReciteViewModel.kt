@@ -8,6 +8,7 @@ import android.media.MediaRecorder
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.hazem.itqan.data.DetectSpeed
 import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.PortionState
 import com.hazem.itqan.data.Quran
@@ -123,6 +124,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private val pending = HashMap<String, TilawaEvent.Checker>()
     /** Mistakes the engine has confirmed in this take. */
     private val confirmedIds = HashSet<String>()
+    /** Mistakes shown before the engine confirmed them (early), for counting the ones it later drops. */
+    private val shownEarly = HashSet<String>()
+    /** The detection speed this take started with (a change in Settings applies from the next take). */
+    private var speed = DetectSpeed.INSTANT
 
     private var quran: Quran? = null
     private var session: TilawaSession? = null
@@ -191,6 +196,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         suspectedAt.clear()
         pending.clear()
         confirmedIds.clear()
+        shownEarly.clear()
+        speed = store.current.settings.detectSpeed
         val p0 = u.passage
         takeStart = if (u.mode == ReciteMode.FREE || p0 == null) null else WordPos(p0.surah, (fromAyah ?: p0.fromAyah).coerceIn(p0.fromAyah, p0.toAyah), 1)
         viewModelScope.launch {
@@ -413,6 +420,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     word = m.at,
                     errorClass = m.errorClass,
                     early = m.id !in confirmedIds && !m.id.startsWith(SKIP_ID),
+                    mode = speed.name,
                     fromWordMs = if (start != null && audioStart != 0L) audioNow(now) - start else null,
                     fromSuspectMs = suspectedAt[m.id]?.let { now - it },
                 ),
@@ -431,11 +439,18 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             delay(EARLY_HOLD_MS)
             val still = pending.remove(e.id) ?: return@launch
-            if (id != takeId || _ui.value.phase != Phase.LISTENING) return@launch
-            val at = still.location.toPos()
-            _ui.update { u -> if (u.mistakes.any { it.id == still.id }) u else u.copy(mistakes = u.mistakes + Mistake(still.id, at, still.errorClass)) }
-            announce(_ui.value)
+            if (id == takeId) showEarly(still)
         }
+    }
+
+    /** Shows and announces a suspected mistake now, before the engine confirms it. */
+    private fun showEarly(e: TilawaEvent.Checker) {
+        pending.remove(e.id)
+        if (_ui.value.phase != Phase.LISTENING) return
+        val at = e.location.toPos()
+        shownEarly += e.id
+        _ui.update { u -> if (u.mistakes.any { it.id == e.id }) u else u.copy(mistakes = u.mistakes + Mistake(e.id, at, e.errorClass)) }
+        announce(_ui.value)
     }
 
     private fun onChecker(e: TilawaEvent.Checker) {
@@ -450,13 +465,20 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     // Already shown early: the engine changed its mind about the kind of mistake, not about the place.
                     u0.mistakes.any { it.id == e.id } ->
                         _ui.update { u -> u.copy(mistakes = u.mistakes.map { if (it.id == e.id) it.copy(errorClass = e.errorClass) else it }) }
-                    e.errorClass in EARLY_CLASSES && e.confidence >= EARLY_CONFIDENCE -> holdThenShow(e)
-                    else -> pending.remove(e.id)
+                    speed == DetectSpeed.CONFIRMED || e.errorClass !in EARLY_CLASSES || e.confidence < EARLY_CONFIDENCE -> pending.remove(e.id)
+                    // A clear divergence from the expected sounds shows at once; a less clear one waits one model step.
+                    speed == DetectSpeed.INSTANT && e.confidence >= INSTANT_CONFIDENCE -> showEarly(e)
+                    else -> holdThenShow(e)
                 }
                 return
             }
             pending.remove(e.id)
             if (e.state == "confirmed") confirmedIds += e.id
+            // Shown early, then dropped by the engine: a false alarm of the faster modes.
+            if ((e.state == "resolved" || e.state == "uncertain") && e.id in shownEarly && e.id !in confirmedIds) {
+                shownEarly -= e.id
+                LatencyLog.withdrawn(speed.name)
+            }
         }
         // The engine confirming a skip already shown (and announced) here doesn't announce it twice.
         if (_ui.value.mistakes.any { it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at }) alerted.add(e.id)
@@ -566,6 +588,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val EARLY_CONFIDENCE = 0.6
         /** About one model step (320 ms of audio): a suspicion that survives it is rarely dropped. */
         private const val EARLY_HOLD_MS = 350L
+        /** Instant mode: a suspicion this clear (the engine's confidence in what it heard) shows with no wait at all. */
+        private const val INSTANT_CONFIDENCE = 0.75
 
         /** Word-level mistakes. Every other checker class is a pronunciation (tajweed) note. */
         private val WORD_CLASSES = setOf("wrong_word", "omitted_word", "added_word", "skipped_passage")
