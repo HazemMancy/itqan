@@ -1,0 +1,54 @@
+package com.hazem.itqan
+
+import com.hazem.itqan.data.Passage
+import com.hazem.itqan.data.Plan
+import com.hazem.itqan.data.Quran
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
+import org.junit.Test
+
+class QuranTest {
+    companion object {
+        lateinit var quran: Quran
+
+        @JvmStatic
+        @BeforeClass
+        fun load() {
+            val file = File("src/main/assets/${Quran.ASSET}")
+            quran = file.bufferedReader().useLines { Quran.parse(it) }
+        }
+    }
+
+    @Test fun hasTheWholeQuran() {
+        assertEquals(114, quran.surahs.size)
+        assertEquals(6236, quran.totalAyahs)
+        assertEquals(7, quran.surah(1).ayahCount)
+        assertEquals(286, quran.surah(2).ayahCount)
+        assertEquals(6, quran.surah(114).ayahCount)
+    }
+
+    @Test fun firstAndLastAyahs() {
+        assertEquals("بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ", quran.ayah(1, 1).text)
+        assertEquals(4, quran.ayah(1, 1).words.size)
+        assertEquals("مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ", quran.ayah(114, 6).text)
+    }
+
+    @Test fun juzSizesCoverEveryAyah() {
+        assertEquals(6236, quran.juzSizes.sum())
+        assertTrue(quran.juzSizes.all { it > 0 })
+        assertEquals(1, quran.juzOf(2, 141))
+        assertEquals(2, quran.juzOf(2, 142))
+        assertEquals(30, quran.juzOf(114, 6))
+    }
+
+    @Test fun planCoversEveryAyahOnce() {
+        val plan = Plan.build(quran)
+        assertEquals(6236, plan.sumOf { it.size })
+        assertEquals(Passage(1, 1, 7), plan.first())
+        assertEquals(114, plan[1].surah)
+        assertTrue(plan.all { it.size <= Plan.MAX_AYAHS })
+        assertEquals(plan.size, plan.map { it.id }.toSet().size)
+    }
+}

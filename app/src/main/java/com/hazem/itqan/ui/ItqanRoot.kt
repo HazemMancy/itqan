@@ -1,0 +1,155 @@
+package com.hazem.itqan.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.hazem.itqan.R
+import com.hazem.itqan.data.Passage
+import com.hazem.itqan.data.Plan
+import com.hazem.itqan.data.Progress
+import com.hazem.itqan.data.Quran
+import com.hazem.itqan.data.Store
+import com.hazem.itqan.recite.ReciteViewModel
+import com.hazem.itqan.ui.theme.Palette
+import com.hazem.itqan.update.Updater
+
+enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
+
+enum class Overlay { NONE, SETTINGS, ABOUT }
+
+@Composable
+fun ItqanRoot() {
+    val context = LocalContext.current
+    val store = remember { Store.get(context) }
+    val data by store.data.collectAsStateWithLifecycle()
+    val quran by produceState<Quran?>(null) { value = Quran.load(context) }
+
+    var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
+    var overlay by rememberSaveable { mutableStateOf(Overlay.NONE) }
+    var passageId by rememberSaveable { mutableStateOf<String?>(null) }
+    var hideMode by rememberSaveable { mutableStateOf(false) }
+    val reciteVm: ReciteViewModel = viewModel()
+
+    // A quiet update check on launch, at most twice a day.
+    LaunchedEffect(Unit) {
+        val s = store.current.settings
+        val now = System.currentTimeMillis()
+        if (s.autoUpdateCheck && now - s.lastUpdateCheck > 12 * 60 * 60 * 1000L) {
+            Updater.check(quiet = true, skipped = s.skippedVersion) {
+                store.updateSettings { it.copy(lastUpdateCheck = now) }
+            }
+        }
+    }
+
+    UpdateDialog(store)
+
+    val q = quran
+    if (q == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Palette.Green) }
+        return
+    }
+    val plan = remember(q) { Plan.build(q) }
+    val progress = remember(q, plan, data) { Progress(q, plan, data) }
+
+    fun openRecite(p: Passage, hide: Boolean) {
+        passageId = p.id
+        hideMode = hide
+        overlay = Overlay.NONE
+        tab = Tab.RECITE
+    }
+
+    BackHandler(enabled = overlay != Overlay.NONE || tab != Tab.TODAY) {
+        when (overlay) {
+            Overlay.ABOUT -> overlay = Overlay.SETTINGS
+            Overlay.SETTINGS -> overlay = Overlay.NONE
+            Overlay.NONE -> tab = Tab.TODAY
+        }
+    }
+
+    when (overlay) {
+        Overlay.SETTINGS -> {
+            SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT })
+            return
+        }
+        Overlay.ABOUT -> {
+            AboutScreen(onBack = { overlay = Overlay.SETTINGS })
+            return
+        }
+        Overlay.NONE -> {}
+    }
+
+    Scaffold(
+        containerColor = Palette.Cream,
+        bottomBar = {
+            NavigationBar(containerColor = Palette.Card) {
+                Tab.entries.forEach { t ->
+                    NavigationBarItem(
+                        selected = tab == t,
+                        onClick = { tab = t },
+                        icon = { Icon(t.icon(), contentDescription = null) },
+                        label = { Text(stringResource(t.label)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Palette.Green,
+                            selectedTextColor = Palette.Green,
+                            indicatorColor = Palette.GreenTint,
+                            unselectedIconColor = Palette.Muted,
+                            unselectedTextColor = Palette.Muted,
+                        ),
+                    )
+                }
+            }
+        },
+    ) { inner ->
+        Box(Modifier.padding(inner)) {
+            when (tab) {
+                Tab.TODAY -> TodayScreen(
+                    q, store, progress,
+                    onRecite = { openRecite(it, false) },
+                    onReviewRecite = { openRecite(it, true) },
+                    onAllReviews = { tab = Tab.REVIEW },
+                    onSettings = { overlay = Overlay.SETTINGS },
+                )
+                Tab.RECITE -> {
+                    val passage = passageId?.let(Passage::parse) ?: progress.currentWird?.passage ?: plan.first()
+                    ReciteScreen(
+                        q, store, reciteVm, passage, hideMode,
+                        onHideMode = { hideMode = it },
+                        onPassage = { passageId = it.id },
+                    )
+                }
+                Tab.REVIEW -> ReviewScreen(q, store, progress, onRecite = { openRecite(it, true) })
+                Tab.PROGRESS -> ProgressScreen(q, progress, data.recitedDays.size, onOpen = { openRecite(it, false) })
+            }
+        }
+    }
+}
+
+private fun Tab.icon(): ImageVector = when (this) {
+    Tab.TODAY -> ItqanIcons.Home
+    Tab.RECITE -> ItqanIcons.Mic
+    Tab.REVIEW -> ItqanIcons.Review
+    Tab.PROGRESS -> ItqanIcons.Chart
+}

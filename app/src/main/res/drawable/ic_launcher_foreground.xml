@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Itqan mark: mihrab arch with a sound wave, green and gold. 108dp adaptive-icon foreground (art from itqan-icon-foreground.svg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+    <group android:translateX="-40" android:translateY="-40">
+        <path android:fillColor="#1E5B45" android:pathData="M168,380 V262 C168,214 216,184 256,148 C296,184 344,214 344,262 V380 Z" />
+        <path android:strokeColor="#D4AF5A" android:strokeWidth="5" android:strokeLineJoin="round"
+            android:pathData="M188,380 V265 C188,225 226,200 256,172 C286,200 324,225 324,265 V380" />
+        <path android:strokeColor="#F3DFA6" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M210,288 V316" />
+        <path android:strokeColor="#F3DFA6" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M233,273 V331" />
+        <path android:strokeColor="#F3DFA6" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M256,256 V348" />
+        <path android:strokeColor="#F3DFA6" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M279,273 V331" />
+        <path android:strokeColor="#F3DFA6" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M302,288 V316" />
+        <path android:fillColor="#C9A24A" android:pathData="M152.5,375 H359.5 A6.5,6.5 0 0 1 359.5,388 H152.5 A6.5,6.5 0 0 1 152.5,375 Z" />
+    </group>
+</vector>

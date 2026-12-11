@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">إتقان</string>
+
+    <!-- Tabs -->
+    <string name="tab_today">اليوم</string>
+    <string name="tab_recite">التلاوة</string>
+    <string name="tab_review">المراجعة</string>
+    <string name="tab_progress">التقدم</string>
+
+    <!-- Today -->
+    <string name="greeting">السلام عليكم</string>
+    <string name="settings">الإعدادات</string>
+    <string name="today_wird">ورد اليوم الجديد</string>
+    <string name="surah_name">سورة %1$s</string>
+    <string name="ayah_range">الآيات %1$s–%2$s</string>
+    <string name="ayah_single">الآية %1$s</string>
+    <string name="solid_of">%1$s من %2$s ثابتة</string>
+    <string name="recite_now">سمّع الآن</string>
+    <string name="already_know">أحفظها من قبل</string>
+    <string name="today_reviews">مراجعات اليوم</string>
+    <string name="see_all">الكل</string>
+    <string name="no_reviews_today">لا مراجعات اليوم. أحسنت!</string>
+    <string name="plan_done">ما شاء الله، أتممت خطة الحفظ كلها.</string>
+    <string name="strength_strong">قوية</string>
+    <string name="strength_fresh">جديدة</string>
+    <string name="strength_weak">تحتاج تثبيتًا</string>
+    <string name="loading">جارٍ التحميل…</string>
+
+    <!-- Recite and hide -->
+    <string name="recite_title">التلاوة</string>
+    <string name="hide_title">وضع الإخفاء</string>
+    <string name="mode_show">عرض</string>
+    <string name="mode_hide">إخفاء</string>
+    <string name="choose_surah">اختر السورة</string>
+    <string name="choose_part">الجزء من السورة</string>
+    <string name="status_listening">أستمع إليك…</string>
+    <string name="status_ready">اضغط الميكروفون وابدأ التلاوة</string>
+    <string name="status_paused">متوقف</string>
+    <string name="status_finding">أبحث عن موضعك…</string>
+    <string name="status_lost">لم أتابع، أعد من بداية الآية</string>
+    <string name="mistake_note">انتبه للكلمة المسطّرة</string>
+    <string name="start_listening">ابدأ الاستماع</string>
+    <string name="stop_listening">أوقف الاستماع</string>
+    <string name="hint">تلميح</string>
+    <string name="hide_again">أخفِ</string>
+    <string name="hide_count">%1$s من %2$s آيات</string>
+    <string name="hide_next">سمّع الآية التالية لتظهر</string>
+    <string name="hide_hint_msg">هذه بداية الآية، أكمل من حفظك</string>
+    <string name="hide_done">ما شاء الله، سمّعت المقطع كله من حفظك</string>
+    <string name="mic_needed">يحتاج إتقان إلى الميكروفون ليستمع إلى تلاوتك على هاتفك.</string>
+    <string name="mic_denied">لم يُسمح بالميكروفون. يمكنك السماح به من إعدادات الهاتف.</string>
+    <string name="engine_first_download">في أول استخدام يُنزَّل نموذج التعرّف على التلاوة (نحو %1$s ميغابايت) مرة واحدة، ثم يعمل دون إنترنت.</string>
+    <string name="engine_download">تنزيل النموذج</string>
+    <string name="engine_loading">جارٍ تجهيز التعرّف على التلاوة…</string>
+    <string name="engine_downloading">جارٍ تنزيل النموذج %1$s٪</string>
+    <string name="engine_error">تعذّر تجهيز التعرّف على التلاوة. تأكد من الاتصال بالإنترنت في أول مرة، ثم حاول مجددًا.</string>
+    <string name="retry">حاول مجددًا</string>
+    <string name="session_summary">ثبتت %1$s من %2$s آيات</string>
+    <string name="session_mistakes">أخطاء: %1$s</string>
+    <string name="session_again">سمّع مرة أخرى</string>
+    <string name="session_saved">حُفظ تقدّمك</string>
+    <string name="portion_learned">ما شاء الله، ثبت المقطع وانتقل إلى المراجعة</string>
+
+    <!-- Review -->
+    <string name="review_title">المراجعة</string>
+    <string name="review_subtitle">التكرار المتباعد</string>
+    <string name="review_due">مستحقة اليوم</string>
+    <string name="review_done_count">أنجزت %1$s من %2$s</string>
+    <string name="rate_easy">سهلة</string>
+    <string name="rate_okay">متوسطة</string>
+    <string name="rate_hard">صعبة</string>
+    <string name="next_in_days">المراجعة القادمة بعد %1$s أيام</string>
+    <string name="next_tomorrow">نراجعها معًا غدًا</string>
+    <string name="review_upcoming">القادمة</string>
+    <string name="review_empty">لا شيء للمراجعة بعد. ما تحفظه ينتقل إلى هنا.</string>
+    <string name="review_recite">سمّع بالإخفاء</string>
+    <string name="review_count_day">%1$s</string>
+
+    <!-- Progress -->
+    <string name="progress_title">التقدم</string>
+    <string name="progress_journey">مسيرة حفظك</string>
+    <string name="stat_surahs">سورة محفوظة</string>
+    <string name="stat_ayahs">آية ثابتة</string>
+    <string name="stat_days">أيام تلاوة</string>
+    <string name="progress_note">كل آية تحفظها تبقى معك. عُد متى شئت، وسنكمل من حيث توقفت.</string>
+    <string name="progress_juz">الأجزاء</string>
+    <string name="progress_recent">آخر ما عملت عليه</string>
+    <string name="juz_label">جزء %1$s</string>
+    <string name="percent">%1$s٪</string>
+
+    <!-- Settings -->
+    <string name="back">رجوع</string>
+    <string name="settings_language">لغة التطبيق</string>
+    <string name="settings_language_note">يظهر التطبيق بلغة واحدة في كل شاشة. نص القرآن يبقى بالعربية دائمًا.</string>
+    <string name="settings_remind">تذكير يومي</string>
+    <string name="settings_remind_sub">بلطف ودون إلحاح، الساعة %1$s</string>
+    <string name="settings_remind_time">وقت التذكير</string>
+    <string name="settings_font">حجم خط المصحف</string>
+    <string name="settings_riwaya">الرواية</string>
+    <string name="settings_hafs">حفص عن عاصم</string>
+    <string name="settings_privacy">التعرّف على تلاوتك يتم على هاتفك، ولا يُرسل صوتك إلى أي مكان.</string>
+    <string name="settings_telemetry">ساعد في تحسين Tilawa</string>
+    <string name="settings_telemetry_sub">إرسال أعداد استخدام مجهولة إلى فريق Tilawa، دون صوت أو كلمات أو مواضع</string>
+    <string name="settings_updates">التحديثات</string>
+    <string name="settings_version">الإصدار %1$s</string>
+    <string name="settings_check_updates">البحث عن تحديث</string>
+    <string name="settings_auto_updates">البحث عن التحديثات تلقائيًا</string>
+    <string name="settings_developer">المطوّر</string>
+    <string name="developer_name" translatable="false">Hazem ElMancy</string>
+    <string name="developer_role">تطوير وتصميم إتقان</string>
+    <string name="settings_about">عن التطبيق والتراخيص</string>
+    <string name="ok">حسنًا</string>
+    <string name="cancel">إلغاء</string>
+    <string name="save">حفظ</string>
+
+    <!-- Updater -->
+    <string name="update_checking">جارٍ البحث عن تحديث…</string>
+    <string name="update_none">لديك أحدث إصدار</string>
+    <string name="update_available_title">إصدار جديد: %1$s</string>
+    <string name="update_whats_new">ما الجديد</string>
+    <string name="update_download">تنزيل وتثبيت</string>
+    <string name="update_later">لاحقًا</string>
+    <string name="update_skip">تخطَّ هذا الإصدار</string>
+    <string name="update_downloading">جارٍ التنزيل %1$s٪</string>
+    <string name="update_verifying">جارٍ التحقق من الملف…</string>
+    <string name="update_installing">يفتح Android شاشة التثبيت…</string>
+    <string name="update_allow_unknown">اسمح لإتقان بتثبيت التحديثات من إعدادات الهاتف، ثم اضغط تثبيت مرة أخرى.</string>
+    <string name="update_open_settings">فتح الإعدادات</string>
+    <string name="update_install">تثبيت</string>
+    <string name="update_error">تعذّر التحديث: %1$s</string>
+    <string name="update_error_network">لا يمكن الوصول إلى صفحة الإصدارات</string>
+    <string name="update_error_checksum">الملف المنزَّل لا يطابق البصمة المنشورة</string>
+    <string name="update_error_no_apk">لا يحتوي الإصدار على ملف تثبيت</string>
+    <string name="update_error_package">الملف ليس تحديثًا صالحًا لإتقان</string>
+    <string name="update_installed">تم التثبيت</string>
+    <string name="update_size">الحجم %1$s ميغابايت</string>
+
+    <!-- Reminder -->
+    <string name="reminder_channel">التذكير اليومي</string>
+    <string name="reminder_title">وردك ينتظرك</string>
+    <string name="reminder_text">بضع دقائق مع القرآن اليوم؟</string>
+
+    <!-- About -->
+    <string name="about_title">عن إتقان</string>
+    <string name="about_body">إتقان تطبيق مجاني بلا إعلانات لتلاوة القرآن الكريم وحفظه، يستمع إلى تلاوتك على هاتفك ويتابعها كلمة بكلمة وينبّهك إلى مواضع الخطأ.</string>
+    <string name="about_credits">شكر وتراخيص</string>
+</resources>
