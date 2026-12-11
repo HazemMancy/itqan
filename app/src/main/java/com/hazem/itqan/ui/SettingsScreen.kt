@@ -1,0 +1,404 @@
+package com.hazem.itqan.ui
+
+import android.Manifest
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hazem.itqan.R
+import com.hazem.itqan.data.AppData
+import com.hazem.itqan.data.Quran
+import com.hazem.itqan.data.Store
+import com.hazem.itqan.reminder.Reminder
+import com.hazem.itqan.ui.theme.Palette
+import com.hazem.itqan.ui.theme.QuranStyle
+import com.hazem.itqan.update.UpdateState
+import com.hazem.itqan.update.Updater
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+private const val LINKEDIN = "https://www.linkedin.com/in/hazemmancy"
+private const val FACEBOOK = "https://www.facebook.com/share/1d8VQej3cJ/"
+private const val REPO_URL = "https://github.com/HazemMancy/itqan"
+
+@Composable
+fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit) {
+    val context = LocalContext.current
+    val s = data.settings
+    val arabic = isArabic()
+
+    fun setReminder(on: Boolean, hour: Int = s.reminderHour, minute: Int = s.reminderMinute) {
+        store.updateSettings { it.copy(reminderOn = on, reminderHour = hour, reminderMinute = minute) }
+        Reminder.schedule(context, on, hour, minute)
+    }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        setReminder(granted)
+    }
+
+    Column(Modifier.fillMaxSize().background(Palette.Cream)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
+            Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall)
+        }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // Language
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.background(Palette.Line, RoundedCornerShape(50)).padding(3.dp)) {
+                    listOf("ar" to "العربية", "en" to "English").forEach { (tag, label) ->
+                        val on = (tag == "ar") == arabic
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .background(if (on) Palette.Green else Color.Transparent, RoundedCornerShape(50))
+                                .clickable { if (!on) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) Color.White else Palette.Ink)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.settings_language_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
+
+            // Reminder
+            ItqanCard(padding = 16.dp) {
+                val time = LocalTime.of(s.reminderHour, s.reminderMinute)
+                val timeText = localDigits(
+                    time.format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a")),
+                    arabic,
+                )
+                SwitchRow(stringResource(R.string.settings_remind), stringResource(R.string.settings_remind_sub, timeText), s.reminderOn) { on ->
+                    val needsPermission = Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    if (on && needsPermission) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) else setReminder(on)
+                }
+                if (s.reminderOn) {
+                    HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            TimePickerDialog(context, { _, h, m -> setReminder(true, h, m) }, s.reminderHour, s.reminderMinute, DateFormat.is24HourFormat(context)).show()
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.settings_remind_time), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text(timeText, style = MaterialTheme.typography.titleSmall, color = Palette.Green)
+                    }
+                }
+            }
+
+            // Font size
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.settings_font), style = MaterialTheme.typography.titleSmall)
+                var scale by remember(s.fontScale) { mutableFloatStateOf(s.fontScale) }
+                Text(
+                    quran.ayah(1, 1).text,
+                    style = QuranStyle.copy(fontSize = QuranStyle.fontSize * scale, lineHeight = QuranStyle.lineHeight * scale, textAlign = TextAlign.Center),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                )
+                Slider(
+                    value = scale,
+                    onValueChange = { scale = it },
+                    onValueChangeFinished = { store.updateSettings { it.copy(fontScale = scale) } },
+                    valueRange = 0.8f..1.6f,
+                    steps = 7,
+                    colors = SliderDefaults.colors(thumbColor = Palette.Green, activeTrackColor = Palette.Green, inactiveTrackColor = Palette.Line),
+                )
+            }
+
+            // Recitation and privacy
+            ItqanCard(padding = 16.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.settings_riwaya), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.settings_hafs), style = MaterialTheme.typography.bodyMedium, color = Palette.Green)
+                }
+                HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
+                Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(10.dp))
+                SwitchRow(stringResource(R.string.settings_telemetry), stringResource(R.string.settings_telemetry_sub), s.telemetry) { on ->
+                    store.updateSettings { it.copy(telemetry = on) }
+                }
+            }
+
+            // Updates
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.settings_updates), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.settings_version, localDigits(Updater.currentVersion, arabic)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(10.dp))
+                val update by Updater.state.collectAsStateWithLifecycle()
+                OutlinedButton(
+                    onClick = { Updater.check(quiet = false) { store.updateSettings { it.copy(lastUpdateCheck = System.currentTimeMillis()) } } },
+                    enabled = update !is UpdateState.Checking && update !is UpdateState.Downloading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(ItqanIcons.Download, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(6.dp))
+                    Text(stringResource(R.string.settings_check_updates), color = Palette.Green)
+                }
+                when (update) {
+                    UpdateState.Checking -> InlineNote(stringResource(R.string.update_checking))
+                    UpdateState.UpToDate -> InlineNote(stringResource(R.string.update_none))
+                    else -> {}
+                }
+                Spacer(Modifier.height(6.dp))
+                SwitchRow(stringResource(R.string.settings_auto_updates), null, s.autoUpdateCheck) { on ->
+                    store.updateSettings { it.copy(autoUpdateCheck = on) }
+                }
+            }
+
+            // Developer
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.settings_developer), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.developer_name), style = MaterialTheme.typography.titleMedium, color = Palette.Green)
+                Text(stringResource(R.string.developer_role), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(8.dp))
+                LinkRow("LinkedIn") { openUrl(context, LINKEDIN) }
+                LinkRow("Facebook") { openUrl(context, FACEBOOK) }
+                LinkRow("GitHub") { openUrl(context, REPO_URL) }
+            }
+
+            // About
+            ItqanCard(Modifier.clickable(onClick = onAbout), padding = 16.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.settings_about), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Icon(ItqanIcons.Open, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(18.dp))
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Palette.Muted) }
+        }
+        Spacer(Modifier.size(8.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Palette.Green, uncheckedTrackColor = Palette.Line),
+        )
+    }
+}
+
+@Composable
+private fun LinkRow(label: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, modifier = Modifier.weight(1f))
+        Icon(ItqanIcons.Open, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun InlineNote(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(top = 6.dp))
+}
+
+private fun openUrl(context: android.content.Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+private const val CREDITS = """Itqan is free software under the MIT License.
+Source code: https://github.com/HazemMancy/itqan
+Developed by Hazem ElMancy.
+
+Quran text
+The Uthmani Quran text is from Tanzil (https://tanzil.net), reproduced verbatim as Tanzil asks. It is taken from Tilawa's reference (ref-v3), built with quran-transcript 0.6.4 (MIT).
+
+Recitation recognition
+Tilawa (https://tilawa.dev, github.com/yazinsai/tilawa), MIT License, Copyright (c) 2026 yazinsai. Runs on your phone.
+Tilawa v2 listener models, CC BY 4.0. Trained on: tlog by Tarteel (CC BY 4.0); Salama1429/tarteel-ai-everyayah-Quran, azizbekphd/ikhlas_recitations, obadx/muaalem-annotated-v3, obadx/qdat and sobolev210/quran-recitation-errors (MIT); fawazahmed0/quran-audio (CC0 1.0); rabah2026/Quran-Ayah-Corpus and zaibihassan/Quranic-Recitation-Data (Apache 2.0). Architecture from k2-fsa icefall (Apache 2.0).
+ONNX Runtime by Microsoft, MIT License.
+
+Fonts
+Amiri Quran, Copyright 2010-2022 The Amiri Quran Project Authors, SIL Open Font License 1.1.
+IBM Plex Sans Arabic, Copyright 2017 IBM Corp., SIL Open Font License 1.1.
+
+Libraries
+AndroidX, Jetpack Compose and Kotlin coroutines, Apache License 2.0."""
+
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxSize().background(Palette.Cream)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
+            Text(stringResource(R.string.about_title), style = MaterialTheme.typography.headlineSmall)
+        }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = Palette.Green)
+                Text(stringResource(R.string.settings_version, localDigits(Updater.currentVersion, isArabic())), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium)
+            }
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.about_credits), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(8.dp))
+                // Licence notices stay in English, the language they are written in.
+                Text(CREDITS, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Ltr), color = Palette.Ink)
+                Spacer(Modifier.height(8.dp))
+                LinkRow("tanzil.net") { openUrl(context, "https://tanzil.net") }
+                LinkRow("tilawa.dev") { openUrl(context, "https://tilawa.dev") }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+/** Shows the update flow wherever it was started: a new version, the download, verification and install. */
+@Composable
+fun UpdateDialog(store: Store) {
+    val context = LocalContext.current
+    val state by Updater.state.collectAsStateWithLifecycle()
+    val arabic = isArabic()
+    val dismiss = { Updater.reset() }
+    when (val st = state) {
+        is UpdateState.Available -> {
+            val r = st.release
+            AlertDialog(
+                onDismissRequest = dismiss,
+                containerColor = Palette.Card,
+                title = { Text(stringResource(R.string.update_available_title, localDigits(r.version, arabic))) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        if (r.notes.isNotBlank()) {
+                            Text(stringResource(R.string.update_whats_new), style = MaterialTheme.typography.titleSmall)
+                            Spacer(Modifier.height(4.dp))
+                            Text(r.notes.trim().take(2000), style = MaterialTheme.typography.bodySmall)
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        if (r.apkSize > 0) {
+                            val mb = "%.1f".format(java.util.Locale.ROOT, r.apkSize / 1_048_576.0)
+                            Text(stringResource(R.string.update_size, localDigits(mb, arabic)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { Updater.download(context, r) }) { Text(stringResource(R.string.update_download), color = Palette.Green) }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = {
+                            store.updateSettings { it.copy(skippedVersion = r.version) }
+                            Updater.reset()
+                        }) { Text(stringResource(R.string.update_skip), color = Palette.Muted) }
+                        TextButton(onClick = dismiss) { Text(stringResource(R.string.update_later), color = Palette.Muted) }
+                    }
+                },
+            )
+        }
+        is UpdateState.Downloading -> ProgressDialog(
+            stringResource(R.string.update_downloading, localDigits((st.fraction * 100).toInt().toString(), arabic)),
+            st.fraction,
+        )
+        is UpdateState.Verifying -> ProgressDialog(stringResource(R.string.update_verifying), null)
+        is UpdateState.ReadyToInstall, is UpdateState.Installing -> ProgressDialog(stringResource(R.string.update_installing), null, onDismiss = dismiss)
+        is UpdateState.NeedsPermission -> AlertDialog(
+            onDismissRequest = dismiss,
+            containerColor = Palette.Card,
+            text = { Text(stringResource(R.string.update_allow_unknown)) },
+            confirmButton = {
+                TextButton(onClick = { Updater.install(context, st.release, st.file) }) { Text(stringResource(R.string.update_install), color = Palette.Green) }
+            },
+            dismissButton = {
+                TextButton(onClick = { Updater.openInstallPermissionSettings(context) }) { Text(stringResource(R.string.update_open_settings), color = Palette.GoldText) }
+            },
+        )
+        is UpdateState.Failed -> {
+            val reason = when (st.reason) {
+                UpdateState.Reason.NETWORK -> stringResource(R.string.update_error_network)
+                UpdateState.Reason.NO_APK -> stringResource(R.string.update_error_no_apk)
+                UpdateState.Reason.CHECKSUM -> stringResource(R.string.update_error_checksum)
+                UpdateState.Reason.PACKAGE -> stringResource(R.string.update_error_package)
+                UpdateState.Reason.INSTALL -> st.detail ?: "—"
+            }
+            AlertDialog(
+                onDismissRequest = dismiss,
+                containerColor = Palette.Card,
+                text = { Text(stringResource(R.string.update_error, reason)) },
+                confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.ok), color = Palette.Green) } },
+            )
+        }
+        else -> {}
+    }
+}
+
+@Composable
+private fun ProgressDialog(text: String, fraction: Float?, onDismiss: () -> Unit = {}) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Palette.Card,
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(text)
+                if (fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
+                else LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
+            }
+        },
+        confirmButton = {},
+    )
+}

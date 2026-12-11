@@ -1,0 +1,127 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val appVersionName = providers.gradleProperty("itqan.versionName").get()
+val updateRepo = providers.gradleProperty("itqan.updateRepo").get()
+
+/** 1.2.3 -> 10203. Every release must have a higher versionCode than the last, or Android refuses the update. */
+fun versionCodeOf(name: String): Int {
+    val parts = name.split('.').map { it.toInt() }
+    require(parts.size == 3) { "itqan.versionName must look like 1.2.3, got $name" }
+    return parts[0] * 10_000 + parts[1] * 100 + parts[2]
+}
+
+/**
+ * Release signing. CI passes the keystore through environment variables (from repository secrets); a developer machine
+ * can use a git-ignored keystore.properties at the project root instead. Without either, the release APK is unsigned.
+ */
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(env: String, prop: String): String? = System.getenv(env)?.takeIf { it.isNotBlank() } ?: keystoreProps.getProperty(prop)
+
+val releaseStoreFile = signingValue("ITQAN_KEYSTORE_FILE", "storeFile")
+
+android {
+    namespace = "com.hazem.itqan"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.hazem.itqan"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = versionCodeOf(appVersionName)
+        versionName = appVersionName
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        // Phones only: the ONNX Runtime and Tilawa native libraries are large, and x86 is emulators.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = signingValue("ITQAN_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("ITQAN_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("ITQAN_KEY_PASSWORD", "keyPassword")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.findByName("release")
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    packaging {
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/LICENSE*", "/META-INF/NOTICE*")
+        jniLibs.useLegacyPackaging = false
+    }
+
+    androidResources {
+        // The Quran text is read as a stream; keep it uncompressed-friendly but allow compression of everything else.
+        noCompress += listOf("onnx")
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+        warningsAsErrors = false
+    }
+}
+
+kotlin {
+    jvmToolchain(17)
+}
+
+dependencies {
+    // Tilawa: on-device Quran recitation tracking and mistake detection (MIT; models CC BY 4.0).
+    implementation("dev.tilawa:tilawa-android:2.4.0")
+
+    implementation(platform("androidx.compose:compose-bom:2025.06.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
+    implementation("androidx.core:core-ktx:1.16.0")
+    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
+    implementation("androidx.work:work-runtime-ktx:2.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+}

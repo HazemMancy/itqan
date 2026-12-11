@@ -1,0 +1,40 @@
+# Third-party notices
+
+Itqan's own code is under the MIT License (`LICENSE`). It includes or downloads the works below.
+
+## Quran text: Tanzil
+
+`app/src/main/assets/quran/quran-uthmani.txt` is the Tanzil Uthmani Quran text (https://tanzil.net), taken word for word from Tilawa's `ref-v3.json` reference (which is phonemized from the Tanzil text with quran-transcript 0.6.4, MIT) so that word positions match the recognition engine. Tanzil's terms ask that the text be reproduced verbatim, with Tanzil credited as its source and a link to tanzil.net. Do not change the text.
+
+## Tilawa (`dev.tilawa:tilawa-android` 2.4.0)
+
+MIT License, Copyright (c) 2026 yazinsai. https://github.com/yazinsai/tilawa. Full text: `licenses/MIT-Tilawa.txt`.
+
+On first use the app downloads Tilawa's v2 listener model and its reference from tilawa.dev. The v2 model weights are released under **CC BY 4.0** and are trained on:
+
+- tlog (`tarteel-ai/tlog`), by Tarteel, CC BY 4.0.
+- `Salama1429/tarteel-ai-everyayah-Quran`, `azizbekphd/ikhlas_recitations`, `obadx/muaalem-annotated-v3`, `obadx/qdat`, `sobolev210/quran-recitation-errors`, MIT.
+- `fawazahmed0/quran-audio`, CC0 1.0.
+- `rabah2026/Quran-Ayah-Corpus`, `zaibihassan/Quranic-Recitation-Data`, Apache 2.0.
+- Consented contributor recordings from tilawa.dev (not redistributed).
+
+The architecture and training recipe come from k2-fsa icefall (Apache 2.0). Itqan does not use Tilawa's 0.x artifacts (NPL-1.2).
+
+## ONNX Runtime
+
+Microsoft ONNX Runtime for Android, MIT License (a dependency of Tilawa).
+
+## Fonts
+
+- Amiri Quran, Copyright 2010-2022 The Amiri Quran Project Authors (https://github.com/aliftype/amiri), SIL Open Font License 1.1. `licenses/OFL-AmiriQuran.txt`.
+- IBM Plex Sans Arabic, Copyright 2017 IBM Corp. with Reserved Font Name "Plex", SIL Open Font License 1.1. `licenses/OFL-IBMPlexSansArabic.txt`.
+
+The font files were taken from the `@expo-google-fonts` packages on npm.
+
+## Libraries
+
+AndroidX (AppCompat, Activity, Lifecycle, WorkManager, Core), Jetpack Compose and Material 3, Kotlin and kotlinx.coroutines: Apache License 2.0.
+
+## Icons
+
+Navigation icons are Material Design icon paths, Apache License 2.0.
