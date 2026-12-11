@@ -29,3 +29,7 @@ Keep a private backup of the keystore and its passwords. If the key is lost, exi
 4. The **Release** workflow sees that 1.0.1 has no release yet, runs the tests, builds and signs `itqan-1.0.1.apk`, writes `itqan-1.0.1.apk.sha256` and publishes the GitHub release with both files.
 
 The app's updater reads `releases/latest`, so drafts and pre-releases are ignored. A release without the `.sha256` file is refused by the app.
+
+## Preview builds
+
+If the `ITQAN_KEYSTORE_BASE64` secret is missing, the workflow publishes a pre-release named `v<version>-preview` instead. It is the debug build, signed with a temporary key, installs as a separate app named "Itqan (preview)", and never updates itself. The in-app updater ignores pre-releases. Once the secret is added, the next push to `main` publishes the signed release.
