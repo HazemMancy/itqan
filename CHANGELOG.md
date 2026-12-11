@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+
+- Recite: an experimental tajweed check, off by default (Settings, "Tajweed check (experimental)"). It uses Tilawa's pronunciation mode to give gentle notes on harakat, letter articulation (makharij) for commonly confused letters, madd that is too short, an unclear shadda, ghunna, tafkheem and qalqalah.
+- Tajweed notes are hints only: a dotted gold line under the word and a soft note card. They never count as mistakes, never vibrate or sound, and never stop or change the recitation. The take summary shows how many notes there were.
+
 ## 1.0.2
 
 - Recite: faster recognition. The model now runs on several processor cores, is loaded when the app opens and warmed up once, and the microphone sends audio in smaller pieces, so words turn green sooner and the delay no longer builds up during a long recitation.

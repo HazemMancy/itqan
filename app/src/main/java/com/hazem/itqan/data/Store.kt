@@ -23,6 +23,8 @@ data class Settings(
     val mistakeVibrate: Boolean = true,
     /** A soft tone the moment a mistake is caught while reciting. */
     val mistakeSound: Boolean = true,
+    /** Experimental: Tilawa's pronunciation checks (harakat, makharij, madd, shadda, ghunna...) shown as gentle notes. */
+    val tajweedCheck: Boolean = false,
 )
 
 data class AppData(
@@ -91,6 +93,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 putOpt("skippedVersion", s.skippedVersion)
                 put("mistakeVibrate", s.mistakeVibrate)
                 put("mistakeSound", s.mistakeSound)
+                put("tajweedCheck", s.tajweedCheck)
             })
             put("portions", JSONArray().apply {
                 d.portions.values.forEach { p ->
@@ -124,6 +127,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 skippedVersion = if (s.isNull("skippedVersion")) null else s.optString("skippedVersion"),
                 mistakeVibrate = s.optBoolean("mistakeVibrate", true),
                 mistakeSound = s.optBoolean("mistakeSound", true),
+                tajweedCheck = s.optBoolean("tajweedCheck", false),
             )
             val portions = mutableMapOf<String, PortionState>()
             o.optJSONArray("portions")?.let { arr ->

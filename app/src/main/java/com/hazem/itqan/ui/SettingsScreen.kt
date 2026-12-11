@@ -175,6 +175,10 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 SwitchRow(stringResource(R.string.settings_mistake_sound), stringResource(R.string.settings_mistake_sound_sub), s.mistakeSound) { on ->
                     store.updateSettings { it.copy(mistakeSound = on) }
                 }
+                Spacer(Modifier.height(6.dp))
+                SwitchRow(stringResource(R.string.settings_tajweed), stringResource(R.string.settings_tajweed_sub), s.tajweedCheck) { on ->
+                    store.updateSettings { it.copy(tajweedCheck = on) }
+                }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 Spacer(Modifier.height(10.dp))
