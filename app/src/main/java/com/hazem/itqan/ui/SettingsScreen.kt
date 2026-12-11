@@ -168,6 +168,14 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     Text(stringResource(R.string.settings_hafs), style = MaterialTheme.typography.bodyMedium, color = Palette.Green)
                 }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
+                SwitchRow(stringResource(R.string.settings_mistake_vibrate), stringResource(R.string.settings_mistake_vibrate_sub), s.mistakeVibrate) { on ->
+                    store.updateSettings { it.copy(mistakeVibrate = on) }
+                }
+                Spacer(Modifier.height(6.dp))
+                SwitchRow(stringResource(R.string.settings_mistake_sound), stringResource(R.string.settings_mistake_sound_sub), s.mistakeSound) { on ->
+                    store.updateSettings { it.copy(mistakeSound = on) }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 Spacer(Modifier.height(10.dp))
                 SwitchRow(stringResource(R.string.settings_telemetry), stringResource(R.string.settings_telemetry_sub), s.telemetry) { on ->

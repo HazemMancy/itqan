@@ -99,6 +99,10 @@
     <string name="settings_font">حجم خط المصحف</string>
     <string name="settings_riwaya">الرواية</string>
     <string name="settings_hafs">حفص عن عاصم</string>
+    <string name="settings_mistake_vibrate">اهتزاز عند الخطأ</string>
+    <string name="settings_mistake_vibrate_sub">اهتزاز قصير فور اكتشاف خطأ في التلاوة</string>
+    <string name="settings_mistake_sound">صوت خفيف عند الخطأ</string>
+    <string name="settings_mistake_sound_sub">نغمة هادئة فور اكتشاف خطأ في التلاوة</string>
     <string name="settings_privacy">التعرّف على تلاوتك يتم على هاتفك، ولا يُرسل صوتك إلى أي مكان.</string>
     <string name="settings_telemetry">ساعد في تحسين Tilawa</string>
     <string name="settings_telemetry_sub">إرسال أعداد استخدام مجهولة إلى فريق Tilawa، دون صوت أو كلمات أو مواضع</string>

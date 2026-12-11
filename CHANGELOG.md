@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2
+
+- Recite: faster recognition. The model now runs on several processor cores, is loaded when the app opens and warmed up once, and the microphone sends audio in smaller pieces, so words turn green sooner and the delay no longer builds up during a long recitation.
+- Recite: mistakes are caught sooner and more strictly. A mistake is confirmed as soon as you start the next word (it used to wait 2.5 seconds), the confidence bar is lower, and a mistake you correct yourself still counts against the ayah.
+- Recite: skipping words or a whole ayah inside the passage is shown at once, instead of an ayah or two later.
+- Recite: a short vibration and a soft tone the moment a mistake is caught, or when you start reciting from outside the passage. Both can be turned off in Settings.
+- Recite: the text now glides to the ayah you are reciting, words change colour smoothly, and the screen no longer redraws the whole Mushaf with every movement of the sound level.
+
 ## 1.0.1
 
 - Recite: recitation from outside the chosen passage is now recognised. The app shows the ayah you actually recited, says it isn't from the passage, and lets you start again from where you were.

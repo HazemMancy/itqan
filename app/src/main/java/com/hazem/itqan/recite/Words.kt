@@ -29,4 +29,14 @@ object Words {
         }
         return out
     }
+
+    /**
+     * The words the reader jumped over: the run of unheard words right before [spanStart], counted back from it, no
+     * further than [takeStart]. Empty when fewer than [minRun] words were skipped.
+     */
+    fun skippedRun(q: Quran, takeStart: WordPos, spanStart: WordPos, recited: Set<WordPos>, minRun: Int): List<WordPos> {
+        if (spanStart <= takeStart) return emptyList()
+        val run = between(q, takeStart, spanStart).dropLast(1).takeLastWhile { it !in recited }
+        return if (run.size >= minRun) run else emptyList()
+    }
 }

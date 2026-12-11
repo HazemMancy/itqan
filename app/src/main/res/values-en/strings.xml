@@ -93,6 +93,10 @@
     <string name="settings_font">Mushaf text size</string>
     <string name="settings_riwaya">Recitation</string>
     <string name="settings_hafs">Hafs from Asim</string>
+    <string name="settings_mistake_vibrate">Vibrate on a mistake</string>
+    <string name="settings_mistake_vibrate_sub">A short vibration as soon as a mistake is caught</string>
+    <string name="settings_mistake_sound">Soft sound on a mistake</string>
+    <string name="settings_mistake_sound_sub">A quiet tone as soon as a mistake is caught</string>
     <string name="settings_privacy">Your recitation is recognized on your phone. Your voice is never sent anywhere.</string>
     <string name="settings_telemetry">Help improve Tilawa</string>
     <string name="settings_telemetry_sub">Send anonymous usage counts to the Tilawa team. Never audio, words or positions</string>

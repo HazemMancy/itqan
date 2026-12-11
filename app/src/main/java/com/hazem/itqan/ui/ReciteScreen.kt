@@ -4,6 +4,9 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,12 +26,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -84,6 +90,8 @@ import com.hazem.itqan.ui.theme.QuranStyle
 
 private val MistakeRed = Color(0xFFB3261E)
 private val MistakeBg = Color(0xFFFBE9E7)
+private const val WORD_FADE_MS = 180
+private const val FOLLOW_MS = 450
 
 @Composable
 fun ReciteScreen(
@@ -184,34 +192,81 @@ fun ReciteScreen(
             }
         }
 
-        // The Mushaf text.
-        val scroll = rememberScrollState()
-        if (free) {
-            LaunchedEffect(ui.heardAyahs.size) { scroll.animateScrollTo(scroll.maxValue) }
+        // The Mushaf text, one item per ayah, scrolling with the reader.
+        val list = rememberLazyListState()
+        val reached = vm.reachedAyahs(ui)
+        val style = QuranStyle.copy(fontSize = QuranStyle.fontSize * fontScale, lineHeight = QuranStyle.lineHeight * fontScale)
+        val mistakes = ui.mistakeWords
+        val freeItems = remember(ui.heardAyahs) { freeEntries(ui.heardAyahs) }
+        // The item the reader is on: the ayah being recited, else the next one due. Item 0 is the surah title.
+        val focus: Int? = if (free) {
+            freeItems.lastIndex.takeIf { it >= 0 }
+        } else {
+            val at = ui.current?.takeIf { passage.contains(it.surah, it.ayah) }?.ayah ?: if (ui.listening) vm.nextAyah(ui) else null
+            at?.let { it - passage.fromAyah + 1 }
         }
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .background(Palette.Card, RoundedCornerShape(22.dp))
-                .border(1.dp, Palette.Line, RoundedCornerShape(22.dp))
-                .verticalScroll(scroll)
-                .padding(18.dp),
-        ) {
-            if (!free) {
-                Text(
-                    stringResource(R.string.surah_name, surah.nameAr),
-                    style = QuranStyle.copy(fontSize = 22.sp, color = Palette.GoldText, textAlign = TextAlign.Center),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Palette.Line)
-            }
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                when (mode) {
-                    ReciteMode.SHOW -> MushafText(ayahs, ui, vm.reachedAyahs(ui), fontScale)
-                    ReciteMode.HIDE -> HiddenText(ayahs, ui, vm.reachedAyahs(ui), fontScale)
-                    ReciteMode.FREE -> FreeText(quran, ui, fontScale)
+        LaunchedEffect(focus) { if (focus != null) list.follow(focus) }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            LazyColumn(
+                state = list,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .background(Palette.Card, RoundedCornerShape(22.dp))
+                    .border(1.dp, Palette.Line, RoundedCornerShape(22.dp)),
+                contentPadding = PaddingValues(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (free) {
+                    if (freeItems.isEmpty()) {
+                        item(key = "empty") {
+                            Text(
+                                stringResource(R.string.free_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Palette.Muted,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                            )
+                        }
+                    }
+                    items(freeItems, key = { it.key }) { entry ->
+                        when (entry) {
+                            is FreeEntry.Title -> Text(
+                                stringResource(R.string.surah_name, quran.surah(entry.surah).nameAr),
+                                style = QuranStyle.copy(fontSize = 20.sp, color = Palette.GoldText, textAlign = TextAlign.Center),
+                                modifier = Modifier.fillMaxWidth().animateItem(),
+                            )
+                            is FreeEntry.Verse -> {
+                                val ref = entry.ref
+                                val ayah = runCatching { quran.ayah(ref.surah, ref.ayah) }.getOrNull()
+                                if (ayah != null) {
+                                    val clean = WordPos(ref.surah, ref.ayah, ayah.words.size) in ui.recited && ref !in ui.mistakenAyahs
+                                    AyahWords(ayah, ui, clean, mistakes, style, Modifier.animateItem())
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    item(key = "title") {
+                        Column {
+                            Text(
+                                stringResource(R.string.surah_name, surah.nameAr),
+                                style = QuranStyle.copy(fontSize = 22.sp, color = Palette.GoldText, textAlign = TextAlign.Center),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            HorizontalDivider(Modifier.padding(top = 8.dp), color = Palette.Line)
+                        }
+                    }
+                    val next = ayahs.firstOrNull { it.number !in reached }?.number
+                    items(ayahs, key = { "${it.surah}:${it.number}" }) { ayah ->
+                        val clean = ayah.number in reached && AyahRef(ayah.surah, ayah.number) !in ui.mistakenAyahs
+                        val shown = !hide || ayah.number in reached || mistakes.any { it.ayah == ayah.number && it.surah == ayah.surah }
+                        Crossfade(shown, animationSpec = tween(250), label = "ayah") { visible ->
+                            if (visible) AyahWords(ayah, ui, clean, mistakes, style)
+                            else HiddenAyah(ayah, isNext = ayah.number == next, hint = ui.hint, style = style)
+                        }
+                    }
                 }
             }
         }
@@ -280,42 +335,38 @@ private fun ModeSwitch(mode: ReciteMode, enabled: Boolean, onChange: (ReciteMode
 
 /** One word, coloured by what was heard: green once recited, red with an underline on a mistake, gold behind the current word. */
 @Composable
-private fun Word(text: String, pos: WordPos, ui: ReciteUi, cleanAyah: Boolean, mistakes: Set<WordPos>, style: androidx.compose.ui.text.TextStyle) {
-    val current = ui.listening && ui.current == pos
-    val recited = pos in ui.recited
-    val mistake = pos in mistakes
+private fun Word(text: String, current: Boolean, recited: Boolean, mistake: Boolean, cleanAyah: Boolean, style: TextStyle) {
+    val color by animateColorAsState(if (mistake) MistakeRed else if (recited) Palette.Green else Palette.Ink, tween(WORD_FADE_MS), label = "word")
+    val bg by animateColorAsState(
+        when {
+            current -> Palette.SoftGold
+            mistake -> MistakeBg
+            cleanAyah -> Palette.GreenTint
+            else -> Palette.Card.copy(alpha = 0f)
+        },
+        tween(WORD_FADE_MS),
+        label = "wordBg",
+    )
     Text(
         text,
-        style = style.copy(color = if (mistake) MistakeRed else if (recited) Palette.Green else Palette.Ink),
+        style = style.copy(color = color),
         modifier = Modifier
-            .background(
-                when {
-                    current -> Palette.SoftGold
-                    mistake -> MistakeBg
-                    cleanAyah -> Palette.GreenTint
-                    else -> Color.Transparent
-                },
-                RoundedCornerShape(8.dp),
-            )
+            .background(bg, RoundedCornerShape(8.dp))
             .then(if (mistake) Modifier.redUnderline() else Modifier)
             .padding(horizontal = 2.dp),
     )
 }
 
-/** Words light up green as they are recited; an ayah recited cleanly gets a soft green background. */
+/** One ayah's words, lit up as they are recited; an ayah recited cleanly gets a soft green background. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MushafText(ayahs: List<Ayah>, ui: ReciteUi, reached: Set<Int>, fontScale: Float) {
-    val style = QuranStyle.copy(fontSize = QuranStyle.fontSize * fontScale, lineHeight = QuranStyle.lineHeight * fontScale)
-    val mistakes = ui.mistakeWords
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        ayahs.forEach { ayah ->
-            val clean = ayah.number in reached && AyahRef(ayah.surah, ayah.number) !in ui.mistakenAyahs
-            ayah.words.forEachIndexed { i, word ->
-                Word(word, WordPos(ayah.surah, ayah.number, i + 1), ui, clean, mistakes, style)
-            }
-            Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.Green else Palette.Gold))
+private fun AyahWords(ayah: Ayah, ui: ReciteUi, clean: Boolean, mistakes: Set<WordPos>, style: TextStyle, modifier: Modifier = Modifier) {
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        ayah.words.forEachIndexed { i, word ->
+            val pos = WordPos(ayah.surah, ayah.number, i + 1)
+            Word(word, current = ui.listening && ui.current == pos, recited = pos in ui.recited, mistake = pos in mistakes, cleanAyah = clean, style = style)
         }
+        Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.Green else Palette.Gold))
     }
 }
 
@@ -324,82 +375,69 @@ private fun Modifier.redUnderline() = drawBehind {
     drawLine(MistakeRed, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.5.dp.toPx())
 }
 
-/** Hide mode: ayahs stay covered until they are recited from memory. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Hide mode: an ayah stays covered until it is recited from memory. */
 @Composable
-private fun HiddenText(ayahs: List<Ayah>, ui: ReciteUi, reached: Set<Int>, fontScale: Float) {
-    val style = QuranStyle.copy(fontSize = QuranStyle.fontSize * fontScale, lineHeight = QuranStyle.lineHeight * fontScale)
-    val mistakes = ui.mistakeWords
-    val next = ayahs.firstOrNull { it.number !in reached }?.number
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ayahs.forEach { ayah ->
-            val shown = ayah.number in reached || mistakes.any { it.ayah == ayah.number && it.surah == ayah.surah }
-            if (shown) {
-                val clean = ayah.number in reached && AyahRef(ayah.surah, ayah.number) !in ui.mistakenAyahs
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    ayah.words.forEachIndexed { i, word -> Word(word, WordPos(ayah.surah, ayah.number, i + 1), ui, clean, mistakes, style) }
-                    Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.Green else Palette.Gold))
-                }
-            } else {
-                val isNext = ayah.number == next
-                val words = ayah.words.size
-                val width = (0.25f + words / 20f).coerceAtMost(1f)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(if (isNext && ui.hint) 0.9f else width)
-                            .heightIn(min = 40.dp)
-                            .background(if (isNext) Palette.NextBg else Palette.Line, RoundedCornerShape(10.dp))
-                            .then(if (isNext) Modifier.dashedBorder() else Modifier)
-                            .padding(horizontal = 10.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (isNext && ui.hint) Text(ayah.words.first() + " …", style = style.copy(color = Palette.GoldText))
-                    }
-                    Spacer(Modifier.size(6.dp))
-                    Text(ayahMarker(ayah.number), style = style.copy(color = Palette.Gold))
-                }
-            }
+private fun HiddenAyah(ayah: Ayah, isNext: Boolean, hint: Boolean, style: TextStyle) {
+    val width = (0.25f + ayah.words.size / 20f).coerceAtMost(1f)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .fillMaxWidth(if (isNext && hint) 0.9f else width)
+                .heightIn(min = 40.dp)
+                .background(if (isNext) Palette.NextBg else Palette.Line, RoundedCornerShape(10.dp))
+                .then(if (isNext) Modifier.dashedBorder() else Modifier)
+                .padding(horizontal = 10.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (isNext && hint) Text(ayah.words.first() + " …", style = style.copy(color = Palette.GoldText))
         }
+        Spacer(Modifier.size(6.dp))
+        Text(ayahMarker(ayah.number), style = style.copy(color = Palette.Gold))
     }
 }
 
-/** Free recitation: every ayah recognised so far, wherever it is in the Quran, with its surah. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FreeText(quran: Quran, ui: ReciteUi, fontScale: Float) {
-    val style = QuranStyle.copy(fontSize = QuranStyle.fontSize * fontScale, lineHeight = QuranStyle.lineHeight * fontScale)
-    if (ui.heardAyahs.isEmpty()) {
-        Text(
-            stringResource(R.string.free_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Palette.Muted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-        )
+/** Free recitation: the ayahs recognised so far, each run of one surah under its title. */
+private sealed interface FreeEntry {
+    val key: String
+
+    data class Title(val surah: Int, val at: Int) : FreeEntry {
+        override val key get() = "t$at:$surah"
+    }
+
+    data class Verse(val ref: AyahRef) : FreeEntry {
+        override val key get() = "v${ref.surah}:${ref.ayah}"
+    }
+}
+
+private fun freeEntries(heard: List<AyahRef>): List<FreeEntry> {
+    val out = ArrayList<FreeEntry>()
+    var last = -1
+    heard.forEachIndexed { i, ref ->
+        if (ref.surah != last) {
+            last = ref.surah
+            out += FreeEntry.Title(ref.surah, i)
+        }
+        out += FreeEntry.Verse(ref)
+    }
+    return out
+}
+
+/**
+ * Brings item [index] into comfortable view: nothing moves while it is already in the upper part of the text, so the
+ * page doesn't jump on every word; otherwise it glides up to just below the top.
+ */
+private suspend fun LazyListState.follow(index: Int) {
+    val info = layoutInfo
+    val height = info.viewportEndOffset - info.viewportStartOffset
+    if (height <= 0) return
+    val item = info.visibleItemsInfo.firstOrNull { it.index == index }
+    if (item == null) {
+        animateScrollToItem(index)
         return
     }
-    val mistakes = ui.mistakeWords
-    var lastSurah = -1
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ui.heardAyahs.forEach { ref ->
-            val ayah = runCatching { quran.ayah(ref.surah, ref.ayah) }.getOrNull() ?: return@forEach
-            if (ref.surah != lastSurah) {
-                lastSurah = ref.surah
-                Text(
-                    stringResource(R.string.surah_name, quran.surah(ref.surah).nameAr),
-                    style = QuranStyle.copy(fontSize = 20.sp, color = Palette.GoldText, textAlign = TextAlign.Center),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            val lastWord = WordPos(ref.surah, ref.ayah, ayah.words.size)
-            val clean = lastWord in ui.recited && ref !in ui.mistakenAyahs
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                ayah.words.forEachIndexed { i, word -> Word(word, WordPos(ref.surah, ref.ayah, i + 1), ui, clean, mistakes, style) }
-                Text(ayahMarker(ref.ayah), style = style.copy(color = if (clean) Palette.Green else Palette.Gold))
-            }
-        }
-    }
+    val top = item.offset - info.viewportStartOffset
+    if (top >= 0 && top + minOf(item.size, height / 2) <= height * 2 / 3) return
+    animateScrollBy((top - height / 8).toFloat(), tween(FOLLOW_MS))
 }
 
 /** The latest mistake, said plainly, with a way to recite that ayah again. */
@@ -538,7 +576,7 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
         color = if (ui.listening && ui.silent) MistakeRed else Palette.Ink,
         textAlign = TextAlign.Center,
     )
-    if (ui.listening) LevelMeter(ui.level, active = ui.phase == Phase.LISTENING)
+    if (ui.listening) LevelMeter(vm, active = ui.phase == Phase.LISTENING)
     if (ui.phase == Phase.STARTING || ui.phase == Phase.FINISHING) {
         LinearProgressIndicator(Modifier.fillMaxWidth(0.5f), color = Palette.Green, trackColor = Palette.Line)
     }
@@ -567,7 +605,8 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
 
 /** A small bar that moves with the voice, so it's clear the microphone is hearing. */
 @Composable
-private fun LevelMeter(level: Float, active: Boolean) {
+private fun LevelMeter(vm: ReciteViewModel, active: Boolean) {
+    val level by vm.level.collectAsStateWithLifecycle()
     Row(
         Modifier.fillMaxWidth(0.6f).height(8.dp).background(Palette.Line, RoundedCornerShape(50)),
     ) {
