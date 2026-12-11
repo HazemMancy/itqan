@@ -47,7 +47,7 @@ val WordPos.ayahRef: AyahRef get() = AyahRef(surah, ayah)
 /** A mistake shown to the reciter. [at] is the first word it concerns, in the reference. */
 data class Mistake(val id: String, val at: WordPos, val errorClass: String)
 
-data class TakeSummary(val solid: Int, val total: Int, val mistakes: Int, val graduated: Boolean)
+data class TakeSummary(val solid: Int, val total: Int, val mistakes: Int, val graduated: Boolean, val tajweed: Int = 0)
 
 enum class Phase { IDLE, STARTING, LISTENING, FINISHING }
 
@@ -63,6 +63,11 @@ data class ReciteUi(
     val recited: Set<WordPos> = emptySet(),
     /** Mistakes on screen now, oldest first. */
     val mistakes: List<Mistake> = emptyList(),
+    /**
+     * Experimental tajweed notes (harakat, makharij, madd, shadda, ghunna, tafkheem, qalqalah), oldest first. They are
+     * hints only: they never count against an ayah, never alert, and never stop the take.
+     */
+    val tajweed: List<Mistake> = emptyList(),
     /** Ayahs that had a confirmed mistake in this take (they don't count as clean). */
     val mistakenAyahs: Set<AyahRef> = emptySet(),
     /** Memorization: the reader is clearly reciting outside the chosen passage, here. */
@@ -78,6 +83,7 @@ data class ReciteUi(
 ) {
     val listening: Boolean get() = phase == Phase.STARTING || phase == Phase.LISTENING
     val mistakeWords: Set<WordPos> get() = mistakes.map { it.at }.toSet()
+    val tajweedWords: Set<WordPos> get() = tajweed.map { it.at }.toSet()
 }
 
 /**
@@ -146,11 +152,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         stopQuietly {
             _ui.update { s ->
                 val keep = if (s.mode == ReciteMode.FREE || from == null) s.recited else s.recited.filter { it.ayah < from }.toSet()
-                s.copy(recited = keep, mistakes = emptyList(), offPassage = null, current = null, tracking = null, error = null, summary = null, silent = false)
+                s.copy(recited = keep, mistakes = emptyList(), tajweed = emptyList(), offPassage = null, current = null, tracking = null, error = null, summary = null, silent = false)
             }
             begin(from)
         }
     }
+
+    private fun policy() = policy(store.current.settings.tajweedCheck)
 
     private fun begin(fromAyah: Int?) {
         val u = _ui.value
@@ -172,10 +180,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                 quran = quran ?: Quran.load(getApplication())
                 val p = u.passage
                 val s = if (u.mode == ReciteMode.FREE || p == null) {
-                    tilawa.startFreeRecitation(POLICY)
+                    tilawa.startFreeRecitation(policy())
                 } else {
                     val from = (fromAyah ?: p.fromAyah).coerceIn(p.fromAyah, p.toAyah)
-                    tilawa.startMemorization(TilawaPassage(p.surah, from, p.toAyah), POLICY)
+                    tilawa.startMemorization(TilawaPassage(p.surah, from, p.toAyah), policy())
                 }
                 if (id != takeId) {
                     s.dispose()
@@ -375,6 +383,15 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { u ->
             val p = u.passage
             if (u.mode != ReciteMode.FREE && p != null && !p.contains(at.surah, at.ayah)) return@update u
+            if (e.errorClass !in WORD_CLASSES) {
+                // A tajweed note: shown gently while the engine is sure of it, taken down when it isn't.
+                val left = u.tajweed.filterNot { it.id == e.id }
+                return@update if (e.state == "confirmed") {
+                    u.copy(tajweed = (left + Mistake(e.id, at, e.errorClass)).takeLast(MAX_TAJWEED))
+                } else {
+                    u.copy(tajweed = left)
+                }
+            }
             val shown = e.state == "confirmed" || (e.state == "suspected" && e.due)
             when {
                 shown -> u.copy(
@@ -429,7 +446,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val u = _ui.value
         val p = u.passage
         if (u.mode == ReciteMode.FREE || p == null) {
-            _ui.update { it.copy(phase = Phase.IDLE, current = null, summary = TakeSummary(it.heardAyahs.size, it.heardAyahs.size, it.mistakenAyahs.size, false)) }
+            _ui.update { it.copy(phase = Phase.IDLE, current = null, summary = TakeSummary(it.heardAyahs.size, it.heardAyahs.size, it.mistakenAyahs.size, false, it.tajweed.size)) }
             return
         }
         val reached = reachedAyahs(u)
@@ -443,7 +460,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             it.copy(
                 phase = Phase.IDLE,
                 current = null,
-                summary = TakeSummary((reached - mistaken).size, p.size, (mistaken intersect (p.fromAyah..p.toAyah).toSet()).size, graduated),
+                summary = TakeSummary((reached - mistaken).size, p.size, (mistaken intersect (p.fromAyah..p.toAyah).toSet()).size, graduated, it.tajweed.size),
             )
         }
     }
@@ -462,14 +479,21 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val MAX_HEARD = 30
         private const val SKIP_ID = "itqan-skip-"
 
+        private const val MAX_TAJWEED = 20
+
+        /** Word-level mistakes. Every other checker class is a pronunciation (tajweed) note. */
+        private val WORD_CLASSES = setOf("wrong_word", "omitted_word", "added_word", "skipped_passage")
+
         /**
          * Stricter and quicker than Tilawa's defaults: a mistake is confirmed as soon as the next word starts (instead of
          * 2.5 s later), with a lower confidence bar, and a mistake the reader corrects still counts against the ayah.
+         * With [tajweed], Tilawa's Pronunciation Mode is on too.
          */
-        val POLICY = SessionPolicy(
+        fun policy(tajweed: Boolean) = SessionPolicy(
             confirm = SessionPolicy.Confirm.AfterNextWord,
             minConfidence = 0.5,
             countSelfCorrections = true,
+            pronunciation = if (tajweed) SessionPolicy.Pronunciation.All else null,
         )
     }
 }
