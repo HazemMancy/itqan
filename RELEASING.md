@@ -25,13 +25,7 @@ Keep a private backup of the keystore and its passwords. If the key is lost, exi
 
 1. Raise `itqan.versionName` in `gradle.properties` (for example `1.0.1`). The versionCode is derived from it.
 2. Add a `## 1.0.1` section to `CHANGELOG.md`. Its text becomes the release notes that the app shows.
-3. Merge to `main`, then tag and push:
-
-   ```
-   git tag v1.0.1
-   git push origin v1.0.1
-   ```
-
-4. The **Release** workflow runs the tests, builds and signs `itqan-1.0.1.apk`, writes `itqan-1.0.1.apk.sha256` and publishes the GitHub release with both files.
+3. Merge to `main`. (Pushing a `v1.0.1` tag also works.)
+4. The **Release** workflow sees that 1.0.1 has no release yet, runs the tests, builds and signs `itqan-1.0.1.apk`, writes `itqan-1.0.1.apk.sha256` and publishes the GitHub release with both files.
 
 The app's updater reads `releases/latest`, so drafts and pre-releases are ignored. A release without the `.sha256` file is refused by the app.
