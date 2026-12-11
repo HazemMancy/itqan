@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
+import com.hazem.itqan.data.DetectSpeed
 import com.hazem.itqan.recite.LatencyLog
 import com.hazem.itqan.ui.theme.Palette
 
@@ -56,6 +57,22 @@ fun LatencyScreen(onBack: () -> Unit) {
                 Text(stringResource(R.string.latency_events, num(st.events)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 Text(stringResource(R.string.latency_model, st.model ?: dash, num(st.threads)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
+            val modes = LatencyLog.byMode(st, DetectSpeed.entries.map { it.name })
+            if (modes.isNotEmpty()) {
+                ItqanCard(padding = 16.dp) {
+                    Text(stringResource(R.string.latency_by_mode), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.latency_by_mode_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                    modes.forEach { m ->
+                        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = Palette.Line)
+                        Text(modeName(m.mode), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(R.string.latency_mode_row, num(m.alerts), ms(m.avgFromWordMs), ms(m.avgFromSuspectMs), num(m.withdrawn)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Palette.Muted,
+                        )
+                    }
+                }
+            }
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.latency_alerts), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
@@ -65,7 +82,8 @@ fun LatencyScreen(onBack: () -> Unit) {
                 st.alerts.asReversed().forEachIndexed { i, a ->
                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 6.dp), color = Palette.Line)
                     val kind = stringResource(if (a.early) R.string.latency_early else R.string.latency_confirmed)
-                    Text("${num(a.word.surah)}:${num(a.word.ayah)}:${num(a.word.word)} · ${a.errorClass} · $kind", style = MaterialTheme.typography.bodyMedium)
+                    val mode = if (a.mode.isEmpty()) "" else " · " + modeName(a.mode)
+                    Text("${num(a.word.surah)}:${num(a.word.ayah)}:${num(a.word.word)} · ${a.errorClass} · $kind$mode", style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.latency_alert_row, ms(a.fromWordMs), ms(a.fromSuspectMs)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 }
             }
@@ -73,3 +91,7 @@ fun LatencyScreen(onBack: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun modeName(mode: String): String =
+    DetectSpeed.entries.firstOrNull { it.name == mode }?.let { stringResource(it.label()) } ?: mode

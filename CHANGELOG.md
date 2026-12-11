@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5
+
+- Recite: a new "Mistake detection speed" setting with three choices. Instant (the new default) shows a wrong or added word the moment the engine's sound-by-sound comparison with the expected text clearly goes off, with no extra wait. Balanced is the 1.0.4 behaviour: a less clear suspicion waits one model step (about a third of a second). After confirmation is the older, slower path that waits until you start the next word; choose it if marks appear and then go away too often.
+- In Instant mode, a suspicion that is less clear still waits one step, so a passing sound doesn't flag a correct word.
+- The hidden speed screen now groups alerts by detection speed, with the average time from the start of the word and from the first suspicion, and counts the marks that appeared and were taken back, so the modes can be compared on the same phone.
+- The app already runs Tilawa's smallest int8 (compressed) model on phones; this release does not change the model.
+
 ## 1.0.4
 
 - Recite: a wrong or added word is now flagged as soon as the engine suspects it and the suspicion holds for about a third of a second, instead of waiting until you start the next word. If the engine changes its mind, the mark comes off and doesn't count.

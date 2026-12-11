@@ -97,6 +97,14 @@
     <string name="settings_mistake_vibrate_sub">A vibration as soon as a mistake is caught</string>
     <string name="settings_mistake_sound">Sound on a mistake</string>
     <string name="settings_mistake_sound_sub">A tone as soon as a mistake is caught</string>
+    <string name="settings_detect_speed">Mistake detection speed</string>
+    <string name="settings_detect_speed_sub">Instant is the fastest, and a red mark may sometimes show and then go away. After confirmation is the slowest and most accurate.</string>
+    <string name="detect_instant">Instant</string>
+    <string name="detect_balanced">Balanced</string>
+    <string name="detect_confirmed">After confirmation</string>
+    <string name="latency_by_mode">By detection speed</string>
+    <string name="latency_by_mode_sub">Change the speed in Settings and recite the same mistakes to compare the modes.</string>
+    <string name="latency_mode_row">Alerts: %1$s · average from the start of the word: %2$s · from first suspicion: %3$s · marks taken back: %4$s</string>
     <string name="settings_alert_strength">Alert strength</string>
     <string name="alert_soft">Soft</string>
     <string name="alert_medium">Medium</string>

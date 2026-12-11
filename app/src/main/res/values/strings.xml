@@ -103,6 +103,14 @@
     <string name="settings_mistake_vibrate_sub">اهتزاز فور اكتشاف خطأ في التلاوة</string>
     <string name="settings_mistake_sound">صوت عند الخطأ</string>
     <string name="settings_mistake_sound_sub">نغمة فور اكتشاف خطأ في التلاوة</string>
+    <string name="settings_detect_speed">سرعة اكتشاف الخطأ</string>
+    <string name="settings_detect_speed_sub">فوري هو الأسرع، وقد تظهر علامة حمراء ثم تختفي أحيانًا. بعد التأكيد هو الأبطأ والأدق.</string>
+    <string name="detect_instant">فوري</string>
+    <string name="detect_balanced">متوازن</string>
+    <string name="detect_confirmed">بعد التأكيد</string>
+    <string name="latency_by_mode">حسب سرعة الاكتشاف</string>
+    <string name="latency_by_mode_sub">غيّر السرعة من الإعدادات واقرأ بنفس الأخطاء لتقارن بين الأوضاع.</string>
+    <string name="latency_mode_row">تنبيهات: %1$s · متوسط من بداية الكلمة: %2$s · من أول اشتباه: %3$s · علامات اختفت: %4$s</string>
     <string name="settings_alert_strength">قوة التنبيه</string>
     <string name="alert_soft">خفيف</string>
     <string name="alert_medium">متوسط</string>

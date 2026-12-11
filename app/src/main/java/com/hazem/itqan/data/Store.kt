@@ -27,7 +27,17 @@ data class Settings(
     val tajweedCheck: Boolean = false,
     /** How firm the mistake vibration and tone are. */
     val alertStrength: AlertStrength = AlertStrength.STRONG,
+    /** How soon a suspected wrong or added word is shown and announced. */
+    val detectSpeed: DetectSpeed = DetectSpeed.INSTANT,
 )
+
+/**
+ * When a wrong or added word shows. INSTANT: the moment the engine's sound-by-sound comparison with the expected text
+ * diverges clearly (a less clear divergence waits one model step). BALANCED: every suspicion waits one model step
+ * (1.0.4). CONFIRMED: only once the engine confirms it, after the next word starts (1.0.3 and earlier); the fallback if
+ * the faster modes flag too much.
+ */
+enum class DetectSpeed { INSTANT, BALANCED, CONFIRMED }
 
 /** Mistake alert strength: soft (a tap and a quiet beep), medium, or strong (a firm double buzz and a loud double beep). */
 enum class AlertStrength { SOFT, MEDIUM, STRONG }
@@ -100,6 +110,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mistakeSound", s.mistakeSound)
                 put("tajweedCheck", s.tajweedCheck)
                 put("alertStrength", s.alertStrength.name)
+                put("detectSpeed", s.detectSpeed.name)
             })
             put("portions", JSONArray().apply {
                 d.portions.values.forEach { p ->
@@ -135,6 +146,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mistakeSound = s.optBoolean("mistakeSound", true),
                 tajweedCheck = s.optBoolean("tajweedCheck", false),
                 alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,
+                detectSpeed = DetectSpeed.entries.firstOrNull { it.name == s.optString("detectSpeed") } ?: DetectSpeed.INSTANT,
             )
             val portions = mutableMapOf<String, PortionState>()
             o.optJSONArray("portions")?.let { arr ->
