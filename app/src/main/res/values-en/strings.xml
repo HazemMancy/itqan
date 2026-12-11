@@ -98,9 +98,9 @@
     <string name="settings_mistake_sound">Sound on a mistake</string>
     <string name="settings_mistake_sound_sub">A tone as soon as a mistake is caught</string>
     <string name="settings_alert_strength">Alert strength</string>
-    <string name="strength_soft">Soft</string>
-    <string name="strength_medium">Medium</string>
-    <string name="strength_strong">Strong</string>
+    <string name="alert_soft">Soft</string>
+    <string name="alert_medium">Medium</string>
+    <string name="alert_strong">Strong</string>
     <string name="latency_title">Speed measurements</string>
     <string name="latency_clear">Clear</string>
     <string name="latency_note">For testing: this phone\'s figures in milliseconds. Kept in memory only, never sent.</string>

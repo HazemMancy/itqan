@@ -271,9 +271,9 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
 }
 
 private fun AlertStrength.label() = when (this) {
-    AlertStrength.SOFT -> R.string.strength_soft
-    AlertStrength.MEDIUM -> R.string.strength_medium
-    AlertStrength.STRONG -> R.string.strength_strong
+    AlertStrength.SOFT -> R.string.alert_soft
+    AlertStrength.MEDIUM -> R.string.alert_medium
+    AlertStrength.STRONG -> R.string.alert_strong
 }
 
 @Composable
