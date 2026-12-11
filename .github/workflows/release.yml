@@ -112,7 +112,8 @@ jobs:
         run: |
           if [ "$PREVIEW" = "true" ]; then
             TITLE="Itqan $VERSION preview"
-            NOTES=$(cat .github/preview-notes.md)
+            CHANGES=$(awk -v v="## $VERSION" '$0 ~ "^## " {p = ($0 == v)} p && $0 != v' CHANGELOG.md)
+            NOTES=$(printf '%s\n\n## What changed in %s\n%s\n' "$(cat .github/preview-notes.md)" "$VERSION" "$CHANGES")
             FLAGS="--prerelease"
           else
             TITLE="Itqan $VERSION"

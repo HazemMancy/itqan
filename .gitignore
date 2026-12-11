@@ -10,3 +10,5 @@ build/
 /captures
 .externalNativeBuild
 .cxx
+# The public preview test key is meant to be in the repo (not the release key).
+!app/preview-debug.keystore

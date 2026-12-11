@@ -32,6 +32,7 @@ import com.hazem.itqan.data.Plan
 import com.hazem.itqan.data.Progress
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.recite.ReciteMode
 import com.hazem.itqan.recite.ReciteViewModel
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.update.Updater
@@ -50,7 +51,7 @@ fun ItqanRoot() {
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var overlay by rememberSaveable { mutableStateOf(Overlay.NONE) }
     var passageId by rememberSaveable { mutableStateOf<String?>(null) }
-    var hideMode by rememberSaveable { mutableStateOf(false) }
+    var reciteMode by rememberSaveable { mutableStateOf(ReciteMode.SHOW) }
     val reciteVm: ReciteViewModel = viewModel()
 
     // A quiet update check on launch, at most twice a day.
@@ -76,7 +77,7 @@ fun ItqanRoot() {
 
     fun openRecite(p: Passage, hide: Boolean) {
         passageId = p.id
-        hideMode = hide
+        reciteMode = if (hide) ReciteMode.HIDE else ReciteMode.SHOW
         overlay = Overlay.NONE
         tab = Tab.RECITE
     }
@@ -135,8 +136,8 @@ fun ItqanRoot() {
                 Tab.RECITE -> {
                     val passage = passageId?.let(Passage::parse) ?: progress.currentWird?.passage ?: plan.first()
                     ReciteScreen(
-                        q, store, reciteVm, passage, hideMode,
-                        onHideMode = { hideMode = it },
+                        q, store, reciteVm, passage, reciteMode,
+                        onMode = { reciteMode = it },
                         onPassage = { passageId = it.id },
                     )
                 }

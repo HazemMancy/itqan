@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +55,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -66,13 +70,20 @@ import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Plan
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.recite.EngineState
+import com.hazem.itqan.recite.Mistake
+import com.hazem.itqan.recite.Phase
 import com.hazem.itqan.recite.ReciteEngine
+import com.hazem.itqan.recite.ReciteMode
 import com.hazem.itqan.recite.ReciteUi
 import com.hazem.itqan.recite.ReciteViewModel
 import com.hazem.itqan.recite.WordPos
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.ui.theme.QuranStyle
+
+private val MistakeRed = Color(0xFFB3261E)
+private val MistakeBg = Color(0xFFFBE9E7)
 
 @Composable
 fun ReciteScreen(
@@ -80,81 +91,104 @@ fun ReciteScreen(
     store: Store,
     vm: ReciteViewModel,
     passage: Passage,
-    hideMode: Boolean,
-    onHideMode: (Boolean) -> Unit,
+    mode: ReciteMode,
+    onMode: (ReciteMode) -> Unit,
     onPassage: (Passage) -> Unit,
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val ui by vm.ui.collectAsStateWithLifecycle()
     val engine by ReciteEngine.state.collectAsStateWithLifecycle()
     val data by store.data.collectAsStateWithLifecycle()
     val fontScale = data.settings.fontScale
     var pickSurah by remember { mutableStateOf(false) }
     var micDenied by remember { mutableStateOf(false) }
+    val free = mode == ReciteMode.FREE
+    val hide = mode == ReciteMode.HIDE
 
-    LaunchedEffect(passage) { vm.setPassage(passage) }
+    LaunchedEffect(passage, mode) { vm.setPassage(passage, mode) }
     LaunchedEffect(Unit) {
         if (ReciteEngine.isDownloaded(context)) ReciteEngine.load(context, store.current.settings.telemetry)
+    }
+    // Keep the screen on while listening, so a long recitation isn't cut off by the screen timeout.
+    DisposableEffect(ui.listening) {
+        view.keepScreenOn = ui.listening
+        onDispose { view.keepScreenOn = false }
     }
 
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) vm.start() else micDenied = true
     }
-    fun startListening() {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.start()
+    fun withMic(action: () -> Unit) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) action()
         else micLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     val ayahs = quran.ayahs(passage)
     val surah = quran.surah(passage.surah)
     val portions = remember(passage.surah) { Plan.split(passage.surah, quran.ayahsOf(passage.surah).map { it.words.size }) }
+    val busy = ui.listening || ui.phase == Phase.FINISHING
 
     Column(Modifier.fillMaxSize()) {
-        // Header: title, surah picker, show/hide switch.
+        // Header: title, mode switch, surah picker and portions.
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(if (hideMode) R.string.hide_title else R.string.recite_title),
+                    stringResource(
+                        when (mode) {
+                            ReciteMode.SHOW -> R.string.recite_title
+                            ReciteMode.HIDE -> R.string.hide_title
+                            ReciteMode.FREE -> R.string.free_title
+                        },
+                    ),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f),
                 )
-                ModeSwitch(hideMode, enabled = !ui.listening, onChange = onHideMode)
+                ModeSwitch(mode, enabled = !busy, onChange = onMode)
             }
-            Row(
-                Modifier
-                    .background(Palette.Card, RoundedCornerShape(14.dp))
-                    .border(1.dp, Palette.Line, RoundedCornerShape(14.dp))
-                    .clickable(enabled = !ui.listening) { pickSurah = true }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.surah_name, surahLabel(surah)), style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.size(6.dp))
-                Icon(ItqanIcons.Expand, contentDescription = stringResource(R.string.choose_surah), tint = Palette.Muted, modifier = Modifier.size(20.dp))
-            }
-            if (portions.size > 1) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(portions) { p ->
-                        val selected = p == passage
-                        Box(
-                            Modifier
-                                .background(if (selected) Palette.Green else Palette.Card, RoundedCornerShape(50))
-                                .border(1.dp, if (selected) Palette.Green else Palette.Line, RoundedCornerShape(50))
-                                .clickable(enabled = !ui.listening) { onPassage(p) }
-                                .padding(horizontal = 12.dp, vertical = 5.dp),
-                        ) {
-                            Text(
-                                "${num(p.fromAyah)}–${num(p.toAyah)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) Color.White else Palette.Ink,
-                            )
+            if (!free) {
+                Row(
+                    Modifier
+                        .background(Palette.Card, RoundedCornerShape(14.dp))
+                        .border(1.dp, Palette.Line, RoundedCornerShape(14.dp))
+                        .clickable(enabled = !busy) { pickSurah = true }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.surah_name, surahLabel(surah)), style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.size(6.dp))
+                    Icon(ItqanIcons.Expand, contentDescription = stringResource(R.string.choose_surah), tint = Palette.Muted, modifier = Modifier.size(20.dp))
+                }
+                if (portions.size > 1) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(portions) { p ->
+                            val selected = p == passage
+                            Box(
+                                Modifier
+                                    .background(if (selected) Palette.Green else Palette.Card, RoundedCornerShape(50))
+                                    .border(1.dp, if (selected) Palette.Green else Palette.Line, RoundedCornerShape(50))
+                                    .clickable(enabled = !busy) { onPassage(p) }
+                                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                            ) {
+                                Text(
+                                    "${num(p.fromAyah)}–${num(p.toAyah)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (selected) Color.White else Palette.Ink,
+                                )
+                            }
                         }
                     }
                 }
+            } else {
+                Text(stringResource(R.string.free_intro), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
         }
 
         // The Mushaf text.
+        val scroll = rememberScrollState()
+        if (free) {
+            LaunchedEffect(ui.heardAyahs.size) { scroll.animateScrollTo(scroll.maxValue) }
+        }
         Column(
             Modifier
                 .weight(1f)
@@ -162,33 +196,48 @@ fun ReciteScreen(
                 .padding(horizontal = 16.dp)
                 .background(Palette.Card, RoundedCornerShape(22.dp))
                 .border(1.dp, Palette.Line, RoundedCornerShape(22.dp))
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(18.dp),
         ) {
-            Text(
-                stringResource(R.string.surah_name, surah.nameAr),
-                style = QuranStyle.copy(fontSize = 22.sp, color = Palette.GoldText, textAlign = TextAlign.Center),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Palette.Line)
+            if (!free) {
+                Text(
+                    stringResource(R.string.surah_name, surah.nameAr),
+                    style = QuranStyle.copy(fontSize = 22.sp, color = Palette.GoldText, textAlign = TextAlign.Center),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Palette.Line)
+            }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                if (hideMode) HiddenText(ayahs, ui, vm.reachedAyahs(ui), fontScale)
-                else MushafText(ayahs, ui, fontScale)
+                when (mode) {
+                    ReciteMode.SHOW -> MushafText(ayahs, ui, vm.reachedAyahs(ui), fontScale)
+                    ReciteMode.HIDE -> HiddenText(ayahs, ui, vm.reachedAyahs(ui), fontScale)
+                    ReciteMode.FREE -> FreeText(quran, ui, fontScale)
+                }
             }
         }
 
-        // Status and controls.
+        // Feedback, status and controls.
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             when (val e = engine) {
-                EngineState.Ready -> ReadyControls(ui, vm, hideMode, ayahs.size, onStart = ::startListening)
+                EngineState.Ready -> {
+                    val off = ui.offPassage
+                    val mistake = ui.mistakes.lastOrNull()
+                    if (!free && off != null && ui.summary == null) {
+                        OffPassageCard(quran, passage, off, onRetry = { withMic { vm.retryFrom(vm.nextAyah()) } })
+                    } else if (mistake != null && ui.summary == null) {
+                        MistakeCard(quran, mistake, free, onRetry = { withMic { vm.retryFrom(if (free) null else mistake.at.ayah) } })
+                    }
+                    ReadyControls(quran, ui, vm, mode, ayahs.size, onStart = { withMic { vm.start() } })
+                }
                 EngineState.Idle -> EngineIntro(onDownload = { ReciteEngine.load(context, store.current.settings.telemetry) })
                 is EngineState.Loading -> EngineLoading(e.fraction)
                 is EngineState.Failed -> {
                     Text(stringResource(R.string.engine_error), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.error_detail, e.message), style = MaterialTheme.typography.bodySmall, color = MistakeRed, textAlign = TextAlign.Center)
                     Button(onClick = { ReciteEngine.load(context, store.current.settings.telemetry) }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green)) {
                         Text(stringResource(R.string.retry))
                     }
@@ -213,15 +262,15 @@ fun ReciteScreen(
 }
 
 @Composable
-private fun ModeSwitch(hide: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+private fun ModeSwitch(mode: ReciteMode, enabled: Boolean, onChange: (ReciteMode) -> Unit) {
     Row(Modifier.background(Palette.Line, RoundedCornerShape(50)).padding(3.dp)) {
-        listOf(false to R.string.mode_show, true to R.string.mode_hide).forEach { (value, label) ->
-            val on = value == hide
+        listOf(ReciteMode.SHOW to R.string.mode_show, ReciteMode.HIDE to R.string.mode_hide, ReciteMode.FREE to R.string.mode_free).forEach { (value, label) ->
+            val on = value == mode
             Box(
                 Modifier
                     .background(if (on) Palette.Green else Color.Transparent, RoundedCornerShape(50))
                     .clickable(enabled = enabled) { onChange(value) }
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Palette.Ink)
             }
@@ -229,47 +278,68 @@ private fun ModeSwitch(hide: Boolean, enabled: Boolean, onChange: (Boolean) -> U
     }
 }
 
-/** Words light up as they are recited; a mistake gets a gentle gold underline under the correct word. */
+/** One word, coloured by what was heard: green once recited, red with an underline on a mistake, gold behind the current word. */
+@Composable
+private fun Word(text: String, pos: WordPos, ui: ReciteUi, cleanAyah: Boolean, mistakes: Set<WordPos>, style: androidx.compose.ui.text.TextStyle) {
+    val current = ui.listening && ui.current == pos
+    val recited = pos in ui.recited
+    val mistake = pos in mistakes
+    Text(
+        text,
+        style = style.copy(color = if (mistake) MistakeRed else if (recited) Palette.Green else Palette.Ink),
+        modifier = Modifier
+            .background(
+                when {
+                    current -> Palette.SoftGold
+                    mistake -> MistakeBg
+                    cleanAyah -> Palette.GreenTint
+                    else -> Color.Transparent
+                },
+                RoundedCornerShape(8.dp),
+            )
+            .then(if (mistake) Modifier.redUnderline() else Modifier)
+            .padding(horizontal = 2.dp),
+    )
+}
+
+/** Words light up green as they are recited; an ayah recited cleanly gets a soft green background. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MushafText(ayahs: List<Ayah>, ui: ReciteUi, fontScale: Float) {
+private fun MushafText(ayahs: List<Ayah>, ui: ReciteUi, reached: Set<Int>, fontScale: Float) {
     val style = QuranStyle.copy(fontSize = QuranStyle.fontSize * fontScale, lineHeight = QuranStyle.lineHeight * fontScale)
     val mistakes = ui.mistakeWords
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         ayahs.forEach { ayah ->
+            val clean = ayah.number in reached && AyahRef(ayah.surah, ayah.number) !in ui.mistakenAyahs
             ayah.words.forEachIndexed { i, word ->
-                val pos = WordPos(ayah.number, i + 1)
-                val current = ui.listening && ui.current == pos
-                val recited = ui.furthest?.let { pos <= it } == true
-                val mistake = pos in mistakes
-                Text(
-                    word,
-                    style = style.copy(color = if (recited && !mistake) Palette.Green else if (mistake) Palette.GoldText else Palette.Ink),
-                    modifier = Modifier
-                        .background(if (current) Palette.SoftGold else Color.Transparent, RoundedCornerShape(8.dp))
-                        .then(if (mistake) Modifier.goldUnderline() else Modifier)
-                        .padding(horizontal = 2.dp),
-                )
+                Word(word, WordPos(ayah.surah, ayah.number, i + 1), ui, clean, mistakes, style)
             }
-            Text(ayahMarker(ayah.number), style = style.copy(color = Palette.Gold))
+            Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.Green else Palette.Gold))
         }
     }
 }
 
-private fun Modifier.goldUnderline() = drawBehind {
+private fun Modifier.redUnderline() = drawBehind {
     val y = size.height - 6.dp.toPx()
-    drawLine(Palette.Gold, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.5.dp.toPx())
+    drawLine(MistakeRed, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.5.dp.toPx())
 }
 
 /** Hide mode: ayahs stay covered until they are recited from memory. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HiddenText(ayahs: List<Ayah>, ui: ReciteUi, reached: Set<Int>, fontScale: Float) {
     val style = QuranStyle.copy(fontSize = QuranStyle.fontSize * fontScale, lineHeight = QuranStyle.lineHeight * fontScale)
+    val mistakes = ui.mistakeWords
     val next = ayahs.firstOrNull { it.number !in reached }?.number
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ayahs.forEach { ayah ->
-            if (ayah.number in reached) {
-                Text(ayah.text + " " + ayahMarker(ayah.number), style = style.copy(color = Palette.Green))
+            val shown = ayah.number in reached || mistakes.any { it.ayah == ayah.number && it.surah == ayah.surah }
+            if (shown) {
+                val clean = ayah.number in reached && AyahRef(ayah.surah, ayah.number) !in ui.mistakenAyahs
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    ayah.words.forEachIndexed { i, word -> Word(word, WordPos(ayah.surah, ayah.number, i + 1), ui, clean, mistakes, style) }
+                    Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.Green else Palette.Gold))
+                }
             } else {
                 val isNext = ayah.number == next
                 val words = ayah.words.size
@@ -294,27 +364,141 @@ private fun HiddenText(ayahs: List<Ayah>, ui: ReciteUi, reached: Set<Int>, fontS
     }
 }
 
-private fun Modifier.dashedBorder() = drawBehind {
-    drawRoundRect(
-        color = Palette.Gold,
-        style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
-    )
+/** Free recitation: every ayah recognised so far, wherever it is in the Quran, with its surah. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FreeText(quran: Quran, ui: ReciteUi, fontScale: Float) {
+    val style = QuranStyle.copy(fontSize = QuranStyle.fontSize * fontScale, lineHeight = QuranStyle.lineHeight * fontScale)
+    if (ui.heardAyahs.isEmpty()) {
+        Text(
+            stringResource(R.string.free_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Palette.Muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        )
+        return
+    }
+    val mistakes = ui.mistakeWords
+    var lastSurah = -1
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ui.heardAyahs.forEach { ref ->
+            val ayah = runCatching { quran.ayah(ref.surah, ref.ayah) }.getOrNull() ?: return@forEach
+            if (ref.surah != lastSurah) {
+                lastSurah = ref.surah
+                Text(
+                    stringResource(R.string.surah_name, quran.surah(ref.surah).nameAr),
+                    style = QuranStyle.copy(fontSize = 20.sp, color = Palette.GoldText, textAlign = TextAlign.Center),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            val lastWord = WordPos(ref.surah, ref.ayah, ayah.words.size)
+            val clean = lastWord in ui.recited && ref !in ui.mistakenAyahs
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                ayah.words.forEachIndexed { i, word -> Word(word, WordPos(ref.surah, ref.ayah, i + 1), ui, clean, mistakes, style) }
+                Text(ayahMarker(ref.ayah), style = style.copy(color = if (clean) Palette.Green else Palette.Gold))
+            }
+        }
+    }
+}
+
+/** The latest mistake, said plainly, with a way to recite that ayah again. */
+@Composable
+private fun MistakeCard(quran: Quran, m: Mistake, free: Boolean, onRetry: () -> Unit) {
+    val word = runCatching { quran.ayah(m.at.surah, m.at.ayah).words[m.at.word - 1] }.getOrDefault("")
+    val where = if (free) {
+        stringResource(R.string.where_surah_ayah, surahLabel(quran.surah(m.at.surah)), num(m.at.ayah))
+    } else {
+        stringResource(R.string.where_ayah, num(m.at.ayah))
+    }
+    val what = when (m.errorClass) {
+        "omitted_word" -> stringResource(R.string.mistake_omitted, word)
+        "added_word" -> stringResource(R.string.mistake_added, word)
+        "skipped_passage" -> stringResource(R.string.mistake_skipped, word)
+        else -> stringResource(R.string.mistake_wrong, word)
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MistakeBg, RoundedCornerShape(16.dp))
+            .border(1.dp, MistakeRed.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.mistake_title, where), style = MaterialTheme.typography.titleSmall, color = MistakeRed, fontWeight = FontWeight.SemiBold)
+        Text(what, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
+        Text(stringResource(R.string.mistake_again), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        OutlinedButton(onClick = onRetry) {
+            Text(
+                if (free) stringResource(R.string.retry) else stringResource(R.string.retry_from, num(m.at.ayah)),
+                color = MistakeRed,
+            )
+        }
+    }
+}
+
+/** Recited from outside the chosen passage: shows what was recognised and where to start again. */
+@Composable
+private fun OffPassageCard(quran: Quran, passage: Passage, at: WordPos, onRetry: () -> Unit) {
+    val ayah = runCatching { quran.ayah(at.surah, at.ayah) }.getOrNull()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MistakeBg, RoundedCornerShape(16.dp))
+            .border(1.dp, MistakeRed.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.off_title), style = MaterialTheme.typography.titleSmall, color = MistakeRed, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(R.string.off_heard, surahLabel(quran.surah(at.surah)), num(at.ayah)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Palette.Ink,
+        )
+        if (ayah != null) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(
+                    ayah.text + " " + ayahMarker(ayah.number),
+                    style = QuranStyle.copy(fontSize = 20.sp, lineHeight = 40.sp, color = MistakeRed),
+                    maxLines = 3,
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.off_expected, surahLabel(quran.surah(passage.surah)), num(passage.fromAyah), num(passage.toAyah)),
+            style = MaterialTheme.typography.bodySmall,
+            color = Palette.Muted,
+        )
+        OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.off_retry), color = MistakeRed) }
+    }
 }
 
 @Composable
-private fun ReadyControls(ui: ReciteUi, vm: ReciteViewModel, hideMode: Boolean, ayahCount: Int, onStart: () -> Unit) {
+private fun errorText(code: String): String = when (code) {
+    ReciteViewModel.ERR_ENGINE -> stringResource(R.string.err_engine)
+    ReciteViewModel.ERR_MIC -> stringResource(R.string.err_mic)
+    ReciteViewModel.ERR_MIC_BUSY -> stringResource(R.string.err_mic_busy)
+    else -> stringResource(R.string.error_detail, code)
+}
+
+@Composable
+private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode: ReciteMode, ayahCount: Int, onStart: () -> Unit) {
     val summary = ui.summary
+    val free = mode == ReciteMode.FREE
     if (summary != null && !ui.listening) {
         ItqanCard(padding = 14.dp) {
-            Text(
-                stringResource(if (summary.graduated) R.string.portion_learned else R.string.session_saved),
-                style = MaterialTheme.typography.titleSmall,
-                color = Palette.Green,
-            )
-            Text(stringResource(R.string.session_summary, num(summary.solid), num(summary.total)), style = MaterialTheme.typography.bodyMedium)
+            if (free) {
+                Text(stringResource(R.string.free_summary, num(summary.total)), style = MaterialTheme.typography.titleSmall, color = Palette.Green)
+            } else {
+                Text(
+                    stringResource(if (summary.graduated) R.string.portion_learned else R.string.session_saved),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Palette.Green,
+                )
+                Text(stringResource(R.string.session_summary, num(summary.solid), num(summary.total)), style = MaterialTheme.typography.bodyMedium)
+            }
             if (summary.mistakes > 0) {
-                Text(stringResource(R.string.session_mistakes, num(summary.mistakes)), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText)
+                Text(stringResource(R.string.session_mistakes, num(summary.mistakes)), style = MaterialTheme.typography.bodySmall, color = MistakeRed)
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { vm.clearSummary() }) { Text(stringResource(R.string.session_again), color = Palette.Green) }
@@ -322,27 +506,46 @@ private fun ReadyControls(ui: ReciteUi, vm: ReciteViewModel, hideMode: Boolean, 
         return
     }
 
+    val reached = vm.reachedAyahs(ui)
+    val next = vm.nextAyah(ui)
+    val current = ui.current
     val status = when {
-        hideMode && ui.listening && vm.reachedAyahs(ui).size >= ayahCount -> stringResource(R.string.hide_done)
-        ui.mistakes.isNotEmpty() && ui.listening -> stringResource(R.string.mistake_note)
-        ui.listening && ui.tracking == "lost" -> stringResource(R.string.status_lost)
-        ui.listening && ui.furthest == null -> stringResource(R.string.status_finding)
-        ui.listening && hideMode -> stringResource(if (ui.hint) R.string.hide_hint_msg else R.string.hide_next)
-        ui.listening -> stringResource(R.string.status_listening)
-        else -> stringResource(R.string.status_ready)
+        ui.phase == Phase.STARTING -> stringResource(R.string.status_starting)
+        ui.phase == Phase.FINISHING -> stringResource(R.string.status_saving)
+        !ui.listening -> stringResource(if (free) R.string.free_ready else R.string.status_ready)
+        ui.silent -> stringResource(R.string.status_silent)
+        mode == ReciteMode.HIDE && reached.size >= ayahCount -> stringResource(R.string.hide_done)
+        ui.tracking == "lost" -> stringResource(R.string.status_lost)
+        ui.tracking == "locked" && current != null && free ->
+            stringResource(R.string.where_surah_ayah, surahLabel(quran.surah(current.surah)), num(current.ayah))
+        ui.tracking == "locked" && current != null && mode == ReciteMode.HIDE ->
+            stringResource(if (ui.hint) R.string.hide_hint_msg else R.string.hide_next)
+        ui.tracking == "locked" && current != null -> stringResource(R.string.status_following, num(current.ayah))
+        ui.tracking == "ambiguous" || ui.tracking == "acquiring" -> stringResource(R.string.status_finding)
+        free -> stringResource(R.string.free_listening)
+        else -> stringResource(R.string.status_begin, num(next ?: ui.passage?.fromAyah ?: 1))
     }
-    if (hideMode) {
+    if (mode == ReciteMode.HIDE) {
         Text(
-            stringResource(R.string.hide_count, num(vm.reachedAyahs(ui).size), num(ayahCount)),
+            stringResource(R.string.hide_count, num(reached.size), num(ayahCount)),
             style = MaterialTheme.typography.labelMedium,
             color = Palette.Muted,
         )
     }
-    Text(status, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink, textAlign = TextAlign.Center)
-    ui.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
+    Text(
+        status,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (ui.listening && ui.silent) MistakeRed else Palette.Ink,
+        textAlign = TextAlign.Center,
+    )
+    if (ui.listening) LevelMeter(ui.level, active = ui.phase == Phase.LISTENING)
+    if (ui.phase == Phase.STARTING || ui.phase == Phase.FINISHING) {
+        LinearProgressIndicator(Modifier.fillMaxWidth(0.5f), color = Palette.Green, trackColor = Palette.Line)
+    }
+    ui.error?.let { Text(errorText(it), style = MaterialTheme.typography.bodySmall, color = MistakeRed, textAlign = TextAlign.Center) }
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        if (hideMode) {
+        if (mode == ReciteMode.HIDE) {
             OutlinedButton(onClick = { vm.toggleHint() }, enabled = ui.listening) {
                 Icon(if (ui.hint) ItqanIcons.Eye else ItqanIcons.Bulb, contentDescription = null, modifier = Modifier.size(18.dp), tint = Palette.GoldText)
                 Spacer(Modifier.size(6.dp))
@@ -354,13 +557,34 @@ private fun ReadyControls(ui: ReciteUi, vm: ReciteViewModel, hideMode: Boolean, 
             Modifier
                 .size(72.dp)
                 .background(if (ui.listening) Palette.Gold else Palette.Green, CircleShape)
-                .clickable(onClickLabel = label) { if (ui.listening) vm.stop() else onStart() },
+                .clickable(enabled = ui.phase != Phase.FINISHING, onClickLabel = label) { if (ui.listening) vm.stop() else onStart() },
             contentAlignment = Alignment.Center,
         ) {
             Icon(if (ui.listening) ItqanIcons.Stop else ItqanIcons.Mic, contentDescription = label, tint = Color.White, modifier = Modifier.size(34.dp))
         }
     }
 }
+
+/** A small bar that moves with the voice, so it's clear the microphone is hearing. */
+@Composable
+private fun LevelMeter(level: Float, active: Boolean) {
+    Row(
+        Modifier.fillMaxWidth(0.6f).height(8.dp).background(Palette.Line, RoundedCornerShape(50)),
+    ) {
+        if (active && level > 0.01f) {
+            Box(Modifier.fillMaxWidth(level.coerceIn(0.02f, 1f)).fillMaxHeight().background(Palette.Green, RoundedCornerShape(50)))
+        }
+    }
+}
+
+private fun Modifier.dashedBorder() = drawBehind {
+    drawRoundRect(
+        color = Palette.Gold,
+        style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+    )
+}
+
 
 @Composable
 private fun EngineIntro(onDownload: () -> Unit) {

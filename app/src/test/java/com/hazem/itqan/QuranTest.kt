@@ -3,6 +3,8 @@ package com.hazem.itqan
 import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Plan
 import com.hazem.itqan.data.Quran
+import com.hazem.itqan.recite.WordPos
+import com.hazem.itqan.recite.Words
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,5 +53,23 @@ class QuranTest {
         assertEquals(114, plan[1].surah)
         assertTrue(plan.all { it.size <= Plan.MAX_AYAHS })
         assertEquals(plan.size, plan.map { it.id }.toSet().size)
+    }
+
+    @Test fun wordSpansWalkAcrossAyahsAndSurahs() {
+        val fatiha7 = quran.ayah(1, 7).words.size
+        // Inside one ayah.
+        assertEquals(listOf(WordPos(1, 1, 2), WordPos(1, 1, 3)), Words.between(quran, WordPos(1, 1, 2), WordPos(1, 1, 3)))
+        // From the last word of an ayah into the next.
+        val baqarah1 = quran.ayah(2, 1).words.size
+        assertEquals(
+            listOf(WordPos(2, 1, baqarah1), WordPos(2, 2, 1), WordPos(2, 2, 2)),
+            Words.between(quran, WordPos(2, 1, baqarah1), WordPos(2, 2, 2)),
+        )
+        // From the end of al-Fatiha into al-Baqarah.
+        assertEquals(listOf(WordPos(1, 7, fatiha7), WordPos(2, 1, 1)), Words.between(quran, WordPos(1, 7, fatiha7), WordPos(2, 1, 1)))
+        // A span reported backwards gives only the word itself.
+        assertEquals(listOf(WordPos(2, 2, 1)), Words.between(quran, WordPos(2, 3, 1), WordPos(2, 2, 1)))
+        // A word index the text doesn't have is skipped, never invented.
+        assertTrue(Words.between(quran, WordPos(1, 1, 50), WordPos(1, 1, 50)).isEmpty())
     }
 }
