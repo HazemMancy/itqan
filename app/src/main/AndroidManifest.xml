@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Listening to the recitation. Audio is processed on the phone and never uploaded. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- A short vibration when a recitation mistake is caught (can be turned off in Settings). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The gentle daily reminder. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The built-in updater hands downloaded releases to Android's package installer. -->

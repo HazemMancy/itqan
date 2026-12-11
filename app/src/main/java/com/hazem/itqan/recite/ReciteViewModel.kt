@@ -13,6 +13,7 @@ import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Srs
 import com.hazem.itqan.data.Stage
 import com.hazem.itqan.data.Store
+import dev.tilawa.SessionPolicy
 import dev.tilawa.TilawaEvent
 import dev.tilawa.TilawaSession
 import dev.tilawa.WordRef
@@ -68,8 +69,6 @@ data class ReciteUi(
     val offPassage: WordPos? = null,
     /** Free recitation: the ayahs recognised so far, in the order they were reached. */
     val heardAyahs: List<AyahRef> = emptyList(),
-    /** Microphone loudness, 0 to 1. */
-    val level: Float = 0f,
     /** True when the microphone has sent only silence for a few seconds. */
     val silent: Boolean = false,
     val hint: Boolean = false,
@@ -90,6 +89,21 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private val store = Store.get(app)
     private val _ui = MutableStateFlow(ReciteUi())
     val ui: StateFlow<ReciteUi> = _ui.asStateFlow()
+
+    /**
+     * Microphone loudness, 0 to 1. Kept apart from [ui] because it changes many times a second: only the level bar
+     * redraws, not the Mushaf text.
+     */
+    private val _level = MutableStateFlow(0f)
+    val level: StateFlow<Float> = _level.asStateFlow()
+
+    private val alert = MistakeAlert(app)
+    /** Mistakes already announced with a vibration or tone in this take, so each is announced once. */
+    private val alerted = HashSet<String>()
+    /** The first word of the passage this take started from. */
+    private var takeStart: WordPos? = null
+    /** Whether the reader was outside the passage at the last event: the alert sounds when an excursion starts. */
+    private var wasOff = false
 
     private var quran: Quran? = null
     private var session: TilawaSession? = null
@@ -147,16 +161,21 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         }
         finishing = false
         val id = ++takeId
-        _ui.update { it.copy(phase = Phase.STARTING, error = null, silent = false, level = 0f) }
+        _ui.update { it.copy(phase = Phase.STARTING, error = null, silent = false) }
+        _level.value = 0f
+        alerted.clear()
+        wasOff = false
+        val p0 = u.passage
+        takeStart = if (u.mode == ReciteMode.FREE || p0 == null) null else WordPos(p0.surah, (fromAyah ?: p0.fromAyah).coerceIn(p0.fromAyah, p0.toAyah), 1)
         viewModelScope.launch {
             try {
                 quran = quran ?: Quran.load(getApplication())
                 val p = u.passage
                 val s = if (u.mode == ReciteMode.FREE || p == null) {
-                    tilawa.startFreeRecitation()
+                    tilawa.startFreeRecitation(POLICY)
                 } else {
                     val from = (fromAyah ?: p.fromAyah).coerceIn(p.fromAyah, p.toAyah)
-                    tilawa.startMemorization(TilawaPassage(p.surah, from, p.toAyah))
+                    tilawa.startMemorization(TilawaPassage(p.surah, from, p.toAyah), POLICY)
                 }
                 if (id != takeId) {
                     s.dispose()
@@ -187,7 +206,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val chunks = Channel<FloatArray>(Channel.UNLIMITED)
         val reader = MicReader(
             onChunk = { samples -> chunks.trySend(samples) },
-            onLevel = { level, silentFor -> if (id == takeId) _ui.update { it.copy(level = level, silent = silentFor >= SILENCE_MS) } },
+            onLevel = { level, silentFor ->
+                if (id == takeId) {
+                    _level.value = level
+                    val silent = silentFor >= SILENCE_MS
+                    if (_ui.value.silent != silent) _ui.update { it.copy(silent = silent) }
+                }
+            },
             onStop = { chunks.close() },
         )
         reader.start()
@@ -214,7 +239,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     fun stop() {
         if (finishing || !_ui.value.listening) return
         finishing = true
-        _ui.update { it.copy(phase = Phase.FINISHING, level = 0f, silent = false) }
+        _ui.update { it.copy(phase = Phase.FINISHING, silent = false) }
+        _level.value = 0f
         viewModelScope.launch {
             val s = session
             try {
@@ -284,7 +310,20 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     val heard = (u.heardAyahs + span.map { it.ayahRef }).distinct().takeLast(MAX_HEARD)
                     u.copy(tracking = e.state, current = word, recited = recited, heardAyahs = heard)
                 }
-                p.contains(word.surah, word.ayah) -> u.copy(tracking = e.state, current = word, recited = recited, offPassage = null)
+                p.contains(word.surah, word.ayah) -> {
+                    val skipped = skippedBefore(q, top.spanStart.toPos(), recited, firstLock = takeStart.let { t -> t == null || u.recited.none { it >= t } })
+                    val mistakes = u.mistakes
+                        // A local skip whose words were heard after all (the engine placed them late) comes off.
+                        .filterNot { it.id.startsWith(SKIP_ID) && it.at in recited }
+                    if (skipped != null && mistakes.none { it.at == skipped.at }) {
+                        u.copy(
+                            tracking = e.state, current = word, recited = recited, offPassage = null,
+                            mistakes = mistakes + skipped, mistakenAyahs = u.mistakenAyahs + skipped.at.ayahRef,
+                        )
+                    } else {
+                        u.copy(tracking = e.state, current = word, recited = recited, offPassage = null, mistakes = mistakes)
+                    }
+                }
                 else -> {
                     // Recited from somewhere else: show what was heard, and the ayah that was due counts as not recalled.
                     val due = if (u.offPassage == null) nextAyah(u.copy(recited = recited), q) else null
@@ -300,18 +339,48 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         }
         val u = _ui.value
         val p = u.passage
+        announce(u)
         if (q != null && p != null && u.mode != ReciteMode.FREE && u.phase == Phase.LISTENING && reachedAyahs(u, q).size >= p.size) autoFinish()
+    }
+
+    /**
+     * The reader jumped ahead inside the passage: two or more words right before [spanStart] were never heard (three on
+     * the first lock of a take, when the engine may still be finding its place). The engine reports a skipped word only
+     * an ayah or two later; this shows it at once. Null when nothing was skipped.
+     */
+    private fun skippedBefore(q: Quran, spanStart: WordPos, recited: Set<WordPos>, firstLock: Boolean): Mistake? {
+        val start = takeStart ?: return null
+        val run = Words.skippedRun(q, start, spanStart, recited, minRun = if (firstLock) 3 else 2)
+        if (run.isEmpty()) return null
+        val at = run.first()
+        val wholeAyah = run.size >= q.ayah(at.surah, at.ayah).words.size && at.word == 1
+        return Mistake("$SKIP_ID${at.surah}:${at.ayah}:${at.word}", at, if (wholeAyah) "skipped_passage" else "omitted_word")
+    }
+
+    /** One vibration and tone for each mistake, and for the start of reciting outside the passage. */
+    private fun announce(u: ReciteUi) {
+        if (u.phase != Phase.LISTENING && u.phase != Phase.STARTING) return
+        val fresh = u.mistakes.filter { alerted.add(it.id) }
+        val off = u.offPassage != null && !wasOff
+        wasOff = u.offPassage != null
+        if (fresh.isEmpty() && !off) return
+        val s = store.current.settings
+        if (s.mistakeVibrate || s.mistakeSound) alert.fire(s.mistakeVibrate, s.mistakeSound)
     }
 
     private fun onChecker(e: TilawaEvent.Checker) {
         val at = e.location.toPos()
+        // The engine confirming a skip already shown (and announced) here doesn't announce it twice.
+        if (_ui.value.mistakes.any { it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at }) alerted.add(e.id)
         _ui.update { u ->
             val p = u.passage
             if (u.mode != ReciteMode.FREE && p != null && !p.contains(at.surah, at.ayah)) return@update u
             val shown = e.state == "confirmed" || (e.state == "suspected" && e.due)
             when {
                 shown -> u.copy(
-                    mistakes = u.mistakes.filterNot { it.id == e.id } + Mistake(e.id, at, e.errorClass),
+                    // The engine's own report replaces a local skip at the same place.
+                    mistakes = u.mistakes.filterNot { it.id == e.id || (it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at) } +
+                        Mistake(e.id, at, e.errorClass),
                     mistakenAyahs = u.mistakenAyahs + at.ayahRef,
                 )
                 // Corrected by the reader: it comes off the screen, but the ayah still wasn't clean this time.
@@ -324,6 +393,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                 else -> u
             }
         }
+        announce(_ui.value)
     }
 
     private fun WordRef.toPos() = WordPos(surah, ayah, word)
@@ -380,6 +450,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         cancelTake()
+        alert.release()
         super.onCleared()
     }
 
@@ -389,11 +460,22 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         const val ERR_MIC_BUSY = "mic-busy"
         const val SILENCE_MS = 4_000L
         private const val MAX_HEARD = 30
+        private const val SKIP_ID = "itqan-skip-"
+
+        /**
+         * Stricter and quicker than Tilawa's defaults: a mistake is confirmed as soon as the next word starts (instead of
+         * 2.5 s later), with a lower confidence bar, and a mistake the reader corrects still counts against the ayah.
+         */
+        val POLICY = SessionPolicy(
+            confirm = SessionPolicy.Confirm.AfterNextWord,
+            minConfidence = 0.5,
+            countSelfCorrections = true,
+        )
     }
 }
 
 /**
- * The microphone at 16 kHz mono (`VOICE_RECOGNITION`, so no echo cancellation or gain control), read in 100 ms chunks on
+ * The microphone at 16 kHz mono (`VOICE_RECOGNITION`, so no echo cancellation or gain control), read in 40 ms chunks on
  * a thread of its own. Reports loudness and how long it has heard only silence, so a muted or busy microphone shows.
  */
 internal class MicReader(
@@ -426,7 +508,7 @@ internal class MicReader(
             throw IllegalStateException(ReciteViewModel.ERR_MIC_BUSY)
         }
         reader = thread(name = "itqan-microphone") {
-            val pcm = ShortArray(RATE / 10)
+            val pcm = ShortArray(RATE / 25)
             var silentMs = 0L
             try {
                 while (running) {

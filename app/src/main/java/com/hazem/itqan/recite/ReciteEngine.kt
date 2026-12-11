@@ -42,6 +42,28 @@ object ReciteEngine {
     fun isDownloaded(context: Context): Boolean =
         context.getSharedPreferences("itqan", Context.MODE_PRIVATE).getBoolean("engineReady", false)
 
+    /**
+     * ONNX Runtime threads for the model. One thread (Tilawa's default) can fall behind real time on a mid-range phone,
+     * and every second of backlog is a second of delay before a word turns green or a mistake shows.
+     */
+    private val THREADS = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4)
+
+    /**
+     * Runs the model once on a second of silence, so the first real take doesn't pay for ONNX Runtime's first-run
+     * allocations. Failures here are ignored: the take itself will report any real problem.
+     */
+    private suspend fun warmUp(t: Tilawa) {
+        runCatching {
+            val s = t.startFreeRecitation()
+            try {
+                s.pushAudio(FloatArray(16_000), 16_000)
+                s.end()
+            } finally {
+                s.dispose()
+            }
+        }
+    }
+
     fun load(context: Context, telemetry: Boolean) {
         val current = _state.value
         if (current is EngineState.Loading || current is EngineState.Ready) return
@@ -50,10 +72,11 @@ object ReciteEngine {
         progress.clear()
         scope.launch {
             try {
-                tilawa = Tilawa.create(
+                val t = Tilawa.create(
                     app,
                     TilawaOptions(
                         tier = "auto",
+                        threads = THREADS,
                         telemetry = telemetry,
                         onProgress = { p ->
                             progress[p.key] = p
@@ -63,6 +86,8 @@ object ReciteEngine {
                         },
                     ),
                 )
+                warmUp(t)
+                tilawa = t
                 app.getSharedPreferences("itqan", Context.MODE_PRIVATE).edit().putBoolean("engineReady", true).apply()
                 _state.value = EngineState.Ready
             } catch (e: Throwable) {

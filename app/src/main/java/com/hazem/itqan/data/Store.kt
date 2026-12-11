@@ -19,6 +19,10 @@ data class Settings(
     val autoUpdateCheck: Boolean = true,
     val lastUpdateCheck: Long = 0,
     val skippedVersion: String? = null,
+    /** A short vibration the moment a mistake is caught while reciting. */
+    val mistakeVibrate: Boolean = true,
+    /** A soft tone the moment a mistake is caught while reciting. */
+    val mistakeSound: Boolean = true,
 )
 
 data class AppData(
@@ -85,6 +89,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("autoUpdateCheck", s.autoUpdateCheck)
                 put("lastUpdateCheck", s.lastUpdateCheck)
                 putOpt("skippedVersion", s.skippedVersion)
+                put("mistakeVibrate", s.mistakeVibrate)
+                put("mistakeSound", s.mistakeSound)
             })
             put("portions", JSONArray().apply {
                 d.portions.values.forEach { p ->
@@ -116,6 +122,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 autoUpdateCheck = s.optBoolean("autoUpdateCheck", true),
                 lastUpdateCheck = s.optLong("lastUpdateCheck", 0),
                 skippedVersion = if (s.isNull("skippedVersion")) null else s.optString("skippedVersion"),
+                mistakeVibrate = s.optBoolean("mistakeVibrate", true),
+                mistakeSound = s.optBoolean("mistakeSound", true),
             )
             val portions = mutableMapOf<String, PortionState>()
             o.optJSONArray("portions")?.let { arr ->

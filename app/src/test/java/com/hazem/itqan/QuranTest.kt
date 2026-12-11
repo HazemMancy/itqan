@@ -72,4 +72,21 @@ class QuranTest {
         // A word index the text doesn't have is skipped, never invented.
         assertTrue(Words.between(quran, WordPos(1, 1, 50), WordPos(1, 1, 50)).isEmpty())
     }
+
+    @Test fun skippedWordsAreTheUnheardRunBeforeTheReader() {
+        val start = WordPos(2, 2, 1)
+        val heard = setOf(WordPos(2, 2, 1), WordPos(2, 2, 2))
+        // Heard words 1-2, now reciting from word 6: words 3, 4 and 5 were skipped.
+        assertEquals(listOf(WordPos(2, 2, 3), WordPos(2, 2, 4), WordPos(2, 2, 5)), Words.skippedRun(quran, start, WordPos(2, 2, 6), heard, 2))
+        // One word missing is below the bar.
+        assertTrue(Words.skippedRun(quran, start, WordPos(2, 2, 4), heard, 2).isEmpty())
+        // Reciting on from where the reader was: nothing skipped.
+        assertTrue(Words.skippedRun(quran, start, WordPos(2, 2, 3), heard, 2).isEmpty())
+        // Before the take's start never counts.
+        assertTrue(Words.skippedRun(quran, start, start, emptySet(), 1).isEmpty())
+        // A whole ayah jumped: every word of 2:3 is in the run.
+        val baqarah2 = quran.ayah(2, 2).words.size
+        val all2 = (1..baqarah2).map { WordPos(2, 2, it) }.toSet()
+        assertEquals(quran.ayah(2, 3).words.size, Words.skippedRun(quran, start, WordPos(2, 4, 1), all2, 2).size)
+    }
 }
