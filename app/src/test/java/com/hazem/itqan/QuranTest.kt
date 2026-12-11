@@ -30,9 +30,10 @@ class QuranTest {
     }
 
     @Test fun firstAndLastAyahs() {
-        assertEquals("بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ", quran.ayah(1, 1).text)
+        // Tanzil order: shadda before the short vowel.
+        assertEquals("\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0640\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650", quran.ayah(1, 1).text)
         assertEquals(4, quran.ayah(1, 1).words.size)
-        assertEquals("مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ", quran.ayah(114, 6).text)
+        assertEquals("\u0645\u0650\u0646\u064E \u0671\u0644\u0652\u062C\u0650\u0646\u0651\u064E\u0629\u0650 \u0648\u064E\u0671\u0644\u0646\u0651\u064E\u0627\u0633\u0650", quran.ayah(114, 6).text)
     }
 
     @Test fun juzSizesCoverEveryAyah() {
