@@ -5,6 +5,7 @@ import android.app.Application
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hazem.itqan.data.Passage
@@ -84,6 +85,8 @@ data class ReciteUi(
     val listening: Boolean get() = phase == Phase.STARTING || phase == Phase.LISTENING
     val mistakeWords: Set<WordPos> get() = mistakes.map { it.at }.toSet()
     val tajweedWords: Set<WordPos> get() = tajweed.map { it.at }.toSet()
+    /** Ayahs that don't count as clean on screen: a confirmed mistake, or a mistake shown now (even one not yet confirmed). */
+    val flaggedAyahs: Set<AyahRef> get() = mistakenAyahs + mistakes.map { it.at.ayahRef }
 }
 
 /**
@@ -110,6 +113,16 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private var takeStart: WordPos? = null
     /** Whether the reader was outside the passage at the last event: the alert sounds when an excursion starts. */
     private var wasOff = false
+    /** Wall-clock time (elapsedRealtime) of the take's audio time 0, set by the first microphone chunk. */
+    @Volatile private var audioStart = 0L
+    /** Audio time (ms) at which the engine first placed the reader on each word in this take. */
+    private val firstSeen = HashMap<WordPos, Long>()
+    /** When each word mistake was first suspected (wall clock), for the latency screen. */
+    private val suspectedAt = HashMap<String, Long>()
+    /** Suspected wrong or added words waiting out [EARLY_HOLD_MS] before they show and alert. */
+    private val pending = HashMap<String, TilawaEvent.Checker>()
+    /** Mistakes the engine has confirmed in this take. */
+    private val confirmedIds = HashSet<String>()
 
     private var quran: Quran? = null
     private var session: TilawaSession? = null
@@ -173,6 +186,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         _level.value = 0f
         alerted.clear()
         wasOff = false
+        audioStart = 0L
+        firstSeen.clear()
+        suspectedAt.clear()
+        pending.clear()
+        confirmedIds.clear()
         val p0 = u.passage
         takeStart = if (u.mode == ReciteMode.FREE || p0 == null) null else WordPos(p0.surah, (fromAyah ?: p0.fromAyah).coerceIn(p0.fromAyah, p0.toAyah), 1)
         viewModelScope.launch {
@@ -213,7 +231,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private fun openMic(s: TilawaSession, id: Int) {
         val chunks = Channel<FloatArray>(Channel.UNLIMITED)
         val reader = MicReader(
-            onChunk = { samples -> chunks.trySend(samples) },
+            onChunk = { samples ->
+                if (audioStart == 0L) audioStart = SystemClock.elapsedRealtime() - samples.size * 1000L / MicReader.RATE
+                chunks.trySend(samples)
+            },
             onLevel = { level, silentFor ->
                 if (id == takeId) {
                     _level.value = level
@@ -293,7 +314,16 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         finishing = false
     }
 
+    /** Audio time now, in ms since the take's first microphone chunk. */
+    private fun audioNow(wall: Long = SystemClock.elapsedRealtime()) = wall - audioStart
+
     private fun onEvent(e: TilawaEvent) {
+        val t = when (e) {
+            is TilawaEvent.Position -> e.timeMs
+            is TilawaEvent.Checker -> e.timeMs
+            else -> null
+        }
+        if (t != null && audioStart != 0L && !finishing && _ui.value.phase == Phase.LISTENING) LatencyLog.lag(audioNow() - t)
         when (e) {
             is TilawaEvent.Position -> onPosition(e)
             is TilawaEvent.Checker -> onChecker(e)
@@ -303,6 +333,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun onPosition(e: TilawaEvent.Position) {
         val q = quran
+        if (e.state == "locked") e.observed.firstOrNull()?.let { firstSeen.getOrPut(it.word.toPos()) { e.timeMs } }
         _ui.update { u ->
             var recited = u.recited
             if (e.withdrawn.isNotEmpty()) recited = recited - e.withdrawn.map { it.toPos() }.toSet()
@@ -373,11 +404,60 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         wasOff = u.offPassage != null
         if (fresh.isEmpty() && !off) return
         val s = store.current.settings
-        if (s.mistakeVibrate || s.mistakeSound) alert.fire(s.mistakeVibrate, s.mistakeSound)
+        if (s.mistakeVibrate || s.mistakeSound) alert.fire(s.mistakeVibrate, s.mistakeSound, s.alertStrength)
+        val now = SystemClock.elapsedRealtime()
+        for (m in fresh) {
+            val start = firstSeen.filterKeys { it < m.at }.maxByOrNull { it.key }?.value
+            LatencyLog.alert(
+                LatencyLog.Alert(
+                    word = m.at,
+                    errorClass = m.errorClass,
+                    early = m.id !in confirmedIds && !m.id.startsWith(SKIP_ID),
+                    fromWordMs = if (start != null && audioStart != 0L) audioNow(now) - start else null,
+                    fromSuspectMs = suspectedAt[m.id]?.let { now - it },
+                ),
+            )
+        }
+    }
+
+    /**
+     * A wrong or added word the engine suspects is shown and announced once the suspicion has held for [EARLY_HOLD_MS]
+     * (about one more model step), without waiting for the reader to start the next word as confirmation needs. If the
+     * engine drops it later, it comes off the screen and doesn't count.
+     */
+    private fun holdThenShow(e: TilawaEvent.Checker) {
+        if (pending.put(e.id, e) != null) return
+        val id = takeId
+        viewModelScope.launch {
+            delay(EARLY_HOLD_MS)
+            val still = pending.remove(e.id) ?: return@launch
+            if (id != takeId || _ui.value.phase != Phase.LISTENING) return@launch
+            val at = still.location.toPos()
+            _ui.update { u -> if (u.mistakes.any { it.id == still.id }) u else u.copy(mistakes = u.mistakes + Mistake(still.id, at, still.errorClass)) }
+            announce(_ui.value)
+        }
     }
 
     private fun onChecker(e: TilawaEvent.Checker) {
         val at = e.location.toPos()
+        val u0 = _ui.value
+        val p0 = u0.passage
+        if (u0.mode != ReciteMode.FREE && p0 != null && !p0.contains(at.surah, at.ayah)) return
+        if (e.errorClass in WORD_CLASSES) {
+            if (e.state == "suspected") suspectedAt.getOrPut(e.id) { SystemClock.elapsedRealtime() }
+            if (e.state == "suspected" && !e.due) {
+                when {
+                    // Already shown early: the engine changed its mind about the kind of mistake, not about the place.
+                    u0.mistakes.any { it.id == e.id } ->
+                        _ui.update { u -> u.copy(mistakes = u.mistakes.map { if (it.id == e.id) it.copy(errorClass = e.errorClass) else it }) }
+                    e.errorClass in EARLY_CLASSES && e.confidence >= EARLY_CONFIDENCE -> holdThenShow(e)
+                    else -> pending.remove(e.id)
+                }
+                return
+            }
+            pending.remove(e.id)
+            if (e.state == "confirmed") confirmedIds += e.id
+        }
         // The engine confirming a skip already shown (and announced) here doesn't announce it twice.
         if (_ui.value.mistakes.any { it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at }) alerted.add(e.id)
         _ui.update { u ->
@@ -480,6 +560,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val SKIP_ID = "itqan-skip-"
 
         private const val MAX_TAJWEED = 20
+
+        /** Wrong and added words can be shown on suspicion; omissions wait for the engine (it needs to hear what follows). */
+        private val EARLY_CLASSES = setOf("wrong_word", "added_word")
+        private const val EARLY_CONFIDENCE = 0.6
+        /** About one model step (320 ms of audio): a suspicion that survives it is rarely dropped. */
+        private const val EARLY_HOLD_MS = 350L
 
         /** Word-level mistakes. Every other checker class is a pronunciation (tajweed) note. */
         private val WORD_CLASSES = setOf("wrong_word", "omitted_word", "added_word", "skipped_passage")

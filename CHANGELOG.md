@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4
+
+- Recite: a wrong or added word is now flagged as soon as the engine suspects it and the suspicion holds for about a third of a second, instead of waiting until you start the next word. If the engine changes its mind, the mark comes off and doesn't count.
+- Recite: stronger alerts. A new "Alert strength" setting (soft, medium, strong; strong by default). Strong is two long full-strength vibration pulses and a loud double beep on the alarm volume, so it is heard even with the media volume down.
+- Recite: a newly caught mistake flashes red on the word before settling to the usual red marking.
+- A hidden speed screen (tap the version in Settings seven times) shows how far the engine trails the microphone on this phone and how long each mistake alert took, in milliseconds. Nothing is saved or sent.
+
 ## 1.0.3
 
 - Recite: an experimental tajweed check, off by default (Settings, "Tajweed check (experimental)"). It uses Tilawa's pronunciation mode to give gentle notes on harakat, letter articulation (makharij) for commonly confused letters, madd that is too short, an unclear shadda, ghunna, tafkheem and qalqalah.

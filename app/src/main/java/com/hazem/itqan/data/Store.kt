@@ -25,7 +25,12 @@ data class Settings(
     val mistakeSound: Boolean = true,
     /** Experimental: Tilawa's pronunciation checks (harakat, makharij, madd, shadda, ghunna...) shown as gentle notes. */
     val tajweedCheck: Boolean = false,
+    /** How firm the mistake vibration and tone are. */
+    val alertStrength: AlertStrength = AlertStrength.STRONG,
 )
+
+/** Mistake alert strength: soft (a tap and a quiet beep), medium, or strong (a firm double buzz and a loud double beep). */
+enum class AlertStrength { SOFT, MEDIUM, STRONG }
 
 data class AppData(
     val settings: Settings = Settings(),
@@ -94,6 +99,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mistakeVibrate", s.mistakeVibrate)
                 put("mistakeSound", s.mistakeSound)
                 put("tajweedCheck", s.tajweedCheck)
+                put("alertStrength", s.alertStrength.name)
             })
             put("portions", JSONArray().apply {
                 d.portions.values.forEach { p ->
@@ -128,6 +134,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mistakeVibrate = s.optBoolean("mistakeVibrate", true),
                 mistakeSound = s.optBoolean("mistakeSound", true),
                 tajweedCheck = s.optBoolean("tajweedCheck", false),
+                alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,
             )
             val portions = mutableMapOf<String, PortionState>()
             o.optJSONArray("portions")?.let { arr ->
