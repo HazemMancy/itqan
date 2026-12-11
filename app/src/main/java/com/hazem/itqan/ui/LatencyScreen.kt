@@ -1,0 +1,75 @@
+package com.hazem.itqan.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hazem.itqan.R
+import com.hazem.itqan.recite.LatencyLog
+import com.hazem.itqan.ui.theme.Palette
+
+/**
+ * Hidden screen (tap the version in Settings seven times): how quickly this phone's engine answers and how long each
+ * mistake alert took, so a "still slow" can be put in numbers. Figures are in milliseconds and kept in memory only.
+ */
+@Composable
+fun LatencyScreen(onBack: () -> Unit) {
+    val st by LatencyLog.stats.collectAsStateWithLifecycle()
+    val dash = "–"
+    @Composable fun ms(v: Long?) = v?.let { num(it) } ?: dash
+
+    Column(Modifier.fillMaxSize().background(Palette.Cream)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
+            Text(stringResource(R.string.latency_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = { LatencyLog.clear() }) { Text(stringResource(R.string.latency_clear), color = Palette.Green) }
+        }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(stringResource(R.string.latency_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.latency_engine), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.latency_lag, ms(st.lagLastMs), ms(st.lagAvgMs), ms(st.lagMaxMs)), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.latency_events, num(st.events)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Text(stringResource(R.string.latency_model, st.model ?: dash, num(st.threads)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.latency_alerts), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                if (st.alerts.isEmpty()) {
+                    Text(stringResource(R.string.latency_none), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                }
+                st.alerts.asReversed().forEachIndexed { i, a ->
+                    if (i > 0) HorizontalDivider(Modifier.padding(vertical = 6.dp), color = Palette.Line)
+                    val kind = stringResource(if (a.early) R.string.latency_early else R.string.latency_confirmed)
+                    Text("${num(a.word.surah)}:${num(a.word.ayah)}:${num(a.word.word)} · ${a.errorClass} · $kind", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.latency_alert_row, ms(a.fromWordMs), ms(a.fromSuspectMs)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}

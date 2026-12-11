@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -91,6 +93,8 @@ import com.hazem.itqan.ui.theme.QuranStyle
 private val MistakeRed = Color(0xFFB3261E)
 private val MistakeBg = Color(0xFFFBE9E7)
 private const val WORD_FADE_MS = 180
+/** How long the red flash on a newly caught mistake takes to fade. */
+private const val FLASH_MS = 900
 private const val FOLLOW_MS = 450
 
 @Composable
@@ -241,7 +245,7 @@ fun ReciteScreen(
                                 val ref = entry.ref
                                 val ayah = runCatching { quran.ayah(ref.surah, ref.ayah) }.getOrNull()
                                 if (ayah != null) {
-                                    val clean = WordPos(ref.surah, ref.ayah, ayah.words.size) in ui.recited && ref !in ui.mistakenAyahs
+                                    val clean = WordPos(ref.surah, ref.ayah, ayah.words.size) in ui.recited && ref !in ui.flaggedAyahs
                                     AyahWords(ayah, ui, clean, mistakes, style, Modifier.animateItem())
                                 }
                             }
@@ -260,7 +264,7 @@ fun ReciteScreen(
                     }
                     val next = ayahs.firstOrNull { it.number !in reached }?.number
                     items(ayahs, key = { "${it.surah}:${it.number}" }) { ayah ->
-                        val clean = ayah.number in reached && AyahRef(ayah.surah, ayah.number) !in ui.mistakenAyahs
+                        val clean = ayah.number in reached && AyahRef(ayah.surah, ayah.number) !in ui.flaggedAyahs
                         val shown = !hide || ayah.number in reached || mistakes.any { it.ayah == ayah.number && it.surah == ayah.surah }
                         Crossfade(shown, animationSpec = tween(250), label = "ayah") { visible ->
                             if (visible) AyahWords(ayah, ui, clean, mistakes, style)
@@ -349,11 +353,22 @@ private fun Word(text: String, current: Boolean, recited: Boolean, mistake: Bool
         tween(WORD_FADE_MS),
         label = "wordBg",
     )
+    // A mistake lands with a brief red flash on the word, then settles to the usual red marking.
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(mistake) {
+        if (mistake) {
+            flash.snapTo(1f)
+            flash.animateTo(0f, tween(FLASH_MS))
+        } else {
+            flash.snapTo(0f)
+        }
+    }
     Text(
         text,
         style = style.copy(color = color),
         modifier = Modifier
             .background(bg, RoundedCornerShape(8.dp))
+            .drawBehind { if (flash.value > 0f) drawRoundRect(MistakeRed.copy(alpha = 0.55f * flash.value), cornerRadius = CornerRadius(8.dp.toPx())) }
             .then(if (mistake) Modifier.redUnderline() else if (note) Modifier.goldDots() else Modifier)
             .padding(horizontal = 2.dp),
     )

@@ -87,6 +87,7 @@ object ReciteEngine {
                     ),
                 )
                 warmUp(t)
+                LatencyLog.engine(THREADS, listOfNotNull(t.model.tier, t.model.backend).joinToString(" · ").ifEmpty { t.model.id })
                 tilawa = t
                 app.getSharedPreferences("itqan", Context.MODE_PRIVATE).edit().putBoolean("engineReady", true).apply()
                 _state.value = EngineState.Ready

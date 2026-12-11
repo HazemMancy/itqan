@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +59,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
+import com.hazem.itqan.data.AlertStrength
 import com.hazem.itqan.data.AppData
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
@@ -71,7 +76,7 @@ private const val FACEBOOK = "https://www.facebook.com/share/1d8VQej3cJ/"
 private const val REPO_URL = "https://github.com/HazemMancy/itqan"
 
 @Composable
-fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit) {
+fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit, onLatency: () -> Unit = {}) {
     val context = LocalContext.current
     val s = data.settings
     val arabic = isArabic()
@@ -175,6 +180,21 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 SwitchRow(stringResource(R.string.settings_mistake_sound), stringResource(R.string.settings_mistake_sound_sub), s.mistakeSound) { on ->
                     store.updateSettings { it.copy(mistakeSound = on) }
                 }
+                if (s.mistakeVibrate || s.mistakeSound) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.settings_alert_strength), style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AlertStrength.entries.forEach { level ->
+                            FilterChip(
+                                selected = s.alertStrength == level,
+                                onClick = { store.updateSettings { it.copy(alertStrength = level) } },
+                                label = { Text(stringResource(level.label())) },
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.Green),
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 SwitchRow(stringResource(R.string.settings_tajweed), stringResource(R.string.settings_tajweed_sub), s.tajweedCheck) { on ->
                     store.updateSettings { it.copy(tajweedCheck = on) }
@@ -190,7 +210,20 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
             // Updates
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.settings_updates), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.settings_version, localDigits(Updater.currentVersion, arabic)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                // Tapping the version seven times opens the hidden speed-measurement screen.
+                var taps by remember { mutableIntStateOf(0) }
+                Text(
+                    stringResource(R.string.settings_version, localDigits(Updater.currentVersion, arabic)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Palette.Muted,
+                    modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        taps++
+                        if (taps >= 7) {
+                            taps = 0
+                            onLatency()
+                        }
+                    },
+                )
                 Spacer(Modifier.height(10.dp))
                 val update by Updater.state.collectAsStateWithLifecycle()
                 OutlinedButton(
@@ -235,6 +268,12 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
             Spacer(Modifier.height(16.dp))
         }
     }
+}
+
+private fun AlertStrength.label() = when (this) {
+    AlertStrength.SOFT -> R.string.alert_soft
+    AlertStrength.MEDIUM -> R.string.alert_medium
+    AlertStrength.STRONG -> R.string.alert_strong
 }
 
 @Composable

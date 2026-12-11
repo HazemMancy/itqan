@@ -39,7 +39,7 @@ import com.hazem.itqan.update.Updater
 
 enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
 
-enum class Overlay { NONE, SETTINGS, ABOUT }
+enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY }
 
 @Composable
 fun ItqanRoot() {
@@ -84,7 +84,7 @@ fun ItqanRoot() {
 
     BackHandler(enabled = overlay != Overlay.NONE || tab != Tab.TODAY) {
         when (overlay) {
-            Overlay.ABOUT -> overlay = Overlay.SETTINGS
+            Overlay.ABOUT, Overlay.LATENCY -> overlay = Overlay.SETTINGS
             Overlay.SETTINGS -> overlay = Overlay.NONE
             Overlay.NONE -> tab = Tab.TODAY
         }
@@ -92,7 +92,11 @@ fun ItqanRoot() {
 
     when (overlay) {
         Overlay.SETTINGS -> {
-            SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT })
+            SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT }, onLatency = { overlay = Overlay.LATENCY })
+            return
+        }
+        Overlay.LATENCY -> {
+            LatencyScreen(onBack = { overlay = Overlay.SETTINGS })
             return
         }
         Overlay.ABOUT -> {
