@@ -47,6 +47,9 @@
     <string name="hide_count">%1$s من %2$s آيات</string>
     <string name="hide_next">سمّع الآية التالية لتظهر</string>
     <string name="hide_hint_msg">هذه بداية الآية، أكمل من حفظك</string>
+    <string name="hide_mistake_try">في الآية خطأ. أعدها من حفظك (المحاولة %1$s من %2$s، وبعدها يظهر تلميح).</string>
+    <string name="hide_mistake_hint">ظهر لك تلميح حتى موضع الخطأ. أكمل الآية من حفظك.</string>
+    <string name="hide_mistake_more">في الآية خطأ. أعدها من حفظك، أو اضغط تلميح.</string>
     <string name="hide_done">ما شاء الله، سمّعت المقطع كله من حفظك</string>
     <string name="mic_needed">يحتاج إتقان إلى الميكروفون ليستمع إلى تلاوتك على هاتفك.</string>
     <string name="mic_denied">لم يُسمح بالميكروفون. يمكنك السماح به من إعدادات الهاتف.</string>

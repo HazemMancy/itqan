@@ -44,6 +44,9 @@
     <string name="hide_count">%1$s of %2$s ayahs</string>
     <string name="hide_next">Recite the next ayah to reveal it</string>
     <string name="hide_hint_msg">That is how it starts. Carry on from memory</string>
+    <string name="hide_mistake_try">There is a mistake in this ayah. Recite it again from memory (try %1$s of %2$s, then a hint shows).</string>
+    <string name="hide_mistake_hint">A hint now shows the ayah up to the mistake. Carry on from memory.</string>
+    <string name="hide_mistake_more">There is a mistake in this ayah. Recite it again from memory, or tap Hint.</string>
     <string name="hide_done">Masha\'Allah, the whole passage from memory</string>
     <string name="mic_needed">Itqan needs the microphone to listen to your recitation on your phone.</string>
     <string name="mic_denied">Microphone access was refused. You can allow it in your phone\'s settings.</string>
