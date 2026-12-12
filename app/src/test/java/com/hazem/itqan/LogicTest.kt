@@ -12,6 +12,7 @@ import com.hazem.itqan.data.Store
 import com.hazem.itqan.update.Checksums
 import com.hazem.itqan.update.Releases
 import com.hazem.itqan.update.Versions
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,6 +51,39 @@ class LogicTest {
         assertEquals(1234L, r.apkSize)
         assertNull(Releases.parse(JSONObject("""{"tag_name":"v1","assets":[]}""")))
         assertNull(Releases.parse(JSONObject("""{"tag_name":"v1","prerelease":true,"assets":[{"name":"a.apk","browser_download_url":"u"}]}""")))
+    }
+
+    /** Previews are prereleases, which GitHub's /releases/latest leaves out: the list must still find the newest one. */
+    @Test fun releaseChannels() {
+        fun rel(tag: String, pre: Boolean) =
+            """{"tag_name":"$tag","prerelease":$pre,"assets":[{"name":"itqan-${tag.removePrefix("v")}.apk","browser_download_url":"https://e/$tag","size":5}]}"""
+        val list = JSONArray(
+            "[" + listOf(
+                rel("v1.0.9-preview", true),
+                rel("v1.1.0-preview", true),
+                """{"tag_name":"mushaf-fonts-v2","prerelease":true,"assets":[{"name":"qcf2-001-076.zip","browser_download_url":"u"}]}""",
+                rel("v1.0.12-preview", true),
+                rel("v1.0.5", false),
+            ).joinToString(",") + "]",
+        )
+        assertEquals("1.1.0-preview", Releases.pick(list, preview = true)!!.version)
+        assertEquals("1.0.5", Releases.pick(list, preview = false)!!.version)
+        assertNull(Releases.pick(JSONArray("[" + rel("v1.0.12-preview", true) + "]"), preview = false))
+        assertTrue(Releases.inChannel("v1.0.12-preview", true))
+        assertFalse(Releases.inChannel("mushaf-fonts-v2", true))
+        assertFalse(Releases.inChannel("v1.0.12", true))
+    }
+
+    @Test fun releaseFeed() {
+        val atom = """<feed><entry><link rel="alternate" type="text/html" href="https://github.com/HazemMancy/itqan/releases/tag/mushaf-fonts-v2"/></entry>
+            <entry><link rel="alternate" type="text/html" href="https://github.com/HazemMancy/itqan/releases/tag/v1.0.12-preview"/></entry>
+            <entry><link rel="alternate" type="text/html" href="https://github.com/HazemMancy/itqan/releases/tag/v1.1.0-preview"/></entry></feed>"""
+        val r = Releases.fromFeed(atom, "HazemMancy/itqan", preview = true)!!
+        assertEquals("1.1.0-preview", r.version)
+        assertEquals("itqan-1.1.0-preview.apk", r.apkName)
+        assertEquals("https://github.com/HazemMancy/itqan/releases/download/v1.1.0-preview/itqan-1.1.0-preview.apk", r.apkUrl)
+        assertEquals("https://github.com/HazemMancy/itqan/releases/download/v1.1.0-preview/itqan-1.1.0-preview.apk.sha256", r.checksumUrl)
+        assertNull(Releases.fromFeed(atom, "HazemMancy/itqan", preview = false))
     }
 
     @Test fun splitKeepsPortionsShort() {

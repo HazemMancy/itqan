@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** A GitHub release that carries an Itqan APK. */
@@ -53,13 +54,28 @@ sealed interface UpdateState {
     enum class Reason { NETWORK, NO_APK, CHECKSUM, PACKAGE, INSTALL }
 }
 
+/** A server answer other than success, kept apart so the error can say what the server said. */
+class UpdateHttpError(val status: Int) : IOException("HTTP $status")
+
 /**
- * The built-in updater. It reads the latest release of the app's GitHub repository, downloads its APK with progress,
+ * The built-in updater. It reads the newest release of the app's GitHub repository for this build's channel, downloads its APK with progress,
  * checks it against the SHA-256 published with the release, and hands it to Android's package installer. Android only
  * accepts the update when it is signed with the same key as the installed app and has a higher versionCode.
  */
 object Updater {
-    private const val API = "https://api.github.com/repos/%s/releases/latest"
+    /** The repository's releases, newest first; prereleases included, which /releases/latest leaves out. */
+    private const val LIST = "https://api.github.com/repos/%s/releases?per_page=30"
+    /** GitHub's release feed on github.com itself: used when the API can't be reached or limits requests. */
+    private const val FEED = "https://github.com/%s/releases.atom"
+
+    /** The repository's releases page, for opening in the browser when the check fails. */
+    val releasesPage: String get() = "https://github.com/${BuildConfig.UPDATE_REPO}/releases"
+
+    /**
+     * Preview builds (test-signed, "-debug" in their version name) update to newer previews; the signed app only to
+     * signed releases, since Android can't install one over the other.
+     */
+    val previewChannel: Boolean get() = BuildConfig.VERSION_NAME.endsWith("-debug")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
 
@@ -81,7 +97,7 @@ object Updater {
             onChecked()
             val release = result.getOrNull()
             _state.value = when {
-                result.isFailure -> if (quiet) UpdateState.Idle else UpdateState.Failed(UpdateState.Reason.NETWORK, result.exceptionOrNull()?.message)
+                result.isFailure -> if (quiet) UpdateState.Idle else UpdateState.Failed(UpdateState.Reason.NETWORK, errorCode(result.exceptionOrNull()))
                 release == null -> if (quiet) UpdateState.Idle else UpdateState.Failed(UpdateState.Reason.NO_APK)
                 Versions.isNewer(release.version, currentVersion) && !(quiet && release.version == skipped) -> UpdateState.Available(release)
                 else -> if (quiet) UpdateState.Idle else UpdateState.UpToDate
@@ -138,7 +154,7 @@ object Updater {
                 _state.value = UpdateState.ReadyToInstall(release, file)
                 install(app, release, file)
             } catch (e: Throwable) {
-                _state.value = UpdateState.Failed(UpdateState.Reason.NETWORK, e.message)
+                _state.value = UpdateState.Failed(UpdateState.Reason.NETWORK, errorCode(e))
             }
         }
     }
@@ -206,9 +222,35 @@ object Updater {
         return info.packageName == context.packageName && newCode > oldCode
     }
 
+    /**
+     * The newest release of this build's channel. It asks GitHub's API first; when that fails (no answer, or GitHub
+     * limiting requests from the network) it reads the release feed on github.com and builds the download addresses
+     * from the tag, as every release names its files the same way. Null when no release of the channel has an APK.
+     */
     private suspend fun fetchLatest(repo: String): Release? = withContext(Dispatchers.IO) {
-        val json = JSONObject(fetchText(API.format(repo), accept = "application/vnd.github+json"))
-        Releases.parse(json)
+        try {
+            Releases.pick(JSONArray(fetchText(LIST.format(repo), accept = "application/vnd.github+json")), previewChannel)
+        } catch (api: Throwable) {
+            val feed = try {
+                fetchText(FEED.format(repo), accept = "application/atom+xml")
+            } catch (_: Throwable) {
+                throw api
+            }
+            Releases.fromFeed(feed, repo, previewChannel)
+        }
+    }
+
+    /** A short code for why a check or download failed, shown in words by the settings screen. */
+    internal fun errorCode(e: Throwable?): String = when (e) {
+        is UpdateHttpError -> when (e.status) {
+            403, 429 -> "limit"
+            else -> "http:${e.status}"
+        }
+        is java.net.UnknownHostException, is java.net.ConnectException, is java.net.NoRouteToHostException -> "offline"
+        is java.net.SocketTimeoutException -> "timeout"
+        is javax.net.ssl.SSLException -> "secure"
+        is org.json.JSONException -> "broken"
+        else -> "lost"
     }
 
     private fun open(url: String, accept: String? = null): HttpURLConnection {
@@ -230,7 +272,7 @@ object Updater {
                 target = next
             } else if (code !in 200..299) {
                 conn.disconnect()
-                throw IOException("HTTP $code")
+                throw UpdateHttpError(code)
             } else {
                 return conn
             }
@@ -284,9 +326,45 @@ object Checksums {
 
 /** Turns GitHub's release JSON into a [Release]; null when it has no APK asset. */
 object Releases {
-    fun parse(json: JSONObject): Release? {
-        if (json.optBoolean("draft") || json.optBoolean("prerelease")) return null
+    /** True when [tag] is an app release of the channel: "v1.2.3-preview" for previews, "v1.2.3" for the signed app. */
+    fun inChannel(tag: String, preview: Boolean): Boolean {
+        if (!Regex("v\\d+(\\.\\d+)*(-preview)?").matches(tag)) return false
+        return tag.endsWith("-preview") == preview
+    }
+
+    /** The newest release of the channel in GitHub's list of releases, or null. */
+    fun pick(list: JSONArray, preview: Boolean): Release? =
+        (0 until list.length()).mapNotNull { parse(list.getJSONObject(it), preview) }
+            .maxWithOrNull { a, b -> Versions.compare(a.version, b.version) }
+
+    /**
+     * The newest release of the channel in the repository's Atom feed (github.com/OWNER/REPO/releases.atom), with its
+     * download addresses built from the tag: the APK is itqan-<version>.apk and its checksum the same name with .sha256.
+     */
+    fun fromFeed(atom: String, repo: String, preview: Boolean): Release? {
+        val tags = Regex("/releases/tag/([^\"'<>\\s]+)").findAll(atom).map { it.groupValues[1] }.distinct()
+            .filter { inChannel(it, preview) }.toList()
+        val tag = tags.maxWithOrNull { a, b -> Versions.compare(a, b) } ?: return null
+        val name = "itqan-${tag.removePrefix("v")}.apk"
+        val base = "https://github.com/$repo/releases/download/$tag/"
+        return Release(
+            version = tag.removePrefix("v"),
+            tag = tag,
+            notes = "",
+            apkUrl = base + name,
+            apkName = name,
+            apkSize = 0,
+            checksumUrl = "$base$name.sha256",
+            pageUrl = "https://github.com/$repo/releases/tag/$tag",
+        )
+    }
+
+    fun parse(json: JSONObject, preview: Boolean = false): Release? {
+        if (json.optBoolean("draft")) return null
         val tag = json.getString("tag_name")
+        // The signed app takes only full releases; previews are published as prereleases.
+        if (!preview && json.optBoolean("prerelease")) return null
+        if (!inChannel(tag, preview)) return null
         val assets = json.optJSONArray("assets") ?: return null
         var apk: JSONObject? = null
         var sum: JSONObject? = null

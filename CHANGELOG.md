@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- In-app update fixed. "Check for updates" said the releases page could not be reached, because the app asked GitHub only for the latest full release, and every Itqan build so far is a preview (a GitHub prerelease), which that address leaves out. The app now reads the list of releases and takes the newest preview, so a preview updates itself to the next preview. The signed app, once released, will take only signed releases.
+- If GitHub's API can't be reached or limits requests from the network, the app reads the release feed on github.com instead and downloads the APK from its usual address, still checked against its SHA-256.
+- When an update fails, the message now says why (no internet, timed out, secure connection failed, GitHub asking to wait, or the server's answer code), and a new button opens the releases page in the browser to download the APK by hand.
+- Builds 1.0.12 and older can't update to this version from inside the app (that is the problem fixed here): install 1.1.0 once from the releases page, and later versions arrive through the in-app updater.
+- This release was built and tested on GitHub, and the release list was checked against the repository's real releases. It was not tried on a phone before release.
+
 ## 1.0.12
 
 - Landscape and tablets: the Mushaf pages now fill their width instead of shrinking to the screen's low height, in reading and in recitation. The text is about three times larger in landscape reading on a phone (about the size it has in portrait), with the exact 15-line page as printed. A tall page scrolls up and down, and it follows by itself the ayah being played, the word being recited, or the covered ayah due next in Hide mode.

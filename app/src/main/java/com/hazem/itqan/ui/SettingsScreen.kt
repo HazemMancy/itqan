@@ -363,6 +363,19 @@ private fun InlineNote(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(top = 6.dp))
 }
 
+/** Why the update check or download failed, from the updater's short code. */
+@Composable
+private fun updateErrorText(code: String): String = when {
+    code == "offline" -> stringResource(R.string.mushaf_err_offline)
+    code == "timeout" -> stringResource(R.string.mushaf_err_timeout)
+    code == "secure" -> stringResource(R.string.mushaf_err_secure)
+    code == "limit" -> stringResource(R.string.update_err_limit)
+    code == "broken" -> stringResource(R.string.update_err_broken)
+    code == "lost" -> stringResource(R.string.update_err_lost)
+    code.startsWith("http:") -> stringResource(R.string.mushaf_err_http, num(code.removePrefix("http:").toIntOrNull() ?: 0))
+    else -> stringResource(R.string.update_error_network)
+}
+
 private fun openUrl(context: android.content.Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
@@ -482,7 +495,7 @@ fun UpdateDialog(store: Store) {
         )
         is UpdateState.Failed -> {
             val reason = when (st.reason) {
-                UpdateState.Reason.NETWORK -> stringResource(R.string.update_error_network)
+                UpdateState.Reason.NETWORK -> st.detail?.let { updateErrorText(it) } ?: stringResource(R.string.update_error_network)
                 UpdateState.Reason.NO_APK -> stringResource(R.string.update_error_no_apk)
                 UpdateState.Reason.CHECKSUM -> stringResource(R.string.update_error_checksum)
                 UpdateState.Reason.PACKAGE -> stringResource(R.string.update_error_package)
@@ -493,6 +506,12 @@ fun UpdateDialog(store: Store) {
                 containerColor = Palette.Card,
                 text = { Text(stringResource(R.string.update_error, reason)) },
                 confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.ok), color = Palette.Green) } },
+                // Whatever went wrong here, the release can still be downloaded from GitHub in the browser.
+                dismissButton = {
+                    TextButton(onClick = { openUrl(context, Updater.releasesPage); dismiss() }) {
+                        Text(stringResource(R.string.update_open_releases), color = Palette.GoldText)
+                    }
+                },
             )
         }
         else -> {}

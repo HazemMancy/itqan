@@ -181,6 +181,10 @@
     <string name="update_install">Install</string>
     <string name="update_error">Update failed: %1$s</string>
     <string name="update_error_network">The releases page could not be reached</string>
+    <string name="update_open_releases">Open the releases page</string>
+    <string name="update_err_limit">GitHub asked to wait because of too many requests from this network. Try again later or open the releases page</string>
+    <string name="update_err_broken">GitHub sent an answer the app could not read</string>
+    <string name="update_err_lost">The connection dropped before it finished</string>
     <string name="update_error_checksum">The downloaded file does not match the published checksum</string>
     <string name="update_error_no_apk">The release has no installable file</string>
     <string name="update_error_package">The file is not a valid Itqan update</string>
