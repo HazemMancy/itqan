@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,6 +67,7 @@ import com.hazem.itqan.data.AppData
 import com.hazem.itqan.data.DetectSpeed
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.listen.AyahPlayer
 import com.hazem.itqan.reminder.Reminder
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.ui.theme.QuranStyle
@@ -122,6 +124,29 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.settings_language_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
+
+            // Mushaf and listening
+            ItqanCard(padding = 16.dp) {
+                var pickReciter by remember { mutableStateOf(false) }
+                Text(stringResource(R.string.settings_mushaf), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                SwitchRow(stringResource(R.string.settings_two_pages), stringResource(R.string.settings_two_pages_sub), s.mushafTwoPages) { on ->
+                    store.updateSettings { it.copy(mushafTwoPages = on) }
+                }
+                Row(Modifier.fillMaxWidth().clickable { pickReciter = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.settings_reciter), style = MaterialTheme.typography.bodyLarge)
+                        Text(reciterName(AyahPlayer.reciter(s.reciter)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                    }
+                    Icon(ItqanIcons.Expand, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(20.dp))
+                }
+                if (pickReciter) {
+                    ReciterPicker(s.reciter, onDismiss = { pickReciter = false }) { id ->
+                        pickReciter = false
+                        store.updateSettings { it.copy(reciter = id) }
+                    }
+                }
             }
 
             // Reminder

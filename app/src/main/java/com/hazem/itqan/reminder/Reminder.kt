@@ -18,6 +18,7 @@ import androidx.work.WorkerParameters
 import com.hazem.itqan.MainActivity
 import com.hazem.itqan.R
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.Streaks
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -67,7 +68,11 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val n = NotificationCompat.Builder(ctx, Reminder.CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(ctx.getString(R.string.reminder_title))
-            .setContentText(ctx.getString(R.string.reminder_text))
+            .setContentText(
+                Streaks.current(data.recitedDays, Store.today()).let { streak ->
+                    if (streak > 0) ctx.getString(R.string.reminder_text_streak, streak.toString()) else ctx.getString(R.string.reminder_text)
+                },
+            )
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.8
+
+- Mushaf: a new page view of the Madani Mushaf, 604 pages, each with the same ayahs as the printed page, with surah titles, the basmala, juz and hizb. Swipe to turn pages, Go to a surah or juz, and the last page opens again next time. Tap an ayah to recite or listen from it. The text is set in the app's font and fitted to the screen, so the lines don't match the printed Mushaf line for line.
+- Mushaf: two facing pages, like an open Mushaf, in landscape or on a tablet, with the odd page on the right. It's on by default and can be turned off in Settings.
+- Listen and repeat: play an ayah or a range in a reciter's voice, each ayah 1, 3, 5 or 10 times and the whole range up to 5 times, with the ayah playing highlighted. Ten reciters to choose from. Each ayah needs the internet the first time it plays, then stays on the phone. Playback stops when you start reciting or leave the screen.
+- Mistake history: every ayah with a mistake is kept, the most missed first, until you recite it correctly 3 times. One tap starts a review of the most missed ayahs in Hide mode, passage by passage.
+- Memorization goal: choose a juz or the whole Quran and a time (1 month to 2 years). Itqan works out the words to memorize each day and lists today's portions on the Today screen.
+- Streak: Today shows the days in a row with a recitation and the longest run, and the daily reminder mentions the streak. If the reminder is off, Today offers to turn it on.
+- Harakat check: now on by default, also for those who had it off in 1.0.7 (it can be turned off in Settings). Its model (about 23 MB) downloads in the background on first launch; reciting works normally until it's ready, and the Recite screen shows the download.
+- This release was built and tested on GitHub, but the new screens, the audio and the two-page view were not tried on a phone before release.
+
 ## 1.0.7
 
 - Recite: an experimental harakat check, off by default (Settings, "Harakat check (experimental)"). After each ayah, an on-device model (HisnLabs Tajweed v2, Apache 2.0) listens to that ayah again and compares the short vowel on each letter (fatha, damma, kasra) with the Mushaf. A letter read clearly with another haraka counts as a real mistake: the same vibration and tone, the word underlined, and the ayah doesn't count as clean.

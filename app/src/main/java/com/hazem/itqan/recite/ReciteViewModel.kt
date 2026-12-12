@@ -682,6 +682,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val u = _ui.value
         val p = u.passage
         if (u.mode == ReciteMode.FREE || p == null) {
+            val bad = u.mistakenAyahs.map { it.surah to it.ayah }
+            store.recordAyahs(bad, u.heardAyahs.filter { it !in u.mistakenAyahs }.map { it.surah to it.ayah })
             _ui.update { it.copy(phase = Phase.IDLE, current = null, summary = TakeSummary(it.heardAyahs.size, it.heardAyahs.size, it.mistakenAyahs.size, false, it.tajweed.size)) }
             return
         }
@@ -691,6 +693,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val before: PortionState = store.portion(p)
         val after = if (reached.isEmpty()) before else Srs.applyTake(before, reached, mistaken, today)
         if (reached.isNotEmpty()) store.savePortion(after, today)
+        store.recordAyahs(
+            (mistaken intersect (p.fromAyah..p.toAyah).toSet()).map { p.surah to it },
+            (reached - mistaken).map { p.surah to it },
+            today,
+        )
         val graduated = before.stage != Stage.REVIEW && after.stage == Stage.REVIEW
         _ui.update {
             it.copy(

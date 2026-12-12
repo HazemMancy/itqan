@@ -30,6 +30,14 @@ When the experimental harakat check is turned on, the app downloads `onnx/model-
 
 Itqan does not include the model file or HisnLabs' code. Its log-mel features and its comparison of the harakat with the Tanzil text are Itqan's own. Its authors note that the model is a practice aid and not a teacher's judgement.
 
+## Mushaf page data: fawazahmed0/quran-api
+
+`app/src/main/java/com/hazem/itqan/data/Mushaf.kt` lists the first ayah of each of the 604 pages and 240 quarters of the Madani Mushaf, generated from `info.json` of fawazahmed0/quran-api (https://github.com/fawazahmed0/quran-api), released into the public domain under the Unlicense. Only the page and quarter boundaries are used; the page text is drawn in the app's own font, not copied from a printed Mushaf's images or layout.
+
+## Recitation audio: Islamic Network CDN
+
+Listen and repeat streams one recording per ayah from the Islamic Network audio CDN (`cdn.islamic.network`, run by the alquran.cloud project, which offers it as an open CDN for apps to use). The audio is not bundled with the app; each ayah downloads the first time it plays and is kept in the app's cache. The recitations belong to their reciters and publishers; Itqan is free and plays them without changes.
+
 ## ONNX Runtime
 
 Microsoft ONNX Runtime for Android, MIT License (a dependency of Tilawa, also used directly for the harakat check).

@@ -32,6 +32,7 @@ import com.hazem.itqan.data.Plan
 import com.hazem.itqan.data.Progress
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.recite.ReciteMode
 import com.hazem.itqan.recite.ReciteViewModel
 import com.hazem.itqan.ui.theme.Palette
@@ -39,7 +40,7 @@ import com.hazem.itqan.update.Updater
 
 enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
 
-enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY }
+enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, MUSHAF, MISTAKES }
 
 @Composable
 fun ItqanRoot() {
@@ -52,6 +53,9 @@ fun ItqanRoot() {
     var overlay by rememberSaveable { mutableStateOf(Overlay.NONE) }
     var passageId by rememberSaveable { mutableStateOf<String?>(null) }
     var reciteMode by rememberSaveable { mutableStateOf(ReciteMode.SHOW) }
+    // The mistake review still to go (passage ids), after the one open in Recite.
+    var reviewQueue by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var reviewing by rememberSaveable { mutableStateOf(false) }
     val reciteVm: ReciteViewModel = viewModel()
 
     // A quiet update check on launch, at most twice a day.
@@ -65,6 +69,11 @@ fun ItqanRoot() {
         }
     }
 
+    // The harakat check is on by default: fetch its model in the background, so it's ready by the first recitation.
+    LaunchedEffect(Unit) {
+        if (store.current.settings.harakatCheck) HarakatModel.ensure(context)
+    }
+
     UpdateDialog(store)
 
     val q = quran
@@ -75,7 +84,11 @@ fun ItqanRoot() {
     val plan = remember(q) { Plan.build(q) }
     val progress = remember(q, plan, data) { Progress(q, plan, data) }
 
-    fun openRecite(p: Passage, hide: Boolean) {
+    fun openRecite(p: Passage, hide: Boolean, review: Boolean = false) {
+        if (!review) {
+            reviewing = false
+            reviewQueue = emptyList()
+        }
         passageId = p.id
         reciteMode = if (hide) ReciteMode.HIDE else ReciteMode.SHOW
         overlay = Overlay.NONE
@@ -85,7 +98,7 @@ fun ItqanRoot() {
     BackHandler(enabled = overlay != Overlay.NONE || tab != Tab.TODAY) {
         when (overlay) {
             Overlay.ABOUT, Overlay.LATENCY -> overlay = Overlay.SETTINGS
-            Overlay.SETTINGS -> overlay = Overlay.NONE
+            Overlay.SETTINGS, Overlay.MUSHAF, Overlay.MISTAKES -> overlay = Overlay.NONE
             Overlay.NONE -> tab = Tab.TODAY
         }
     }
@@ -101,6 +114,20 @@ fun ItqanRoot() {
         }
         Overlay.ABOUT -> {
             AboutScreen(onBack = { overlay = Overlay.SETTINGS })
+            return
+        }
+        Overlay.MUSHAF -> {
+            MushafScreen(q, store, onBack = { overlay = Overlay.NONE }, onRecite = { openRecite(it, false) })
+            return
+        }
+        Overlay.MISTAKES -> {
+            MistakesScreen(q, store, progress, onBack = { overlay = Overlay.NONE }, onReview = { list ->
+                if (list.isNotEmpty()) {
+                    openRecite(list.first(), true, review = true)
+                    reviewQueue = list.drop(1).map { it.id }
+                    reviewing = true
+                }
+            })
             return
         }
         Overlay.NONE -> {}
@@ -136,6 +163,8 @@ fun ItqanRoot() {
                     onReviewRecite = { openRecite(it, true) },
                     onAllReviews = { tab = Tab.REVIEW },
                     onSettings = { overlay = Overlay.SETTINGS },
+                    onMushaf = { overlay = Overlay.MUSHAF },
+                    onMistakes = { overlay = Overlay.MISTAKES },
                 )
                 Tab.RECITE -> {
                     val passage = passageId?.let(Passage::parse) ?: progress.currentWird?.passage ?: plan.first()
@@ -143,6 +172,18 @@ fun ItqanRoot() {
                         q, store, reciteVm, passage, reciteMode,
                         onMode = { reciteMode = it },
                         onPassage = { passageId = it.id },
+                        reviewLeft = reviewQueue.size,
+                        onReviewNext = if (reviewing) ({
+                            reviewQueue.firstOrNull()?.let { next ->
+                                reviewQueue = reviewQueue.drop(1)
+                                passageId = next
+                                reciteMode = ReciteMode.HIDE
+                            }
+                        }) else null,
+                        onReviewEnd = if (reviewing) ({
+                            reviewing = false
+                            reviewQueue = emptyList()
+                        }) else null,
                     )
                 }
                 Tab.REVIEW -> ReviewScreen(q, store, progress, onRecite = { openRecite(it, true) })
