@@ -374,6 +374,9 @@ Tilawa (https://tilawa.dev, github.com/yazinsai/tilawa), MIT License, Copyright 
 Tilawa v2 listener models, CC BY 4.0. Trained on: tlog by Tarteel (CC BY 4.0); Salama1429/tarteel-ai-everyayah-Quran, azizbekphd/ikhlas_recitations, obadx/muaalem-annotated-v3, obadx/qdat and sobolev210/quran-recitation-errors (MIT); fawazahmed0/quran-audio (CC0 1.0); rabah2026/Quran-Ayah-Corpus and zaibihassan/Quranic-Recitation-Data (Apache 2.0). Architecture from k2-fsa icefall (Apache 2.0).
 ONNX Runtime by Microsoft, MIT License.
 
+Mushaf pages
+The Madinah Mushaf (1421 H) of the King Fahd Glorious Quran Printing Complex (https://qurancomplex.gov.sa): its page fonts (QCF v2) and surah-title font, © KFGQPC, free to use in software. The page fonts download from the nuqayah/qpc-fonts mirror. Line layout via the Quranic Universal Library (https://qul.tarteel.ai), from manaf/KFGQPC-Madinah-Mushaf.
+
 Fonts
 Amiri Quran, Copyright 2010-2022 The Amiri Quran Project Authors, SIL Open Font License 1.1.
 IBM Plex Sans Arabic, Copyright 2017 IBM Corp., SIL Open Font License 1.1.

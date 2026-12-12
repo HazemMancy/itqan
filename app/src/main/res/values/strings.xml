@@ -271,6 +271,8 @@
     <string name="mushaf_listen_here">استمع من هنا</string>
     <string name="mushaf_ayah_title">سورة %1$s · الآية %2$s</string>
     <string name="mushaf_tap_hint">المس أي آية لتسمّع منها أو تستمع إليها.</string>
+    <string name="mushaf_font_loading">جارٍ تنزيل خط هذه الصفحة من المصحف…</string>
+    <string name="mushaf_font_failed">تعذّر تنزيل خط الصفحة، فهي معروضة بخط التطبيق مؤقتًا.</string>
 
     <!-- 1.0.8: mistake history -->
     <string name="mistakes_title">سجل الأخطاء</string>
