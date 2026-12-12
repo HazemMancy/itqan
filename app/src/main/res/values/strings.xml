@@ -240,4 +240,90 @@
     <string name="status_silent">لا يصل صوت من الميكروفون. تأكد أنه غير مكتوم واقترب من الهاتف.</string>
     <string name="status_following">أتابعك في الآية %1$s</string>
     <string name="status_begin">أستمع… ابدأ من أول الآية %1$s</string>
+
+    <!-- 1.0.8: listen and repeat -->
+    <string name="listen">استمع وكرّر</string>
+    <string name="listen_reciter">القارئ</string>
+    <string name="listen_ayah_repeat">تكرار كل آية</string>
+    <string name="listen_range_repeat">تكرار المقطع كله</string>
+    <string name="listen_from">من الآية</string>
+    <string name="listen_to">إلى الآية</string>
+    <string name="listen_play">ابدأ الاستماع</string>
+    <string name="listen_now">الآية %1$s · المرة %2$s من %3$s</string>
+    <string name="listen_now_surah">سورة %1$s · الآية %2$s · المرة %3$s من %4$s</string>
+    <string name="listen_round">الجولة %1$s من %2$s</string>
+    <string name="listen_loading">جارٍ تحميل التلاوة…</string>
+    <string name="listen_stop">إيقاف</string>
+    <string name="listen_error">تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت ثم حاول مرة أخرى.</string>
+    <string name="listen_note">تُحمَّل كل آية أول مرة تحتاج فيها إلى الإنترنت، ثم تبقى على الهاتف.</string>
+
+    <!-- 1.0.8: Mushaf -->
+    <string name="mushaf">المصحف</string>
+    <string name="mushaf_page">صفحة %1$s</string>
+    <string name="mushaf_juz">الجزء %1$s</string>
+    <string name="mushaf_hizb">الحزب %1$s</string>
+    <string name="mushaf_goto">انتقال</string>
+    <string name="mushaf_goto_surah">سورة</string>
+    <string name="mushaf_goto_juz">جزء</string>
+    <string name="mushaf_listen_page">استمع للصفحة</string>
+    <string name="mushaf_recite_page">سمّع الصفحة</string>
+    <string name="mushaf_recite_here">سمّع من هنا</string>
+    <string name="mushaf_listen_here">استمع من هنا</string>
+    <string name="mushaf_ayah_title">سورة %1$s · الآية %2$s</string>
+    <string name="mushaf_tap_hint">المس أي آية لتسمّع منها أو تستمع إليها.</string>
+
+    <!-- 1.0.8: mistake history -->
+    <string name="mistakes_title">سجل الأخطاء</string>
+    <string name="mistakes_intro">الآيات التي أخطأت فيها، الأكثر خطأ أولًا. تخرج الآية من القائمة بعد أن تسمّعها صحيحة ٣ مرات.</string>
+    <string name="mistakes_empty">لا توجد آيات ضعيفة الآن. كل آية تخطئ فيها في التسميع تظهر هنا حتى تسمّعها صحيحة ٣ مرات.</string>
+    <string name="mistakes_review">راجع أكثرها خطأ (%1$s)</string>
+    <string name="mistakes_count">أخطاء: %1$s</string>
+    <string name="mistakes_clean">صحيحة بعدها: %1$s من %2$s</string>
+    <string name="mistakes_recite">سمّع</string>
+    <string name="mistakes_known">أتقنتها</string>
+    <string name="review_queue">مراجعة الأخطاء: باقي %1$s</string>
+    <string name="review_next">التالي</string>
+    <string name="review_end">إنهاء</string>
+
+    <!-- 1.0.8: goal -->
+    <string name="goal_set">ضع هدفًا للحفظ</string>
+    <string name="goal_set_sub">اختر ما تريد حفظه والمدة، ويقسّمه التطبيق إلى نصيب يومي.</string>
+    <string name="goal_choose">حدّد هدفك</string>
+    <string name="goal_title_juz">هدفك: الجزء %1$s</string>
+    <string name="goal_title_all">هدفك: القرآن كاملًا</string>
+    <string name="goal_status">باقي %1$s يوم · نحو %2$s كلمة يوميًا</string>
+    <string name="goal_progress">حفظت %1$s من %2$s مقطع</string>
+    <string name="goal_today">نصيب اليوم</string>
+    <string name="goal_done">أتممت هدفك، بارك الله فيك.</string>
+    <string name="goal_late">انتهت مدة الهدف وبقي %1$s مقطع. يمكنك تمديدها.</string>
+    <string name="goal_edit">تعديل</string>
+    <string name="goal_what">ماذا تريد أن تحفظ؟</string>
+    <string name="goal_whole">القرآن كاملًا</string>
+    <string name="goal_juz">الجزء %1$s</string>
+    <string name="goal_duration">في كم من الوقت؟</string>
+    <string name="goal_1m">شهر</string>
+    <string name="goal_2m">شهران</string>
+    <string name="goal_3m">٣ أشهر</string>
+    <string name="goal_6m">٦ أشهر</string>
+    <string name="goal_1y">سنة</string>
+    <string name="goal_2y">سنتان</string>
+    <string name="goal_save">حفظ الهدف</string>
+    <string name="goal_remove">إلغاء الهدف</string>
+    <string name="goal_portion_done">تم</string>
+
+    <!-- 1.0.8: streak and reminder -->
+    <string name="streak_label">أيام متتالية</string>
+    <string name="streak_best">أطول سلسلة: %1$s</string>
+    <string name="streak_start">سمّع اليوم لتبدأ سلسلتك.</string>
+    <string name="streak_keep">سمّع اليوم لتحافظ على سلسلتك.</string>
+    <string name="streak_today">سمّعت اليوم، أحسنت.</string>
+    <string name="reminder_prompt">فعّل التذكير اليومي</string>
+    <string name="reminder_text_streak">أنت على %1$s أيام متتالية. سمّع اليوم لتحافظ عليها.</string>
+
+    <!-- 1.0.8: settings -->
+    <string name="settings_mushaf">المصحف والاستماع</string>
+    <string name="settings_two_pages">صفحتان متقابلتان</string>
+    <string name="settings_two_pages_sub">في الوضع الأفقي أو على التابلت يظهر المصحف مفتوحًا على صفحتين.</string>
+    <string name="settings_reciter">القارئ في الاستماع</string>
+    <string name="harakat_pending">يمكنك التسميع الآن، ويبدأ فحص التشكيل حين يكتمل التنزيل.</string>
 </resources>

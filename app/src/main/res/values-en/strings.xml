@@ -230,4 +230,90 @@
     <string name="status_silent">No sound is reaching the microphone. Check it isn\'t muted and hold the phone closer.</string>
     <string name="status_following">Following you in ayah %1$s</string>
     <string name="status_begin">Listening… start from the beginning of ayah %1$s</string>
+
+    <!-- 1.0.8: listen and repeat -->
+    <string name="listen">Listen and repeat</string>
+    <string name="listen_reciter">Reciter</string>
+    <string name="listen_ayah_repeat">Repeat each ayah</string>
+    <string name="listen_range_repeat">Repeat the whole range</string>
+    <string name="listen_from">From ayah</string>
+    <string name="listen_to">To ayah</string>
+    <string name="listen_play">Play</string>
+    <string name="listen_now">Ayah %1$s · time %2$s of %3$s</string>
+    <string name="listen_now_surah">%1$s · ayah %2$s · time %3$s of %4$s</string>
+    <string name="listen_round">Round %1$s of %2$s</string>
+    <string name="listen_loading">Loading the recitation…</string>
+    <string name="listen_stop">Stop</string>
+    <string name="listen_error">Couldn\'t play the recitation. Check your internet connection and try again.</string>
+    <string name="listen_note">Each ayah needs the internet the first time it plays, then stays on the phone.</string>
+
+    <!-- 1.0.8: Mushaf -->
+    <string name="mushaf">Mushaf</string>
+    <string name="mushaf_page">Page %1$s</string>
+    <string name="mushaf_juz">Juz %1$s</string>
+    <string name="mushaf_hizb">Hizb %1$s</string>
+    <string name="mushaf_goto">Go to</string>
+    <string name="mushaf_goto_surah">Surah</string>
+    <string name="mushaf_goto_juz">Juz</string>
+    <string name="mushaf_listen_page">Listen to the page</string>
+    <string name="mushaf_recite_page">Recite the page</string>
+    <string name="mushaf_recite_here">Recite from here</string>
+    <string name="mushaf_listen_here">Listen from here</string>
+    <string name="mushaf_ayah_title">%1$s · Ayah %2$s</string>
+    <string name="mushaf_tap_hint">Tap any ayah to recite or listen from there.</string>
+
+    <!-- 1.0.8: mistake history -->
+    <string name="mistakes_title">Mistake history</string>
+    <string name="mistakes_intro">The ayahs you made mistakes in, the most missed first. An ayah leaves the list after you recite it correctly 3 times.</string>
+    <string name="mistakes_empty">No weak ayahs right now. Any ayah you make a mistake in shows here until you recite it correctly 3 times.</string>
+    <string name="mistakes_review">Review the most missed (%1$s)</string>
+    <string name="mistakes_count">Mistakes: %1$s</string>
+    <string name="mistakes_clean">Correct since: %1$s of %2$s</string>
+    <string name="mistakes_recite">Recite</string>
+    <string name="mistakes_known">I know it</string>
+    <string name="review_queue">Mistake review: %1$s left</string>
+    <string name="review_next">Next</string>
+    <string name="review_end">End</string>
+
+    <!-- 1.0.8: goal -->
+    <string name="goal_set">Set a memorization goal</string>
+    <string name="goal_set_sub">Choose what to memorize and by when, and Itqan splits it into a daily portion.</string>
+    <string name="goal_choose">Set your goal</string>
+    <string name="goal_title_juz">Your goal: Juz %1$s</string>
+    <string name="goal_title_all">Your goal: the whole Quran</string>
+    <string name="goal_status">%1$s days left · about %2$s words a day</string>
+    <string name="goal_progress">%1$s of %2$s portions memorized</string>
+    <string name="goal_today">Today\'s portion</string>
+    <string name="goal_done">You finished your goal. Well done.</string>
+    <string name="goal_late">The goal\'s time is over with %1$s portions left. You can extend it.</string>
+    <string name="goal_edit">Edit</string>
+    <string name="goal_what">What do you want to memorize?</string>
+    <string name="goal_whole">The whole Quran</string>
+    <string name="goal_juz">Juz %1$s</string>
+    <string name="goal_duration">In how long?</string>
+    <string name="goal_1m">1 month</string>
+    <string name="goal_2m">2 months</string>
+    <string name="goal_3m">3 months</string>
+    <string name="goal_6m">6 months</string>
+    <string name="goal_1y">1 year</string>
+    <string name="goal_2y">2 years</string>
+    <string name="goal_save">Save goal</string>
+    <string name="goal_remove">Remove goal</string>
+    <string name="goal_portion_done">Done</string>
+
+    <!-- 1.0.8: streak and reminder -->
+    <string name="streak_label">Day streak</string>
+    <string name="streak_best">Longest: %1$s</string>
+    <string name="streak_start">Recite today to start your streak.</string>
+    <string name="streak_keep">Recite today to keep your streak.</string>
+    <string name="streak_today">You recited today. Well done.</string>
+    <string name="reminder_prompt">Turn on a daily reminder</string>
+    <string name="reminder_text_streak">You\'re on a %1$s-day streak. Recite today to keep it.</string>
+
+    <!-- 1.0.8: settings -->
+    <string name="settings_mushaf">Mushaf and listening</string>
+    <string name="settings_two_pages">Two facing pages</string>
+    <string name="settings_two_pages_sub">In landscape or on a tablet, the Mushaf opens on two pages.</string>
+    <string name="settings_reciter">Reciter for listening</string>
+    <string name="harakat_pending">You can recite now. The harakat check starts once the download finishes.</string>
 </resources>

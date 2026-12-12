@@ -31,10 +31,37 @@ data class Settings(
     val detectSpeed: DetectSpeed = DetectSpeed.INSTANT,
     /**
      * Experimental: after each ayah, an on-device model (HisnLabs Tajweed v2) checks the harakat, and a letter read with
-     * another haraka counts as a mistake, with the same alert and tries. The model is downloaded the first time.
+     * another haraka counts as a mistake, with the same alert and tries. The model is downloaded the first time. On by
+     * default since 1.0.8.
      */
-    val harakatCheck: Boolean = false,
+    val harakatCheck: Boolean = true,
+    /** Listen and repeat: the reciter (an Islamic Network audio edition), and how many times each ayah and the range play. */
+    val reciter: String = "ar.husary",
+    val ayahRepeat: Int = 3,
+    val rangeRepeat: Int = 1,
+    /** The Mushaf shows two facing pages in landscape or on a tablet. */
+    val mushafTwoPages: Boolean = true,
+    /** The Mushaf page last open. */
+    val lastMushafPage: Int = 1,
+    /** The memorization goal, if one is set. */
+    val goal: Goal? = null,
 )
+
+/**
+ * A memorization goal: memorize [juz] (1..30, or 0 for the whole Quran) between [startDay] and [endDay] (epoch days).
+ * The plan's portions in that juz are shared out over the days left.
+ */
+data class Goal(val juz: Int, val startDay: Long, val endDay: Long)
+
+/** How an ayah went across takes: mistakes made, the day of the last one, and clean takes since. */
+data class AyahStat(val mistakes: Int = 0, val lastMistakeDay: Long = 0, val cleanRun: Int = 0) {
+    /** Still weak: it had a mistake and hasn't been recited cleanly [STRONG_AFTER] times since. */
+    val weak: Boolean get() = mistakes > 0 && cleanRun < STRONG_AFTER
+
+    companion object {
+        const val STRONG_AFTER = 3
+    }
+}
 
 /**
  * When a wrong or added word shows. INSTANT: the moment the engine's sound-by-sound comparison with the expected text
@@ -53,6 +80,11 @@ data class AppData(
     val recitedDays: Set<Long> = emptySet(),
     /** Portion ids, most recent first. */
     val recent: List<String> = emptyList(),
+    /** Per-ayah mistake history, keyed "surah:ayah". */
+    val ayahStats: Map<String, AyahStat> = emptyMap(),
+    /** The goal's portions for [goalDay] (passage ids), chosen once at the start of that day so the list stays put. */
+    val goalDay: Long = 0,
+    val goalToday: List<String> = emptyList(),
 )
 
 /** Everything Itqan remembers, kept on the phone in SharedPreferences as JSON. */
@@ -81,6 +113,23 @@ class Store private constructor(private val prefs: SharedPreferences) {
         )
     }
 
+    /** Records a take's ayahs in the mistake history: [mistaken] ones add a mistake, [clean] ones add a clean take. */
+    fun recordAyahs(mistaken: Collection<Pair<Int, Int>>, clean: Collection<Pair<Int, Int>>, today: Long = today()) = update { d ->
+        val stats = d.ayahStats.toMutableMap()
+        for ((s, a) in clean) {
+            val st = stats["$s:$a"] ?: continue // only ayahs that once had a mistake are tracked
+            stats["$s:$a"] = st.copy(cleanRun = st.cleanRun + 1)
+        }
+        for ((s, a) in mistaken) {
+            val st = stats["$s:$a"] ?: AyahStat()
+            stats["$s:$a"] = st.copy(mistakes = st.mistakes + 1, lastMistakeDay = today, cleanRun = 0)
+        }
+        d.copy(ayahStats = stats, recitedDays = if (mistaken.isEmpty() && clean.isEmpty()) d.recitedDays else d.recitedDays + today)
+    }
+
+    /** Takes an ayah off the mistake history. */
+    fun forgetAyah(surah: Int, ayah: Int) = update { it.copy(ayahStats = it.ayahStats - "$surah:$ayah") }
+
     private fun read(): AppData {
         val raw = prefs.getString(KEY, null) ?: return AppData()
         return runCatching { decode(JSONObject(raw)) }.getOrDefault(AppData())
@@ -100,6 +149,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
 
         fun today(): Long = LocalDate.now().toEpochDay()
 
+        private const val HARAKAT_DEFAULT_ON = "harakatDefaultOn108"
+
         fun encode(d: AppData): JSONObject = JSONObject().apply {
             val s = d.settings
             put("settings", JSONObject().apply {
@@ -115,8 +166,21 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mistakeSound", s.mistakeSound)
                 put("tajweedCheck", s.tajweedCheck)
                 put("harakatCheck", s.harakatCheck)
+                put(HARAKAT_DEFAULT_ON, true)
                 put("alertStrength", s.alertStrength.name)
                 put("detectSpeed", s.detectSpeed.name)
+                put("reciter", s.reciter)
+                put("ayahRepeat", s.ayahRepeat)
+                put("rangeRepeat", s.rangeRepeat)
+                put("mushafTwoPages", s.mushafTwoPages)
+                put("lastMushafPage", s.lastMushafPage)
+                s.goal?.let { g ->
+                    put("goal", JSONObject().apply {
+                        put("juz", g.juz)
+                        put("start", g.startDay)
+                        put("end", g.endDay)
+                    })
+                }
             })
             put("portions", JSONArray().apply {
                 d.portions.values.forEach { p ->
@@ -135,6 +199,11 @@ class Store private constructor(private val prefs: SharedPreferences) {
             })
             put("days", JSONArray(d.recitedDays.sorted()))
             put("recent", JSONArray(d.recent))
+            put("ayahStats", JSONObject().apply {
+                d.ayahStats.forEach { (k, v) -> put(k, JSONArray(listOf(v.mistakes, v.lastMistakeDay, v.cleanRun))) }
+            })
+            put("goalDay", d.goalDay)
+            put("goalToday", JSONArray(d.goalToday))
         }
 
         fun decode(o: JSONObject): AppData {
@@ -151,9 +220,18 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mistakeVibrate = s.optBoolean("mistakeVibrate", true),
                 mistakeSound = s.optBoolean("mistakeSound", true),
                 tajweedCheck = s.optBoolean("tajweedCheck", false),
-                harakatCheck = s.optBoolean("harakatCheck", false),
+                // 1.0.8 turns the check on for everyone once; after that the reader's choice stands.
+                harakatCheck = if (s.has(HARAKAT_DEFAULT_ON)) s.optBoolean("harakatCheck", true) else true,
                 alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,
                 detectSpeed = DetectSpeed.entries.firstOrNull { it.name == s.optString("detectSpeed") } ?: DetectSpeed.INSTANT,
+                reciter = s.optString("reciter", "ar.husary").ifBlank { "ar.husary" },
+                ayahRepeat = s.optInt("ayahRepeat", 3).coerceIn(1, 20),
+                rangeRepeat = s.optInt("rangeRepeat", 1).coerceIn(1, 20),
+                mushafTwoPages = s.optBoolean("mushafTwoPages", true),
+                lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
+                goal = s.optJSONObject("goal")?.let { g ->
+                    Goal(g.optInt("juz", 30).coerceIn(0, 30), g.optLong("start"), g.optLong("end"))
+                },
             )
             val portions = mutableMapOf<String, PortionState>()
             o.optJSONArray("portions")?.let { arr ->
@@ -176,7 +254,15 @@ class Store private constructor(private val prefs: SharedPreferences) {
             }
             val days = o.optJSONArray("days")?.let { a -> (0 until a.length()).map { a.getLong(it) }.toSet() } ?: emptySet()
             val recent = o.optJSONArray("recent")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
-            return AppData(settings, portions, days, recent)
+            val stats = mutableMapOf<String, AyahStat>()
+            o.optJSONObject("ayahStats")?.let { obj ->
+                for (k in obj.keys()) {
+                    val a = obj.optJSONArray(k) ?: continue
+                    stats[k] = AyahStat(a.optInt(0), a.optLong(1), a.optInt(2))
+                }
+            }
+            val goalToday = o.optJSONArray("goalToday")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+            return AppData(settings, portions, days, recent, stats, o.optLong("goalDay", 0), goalToday)
         }
     }
 }
@@ -216,4 +302,73 @@ class Progress(private val quran: Quran, private val plan: List<Passage>, privat
     }
 
     val recent: List<PortionState> by lazy { data.recent.mapNotNull { id -> Passage.parse(id)?.let(::state) } }
+
+    /** Days in a row with a recitation, up to today (or up to yesterday, while today has none yet). */
+    fun streak(today: Long): Int = Streaks.current(data.recitedDays, today)
+
+    /** The ayahs still weak in the mistake history, the most missed first. */
+    val weakAyahs: List<Pair<Pair<Int, Int>, AyahStat>> by lazy {
+        data.ayahStats.mapNotNull { (k, v) ->
+            val (s, a) = k.split(':').map { it.toIntOrNull() ?: 0 }.let { it.getOrElse(0) { 0 } to it.getOrElse(1) { 0 } }
+            if (v.weak && s in 1..114 && a in 1..quran.surah(s).ayahCount) (s to a) to v else null
+        }.sortedWith(compareByDescending<Pair<Pair<Int, Int>, AyahStat>> { it.second.mistakes }.thenByDescending { it.second.lastMistakeDay })
+    }
+
+    /** The plan's portions the goal covers, in plan order. */
+    fun goalPortions(goal: Goal): List<Passage> =
+        if (goal.juz == 0) plan else plan.filter { quran.juzOf(it.surah, it.fromAyah) == goal.juz }
+
+    /** The goal's portions still to memorize (not yet in review). */
+    fun goalLeft(goal: Goal): List<Passage> = goalPortions(goal).filter { state(it).stage != Stage.REVIEW }
+
+    fun words(p: Passage): Int = quran.ayahs(p).sumOf { it.words.size }
+}
+
+/** Streak counting over the days with a recitation (epoch days). */
+object Streaks {
+    fun current(days: Set<Long>, today: Long): Int {
+        var d = if (today in days) today else today - 1
+        var n = 0
+        while (d in days) {
+            n++
+            d--
+        }
+        return n
+    }
+
+    fun longest(days: Set<Long>): Int {
+        var best = 0
+        var run = 0
+        var prev = Long.MIN_VALUE
+        for (d in days.sorted()) {
+            run = if (d == prev + 1) run + 1 else 1
+            best = maxOf(best, run)
+            prev = d
+        }
+        return best
+    }
+}
+
+/** Shares a goal's portions out over the days left. */
+object GoalPlan {
+    /** Words to memorize each day to finish [leftWords] by [endDay] (at least one day). */
+    fun dailyWords(leftWords: Int, today: Long, endDay: Long): Int {
+        val days = maxOf(1L, endDay - today + 1)
+        return ((leftWords + days - 1) / days).toInt()
+    }
+
+    /**
+     * Today's portions: the next ones in order until they reach [daily] words (always at least one, and never more
+     * than the goal has left). [words] gives a portion's word count.
+     */
+    fun today(left: List<Passage>, daily: Int, words: (Passage) -> Int): List<Passage> {
+        val out = ArrayList<Passage>()
+        var sum = 0
+        for (p in left) {
+            if (out.isNotEmpty() && sum >= daily) break
+            out += p
+            sum += words(p)
+        }
+        return out
+    }
 }

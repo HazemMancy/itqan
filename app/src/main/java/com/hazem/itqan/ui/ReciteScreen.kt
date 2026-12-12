@@ -39,6 +39,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -79,6 +80,7 @@ import com.hazem.itqan.data.Plan
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.harakat.Harakat
+import com.hazem.itqan.listen.AyahPlayer
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.recite.HARAKA
 import com.hazem.itqan.recite.EngineState
@@ -109,6 +111,9 @@ fun ReciteScreen(
     mode: ReciteMode,
     onMode: (ReciteMode) -> Unit,
     onPassage: (Passage) -> Unit,
+    reviewLeft: Int = 0,
+    onReviewNext: (() -> Unit)? = null,
+    onReviewEnd: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -118,6 +123,8 @@ fun ReciteScreen(
     val fontScale = data.settings.fontScale
     var pickSurah by remember { mutableStateOf(false) }
     var micDenied by remember { mutableStateOf(false) }
+    var listen by remember { mutableStateOf(false) }
+    val playing = playingAyah()
     val free = mode == ReciteMode.FREE
     val hide = mode == ReciteMode.HIDE
 
@@ -130,11 +137,14 @@ fun ReciteScreen(
         view.keepScreenOn = ui.listening
         onDispose { view.keepScreenOn = false }
     }
+    // Playback belongs to this screen: it stops when the reader leaves.
+    DisposableEffect(Unit) { onDispose { AyahPlayer.stop() } }
 
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) vm.start() else micDenied = true
     }
     fun withMic(action: () -> Unit) {
+        AyahPlayer.stop() // the microphone shouldn't hear the reciter
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) action()
         else micLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
@@ -159,7 +169,22 @@ fun ReciteScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f),
                 )
+                if (!free) {
+                    IconButton(onClick = { listen = true }, enabled = !busy) {
+                        Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.Green)
+                    }
+                }
                 ModeSwitch(mode, enabled = !busy, onChange = onMode)
+            }
+            if (onReviewNext != null && onReviewEnd != null && !free) {
+                Row(
+                    Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(start = 14.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.review_queue, num(reviewLeft)), style = MaterialTheme.typography.bodyMedium, color = Palette.GoldText, modifier = Modifier.weight(1f))
+                    if (reviewLeft > 0) TextButton(onClick = onReviewNext, enabled = !busy) { Text(stringResource(R.string.review_next), color = Palette.Green) }
+                    TextButton(onClick = onReviewEnd, enabled = !busy) { Text(stringResource(R.string.review_end), color = Palette.Muted) }
+                }
             }
             if (!free) {
                 Row(
@@ -198,6 +223,9 @@ fun ReciteScreen(
                 Text(stringResource(R.string.free_intro), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
         }
+
+        ListenBar(quran, showSurah = false, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        if (data.settings.harakatCheck && !busy) HarakatStatus(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
 
         // The Mushaf text, one item per ayah, scrolling with the reader.
         val list = rememberLazyListState()
@@ -271,7 +299,13 @@ fun ReciteScreen(
                         // Hide mode keeps an ayah covered even after a mistake: the reader is only alerted and tries again.
                         // A haraka mistake is found once the ayah is over, so it covers a reached ayah again.
                         val shown = !hide || (ayah.number in reached && ui.mistakes.none { it.errorClass == HARAKA && it.at.surah == ayah.surah && it.at.ayah == ayah.number })
-                        Crossfade(shown, animationSpec = tween(250), label = "ayah") { visible ->
+                        val heard = playing == AyahRef(ayah.surah, ayah.number)
+                        Crossfade(
+                            shown,
+                            animationSpec = tween(250),
+                            label = "ayah",
+                            modifier = if (heard) Modifier.background(Palette.GreenTint, RoundedCornerShape(12.dp)) else Modifier,
+                        ) { visible ->
                             if (visible) AyahWords(ayah, ui, clean, mistakes, style)
                             else HiddenAyah(ayah, isNext = ayah.number == next, hint = ui.hint, hintAt = ui.hintAt, style = style)
                         }
@@ -319,6 +353,9 @@ fun ReciteScreen(
             pickSurah = false
             onPassage(Plan.split(s, quran.ayahsOf(s).map { it.words.size }).first())
         }
+    }
+    if (listen) {
+        ListenDialog(quran, store, passage, onDismiss = { listen = false })
     }
     if (micDenied) {
         AlertDialog(
@@ -815,4 +852,27 @@ fun SurahPicker(quran: Quran, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.Green) } },
     )
+}
+
+/** While the harakat model is still downloading (or failed to), says so: reciting works meanwhile, without that check. */
+@Composable
+private fun HarakatStatus(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val model by com.hazem.itqan.harakat.HarakatModel.state.collectAsStateWithLifecycle()
+    when (val m = model) {
+        is com.hazem.itqan.harakat.HarakatModel.State.Downloading -> Column(
+            modifier.fillMaxWidth().background(Palette.GreenTint, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
+        ) {
+            Text(stringResource(R.string.harakat_downloading, num((m.fraction * 100).toInt())), style = MaterialTheme.typography.bodySmall, color = Palette.Green)
+            Text(stringResource(R.string.harakat_pending), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        }
+        is com.hazem.itqan.harakat.HarakatModel.State.Failed -> Row(
+            modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(start = 14.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.harakat_failed), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText, modifier = Modifier.weight(1f))
+            TextButton(onClick = { com.hazem.itqan.harakat.HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.Green) }
+        }
+        else -> {}
+    }
 }

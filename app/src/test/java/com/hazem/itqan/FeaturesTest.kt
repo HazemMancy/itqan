@@ -1,0 +1,137 @@
+package com.hazem.itqan
+
+import com.hazem.itqan.data.AppData
+import com.hazem.itqan.data.AyahStat
+import com.hazem.itqan.data.Goal
+import com.hazem.itqan.data.GoalPlan
+import com.hazem.itqan.data.MistakeReview
+import com.hazem.itqan.data.Mushaf
+import com.hazem.itqan.data.Passage
+import com.hazem.itqan.data.Quran
+import com.hazem.itqan.data.Settings
+import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.Streaks
+import com.hazem.itqan.listen.AyahPlayer
+import com.hazem.itqan.recite.AyahRef
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
+import org.junit.Test
+
+class FeaturesTest {
+    companion object {
+        lateinit var quran: Quran
+
+        @JvmStatic
+        @BeforeClass
+        fun load() {
+            quran = File("src/main/assets/${Quran.ASSET}").bufferedReader().useLines { Quran.parse(it) }
+        }
+    }
+
+    @Test fun mushafPagesCoverEveryAyahOnce() {
+        assertEquals(Mushaf.PAGES, Mushaf.PAGE_STARTS.size)
+        assertEquals(240, Mushaf.QUARTER_STARTS.size)
+        var count = 0
+        var prev: Pair<Int, Int>? = null
+        for (page in 1..Mushaf.PAGES) {
+            val ayahs = Mushaf.ayahsOn(quran, page)
+            assertTrue("page $page is empty", ayahs.isNotEmpty())
+            for (a in ayahs) {
+                assertEquals(page, Mushaf.pageOf(a.surah, a.number))
+                prev?.let { p ->
+                    val next = if (p.second < quran.surah(p.first).ayahCount) p.first to p.second + 1 else p.first + 1 to 1
+                    assertEquals(next, a.surah to a.number)
+                }
+                prev = a.surah to a.number
+                count++
+            }
+        }
+        assertEquals(6236, count)
+    }
+
+    @Test fun knownPages() {
+        assertEquals((1..7).map { 1 to it }, Mushaf.ayahsOn(quran, 1).map { it.surah to it.number })
+        assertEquals((1..5).map { 2 to it }, Mushaf.ayahsOn(quran, 2).map { it.surah to it.number })
+        val last = Mushaf.ayahsOn(quran, 604)
+        assertEquals(112 to 1, last.first().surah to last.first().number)
+        assertEquals(114 to 6, last.last().surah to last.last().number)
+        assertEquals(582, Mushaf.pageOf(78, 1)) // Juz 'Amma
+        assertEquals(1, Mushaf.quarterOf(1, 1))
+        assertEquals(240, Mushaf.quarterOf(114, 6))
+    }
+
+    @Test fun globalAyahNumbers() {
+        assertEquals(1, AyahPlayer.globalNumber(quran, AyahRef(1, 1)))
+        assertEquals(8, AyahPlayer.globalNumber(quran, AyahRef(2, 1)))
+        assertEquals(262, AyahPlayer.globalNumber(quran, AyahRef(2, 255)))
+        assertEquals(6236, AyahPlayer.globalNumber(quran, AyahRef(114, 6)))
+    }
+
+    @Test fun streaks() {
+        val days = setOf(10L, 11L, 12L, 20L, 21L)
+        assertEquals(2, Streaks.current(days, 21))
+        assertEquals(2, Streaks.current(days, 22)) // today not recited yet: yesterday's run still counts
+        assertEquals(0, Streaks.current(days, 23))
+        assertEquals(3, Streaks.longest(days))
+        assertEquals(0, Streaks.longest(emptySet()))
+    }
+
+    @Test fun goalPlan() {
+        assertEquals(10, GoalPlan.dailyWords(100, 0, 9))
+        assertEquals(34, GoalPlan.dailyWords(100, 7, 9))
+        assertEquals(100, GoalPlan.dailyWords(100, 20, 9)) // past the end: all of it
+        val ps = (1..5).map { Passage(1, it, it) }
+        assertEquals(ps.take(2), GoalPlan.today(ps, 15) { 10 })
+        assertEquals(ps.take(1), GoalPlan.today(ps, 1) { 10 })
+        assertEquals(ps, GoalPlan.today(ps, 1000) { 10 })
+    }
+
+    @Test fun mistakeReviewGroupsNeighbours() {
+        val weak = mapOf((2 to 3) to 1, (2 to 4) to 2, (2 to 5) to 1, (2 to 9) to 5, (3 to 1) to 1)
+        val out = MistakeReview.passages(weak)
+        assertEquals(Passage(2, 9, 9), out[0])
+        assertEquals(Passage(2, 3, 5), out[1])
+        assertEquals(Passage(3, 1, 1), out[2])
+        val long = (1..12).associate { (2 to it) to 1 }
+        assertEquals(listOf(Passage(2, 1, 5), Passage(2, 6, 10), Passage(2, 11, 12)), MistakeReview.passages(long))
+    }
+
+    @Test fun ayahStat() {
+        assertTrue(AyahStat(mistakes = 1).weak)
+        assertFalse(AyahStat(mistakes = 1, cleanRun = AyahStat.STRONG_AFTER).weak)
+        assertFalse(AyahStat().weak)
+    }
+
+    @Test fun newFieldsSurviveSaving() {
+        val d = AppData(
+            settings = Settings(reciter = "ar.minshawi", ayahRepeat = 5, rangeRepeat = 2, mushafTwoPages = false, lastMushafPage = 300, goal = Goal(30, 100, 190)),
+            ayahStats = mapOf("2:255" to AyahStat(3, 99, 1)),
+            goalDay = 101,
+            goalToday = listOf("114:1-6"),
+        )
+        val back = Store.decode(Store.encode(d))
+        assertEquals(d.settings.reciter, back.settings.reciter)
+        assertEquals(5, back.settings.ayahRepeat)
+        assertEquals(2, back.settings.rangeRepeat)
+        assertFalse(back.settings.mushafTwoPages)
+        assertEquals(300, back.settings.lastMushafPage)
+        assertEquals(Goal(30, 100, 190), back.settings.goal)
+        assertEquals(d.ayahStats, back.ayahStats)
+        assertEquals(101, back.goalDay)
+        assertEquals(listOf("114:1-6"), back.goalToday)
+        assertEquals(null, Store.decode(Store.encode(AppData())).settings.goal)
+    }
+
+    @Test fun harakatCheckOnByDefaultOnce() {
+        assertTrue(Settings().harakatCheck)
+        // Saved by 1.0.7 with the check off: 1.0.8 turns it on once.
+        val old = org.json.JSONObject("{\"settings\":{\"harakatCheck\":false}}")
+        assertTrue(Store.decode(old).settings.harakatCheck)
+        // Turned off after that: it stays off.
+        val off = Store.encode(AppData(settings = Settings(harakatCheck = false)))
+        assertFalse(Store.decode(off).settings.harakatCheck)
+    }
+}
