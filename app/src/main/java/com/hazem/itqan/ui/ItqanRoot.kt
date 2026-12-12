@@ -1,7 +1,11 @@
 package com.hazem.itqan.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,6 +37,8 @@ import com.hazem.itqan.data.Progress
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.harakat.HarakatModel
+import com.hazem.itqan.mushaf.MushafDownload
+import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.recite.ReciteMode
 import com.hazem.itqan.recite.ReciteViewModel
 import com.hazem.itqan.ui.theme.Palette
@@ -74,6 +80,12 @@ fun ItqanRoot() {
         if (store.current.settings.harakatCheck) HarakatModel.ensure(context)
     }
 
+    // The whole Mushaf downloads once, on the first launch, and picks up where it stopped on the next ones.
+    LaunchedEffect(Unit) {
+        runCatching { MushafLayout.pages(context) } // read once now, so recitation can open on the page at once
+        if (store.current.settings.mushafAutoDownload) MushafDownload.start(context) else MushafDownload.refresh(context)
+    }
+
     UpdateDialog(store)
 
     val q = quran
@@ -105,29 +117,39 @@ fun ItqanRoot() {
 
     when (overlay) {
         Overlay.SETTINGS -> {
-            SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT }, onLatency = { overlay = Overlay.LATENCY })
+            SafeArea {
+                SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT }, onLatency = { overlay = Overlay.LATENCY })
+            }
             return
         }
         Overlay.LATENCY -> {
-            LatencyScreen(onBack = { overlay = Overlay.SETTINGS })
+            SafeArea {
+                LatencyScreen(onBack = { overlay = Overlay.SETTINGS })
+            }
             return
         }
         Overlay.ABOUT -> {
-            AboutScreen(onBack = { overlay = Overlay.SETTINGS })
+            SafeArea {
+                AboutScreen(onBack = { overlay = Overlay.SETTINGS })
+            }
             return
         }
         Overlay.MUSHAF -> {
-            MushafScreen(q, store, onBack = { overlay = Overlay.NONE }, onRecite = { openRecite(it, false) })
+            SafeArea {
+                MushafScreen(q, store, onBack = { overlay = Overlay.NONE }, onRecite = { openRecite(it, false) })
+            }
             return
         }
         Overlay.MISTAKES -> {
-            MistakesScreen(q, store, progress, onBack = { overlay = Overlay.NONE }, onReview = { list ->
-                if (list.isNotEmpty()) {
-                    openRecite(list.first(), true, review = true)
-                    reviewQueue = list.drop(1).map { it.id }
-                    reviewing = true
-                }
-            })
+            SafeArea {
+                MistakesScreen(q, store, progress, onBack = { overlay = Overlay.NONE }, onReview = { list ->
+                    if (list.isNotEmpty()) {
+                        openRecite(list.first(), true, review = true)
+                        reviewQueue = list.drop(1).map { it.id }
+                        reviewing = true
+                    }
+                })
+            }
             return
         }
         Overlay.NONE -> {}
@@ -191,6 +213,17 @@ fun ItqanRoot() {
             }
         }
     }
+}
+
+/** Keeps a full-screen page clear of the status bar, the navigation bar and any display cutout. */
+@Composable
+private fun SafeArea(content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Palette.Cream)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) { content() }
 }
 
 private fun Tab.icon(): ImageVector = when (this) {

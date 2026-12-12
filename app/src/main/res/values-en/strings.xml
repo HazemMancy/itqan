@@ -263,6 +263,18 @@
     <string name="mushaf_tap_hint">Tap any ayah to recite or listen from there.</string>
     <string name="mushaf_font_loading">Downloading this Mushaf page\'s font…</string>
     <string name="mushaf_font_failed">Couldn\'t download the page\'s font, so it shows in the app\'s font for now.</string>
+    <string name="mushaf_dl_title">The whole Mushaf on your phone</string>
+    <string name="mushaf_dl_running">Downloading: %1$s of %2$s pages (%3$s of %4$s MB). It picks up where it stopped if the connection drops.</string>
+    <string name="mushaf_dl_idle">Download every Mushaf page once, so each page opens at once, even offline. %1$s of %2$s pages are on your phone; the whole Mushaf is about %3$s MB.</string>
+    <string name="mushaf_dl_failed">The download stopped at %1$s of %2$s pages. Tap Try again to continue where it stopped.</string>
+    <string name="mushaf_dl_reason">Reason: %1$s</string>
+    <string name="mushaf_dl_pause">Pause</string>
+    <string name="mushaf_dl_start">Download</string>
+    <string name="mushaf_dl_resume">Resume</string>
+    <string name="mushaf_dl_done">The whole Mushaf is on your phone and works offline.</string>
+    <string name="recite_page_chip">p. %1$s</string>
+    <string name="recite_spread_chip">pp. %1$s–%2$s</string>
+    <string name="recite_page_loading">Getting the Mushaf page ready…</string>
 
     <!-- 1.0.8: mistake history -->
     <string name="mistakes_title">Mistake history</string>

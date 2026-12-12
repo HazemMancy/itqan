@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.10
+
+- Recite: recitation now happens on the Mushaf page itself, exactly as printed: the whole page in portrait, and two facing pages in landscape or on a tablet (with the controls in a column beside the pages in landscape), instead of the page split into portions. The words light up green as you recite them, the current word is shaded gold, a mistake turns red with a red line under it and a short red flash, and tajweed notes get a dotted gold line. The Mushaf turns to the next page by itself as you go on. Words outside the passage are dimmed.
+- Hide mode on the page: each ayah of the passage is covered by a box on its own lines until you recite it from memory; the next ayah due is the gold box with a dashed edge, and a hint shows its first words (or, after too many tries, the words up to the mistake) in gold in their place on the page. Ayah-end markers stay visible.
+- Recite: the passage chips are now the surah's pages (or two-page spreads), so you recite a page at a time. Choosing a surah starts at its first page. "Recite the page" in the Mushaf takes both facing pages in two-page mode.
+- Until a page's font is on the phone, recitation shows the ayahs as text as before, and switches to the page once it is ready. Free recitation keeps the text view.
+- Mushaf download: the whole Mushaf (604 page fonts, about 198 MB) now downloads once, on the first launch, with a progress bar on the Today screen, in the Mushaf and in Settings. It can be paused and resumed, and it continues where it stopped after a dropped connection or the next time the app opens. Fonts already downloaded in 1.0.9 are kept.
+- Mushaf download: each font is now tried from three places in turn, this app's own GitHub release, GitHub's raw file server and the jsDelivr CDN, so one address that is blocked or slow on a network no longer stops the page. Every file is checked against its exact size and SHA-256 before it is kept, and a failed download now says why (for example the HTTP status).
+- Mushaf and other full screens (Settings, About, Mistake history): the top no longer runs under the phone's status bar, and the bottom stays clear of the navigation bar.
+- This release was built and tested on GitHub, but it was not tried on a phone before release: the download on a mobile network, the page view while reciting, and the screen edges on a real device still need checking.
+
 ## 1.0.9
 
 - Mushaf: every page now matches the printed Madinah Mushaf (King Fahd Complex, 1421 H): the same 15 lines, each with the same words, in the Complex's own calligraphy font for that page, with the ornamented surah titles and the basmala as printed. Pages 1 and 2 sit in the middle of the page as in print. The page is scaled to fit the screen, and tapping an ayah and the shading of the ayah being played work as before. The two facing pages in landscape or on a tablet use the new pages too.
