@@ -1,6 +1,9 @@
 package com.hazem.itqan.ui
 
 import android.content.res.Configuration
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +28,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,9 +51,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -79,6 +89,8 @@ import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.listen.AyahPlayer
+import com.hazem.itqan.mushaf.MushafFonts
+import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.ui.theme.QuranStyle
@@ -86,9 +98,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * The Mushaf, page by page as in the Madani Mushaf (604 pages; each page holds the same ayahs as the printed one).
- * The text is set in the app's font and fitted to the screen, so its lines don't match the print line for line. In
- * landscape or on a tablet it can open on two facing pages, the odd page on the right as in a printed Mushaf.
+ * The Mushaf, page by page as in the printed Madinah Mushaf (1421 H, 604 pages of 15 lines): every line holds the
+ * same words as the print, in the King Fahd Complex font of that page. In landscape or on a tablet it can open on two
+ * facing pages, the odd page on the right as in a printed Mushaf.
  */
 @Composable
 fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit) {
@@ -237,41 +249,245 @@ private fun ActionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 
 private const val AYAH_TAG = "ayah"
 
-/** One Mushaf page: its ayahs with surah titles and the basmala, fitted to the space, with the page number below. */
+/**
+ * One Mushaf page as printed: the 15 lines of the Madinah Mushaf in the King Fahd Complex page font, scaled to the
+ * space, with the page number below. The page's font downloads the first time the page opens; until then, or without
+ * the internet, the page shows its ayahs in the app's font.
+ */
 @Composable
 private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Modifier, onTap: (AyahRef) -> Unit) {
-    val ayahs = remember(page) { Mushaf.ayahsOn(quran, page) }
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
+    val context = LocalContext.current
+    var attempt by remember { mutableIntStateOf(0) }
+    val layout by produceState(MushafLayout.loaded()) { value = runCatching { MushafLayout.pages(context) }.getOrNull() }
+    val font by produceState<PageFont>(PageFont.Loading, page, attempt) {
+        value = PageFont.Loading
+        value = MushafFonts.page(context, page)?.let { PageFont.Ready(it) } ?: PageFont.Failed
+    }
+    LaunchedEffect(page) { MushafFonts.prefetch(context, page) }
     Column(
-        modifier.background(Palette.Card, RoundedCornerShape(16.dp)).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier.background(Palette.Card, RoundedCornerShape(16.dp)).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val w = constraints.maxWidth
-            val h = constraints.maxHeight
-            val layout = remember(page, w, h) { fitPage(quran, ayahs, measurer, density, w, h) }
-            val playRange = playing?.let { ref -> layout.layoutInput.text.getStringAnnotations(AYAH_TAG, 0, layout.layoutInput.text.length).firstOrNull { it.item == "${ref.surah}:${ref.ayah}" } }
-            val highlight = remember(layout, playRange) { playRange?.let { layout.getPathForRange(it.start, it.end) } }
-            val top = ((h - layout.size.height) / 2f).coerceAtLeast(0f)
-            Canvas(
-                Modifier.fillMaxSize().pointerInput(layout) {
-                    detectTapGestures { pos ->
-                        val offset = layout.getOffsetForPosition(Offset(pos.x, pos.y - top))
-                        layout.layoutInput.text.getStringAnnotations(AYAH_TAG, offset, offset).firstOrNull()?.let { a ->
-                            val (s, n) = a.item.split(':').map { it.toInt() }
-                            onTap(AyahRef(s, n))
-                        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val pageLayout = layout?.getOrNull(page - 1)
+            when (val f = font) {
+                is PageFont.Ready -> if (pageLayout != null) ExactPage(pageLayout, f.face, playing, onTap) else ReflowText(quran, page, playing, onTap)
+                PageFont.Loading -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = Palette.Green, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.size(10.dp))
+                    Text(stringResource(R.string.mushaf_font_loading), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                }
+                PageFont.Failed -> Column(Modifier.fillMaxSize()) {
+                    Row(Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.mushaf_font_failed), style = MaterialTheme.typography.bodySmall, color = Palette.Ink, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.retry), color = Palette.Green) }
                     }
-                },
-            ) {
-                translate(0f, top) {
-                    highlight?.let { drawPath(it, Palette.GreenTint) }
-                    drawText(layout)
+                    Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 4.dp)) { ReflowText(quran, page, playing, onTap) }
                 }
             }
         }
         Text(num(page), style = MaterialTheme.typography.labelMedium, color = Palette.GoldText)
+    }
+}
+
+private sealed interface PageFont {
+    data object Loading : PageFont
+    data object Failed : PageFont
+    class Ready(val face: Typeface) : PageFont
+}
+
+/** A word of the page placed on its line: [left] and [width] in pixels. */
+private class Placed(val word: MushafLayout.Word, val left: Float, val width: Float)
+
+/** A line of the page: its band [top]..[top]+[height], where its text sits, and its words. */
+private class PlacedRow(val line: MushafLayout.Line, val top: Float, val height: Float, val baseline: Float, val words: List<Placed>)
+
+private class PageGeometry(val rows: List<PlacedRow>, val textSize: Float, val left: Float, val width: Float)
+
+/** Space between words, in em, on centered lines and as the least space on justified ones. */
+private const val WORD_GAP = 0.2f
+
+/**
+ * Lays the page out the way it is printed: 15 equal bands, the text as large as the widest justified line and the band
+ * height allow, every justified line spread to the same width with the words right to left, centered lines in the
+ * middle. A page that doesn't fill its 15 lines (the first two) sits in the middle of the space, as in print.
+ */
+private fun layoutPage(page: MushafLayout.Page, face: Typeface, w: Float, h: Float): PageGeometry {
+    val measure = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; textSize = 100f }
+    val natural = page.lines.map { line ->
+        if (line is MushafLayout.Line.Text) line.words.sumOf { measure.measureText(it.glyph).toDouble() }.toFloat() + WORD_GAP * 100f * (line.words.size - 1) else 0f
+    }
+    val justified = page.lines.indices.filter { (page.lines[it] as? MushafLayout.Line.Text)?.centered == false }.maxOfOrNull { natural[it] }
+    val widest = justified ?: (natural.maxOrNull()?.takeIf { it > 0f }?.div(0.8f) ?: 100f)
+    val rowH = h / MushafLayout.LINES
+    val size = minOf(w * 100f / widest, rowH / 1.6f)
+    val blockW = widest * size / 100f
+    val left = (w - blockW) / 2f
+    measure.textSize = size
+    val fm = measure.fontMetrics
+    val used = page.lines.indexOfLast { it !is MushafLayout.Line.Empty } + 1
+    val top0 = (MushafLayout.LINES - used) * rowH / 2f
+    val rows = page.lines.mapIndexed { i, line ->
+        val top = top0 + i * rowH
+        val baseline = top + (rowH - (fm.descent - fm.ascent)) / 2f - fm.ascent
+        val words = if (line is MushafLayout.Line.Text && line.words.isNotEmpty()) {
+            val widths = line.words.map { measure.measureText(it.glyph) }
+            val gap: Float
+            var x: Float
+            if (!line.centered && line.words.size > 1) {
+                gap = ((blockW - widths.sum()) / (line.words.size - 1)).coerceAtLeast(0f)
+                x = left + blockW
+            } else {
+                gap = WORD_GAP * size
+                x = w / 2f + (widths.sum() + gap * (line.words.size - 1)) / 2f
+            }
+            line.words.mapIndexed { j, word ->
+                x -= widths[j]
+                Placed(word, x, widths[j]).also { x -= gap }
+            }
+        } else emptyList()
+        PlacedRow(line, top, rowH, baseline, words)
+    }
+    return PageGeometry(rows, size, left, blockW)
+}
+
+/** The ayah under a tap: the nearest word on the tapped line. */
+private fun PageGeometry.ayahAt(x: Float, y: Float): AyahRef? {
+    val row = rows.firstOrNull { y >= it.top && y < it.top + it.height && it.words.isNotEmpty() } ?: return null
+    val word = row.words.minByOrNull { p ->
+        when {
+            x < p.left -> p.left - x
+            x > p.left + p.width -> x - p.left - p.width
+            else -> 0f
+        }
+    } ?: return null
+    return AyahRef(word.word.surah, word.word.ayah)
+}
+
+@Composable
+private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?, onTap: (AyahRef) -> Unit) {
+    val context = LocalContext.current
+    val titles = remember { MushafFonts.titles(context) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val geo = remember(page, face, w, h) { layoutPage(page, face, w, h) }
+        val ink = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; color = Palette.Ink.toArgb() } }
+        val title = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = titles } }
+        Canvas(
+            Modifier.fillMaxSize().pointerInput(geo) {
+                detectTapGestures { pos -> geo.ayahAt(pos.x, pos.y)?.let(onTap) }
+            },
+        ) {
+            ink.typeface = face
+            ink.textSize = geo.textSize
+            // The ayah being played, shaded behind its words line by line.
+            if (playing != null) {
+                for (row in geo.rows) {
+                    val mine = row.words.filter { it.word.surah == playing.surah && it.word.ayah == playing.ayah }
+                    if (mine.isEmpty()) continue
+                    val l = mine.minOf { it.left } - geo.textSize * 0.08f
+                    val r = mine.maxOf { it.left + it.width } + geo.textSize * 0.08f
+                    drawRoundRect(Palette.GreenTint, Offset(l, row.top + row.height * 0.06f), Size(r - l, row.height * 0.88f), CornerRadius(geo.textSize * 0.2f))
+                }
+            }
+            drawIntoCanvas { c ->
+                val canvas = c.nativeCanvas
+                for (row in geo.rows) {
+                    when (val line = row.line) {
+                        is MushafLayout.Line.Text -> for (p in row.words) canvas.drawText(p.word.glyph, p.left, row.baseline, ink)
+                        is MushafLayout.Line.SurahTitle -> drawTitle(canvas, title, line.surah, geo, row)
+                        MushafLayout.Line.Basmala -> drawBasmala(canvas, title, geo, row)
+                        MushafLayout.Line.Empty -> Unit
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Draws [text] centered on (cx, cy) by its ink bounds. */
+private fun drawCentered(canvas: android.graphics.Canvas, paint: Paint, text: String, cx: Float, cy: Float) {
+    val b = Rect()
+    paint.getTextBounds(text, 0, text.length, b)
+    canvas.drawText(text, cx - b.exactCenterX(), cy - b.exactCenterY(), paint)
+}
+
+/** The surah title: the ornamented frame across the line, the surah's name inside it, as printed. */
+private fun drawTitle(canvas: android.graphics.Canvas, paint: Paint, surah: Int, geo: PageGeometry, row: PlacedRow) {
+    val frame = MushafLayout.TITLE_FRAME.toString()
+    paint.textSize = 100f
+    val b = Rect()
+    paint.getTextBounds(frame, 0, frame.length, b)
+    if (b.width() == 0 || b.height() == 0) return
+    val size = minOf(geo.width * 0.98f / b.width(), row.height * 0.92f / b.height()) * 100f
+    val cx = geo.left + geo.width / 2f
+    val cy = row.top + row.height / 2f
+    paint.textSize = size
+    paint.color = Palette.Gold.toArgb()
+    drawCentered(canvas, paint, frame, cx, cy)
+    paint.textSize = size * 0.67f
+    paint.color = Palette.Ink.toArgb()
+    drawCentered(canvas, paint, MushafLayout.surahNameGlyph(surah).toString(), cx, cy)
+}
+
+/** The basmala in the King Fahd Complex calligraphy, its four words right to left in the middle of the line. */
+private fun drawBasmala(canvas: android.graphics.Canvas, paint: Paint, geo: PageGeometry, row: PlacedRow) {
+    val words = MushafLayout.BASMALA.map { it.toString() }
+    paint.textSize = 100f
+    paint.color = Palette.Ink.toArgb()
+    val gap = 15f
+    val total = words.sumOf { paint.measureText(it).toDouble() }.toFloat() + gap * (words.size - 1)
+    var top = 0
+    var bottom = 0
+    val b = Rect()
+    for (word in words) {
+        paint.getTextBounds(word, 0, word.length, b)
+        top = minOf(top, b.top)
+        bottom = maxOf(bottom, b.bottom)
+    }
+    val inkH = (bottom - top).coerceAtLeast(1)
+    val scale = minOf(geo.width * 0.62f / total, row.height * 0.85f / inkH, geo.textSize * 1.25f / 100f)
+    paint.textSize = 100f * scale
+    val baseline = row.top + row.height / 2f - (top + bottom) / 2f * scale
+    var x = geo.left + geo.width / 2f + total * scale / 2f
+    for (word in words) {
+        val wd = paint.measureText(word)
+        x -= wd
+        canvas.drawText(word, x, baseline, paint)
+        x -= gap * scale
+    }
+}
+
+/** The page's ayahs in the app's font, fitted to the space: shown while the page's Mushaf font isn't on the phone. */
+@Composable
+private fun ReflowText(quran: Quran, page: Int, playing: AyahRef?, onTap: (AyahRef) -> Unit) {
+    val ayahs = remember(page) { Mushaf.ayahsOn(quran, page) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = constraints.maxWidth
+        val h = constraints.maxHeight
+        val layout = remember(page, w, h) { fitPage(quran, ayahs, measurer, density, w, h) }
+        val playRange = playing?.let { ref -> layout.layoutInput.text.getStringAnnotations(AYAH_TAG, 0, layout.layoutInput.text.length).firstOrNull { it.item == "${ref.surah}:${ref.ayah}" } }
+        val highlight = remember(layout, playRange) { playRange?.let { layout.getPathForRange(it.start, it.end) } }
+        val top = ((h - layout.size.height) / 2f).coerceAtLeast(0f)
+        Canvas(
+            Modifier.fillMaxSize().pointerInput(layout) {
+                detectTapGestures { pos ->
+                    val offset = layout.getOffsetForPosition(Offset(pos.x, pos.y - top))
+                    layout.layoutInput.text.getStringAnnotations(AYAH_TAG, offset, offset).firstOrNull()?.let { a ->
+                        val (s, n) = a.item.split(':').map { it.toInt() }
+                        onTap(AyahRef(s, n))
+                    }
+                }
+            },
+        ) {
+            translate(0f, top) {
+                highlight?.let { drawPath(it, Palette.GreenTint) }
+                drawText(layout)
+            }
+        }
     }
 }
 

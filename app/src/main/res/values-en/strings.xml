@@ -261,6 +261,8 @@
     <string name="mushaf_listen_here">Listen from here</string>
     <string name="mushaf_ayah_title">%1$s · Ayah %2$s</string>
     <string name="mushaf_tap_hint">Tap any ayah to recite or listen from there.</string>
+    <string name="mushaf_font_loading">Downloading this Mushaf page\'s font…</string>
+    <string name="mushaf_font_failed">Couldn\'t download the page\'s font, so it shows in the app\'s font for now.</string>
 
     <!-- 1.0.8: mistake history -->
     <string name="mistakes_title">Mistake history</string>

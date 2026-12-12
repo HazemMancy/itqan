@@ -30,9 +30,16 @@ When the experimental harakat check is turned on, the app downloads `onnx/model-
 
 Itqan does not include the model file or HisnLabs' code. Its log-mel features and its comparison of the harakat with the Tanzil text are Itqan's own. Its authors note that the model is a practice aid and not a teacher's judgement.
 
-## Mushaf page data: fawazahmed0/quran-api
+## Madinah Mushaf: King Fahd Glorious Quran Printing Complex
 
-`app/src/main/java/com/hazem/itqan/data/Mushaf.kt` lists the first ayah of each of the 604 pages and 240 quarters of the Madani Mushaf, generated from `info.json` of fawazahmed0/quran-api (https://github.com/fawazahmed0/quran-api), released into the public domain under the Unlicense. Only the page and quarter boundaries are used; the page text is drawn in the app's own font, not copied from a printed Mushaf's images or layout.
+The Mushaf view draws the 1421 H Madinah Mushaf (Hafs, 604 pages of 15 lines) as printed by the King Fahd Glorious Quran Printing Complex (مجمع الملك فهد لطباعة المصحف الشريف, https://qurancomplex.gov.sa/).
+
+- Fonts: the KFGQPC QCF v2 fonts, one per page, and the surah-title and basmala font `QCF2BSML.ttf`. The Complex's copyright page (http://dm.qurancomplex.gov.sa/copyright-2/) says its Mushaf files, including the TrueType font, can be used for free, including in websites and software; printing the Quran for commercial sale is reserved to the Complex. Itqan is free and does not change the fonts. `QCF2BSML.ttf` ships in the app (`assets/mushaf/`); the page fonts download from the nuqayah/qpc-fonts mirror (https://github.com/nuqayah/qpc-fonts, commit 8a4f39d563ea69c994416a1692827e38156c548d) the first time each page opens. Fonts © King Fahd Glorious Quran Printing Complex.
+- Line layout: `assets/mushaf/layout.txt` gives the words of every line of every page and their codes in the page fonts. It was converted, without changing the text, from the per-page files of manaf/KFGQPC-Madinah-Mushaf (https://github.com/manaf/KFGQPC-Madinah-Mushaf, commit dad9cf67588ab66c914c155924d8a3699704a03d), which were exported from the Quranic Universal Library (QUL, https://qul.tarteel.ai/) layout database; that project asks for attribution and allows free Islamic, educational and personal use, with no sale of the data and no change to the Quran text. `Mushaf.kt` takes each page's first ayah from the same layout.
+
+## Mushaf quarters: fawazahmed0/quran-api
+
+`app/src/main/java/com/hazem/itqan/data/Mushaf.kt` lists the first ayah of each of the 240 quarters (rub') of the Mushaf, generated from `info.json` of fawazahmed0/quran-api (https://github.com/fawazahmed0/quran-api), released into the public domain under the Unlicense.
 
 ## Recitation audio: Islamic Network CDN
 

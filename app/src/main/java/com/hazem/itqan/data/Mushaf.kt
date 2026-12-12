@@ -1,8 +1,10 @@
 package com.hazem.itqan.data
 
 /**
- * The standard Madani Mushaf (Hafs, 604 pages): the first ayah of every page, and of every quarter hizb. Every page
- * of this Mushaf ends at the end of an ayah. Data from fawazahmed0/quran-api `info.json` (public domain, Unlicense).
+ * The Madinah Mushaf of the King Fahd Complex (1421 H print, Hafs, 604 pages of 15 lines): the first ayah of every
+ * page, and of every quarter hizb. Every page of this Mushaf ends at the end of an ayah. The page starts come from the
+ * same line layout the Mushaf view draws (`assets/mushaf/layout.txt`); the quarters from fawazahmed0/quran-api
+ * `info.json` (public domain, Unlicense).
  */
 object Mushaf {
     const val PAGES = 604
@@ -21,9 +23,9 @@ object Mushaf {
         4 to 80, 4 to 87, 4 to 92, 4 to 95, 4 to 102, 4 to 106, 4 to 114, 4 to 122, 4 to 128, 4 to 135,
         4 to 141, 4 to 148, 4 to 155, 4 to 163, 4 to 171, 4 to 176, 5 to 3, 5 to 6, 5 to 10, 5 to 14,
         5 to 18, 5 to 24, 5 to 32, 5 to 37, 5 to 42, 5 to 46, 5 to 51, 5 to 58, 5 to 65, 5 to 71,
-        5 to 77, 5 to 83, 5 to 90, 5 to 96, 5 to 104, 5 to 109, 5 to 114, 6 to 1, 6 to 9, 6 to 19,
+        5 to 78, 5 to 84, 5 to 91, 5 to 96, 5 to 104, 5 to 109, 5 to 114, 6 to 1, 6 to 9, 6 to 19,
         6 to 28, 6 to 36, 6 to 45, 6 to 53, 6 to 60, 6 to 69, 6 to 74, 6 to 82, 6 to 91, 6 to 95,
-        6 to 102, 6 to 111, 6 to 119, 6 to 125, 6 to 132, 6 to 138, 6 to 143, 6 to 147, 6 to 152, 6 to 158,
+        6 to 102, 6 to 111, 6 to 119, 6 to 125, 6 to 131, 6 to 138, 6 to 143, 6 to 147, 6 to 152, 6 to 158,
         7 to 1, 7 to 12, 7 to 23, 7 to 31, 7 to 38, 7 to 44, 7 to 52, 7 to 58, 7 to 68, 7 to 74,
         7 to 82, 7 to 88, 7 to 96, 7 to 105, 7 to 121, 7 to 131, 7 to 138, 7 to 144, 7 to 150, 7 to 156,
         7 to 160, 7 to 164, 7 to 171, 7 to 179, 7 to 188, 7 to 196, 8 to 1, 8 to 9, 8 to 17, 8 to 26,
@@ -62,14 +64,14 @@ object Mushaf {
         45 to 23, 45 to 33, 46 to 6, 46 to 15, 46 to 21, 46 to 29, 47 to 1, 47 to 12, 47 to 20, 47 to 30,
         48 to 1, 48 to 10, 48 to 16, 48 to 24, 48 to 29, 49 to 5, 49 to 12, 50 to 1, 50 to 16, 50 to 36,
         51 to 7, 51 to 31, 51 to 52, 52 to 15, 52 to 32, 53 to 1, 53 to 27, 53 to 45, 54 to 7, 54 to 28,
-        54 to 50, 55 to 17, 55 to 41, 55 to 68, 56 to 17, 56 to 51, 56 to 77, 57 to 4, 57 to 12, 57 to 19,
+        54 to 50, 55 to 19, 55 to 42, 55 to 70, 56 to 17, 56 to 51, 56 to 77, 57 to 4, 57 to 12, 57 to 19,
         57 to 25, 58 to 1, 58 to 7, 58 to 12, 58 to 22, 59 to 4, 59 to 10, 59 to 17, 60 to 1, 60 to 6,
         60 to 12, 61 to 6, 62 to 1, 62 to 9, 63 to 5, 64 to 1, 64 to 10, 65 to 1, 65 to 6, 66 to 1,
-        66 to 8, 67 to 1, 67 to 13, 67 to 27, 68 to 16, 68 to 43, 69 to 9, 69 to 35, 70 to 11, 70 to 40,
-        71 to 11, 72 to 1, 72 to 14, 73 to 1, 73 to 20, 74 to 18, 74 to 48, 75 to 20, 76 to 6, 76 to 26,
-        77 to 20, 78 to 1, 78 to 31, 79 to 16, 80 to 1, 81 to 1, 82 to 1, 83 to 7, 83 to 35, 85 to 1,
-        86 to 1, 87 to 16, 89 to 1, 89 to 24, 91 to 1, 92 to 15, 95 to 1, 97 to 1, 98 to 8, 100 to 10,
-        103 to 1, 106 to 1, 109 to 1, 112 to 1,
+        66 to 8, 67 to 1, 67 to 13, 67 to 27, 68 to 17, 68 to 43, 69 to 9, 69 to 36, 70 to 11, 70 to 41,
+        71 to 11, 72 to 1, 72 to 14, 73 to 1, 73 to 20, 74 to 19, 74 to 48, 75 to 20, 76 to 6, 76 to 26,
+        77 to 20, 78 to 1, 78 to 31, 79 to 17, 80 to 1, 80 to 41, 82 to 1, 83 to 5, 83 to 34, 84 to 25,
+        86 to 1, 87 to 11, 88 to 23, 89 to 23, 90 to 19, 92 to 10, 94 to 3, 96 to 13, 98 to 6, 100 to 6,
+        103 to 1, 106 to 1, 109 to 1, 112 to 1
     )
 
     /** First ayah of each quarter hizb (rub'), index 0 = the first quarter of hizb 1. */

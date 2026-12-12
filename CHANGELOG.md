@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.9
+
+- Mushaf: every page now matches the printed Madinah Mushaf (King Fahd Complex, 1421 H): the same 15 lines, each with the same words, in the Complex's own calligraphy font for that page, with the ornamented surah titles and the basmala as printed. Pages 1 and 2 sit in the middle of the page as in print. The page is scaled to fit the screen, and tapping an ayah and the shading of the ayah being played work as before. The two facing pages in landscape or on a tablet use the new pages too.
+- Mushaf: each page's font (about 340 KB) downloads the first time the page opens and then stays on the phone; the next pages download in the background. Without the internet, a page that hasn't downloaded yet shows its ayahs in the app's font with a button to try again.
+- Mushaf: page boundaries now follow the 1421 H print everywhere in the app (Go to, Listen to the page, Recite the page). 25 pages, most of them in Juz 29 and 30, start an ayah or a few earlier or later than in 1.0.8.
+- This release was built and tested on GitHub, and the page drawing was checked in pictures made on a computer with the same fonts, but it was not tried on a phone before release.
+
 ## 1.0.8
 
 - Mushaf: a new page view of the Madani Mushaf, 604 pages, each with the same ayahs as the printed page, with surah titles, the basmala, juz and hizb. Swipe to turn pages, Go to a surah or juz, and the last page opens again next time. Tap an ayah to recite or listen from it. The text is set in the app's font and fitted to the screen, so the lines don't match the printed Mushaf line for line.
