@@ -14,11 +14,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+import java.util.zip.ZipException
 import kotlin.coroutines.coroutineContext
 
 /**
@@ -29,6 +34,9 @@ import kotlin.coroutines.coroutineContext
  * fonts.txt` holds each page's exact size and SHA-256, so a file is only kept when it is exactly that font. Each font is
  * tried from three places in turn, so one blocked or slow address doesn't stop the Mushaf: this app's own GitHub
  * release (the same place the updater downloads from), GitHub's raw file server, and the jsDelivr CDN.
+ *
+ * The whole-Mushaf download doesn't fetch 604 files: it fetches the eight zip packs of [MushafPacks] from the release,
+ * resuming a pack where it stopped, and only falls back to single pages for what the packs didn't bring.
  */
 object MushafFonts {
     private const val COMMIT = "8a4f39d563ea69c994416a1692827e38156c548d"
@@ -39,6 +47,8 @@ object MushafFonts {
         "https://cdn.jsdelivr.net/gh/nuqayah/qpc-fonts@$COMMIT/mushaf-v2/",
     )
     private const val MAX_BYTES = 3_000_000L
+    private const val MAX_PACK_BYTES = 60_000_000L
+    private const val PACK_BASE = "https://github.com/HazemMancy/itqan/releases/download/$RELEASE_TAG/"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val locks = ConcurrentHashMap<Int, Mutex>()
@@ -49,9 +59,13 @@ object MushafFonts {
     /** The mirror that answered last, tried first next time. */
     @Volatile private var preferred = 0
 
-    /** Why the last download failed, in short (an HTTP status or the network error), or null. */
+    /** Why the last download failed, as a short code for mushafErrorText() ("offline", "http:404"...), or null. */
     @Volatile var lastError: String? = null
         private set
+
+    /** Every byte received from the network, for the download speed shown on screen. */
+    val received = AtomicLong()
+    @Volatile private var packs: List<MushafPacks.Pack>? = null
 
     class Manifest(val sizes: LongArray, val hashes: Array<String>) {
         val totalBytes: Long get() = sizes.sum()
@@ -73,7 +87,15 @@ object MushafFonts {
         }
     }
 
+    /** The zip packs that hold all the page fonts, from the app's assets. */
+    fun packs(context: Context): List<MushafPacks.Pack> = packs ?: synchronized(this) {
+        packs ?: MushafPacks.parse(context.applicationContext.assets.open("mushaf/packs.txt").bufferedReader().readText()).also { packs = it }
+    }
+
     fun fileName(page: Int) = "QCF2%03d.ttf".format(page)
+
+    /** Where the font folder lives, for the free-space check before the whole-Mushaf download. */
+    fun folder(context: Context): File = dir(context)
 
     private fun dir(context: Context) = File(context.applicationContext.filesDir, "mushaf/qcf2").apply { mkdirs() }
 
@@ -136,7 +158,7 @@ object MushafFonts {
             val i = (start + k) % MIRRORS.size
             try {
                 fetch(MIRRORS[i] + fileName(page), part, m.sizes[page])
-                if (part.length() != m.sizes[page]) throw IOException("size ${part.length()}")
+                if (part.length() != m.sizes[page]) throw IOException("size")
                 if (sha256(part) != m.hashes[page]) throw IOException("checksum")
                 if (!part.renameTo(target)) throw IOException("rename")
                 preferred = i
@@ -145,7 +167,7 @@ object MushafFonts {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = (e.message ?: e.javaClass.simpleName).take(80)
+                error = code(e)
             } finally {
                 part.delete()
             }
@@ -154,18 +176,46 @@ object MushafFonts {
         return false
     }
 
-    private fun fetch(url: String, out: File, expected: Long) {
-        val conn = open(url)
+    /** Records why a pack failed, so the screen can say it. */
+    fun noteError(e: Throwable) {
+        lastError = code(e)
+    }
+
+    /** A short, stable code for an error, which mushafErrorText() turns into words on screen. */
+    fun code(e: Throwable): String = when (e) {
+        is HttpError -> "http:${e.status}"
+        is UnknownHostException -> "offline"
+        is SocketTimeoutException -> "timeout"
+        is ZipException -> "broken"
+        is java.net.ConnectException, is java.net.NoRouteToHostException -> "offline"
+        is javax.net.ssl.SSLException -> "secure"
+        is IOException -> when (e.message) {
+            "checksum", "size", "broken" -> "broken"
+            "storage" -> "storage"
+            else -> "lost"
+        }
+        else -> (e.message ?: e.javaClass.simpleName).take(60)
+    }
+
+    private class HttpError(val status: Int) : IOException("HTTP $status")
+
+    /** Thrown when the server says a resumed pack has nothing left to send: the file on the phone may be complete. */
+    private class RangeDone : IOException("range done")
+
+    private suspend fun fetch(url: String, out: File, expected: Long) {
+        val conn = open(url, null)
         try {
             conn.inputStream.use { input ->
                 out.outputStream().use { output ->
                     val buf = ByteArray(32 * 1024)
                     var total = 0L
                     while (true) {
+                        coroutineContext.ensureActive()
                         val n = input.read(buf)
                         if (n < 0) break
                         total += n
-                        if (total > expected || total > MAX_BYTES) throw IOException("too large")
+                        received.addAndGet(n.toLong())
+                        if (total > expected || total > MAX_BYTES) throw IOException("size")
                         output.write(buf, 0, n)
                     }
                 }
@@ -175,15 +225,87 @@ object MushafFonts {
         }
     }
 
-    /** Opens [url], following up to five HTTPS redirects (GitHub release files redirect to their storage host). */
-    private fun open(url: String): HttpURLConnection {
+    private fun packDir(context: Context) = File(context.applicationContext.filesDir, "mushaf/packs").apply { mkdirs() }
+
+    /**
+     * Downloads [pack] from the release into a file on the phone, picking up where an earlier try stopped (an HTTP Range
+     * request), and returns that file. [progress] gets the bytes on the phone and the pack's full length (0 while it is
+     * unknown). A dropped connection throws, and the part already downloaded stays for the next try.
+     */
+    suspend fun downloadPack(context: Context, pack: MushafPacks.Pack, progress: (Long, Long) -> Unit): File = withContext(Dispatchers.IO) {
+        val part = File(packDir(context), pack.name + ".part")
+        val have = part.length()
+        val conn = try {
+            open(PACK_BASE + pack.name, if (have > 0) have else null)
+        } catch (e: RangeDone) {
+            return@withContext part // nothing left to fetch: the unpacking checks every font
+        }
+        try {
+            val resumed = conn.responseCode == 206
+            val length = if (resumed) MushafPacks.totalFromContentRange(conn.getHeaderField("Content-Range")) ?: -1L
+            else conn.contentLengthLong
+            if (length > MAX_PACK_BYTES) throw IOException("size")
+            var got = if (resumed) have else 0L
+            progress(got, length.coerceAtLeast(0))
+            conn.inputStream.use { input ->
+                FileOutputStream(part, resumed).use { output ->
+                    val buf = ByteArray(64 * 1024)
+                    var lastReport = 0L
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        got += n
+                        received.addAndGet(n.toLong())
+                        if (got > MAX_PACK_BYTES) throw IOException("size")
+                        output.write(buf, 0, n)
+                        if (got - lastReport > 256 * 1024) {
+                            lastReport = got
+                            progress(got, length.coerceAtLeast(0))
+                        }
+                    }
+                }
+            }
+            if (length > 0 && got != length) throw IOException("lost")
+            progress(got, length.coerceAtLeast(got))
+            part
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /**
+     * Unpacks a downloaded pack: every font that isn't on the phone yet and matches its size and SHA-256 is kept. A pack
+     * that can't be read is deleted, so the next try downloads it afresh.
+     */
+    suspend fun installPack(context: Context, pack: MushafPacks.Pack, zip: File): MushafPacks.Installed = withContext(Dispatchers.IO) {
+        val m = manifest(context)
+        try {
+            MushafPacks.install(zip, dir(context), pack, m.sizes, m.hashes) { isCached(context, it) }
+        } catch (e: IOException) {
+            zip.delete()
+            throw ZipException("broken")
+        }
+    }
+
+    /** Removes downloaded packs once their fonts are all unpacked. */
+    fun clearPacks(context: Context) {
+        packDir(context).listFiles()?.forEach { it.delete() }
+    }
+
+    /**
+     * Opens [url], following up to five HTTPS redirects (GitHub release files redirect to their storage host). With
+     * [from], asks for the file from that byte on; the answer is then 206 (the rest) or 200 (the whole file again).
+     */
+    private fun open(url: String, from: Long?): HttpURLConnection {
         var target = URL(url)
         repeat(6) {
             val conn = (target.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 20_000
-                readTimeout = 45_000
+                connectTimeout = 15_000
+                readTimeout = 30_000
                 instanceFollowRedirects = false
                 setRequestProperty("User-Agent", "Itqan-Android/${BuildConfig.VERSION_NAME}")
+                if (from != null) setRequestProperty("Range", "bytes=$from-")
             }
             val code = conn.responseCode
             if (code in 300..399) {
@@ -192,9 +314,12 @@ object MushafFonts {
                 val next = URL(target, location)
                 if (next.protocol != "https") throw IOException("insecure redirect")
                 target = next
+            } else if (code == 416 && from != null) {
+                conn.disconnect()
+                throw RangeDone()
             } else if (code !in 200..299) {
                 conn.disconnect()
-                throw IOException("HTTP $code")
+                throw HttpError(code)
             } else {
                 return conn
             }

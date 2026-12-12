@@ -2,10 +2,10 @@ package com.hazem.itqan
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import androidx.core.view.WindowCompat
 import com.hazem.itqan.ui.ItqanRoot
 import com.hazem.itqan.ui.theme.ItqanTheme
 
@@ -20,7 +20,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The system lays every screen out below the status bar and above the navigation bar, so no screen can slide
+        // under the clock, the signal or the battery icons, whatever the phone's maker does with window insets.
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         setContent {
             ItqanTheme {
                 ItqanRoot()
