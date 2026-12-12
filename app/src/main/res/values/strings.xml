@@ -132,6 +132,13 @@
     <string name="latency_alert_row">من بداية الكلمة تقريبًا: %1$s · من أول اشتباه: %2$s</string>
     <string name="settings_tajweed">فحص التجويد (تجريبي)</string>
     <string name="settings_tajweed_sub">ملاحظات لطيفة على الحركات ومخارج الحروف والمدود والشدّة والغنّة والتفخيم والقلقلة. لا تُحسب أخطاء، وقد لا تكون دقيقة دائمًا.</string>
+    <string name="settings_harakat">فحص التشكيل (تجريبي)</string>
+    <string name="settings_harakat_sub">بعد كل آية يُفحص تشكيل الحروف على الهاتف، والحركة الخاطئة تُعدّ خطأ بالتنبيه نفسه. يُنزَّل النموذج أول مرة (نحو ٢٣ ميجابايت).</string>
+    <string name="harakat_downloading">جارٍ تنزيل نموذج التشكيل… %1$s٪</string>
+    <string name="harakat_failed">تعذّر تنزيل نموذج التشكيل. تأكد من الاتصال وحاول مرة أخرى.</string>
+    <string name="harakat_retry">إعادة المحاولة</string>
+    <string name="harakat_ready">نموذج التشكيل جاهز على الهاتف.</string>
+    <string name="harakat_missing">سيُنزَّل نموذج التشكيل عند الاتصال بالإنترنت.</string>
     <string name="tajweed_title">ملاحظة تجويد (تجريبي) · %1$s</string>
     <string name="tajweed_vowel">انتبه للحركة في «%1$s».</string>
     <string name="tajweed_makhraj">انتبه لمخرج الحرف في «%1$s»: يشتبه بين %2$s.</string>
@@ -213,6 +220,12 @@
     <string name="mistake_omitted">نسيت كلمة «%1$s».</string>
     <string name="mistake_added">زدت كلامًا ليس في الآية عند «%1$s».</string>
     <string name="mistake_skipped">تخطّيت جزءًا من الآية عند «%1$s».</string>
+    <string name="mistake_haraka">في كلمة «%1$s» سُمعت %2$s على حرف، والصواب %3$s.</string>
+    <string name="mistake_haraka_short">في كلمة «%1$s» حركة خاطئة.</string>
+    <string name="haraka_fatha">الفتحة</string>
+    <string name="haraka_damma">الضمة</string>
+    <string name="haraka_kasra">الكسرة</string>
+    <string name="haraka_other">حركة أخرى</string>
     <string name="mistake_again">أعد قراءة الآية من أولها، وسيختفي التنبيه إذا قرأتها صحيحة.</string>
     <string name="retry_from">أعد المحاولة من الآية %1$s</string>
     <string name="off_title">هذه ليست من المقطع المطلوب</string>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.7
+
+- Recite: an experimental harakat check, off by default (Settings, "Harakat check (experimental)"). After each ayah, an on-device model (HisnLabs Tajweed v2, Apache 2.0) listens to that ayah again and compares the short vowel on each letter (fatha, damma, kasra) with the Mushaf. A letter read clearly with another haraka counts as a real mistake: the same vibration and tone, the word underlined, and the ayah doesn't count as clean.
+- Hide mode: a haraka mistake covers the ayah again and counts as a failed try, with the hint after three tries, like other mistakes. The take doesn't end by itself while one is showing.
+- The model (about 23 MB) downloads the first time the check is turned on, then works offline. Settings shows the download and a Try again button if it fails.
+- Limits: the check runs once the ayah is over (when you start the next ayah, or at the end), not mid-word. It judges only clear vowel changes, not madd, ghunna or letters (the tajweed notes still cover those). The last letter of an ayah is not judged, since stopping changes it. Ayahs longer than about 28 seconds are not checked yet. The model can still mark a correct word now and then.
+- This release was built and tested on GitHub, but the model itself was not run on a phone before release.
+
 ## 1.0.6
 
 - Hide mode: a mistake no longer uncovers the ayah. You get the usual vibration and tone and a short note that there is a mistake in this ayah, without naming the word, so you can try again from memory.

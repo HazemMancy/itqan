@@ -42,6 +42,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,6 +61,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
 import com.hazem.itqan.data.AlertStrength
+import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.data.AppData
 import com.hazem.itqan.data.DetectSpeed
 import com.hazem.itqan.data.Quran
@@ -213,6 +215,11 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 Spacer(Modifier.height(6.dp))
                 SwitchRow(stringResource(R.string.settings_tajweed), stringResource(R.string.settings_tajweed_sub), s.tajweedCheck) { on ->
                     store.updateSettings { it.copy(tajweedCheck = on) }
+                }
+                Spacer(Modifier.height(6.dp))
+                HarakatRow(s.harakatCheck) { on ->
+                    store.updateSettings { it.copy(harakatCheck = on) }
+                    if (on) HarakatModel.ensure(context)
                 }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
@@ -473,4 +480,38 @@ private fun ProgressDialog(text: String, fraction: Float?, onDismiss: () -> Unit
         },
         confirmButton = {},
     )
+}
+
+/**
+ * The experimental harakat check: a switch, and the state of its model (downloaded the first time it is turned on, about
+ * 23 MB), with progress while it downloads and a way to try again if the download failed.
+ */
+@Composable
+private fun HarakatRow(on: Boolean, onChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val model by HarakatModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(on) {
+        HarakatModel.refresh(context)
+        // Turned on before, but the model isn't on the phone (or a download was cut off): fetch it again.
+        if (on && HarakatModel.state.value == HarakatModel.State.Missing) HarakatModel.ensure(context)
+    }
+    SwitchRow(stringResource(R.string.settings_harakat), stringResource(R.string.settings_harakat_sub), on, onChange)
+    if (!on) return
+    when (val m = model) {
+        is HarakatModel.State.Downloading -> {
+            Text(
+                stringResource(R.string.harakat_downloading, localDigits("${(m.fraction * 100).toInt()}", isArabic())),
+                style = MaterialTheme.typography.bodySmall,
+                color = Palette.Muted,
+            )
+            Spacer(Modifier.height(4.dp))
+            LinearProgressIndicator(progress = { m.fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
+        }
+        is HarakatModel.State.Failed -> {
+            Text(stringResource(R.string.harakat_failed), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB3261E))
+            TextButton(onClick = { HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.Green) }
+        }
+        HarakatModel.State.Ready -> Text(stringResource(R.string.harakat_ready), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        HarakatModel.State.Missing -> Text(stringResource(R.string.harakat_missing), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+    }
 }

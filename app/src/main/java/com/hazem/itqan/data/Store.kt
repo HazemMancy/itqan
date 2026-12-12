@@ -29,6 +29,11 @@ data class Settings(
     val alertStrength: AlertStrength = AlertStrength.STRONG,
     /** How soon a suspected wrong or added word is shown and announced. */
     val detectSpeed: DetectSpeed = DetectSpeed.INSTANT,
+    /**
+     * Experimental: after each ayah, an on-device model (HisnLabs Tajweed v2) checks the harakat, and a letter read with
+     * another haraka counts as a mistake, with the same alert and tries. The model is downloaded the first time.
+     */
+    val harakatCheck: Boolean = false,
 )
 
 /**
@@ -109,6 +114,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mistakeVibrate", s.mistakeVibrate)
                 put("mistakeSound", s.mistakeSound)
                 put("tajweedCheck", s.tajweedCheck)
+                put("harakatCheck", s.harakatCheck)
                 put("alertStrength", s.alertStrength.name)
                 put("detectSpeed", s.detectSpeed.name)
             })
@@ -145,6 +151,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mistakeVibrate = s.optBoolean("mistakeVibrate", true),
                 mistakeSound = s.optBoolean("mistakeSound", true),
                 tajweedCheck = s.optBoolean("tajweedCheck", false),
+                harakatCheck = s.optBoolean("harakatCheck", false),
                 alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,
                 detectSpeed = DetectSpeed.entries.firstOrNull { it.name == s.optString("detectSpeed") } ?: DetectSpeed.INSTANT,
             )

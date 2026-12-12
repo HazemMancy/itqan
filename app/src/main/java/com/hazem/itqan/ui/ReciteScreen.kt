@@ -78,7 +78,9 @@ import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Plan
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.harakat.Harakat
 import com.hazem.itqan.recite.AyahRef
+import com.hazem.itqan.recite.HARAKA
 import com.hazem.itqan.recite.EngineState
 import com.hazem.itqan.recite.Mistake
 import com.hazem.itqan.recite.Phase
@@ -267,7 +269,8 @@ fun ReciteScreen(
                     items(ayahs, key = { "${it.surah}:${it.number}" }) { ayah ->
                         val clean = ayah.number in reached && AyahRef(ayah.surah, ayah.number) !in ui.flaggedAyahs
                         // Hide mode keeps an ayah covered even after a mistake: the reader is only alerted and tries again.
-                        val shown = !hide || ayah.number in reached
+                        // A haraka mistake is found once the ayah is over, so it covers a reached ayah again.
+                        val shown = !hide || (ayah.number in reached && ui.mistakes.none { it.errorClass == HARAKA && it.at.surah == ayah.surah && it.at.ayah == ayah.number })
                         Crossfade(shown, animationSpec = tween(250), label = "ayah") { visible ->
                             if (visible) AyahWords(ayah, ui, clean, mistakes, style)
                             else HiddenAyah(ayah, isNext = ayah.number == next, hint = ui.hint, hintAt = ui.hintAt, style = style)
@@ -514,6 +517,15 @@ private fun HiddenMistakeCard(m: Mistake, tries: Int, hint: Boolean, onRetry: ()
     }
 }
 
+/** The name of a short vowel (fatha, damma or kasra). */
+@Composable
+private fun harakaName(c: Char): String = when (c) {
+    Harakat.FATHA -> stringResource(R.string.haraka_fatha)
+    Harakat.DAMMA -> stringResource(R.string.haraka_damma)
+    Harakat.KASRA -> stringResource(R.string.haraka_kasra)
+    else -> stringResource(R.string.haraka_other)
+}
+
 /** The latest mistake, said plainly, with a way to recite that ayah again. */
 @Composable
 private fun MistakeCard(quran: Quran, m: Mistake, free: Boolean, onRetry: () -> Unit) {
@@ -527,6 +539,11 @@ private fun MistakeCard(quran: Quran, m: Mistake, free: Boolean, onRetry: () -> 
         "omitted_word" -> stringResource(R.string.mistake_omitted, word)
         "added_word" -> stringResource(R.string.mistake_added, word)
         "skipped_passage" -> stringResource(R.string.mistake_skipped, word)
+        HARAKA -> {
+            val d = m.detail.orEmpty()
+            if (d.length == 2) stringResource(R.string.mistake_haraka, word, harakaName(d[1]), harakaName(d[0]))
+            else stringResource(R.string.mistake_haraka_short, word)
+        }
         else -> stringResource(R.string.mistake_wrong, word)
     }
     Column(
@@ -673,7 +690,7 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
         ui.phase == Phase.FINISHING -> stringResource(R.string.status_saving)
         !ui.listening -> stringResource(if (free) R.string.free_ready else R.string.status_ready)
         ui.silent -> stringResource(R.string.status_silent)
-        mode == ReciteMode.HIDE && reached.size >= ayahCount -> stringResource(R.string.hide_done)
+        mode == ReciteMode.HIDE && reached.size >= ayahCount && ui.mistakes.none { it.errorClass == HARAKA } -> stringResource(R.string.hide_done)
         ui.tracking == "lost" -> stringResource(R.string.status_lost)
         ui.tracking == "locked" && current != null && free ->
             stringResource(R.string.where_surah_ayah, surahLabel(quran.surah(current.surah)), num(current.ayah))

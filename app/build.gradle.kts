@@ -115,6 +115,8 @@ kotlin {
 dependencies {
     // Tilawa: on-device Quran recitation tracking and mistake detection (MIT; models CC BY 4.0).
     implementation("dev.tilawa:tilawa-android:2.4.0")
+    // Tilawa brings ONNX Runtime only at runtime; the harakat check calls it directly (same version).
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
 
     implementation(platform("androidx.compose:compose-bom:2025.06.01"))
     implementation("androidx.compose.ui:ui")
