@@ -338,6 +338,12 @@
     <string name="settings_mushaf">Mushaf and listening</string>
     <string name="settings_two_pages">Two facing pages</string>
     <string name="settings_two_pages_sub">In landscape or on a tablet, the Mushaf opens on two pages.</string>
+    <string name="settings_fit_width">Large pages in landscape</string>
+    <string name="settings_fit_width_sub">In landscape or on a tablet, each page fills its width and scrolls down, instead of shrinking to fit whole.</string>
+    <string name="mushaf_fit_width">Fill the width</string>
+    <string name="mushaf_fit_page">Whole page</string>
+    <string name="recite_hide_panel">Hide the controls</string>
+    <string name="recite_show_panel">Show the controls</string>
     <string name="settings_reciter">Reciter for listening</string>
     <string name="harakat_pending">You can recite now. The harakat check starts once the download finishes.</string>
 </resources>

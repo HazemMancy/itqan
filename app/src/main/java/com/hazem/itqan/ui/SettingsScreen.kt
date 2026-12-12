@@ -136,6 +136,9 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 SwitchRow(stringResource(R.string.settings_two_pages), stringResource(R.string.settings_two_pages_sub), s.mushafTwoPages) { on ->
                     store.updateSettings { it.copy(mushafTwoPages = on) }
                 }
+                SwitchRow(stringResource(R.string.settings_fit_width), stringResource(R.string.settings_fit_width_sub), s.mushafFitWidth) { on ->
+                    store.updateSettings { it.copy(mushafFitWidth = on) }
+                }
                 Row(Modifier.fillMaxWidth().clickable { pickReciter = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.settings_reciter), style = MaterialTheme.typography.bodyLarge)

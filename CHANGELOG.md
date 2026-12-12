@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.12
+
+- Landscape and tablets: the Mushaf pages now fill their width instead of shrinking to the screen's low height, in reading and in recitation. The text is about three times larger in landscape reading on a phone (about the size it has in portrait), with the exact 15-line page as printed. A tall page scrolls up and down, and it follows by itself the ayah being played, the word being recited, or the covered ayah due next in Hide mode.
+- A magnifier button in the Mushaf's top row and in the recitation controls switches between filling the width and seeing the whole page at once. The same choice is in Settings ("Large pages in landscape"), on by default.
+- Mushaf in landscape: the title, juz and hizb now share one low row with the listen, recite, zoom and go-to buttons, and the two big buttons at the bottom are gone, so the pages get almost the whole height.
+- Recite in landscape: the control column is narrower (280 dp instead of 340), the mode switch sits on its own row, and the column folds into a thin strip (microphone, listen, hint in Hide mode, and a button to open it) while you recite, then opens again with the result when you stop. It can also be folded or opened by hand.
+- Landscape: the tabs (Today, Recite, Review, Progress) move to a strip at the side instead of the bottom, to keep the height for the pages.
+- This release was built and tested on GitHub, and the page sizes were checked on a drawing of a 2400 by 978 screen like a Galaxy M52 in landscape. It was not tried on a phone before release.
+
 ## 1.0.11
 
 - Every screen (Today, Recite, Hide, Free mode, Review, Progress, the Mushaf, Settings and the other full screens) now sits below the phone's status bar: the clock, signal, network and battery icons no longer cover the top of the app. The system now lays the app out between the status bar and the navigation bar itself, instead of the app padding each screen, which didn't work on every phone.

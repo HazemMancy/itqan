@@ -4,9 +4,11 @@ import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,12 +17,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +51,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -114,10 +123,11 @@ suspend fun preparePages(context: Context, passage: Passage, twoPages: Boolean):
 /**
  * The recitation on the Mushaf itself: the passage's page in portrait, or two facing pages in landscape and on a
  * tablet, exactly as printed, with the words lit up as they are recited. It turns to the page of [focusAyah] by
- * itself. Words outside the passage are dimmed.
+ * itself. Words outside the passage are dimmed. With [fitWidth] (landscape) the pages fill their width and scroll
+ * down by themselves to follow the reciter.
  */
 @Composable
-fun RecitePages(passage: Passage, marks: PageMarks, twoPages: Boolean, focusAyah: Int?, modifier: Modifier = Modifier) {
+fun RecitePages(passage: Passage, marks: PageMarks, twoPages: Boolean, focusAyah: Int?, modifier: Modifier = Modifier, fitWidth: Boolean = false) {
     val units = remember(passage, twoPages) { passageUnits(passage, twoPages) }
     val pager = key(units) { rememberPagerState { units.size } }
     LaunchedEffect(focusAyah, units) {
@@ -130,7 +140,17 @@ fun RecitePages(passage: Passage, marks: PageMarks, twoPages: Boolean, focusAyah
         HorizontalPager(pager, modifier = modifier, beyondViewportPageCount = 1) { i ->
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 val pages = units[i]
-                if (pages.size == 2) {
+                if (fitWidth && pages.size == 2) {
+                    Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalAlignment = Alignment.Top) {
+                        RecitePage(pages[1], marks, Modifier.weight(1f), fitWidth = true)
+                        Spacer(Modifier.width(6.dp))
+                        RecitePage(pages[0], marks, Modifier.weight(1f), fitWidth = true)
+                    }
+                } else if (fitWidth) {
+                    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                        RecitePage(pages[0], marks, Modifier.widthIn(max = 640.dp).fillMaxWidth(), fitWidth = true)
+                    }
+                } else if (pages.size == 2) {
                     // Right page first: it is the odd one, as in a printed Mushaf.
                     Row(Modifier.fillMaxSize()) {
                         RecitePage(pages[1], marks, Modifier.weight(1f))
@@ -146,7 +166,7 @@ fun RecitePages(passage: Passage, marks: PageMarks, twoPages: Boolean, focusAyah
 }
 
 @Composable
-private fun RecitePage(page: Int, marks: PageMarks, modifier: Modifier) {
+private fun RecitePage(page: Int, marks: PageMarks, modifier: Modifier, fitWidth: Boolean = false) {
     val context = LocalContext.current
     val layout by produceState(MushafLayout.loaded()) { value = runCatching { MushafLayout.pages(context) }.getOrNull() }
     val face by produceState<Typeface?>(null, page) { value = MushafFonts.page(context, page) }
@@ -154,11 +174,18 @@ private fun RecitePage(page: Int, marks: PageMarks, modifier: Modifier) {
         modifier.background(Palette.Card, RoundedCornerShape(16.dp)).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            val pageLayout = layout?.getOrNull(page - 1)
-            val f = face
+        val pageLayout = layout?.getOrNull(page - 1)
+        val f = face
+        val ready = pageLayout != null && f != null
+        Box(
+            when {
+                !fitWidth -> Modifier.weight(1f).fillMaxWidth()
+                ready -> Modifier.fillMaxWidth()
+                else -> Modifier.fillMaxWidth().aspectRatio(PAGE_ASPECT)
+            },
+        ) {
             if (pageLayout != null && f != null) {
-                MarkedPage(pageLayout, f, marks)
+                MarkedPage(pageLayout, f, marks, fitWidth)
             } else {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = Palette.Green, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
@@ -195,17 +222,38 @@ private fun PageMarks.covered(w: MushafLayout.Word): Boolean {
     return !(w.ayah == next && hint != null && w.last <= hint)
 }
 
+/** The line to keep in view on a tall page: the word being recited, else the covered ayah due next, else the one playing. */
+private fun PageMarks.focusRow(geo: PageGeometry): Int? {
+    val cur = current
+    val at = when {
+        listening && cur != null -> geo.rows.indexOfFirst { r -> r.words.any { it.word.surah == cur.surah && it.word.ayah == cur.ayah && it.word.covers(cur.word) } }
+            .takeIf { it >= 0 } ?: geo.rows.indexOfFirst { r -> r.words.any { it.word.surah == cur.surah && it.word.ayah == cur.ayah } }
+        hide && next != null -> geo.rows.indexOfFirst { r -> r.words.any { it.word.surah == passage.surah && it.word.ayah == next } }
+        else -> playing?.let { p -> geo.rows.indexOfFirst { r -> r.words.any { it.word.surah == p.surah && it.word.ayah == p.ayah } } } ?: -1
+    }
+    return at.takeIf { it >= 0 }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks) {
+private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks, fitWidth: Boolean) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val titles = remember { MushafFonts.titles(context) }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(if (fitWidth) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
-        val h = constraints.maxHeight.toFloat()
-        val geo = remember(page, face, w, h) { layoutPage(page, face, w, h) }
+        val h = if (fitWidth) 0f else constraints.maxHeight.toFloat()
+        val geo = remember(page, face, w, h, fitWidth) { layoutPage(page, face, w, h, fitWidth) }
         val ink = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
         val title = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = titles } }
-        Canvas(Modifier.fillMaxSize()) {
+        // A tall page scrolls by itself to keep the reciter's line, and a few lines after it, in view.
+        val requester = remember { BringIntoViewRequester() }
+        val focus = if (fitWidth) marks.focusRow(geo) else null
+        LaunchedEffect(focus, geo) { focus?.let { requester.bringIntoView(geo.focusRect(it, w)) } }
+        Canvas(
+            (if (fitWidth) Modifier.fillMaxWidth().height(with(density) { geo.height.toDp() }) else Modifier.fillMaxSize())
+                .bringIntoViewRequester(requester),
+        ) {
             ink.typeface = face
             ink.textSize = geo.textSize
             val pad = geo.textSize * 0.08f
