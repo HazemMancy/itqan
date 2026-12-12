@@ -1,5 +1,9 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import android.content.res.Configuration
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,6 +12,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalConfiguration
+import com.hazem.itqan.mushaf.MushafFonts
+import com.hazem.itqan.mushaf.MushafLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,7 +84,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
 import com.hazem.itqan.data.Ayah
 import com.hazem.itqan.data.Passage
-import com.hazem.itqan.data.Plan
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.harakat.Harakat
@@ -151,10 +158,44 @@ fun ReciteScreen(
 
     val ayahs = quran.ayahs(passage)
     val surah = quran.surah(passage.surah)
-    val portions = remember(passage.surah) { Plan.split(passage.surah, quran.ayahsOf(passage.surah).map { it.words.size }) }
+    val config = LocalConfiguration.current
+    val twoPages = data.settings.mushafTwoPages && wideScreen(config)
+    // The surah's pages (or two-page spreads) to recite, page by page as in the Mushaf.
+    val units = remember(passage.surah, twoPages) { surahUnits(quran, passage.surah, twoPages) }
+    // Recitation shows the Mushaf page itself once its page fonts are on the phone; until then, the ayahs as text.
+    val quickReady = remember(passage, twoPages) {
+        MushafLayout.loaded() != null && passageUnits(passage, twoPages).flatten().all { MushafFonts.isCached(context, it) }
+    }
+    val pagesReady by produceState(quickReady, passage, twoPages) { if (!value) value = preparePages(context, passage, twoPages) }
     val busy = ui.listening || ui.phase == Phase.FINISHING
 
-    Column(Modifier.fillMaxSize()) {
+    // The Mushaf text, one item per ayah, scrolling with the reader.
+    val list = rememberLazyListState()
+    val reached = vm.reachedAyahs(ui)
+    val style = QuranStyle.copy(fontSize = QuranStyle.fontSize * fontScale, lineHeight = QuranStyle.lineHeight * fontScale)
+    val mistakes = ui.mistakeWords
+    val freeItems = remember(ui.heardAyahs) { freeEntries(ui.heardAyahs) }
+    // The item the reader is on: the ayah being recited, else the next one due. Item 0 is the surah title.
+    val focus: Int? = if (free) {
+        freeItems.lastIndex.takeIf { it >= 0 }
+    } else {
+        val at = ui.current?.takeIf { passage.contains(it.surah, it.ayah) }?.ayah ?: if (ui.listening) vm.nextAyah(ui) else null
+        at?.let { it - passage.fromAyah + 1 }
+    }
+    LaunchedEffect(focus) { if (focus != null) list.follow(focus) }
+    // The newest mistake flashes red on its word for a moment.
+    val lastMistake = ui.mistakes.lastOrNull()
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(lastMistake?.id) {
+        if (lastMistake != null) {
+            flash.snapTo(1f)
+            flash.animateTo(0f, tween(FLASH_MS))
+        }
+    }
+
+    // In landscape the Mushaf takes the screen's height, with the controls in a column beside it.
+    val side = !free && pagesReady && config.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val header: @Composable () -> Unit = {
         // Header: title, mode switch, surah picker and portions.
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -199,9 +240,12 @@ fun ReciteScreen(
                     Spacer(Modifier.size(6.dp))
                     Icon(ItqanIcons.Expand, contentDescription = stringResource(R.string.choose_surah), tint = Palette.Muted, modifier = Modifier.size(20.dp))
                 }
-                if (portions.size > 1) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(portions) { p ->
+                if (units.size > 1) {
+                    val chipList = rememberLazyListState()
+                    val selectedIndex = units.indexOfFirst { it.second == passage }
+                    LaunchedEffect(selectedIndex) { if (selectedIndex >= 0) chipList.animateScrollToItem(selectedIndex) }
+                    LazyRow(state = chipList, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(units) { (pages, p) ->
                             val selected = p == passage
                             Box(
                                 Modifier
@@ -211,7 +255,8 @@ fun ReciteScreen(
                                     .padding(horizontal = 12.dp, vertical = 5.dp),
                             ) {
                                 Text(
-                                    "${num(p.fromAyah)}–${num(p.toAyah)}",
+                                    if (pages.size == 2) stringResource(R.string.recite_spread_chip, num(pages[0]), num(pages[1]))
+                                    else stringResource(R.string.recite_page_chip, num(pages[0])),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (selected) Color.White else Palette.Ink,
                                 )
@@ -223,30 +268,43 @@ fun ReciteScreen(
                 Text(stringResource(R.string.free_intro), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
         }
-
+    }
+    val tools: @Composable () -> Unit = {
         ListenBar(quran, showSurah = false, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
         if (data.settings.harakatCheck && !busy) HarakatStatus(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-
-        // The Mushaf text, one item per ayah, scrolling with the reader.
-        val list = rememberLazyListState()
-        val reached = vm.reachedAyahs(ui)
-        val style = QuranStyle.copy(fontSize = QuranStyle.fontSize * fontScale, lineHeight = QuranStyle.lineHeight * fontScale)
-        val mistakes = ui.mistakeWords
-        val freeItems = remember(ui.heardAyahs) { freeEntries(ui.heardAyahs) }
-        // The item the reader is on: the ayah being recited, else the next one due. Item 0 is the surah title.
-        val focus: Int? = if (free) {
-            freeItems.lastIndex.takeIf { it >= 0 }
-        } else {
-            val at = ui.current?.takeIf { passage.contains(it.surah, it.ayah) }?.ayah ?: if (ui.listening) vm.nextAyah(ui) else null
-            at?.let { it - passage.fromAyah + 1 }
-        }
-        LaunchedEffect(focus) { if (focus != null) list.follow(focus) }
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    }
+    val body: @Composable (Modifier) -> Unit = { bodyModifier ->
+        if (!free && pagesReady) {
+            val next = ayahs.firstOrNull { it.number !in reached }
+            val marks = PageMarks(
+                passage = passage,
+                hide = hide,
+                listening = ui.listening,
+                current = ui.current,
+                recited = ui.recited,
+                mistakes = mistakes,
+                notes = ui.tajweedWords,
+                clean = ayahs.filter { it.number in reached && AyahRef(it.surah, it.number) !in ui.flaggedAyahs }.map { it.number }.toSet(),
+                shown = if (hide) {
+                    ayahs.filter { a -> a.number in reached && ui.mistakes.none { it.errorClass == HARAKA && it.at.surah == a.surah && it.at.ayah == a.number } }.map { it.number }.toSet()
+                } else emptySet(),
+                next = next?.number,
+                hintUpTo = if (ui.hint && next != null) {
+                    ui.hintAt?.takeIf { it.surah == next.surah && it.ayah == next.number }?.word?.coerceIn(1, next.words.size) ?: 1
+                } else null,
+                playing = playing,
+                flashAt = lastMistake?.at,
+                flash = flash.value,
+            )
+            val focusAyah = ui.current?.takeIf { passage.contains(it.surah, it.ayah) }?.ayah ?: if (ui.listening) vm.nextAyah(ui) else null
+            RecitePages(
+                passage, marks, twoPages, focusAyah,
+                bodyModifier.padding(horizontal = if (twoPages) 8.dp else 12.dp),
+            )
+        } else CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             LazyColumn(
                 state = list,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                modifier = bodyModifier
                     .padding(horizontal = 16.dp)
                     .background(Palette.Card, RoundedCornerShape(22.dp))
                     .border(1.dp, Palette.Line, RoundedCornerShape(22.dp)),
@@ -313,7 +371,8 @@ fun ReciteScreen(
                 }
             }
         }
-
+    }
+    val feedback: @Composable () -> Unit = {
         // Feedback, status and controls.
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
@@ -348,10 +407,28 @@ fun ReciteScreen(
         }
     }
 
+    if (side) {
+        Row(Modifier.fillMaxSize()) {
+            body(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp))
+            Column(Modifier.width(340.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                header()
+                tools()
+                feedback()
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            header()
+            tools()
+            body(Modifier.weight(1f).fillMaxWidth())
+            feedback()
+        }
+    }
+
     if (pickSurah) {
         SurahPicker(quran, onDismiss = { pickSurah = false }) { s ->
             pickSurah = false
-            onPassage(Plan.split(s, quran.ayahsOf(s).map { it.words.size }).first())
+            onPassage(surahUnits(quran, s, twoPages).first().second)
         }
     }
     if (listen) {

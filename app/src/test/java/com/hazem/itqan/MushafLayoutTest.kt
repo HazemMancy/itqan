@@ -76,4 +76,34 @@ class MushafLayoutTest {
         assertEquals("\uFC81 \uFC82", words[0].glyph)
         assertTrue(words[1].marker)
     }
+
+    @Test fun mushafWordsCoverTheTextWords() {
+        val text = File("src/main/assets/quran/quran-uthmani.txt").readLines(Charsets.UTF_8).filter { it.isNotBlank() }.associate { line ->
+            val parts = line.split('|', limit = 3)
+            (parts[0].toInt() to parts[1].toInt()) to parts[2].split(' ').filter { it.isNotEmpty() }.size
+        }
+        val words = pages.flatMap { p -> p.lines.filterIsInstance<MushafLayout.Line.Text>().flatMap { it.words } }.filter { !it.marker }
+        val byAyah = words.groupBy { it.surah to it.ayah }
+        assertEquals(6236, byAyah.size)
+        for ((ref, list) in byAyah) {
+            var next = 1
+            for (w in list) {
+                assertEquals("$ref", next, w.first)
+                assertTrue("$ref", w.last >= w.first)
+                next = w.last + 1
+            }
+            assertEquals("$ref", text.getValue(ref), next - 1)
+        }
+        val merged = byAyah.getValue(37 to 130)[2]
+        assertTrue(merged.covers(3) && merged.covers(4))
+    }
+
+    @Test fun fontListCoversEveryPage() {
+        val rows = File("src/main/assets/mushaf/fonts.txt").readLines().filter { it.isNotBlank() }.map { it.split(' ') }
+        assertEquals((1..MushafLayout.PAGE_COUNT).toList(), rows.map { it[0].toInt() })
+        rows.forEach { r ->
+            assertTrue(r[1].toLong() in 20_000L..3_000_000L)
+            assertTrue(r[2].matches(Regex("[0-9a-f]{64}")))
+        }
+    }
 }

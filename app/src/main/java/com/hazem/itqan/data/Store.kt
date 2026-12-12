@@ -43,6 +43,8 @@ data class Settings(
     val mushafTwoPages: Boolean = true,
     /** The Mushaf page last open. */
     val lastMushafPage: Int = 1,
+    /** Download the whole Mushaf (all page fonts) on its own; off once the reader pauses it. */
+    val mushafAutoDownload: Boolean = true,
     /** The memorization goal, if one is set. */
     val goal: Goal? = null,
 )
@@ -174,6 +176,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("rangeRepeat", s.rangeRepeat)
                 put("mushafTwoPages", s.mushafTwoPages)
                 put("lastMushafPage", s.lastMushafPage)
+                put("mushafAutoDownload", s.mushafAutoDownload)
                 s.goal?.let { g ->
                     put("goal", JSONObject().apply {
                         put("juz", g.juz)
@@ -229,6 +232,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 rangeRepeat = s.optInt("rangeRepeat", 1).coerceIn(1, 20),
                 mushafTwoPages = s.optBoolean("mushafTwoPages", true),
                 lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
+                mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
                 goal = s.optJSONObject("goal")?.let { g ->
                     Goal(g.optInt("juz", 30).coerceIn(0, 30), g.optLong("start"), g.optLong("end"))
                 },

@@ -130,6 +130,8 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
             ItqanCard(padding = 16.dp) {
                 var pickReciter by remember { mutableStateOf(false) }
                 Text(stringResource(R.string.settings_mushaf), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(8.dp))
+                MushafDownloadCard(store, showDone = true)
                 Spacer(Modifier.height(6.dp))
                 SwitchRow(stringResource(R.string.settings_two_pages), stringResource(R.string.settings_two_pages_sub), s.mushafTwoPages) { on ->
                     store.updateSettings { it.copy(mushafTwoPages = on) }

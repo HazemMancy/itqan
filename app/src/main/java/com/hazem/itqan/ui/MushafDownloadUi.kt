@@ -1,0 +1,102 @@
+package com.hazem.itqan.ui
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hazem.itqan.R
+import com.hazem.itqan.data.Store
+import com.hazem.itqan.mushaf.MushafDownload
+import com.hazem.itqan.mushaf.MushafDownload.State
+import com.hazem.itqan.ui.theme.Palette
+
+private fun mb(bytes: Long): Long = (bytes + 524_288) / 1_048_576
+
+/**
+ * The whole-Mushaf download: how far it has come and a button to pause, resume or try again. Hidden once the Mushaf is
+ * complete, unless [showDone] (Settings shows that it is all on the phone).
+ */
+@Composable
+fun MushafDownloadCard(store: Store, modifier: Modifier = Modifier, showDone: Boolean = false) {
+    val context = LocalContext.current
+    val state by MushafDownload.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { if (MushafDownload.state.value == State.Unknown) MushafDownload.refresh(context) }
+    fun resume() {
+        store.updateSettings { it.copy(mushafAutoDownload = true) }
+        MushafDownload.start(context)
+    }
+    when (val s = state) {
+        State.Unknown -> Unit
+        State.Complete -> if (showDone) {
+            ItqanCard(modifier, padding = 14.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text(stringResource(R.string.mushaf_dl_done), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        is State.Running -> DownloadBox(
+            modifier,
+            stringResource(R.string.mushaf_dl_running, num(s.done), num(s.total), num(mb(s.bytes)), num(mb(s.totalBytes))),
+            fraction = s.bytes.toFloat() / s.totalBytes.coerceAtLeast(1),
+            reason = null,
+            button = stringResource(R.string.mushaf_dl_pause),
+        ) {
+            store.updateSettings { it.copy(mushafAutoDownload = false) }
+            MushafDownload.pause(context)
+        }
+        is State.Idle -> DownloadBox(
+            modifier,
+            stringResource(R.string.mushaf_dl_idle, num(s.done), num(s.total), num(mb(s.totalBytes))),
+            fraction = s.bytes.toFloat() / s.totalBytes.coerceAtLeast(1),
+            reason = null,
+            button = stringResource(if (s.done == 0) R.string.mushaf_dl_start else R.string.mushaf_dl_resume),
+            onClick = ::resume,
+        )
+        is State.Failed -> DownloadBox(
+            modifier,
+            stringResource(R.string.mushaf_dl_failed, num(s.done), num(s.total)),
+            fraction = s.bytes.toFloat() / s.totalBytes.coerceAtLeast(1),
+            reason = s.reason,
+            button = stringResource(R.string.retry),
+            onClick = ::resume,
+        )
+    }
+}
+
+@Composable
+private fun DownloadBox(modifier: Modifier, text: String, fraction: Float, reason: String?, button: String, onClick: () -> Unit) {
+    ItqanCard(modifier, padding = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(ItqanIcons.Download, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.mushaf_dl_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onClick) { Text(button, color = Palette.Green) }
+        }
+        Text(text, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        if (reason != null) Text(stringResource(R.string.mushaf_dl_reason, reason), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        Spacer(Modifier.height(8.dp))
+        LinearProgressIndicator(
+            progress = { fraction.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(6.dp),
+            color = Palette.Green,
+            trackColor = Palette.Line,
+        )
+    }
+}

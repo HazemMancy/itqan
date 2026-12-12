@@ -273,6 +273,18 @@
     <string name="mushaf_tap_hint">المس أي آية لتسمّع منها أو تستمع إليها.</string>
     <string name="mushaf_font_loading">جارٍ تنزيل خط هذه الصفحة من المصحف…</string>
     <string name="mushaf_font_failed">تعذّر تنزيل خط الصفحة، فهي معروضة بخط التطبيق مؤقتًا.</string>
+    <string name="mushaf_dl_title">المصحف كاملًا على هاتفك</string>
+    <string name="mushaf_dl_running">جارٍ التنزيل: %1$s من %2$s صفحة (%3$s من %4$s ميجابايت). يكمل من حيث توقف إذا انقطع.</string>
+    <string name="mushaf_dl_idle">نزّل صفحات المصحف كلها مرة واحدة لتفتح كل صفحة فورًا ولو بلا إنترنت. على الهاتف %1$s من %2$s صفحة، والمجموع نحو %3$s ميجابايت.</string>
+    <string name="mushaf_dl_failed">توقف التنزيل عند %1$s من %2$s صفحة. اضغط «حاول مجددًا» ليكمل من حيث توقف.</string>
+    <string name="mushaf_dl_reason">السبب: %1$s</string>
+    <string name="mushaf_dl_pause">إيقاف مؤقت</string>
+    <string name="mushaf_dl_start">تنزيل</string>
+    <string name="mushaf_dl_resume">متابعة</string>
+    <string name="mushaf_dl_done">المصحف كله على هاتفك، ويعمل بلا إنترنت.</string>
+    <string name="recite_page_chip">ص %1$s</string>
+    <string name="recite_spread_chip">ص %1$s–%2$s</string>
+    <string name="recite_page_loading">جارٍ تجهيز صفحة المصحف…</string>
 
     <!-- 1.0.8: mistake history -->
     <string name="mistakes_title">سجل الأخطاء</string>

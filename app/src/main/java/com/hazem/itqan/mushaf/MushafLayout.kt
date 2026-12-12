@@ -21,7 +21,21 @@ object MushafLayout {
     const val PAGE_COUNT = 604
     private const val ASSET = "mushaf/layout.txt"
 
-    class Word(val surah: Int, val ayah: Int, val marker: Boolean, val glyph: String)
+    /**
+     * A word of the page in its page font. [first]..[last] are the words of the app's Quran text (Tanzil Uthmani,
+     * numbered from 1 in the ayah) that it stands for: one word nearly always, two where the Mushaf writes them as one
+     * (37:130). Both are 0 on an ayah-end marker.
+     */
+    class Word(val surah: Int, val ayah: Int, val marker: Boolean, val glyph: String, val first: Int = 0, val last: Int = 0) {
+        /** True when this word stands for text word [n] of its ayah. */
+        fun covers(n: Int) = n in first..last && !marker
+    }
+
+    /**
+     * Where one Mushaf word stands for two words of the Tanzil text: 37:130 writes إِلْ يَاسِينَ as one word, the third.
+     * Every other ayah has the same words in both.
+     */
+    private val MERGED = mapOf((37 to 130) to 3)
 
     sealed interface Line {
         data class SurahTitle(val surah: Int) : Line
@@ -37,6 +51,8 @@ object MushafLayout {
         val pages = ArrayList<Page>(604)
         var number = 0
         var lines = ArrayList<Line>(LINES)
+        var ayahKey = 0
+        var inAyah = 0
         fun close() {
             if (number > 0) {
                 require(lines.size == LINES) { "Page $number has ${lines.size} lines" }
@@ -58,7 +74,22 @@ object MushafLayout {
                     centered = raw[0] == 'C',
                     words = raw.substring(2).split(' ').filter { it.isNotEmpty() }.map { token ->
                         val parts = token.split(':', limit = 4)
-                        Word(parts[0].toInt(), parts[1].toInt(), parts[2] == "m", parts[3].replace('~', ' '))
+                        val surah = parts[0].toInt()
+                        val ayah = parts[1].toInt()
+                        val marker = parts[2] == "m"
+                        if (surah * 1000 + ayah != ayahKey) {
+                            ayahKey = surah * 1000 + ayah
+                            inAyah = 0
+                        }
+                        if (marker) {
+                            Word(surah, ayah, true, parts[3].replace('~', ' '))
+                        } else {
+                            inAyah++
+                            val merged = MERGED[surah to ayah]
+                            val first = if (merged != null && inAyah > merged) inAyah + 1 else inAyah
+                            val last = if (merged == inAyah) first + 1 else first
+                            Word(surah, ayah, false, parts[3].replace('~', ' '), first, last)
+                        }
                     },
                 )
                 else -> error("Bad layout line: $raw")

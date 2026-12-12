@@ -1,0 +1,312 @@
+package com.hazem.itqan.ui
+
+import android.content.Context
+import android.graphics.Paint
+import android.graphics.Typeface
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.hazem.itqan.data.Mushaf
+import com.hazem.itqan.data.Passage
+import com.hazem.itqan.data.Quran
+import com.hazem.itqan.mushaf.MushafFonts
+import com.hazem.itqan.mushaf.MushafLayout
+import com.hazem.itqan.recite.AyahRef
+import com.hazem.itqan.recite.WordPos
+import com.hazem.itqan.ui.theme.Palette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Everything the recitation shows on the Mushaf page, word by word. Word positions are the app's text words
+ * ([WordPos.word]); a Mushaf word that stands for two text words (37:130) takes the marks of both.
+ */
+class PageMarks(
+    val passage: Passage,
+    val hide: Boolean,
+    val listening: Boolean,
+    val current: WordPos?,
+    val recited: Set<WordPos>,
+    val mistakes: Set<WordPos>,
+    val notes: Set<WordPos>,
+    /** Ayahs of the passage recited without a mistake. */
+    val clean: Set<Int>,
+    /** Hide mode: ayahs of the passage uncovered (recited from memory). */
+    val shown: Set<Int>,
+    /** Hide mode: the next ayah due, drawn as the dashed box to fill. */
+    val next: Int?,
+    /** Hide mode: how many words of the next ayah a hint shows, or null without a hint. */
+    val hintUpTo: Int?,
+    val playing: AyahRef?,
+    /** The newest mistake's word and how strongly it flashes (1 to 0). */
+    val flashAt: WordPos?,
+    val flash: Float,
+)
+
+/** The pages (or two-page spreads) a passage spans, in order: each entry is a list of page numbers, right page first. */
+fun passageUnits(passage: Passage, twoPages: Boolean): List<List<Int>> {
+    val first = Mushaf.pageOf(passage.surah, passage.fromAyah)
+    val last = Mushaf.pageOf(passage.surah, passage.toAyah)
+    return if (twoPages) {
+        ((first - 1) / 2..(last - 1) / 2).map { i -> listOf(2 * i + 1, 2 * i + 2).filter { it <= Mushaf.PAGES } }
+    } else (first..last).map { listOf(it) }
+}
+
+/** The page chips of a surah: one per page, or one per two-page spread, with the surah's ayahs on it as the passage. */
+fun surahUnits(quran: Quran, surah: Int, twoPages: Boolean): List<Pair<List<Int>, Passage>> {
+    val ayahs = quran.ayahsOf(surah)
+    val all = passageUnits(Passage(surah, 1, ayahs.size), twoPages)
+    return all.mapNotNull { pages ->
+        val on = ayahs.filter { Mushaf.pageOf(surah, it.number) in pages }
+        if (on.isEmpty()) null else pages to Passage(surah, on.first().number, on.last().number)
+    }
+}
+
+/**
+ * Gets the passage's pages ready to show on the Mushaf: the layout and every page font of its pages. True when all are
+ * on the phone (downloading what is missing); false when one can't be had, so the recitation shows the plain text.
+ */
+suspend fun preparePages(context: Context, passage: Passage, twoPages: Boolean): Boolean = withContext(Dispatchers.IO) {
+    runCatching { MushafLayout.pages(context) }.isSuccess &&
+        passageUnits(passage, twoPages).flatten().all { MushafFonts.ensure(context, it) }
+}
+
+/**
+ * The recitation on the Mushaf itself: the passage's page in portrait, or two facing pages in landscape and on a
+ * tablet, exactly as printed, with the words lit up as they are recited. It turns to the page of [focusAyah] by
+ * itself. Words outside the passage are dimmed.
+ */
+@Composable
+fun RecitePages(passage: Passage, marks: PageMarks, twoPages: Boolean, focusAyah: Int?, modifier: Modifier = Modifier) {
+    val units = remember(passage, twoPages) { passageUnits(passage, twoPages) }
+    val pager = key(units) { rememberPagerState { units.size } }
+    LaunchedEffect(focusAyah, units) {
+        val ayah = focusAyah ?: return@LaunchedEffect
+        val page = Mushaf.pageOf(passage.surah, ayah)
+        val i = units.indexOfFirst { page in it }
+        if (i >= 0 && i != pager.currentPage) pager.animateScrollToPage(i)
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        HorizontalPager(pager, modifier = modifier, beyondViewportPageCount = 1) { i ->
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                val pages = units[i]
+                if (pages.size == 2) {
+                    // Right page first: it is the odd one, as in a printed Mushaf.
+                    Row(Modifier.fillMaxSize()) {
+                        RecitePage(pages[1], marks, Modifier.weight(1f))
+                        Spacer(Modifier.width(2.dp).fillMaxHeight().background(Palette.Line))
+                        RecitePage(pages[0], marks, Modifier.weight(1f))
+                    }
+                } else {
+                    RecitePage(pages[0], marks, Modifier.fillMaxSize())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecitePage(page: Int, marks: PageMarks, modifier: Modifier) {
+    val context = LocalContext.current
+    val layout by produceState(MushafLayout.loaded()) { value = runCatching { MushafLayout.pages(context) }.getOrNull() }
+    val face by produceState<Typeface?>(null, page) { value = MushafFonts.page(context, page) }
+    Column(
+        modifier.background(Palette.Card, RoundedCornerShape(16.dp)).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val pageLayout = layout?.getOrNull(page - 1)
+            val f = face
+            if (pageLayout != null && f != null) {
+                MarkedPage(pageLayout, f, marks)
+            } else {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = Palette.Green, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+                }
+            }
+        }
+        Text(num(page), style = MaterialTheme.typography.labelMedium, color = Palette.GoldText)
+    }
+}
+
+private val MistakeRed = Color(0xFFB3261E)
+private val MistakeBg = Color(0xFFFBE9E7)
+
+/** How a visible word of the passage is marked. */
+private class WordLook(val current: Boolean, val mistake: Boolean, val recited: Boolean, val note: Boolean, val flash: Boolean)
+
+private fun PageMarks.look(w: MushafLayout.Word): WordLook {
+    val positions = (w.first..w.last).map { WordPos(w.surah, w.ayah, it) }
+    return WordLook(
+        current = listening && current != null && current in positions,
+        mistake = positions.any { it in mistakes },
+        recited = positions.last() in recited,
+        note = positions.any { it in notes },
+        flash = flash > 0f && flashAt != null && flashAt in positions,
+    )
+}
+
+private fun PageMarks.inPassage(w: MushafLayout.Word) = w.surah == passage.surah && w.ayah in passage.fromAyah..passage.toAyah
+
+/** Hide mode: a word of the passage still covered (ayah-end markers always show, so the reader knows where ayahs end). */
+private fun PageMarks.covered(w: MushafLayout.Word): Boolean {
+    if (!hide || w.marker || !inPassage(w) || w.ayah in shown) return false
+    val hint = hintUpTo
+    return !(w.ayah == next && hint != null && w.last <= hint)
+}
+
+@Composable
+private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks) {
+    val context = LocalContext.current
+    val titles = remember { MushafFonts.titles(context) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val geo = remember(page, face, w, h) { layoutPage(page, face, w, h) }
+        val ink = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
+        val title = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = titles } }
+        Canvas(Modifier.fillMaxSize()) {
+            ink.typeface = face
+            ink.textSize = geo.textSize
+            val pad = geo.textSize * 0.08f
+            val radius = CornerRadius(geo.textSize * 0.2f)
+            // Backgrounds by ayah, line by line: the ayah being played, ayahs recited cleanly, covered ayahs.
+            for (row in geo.rows) {
+                for (ws in runs(row.words)) {
+                    val l = ws.minOf { it.left } - pad
+                    val r = ws.maxOf { it.left + it.width } + pad
+                    val top = row.top + row.height * 0.06f
+                    val height = row.height * 0.88f
+                    val word = ws.first().word
+                    val ayah = word.ayah
+                    val inPassage = marks.inPassage(word)
+                    val tinted = marks.playing == AyahRef(word.surah, ayah) ||
+                        (inPassage && ayah in marks.clean && (!marks.hide || ayah in marks.shown))
+                    if (tinted) drawRoundRect(Palette.GreenTint, Offset(l, top), Size(r - l, height), radius)
+                    // Covered words: one box per line, the next ayah due in gold with a dashed edge.
+                    val hidden = ws.filter { marks.covered(it.word) }
+                    if (hidden.isNotEmpty()) {
+                        val hl = hidden.minOf { it.left } - pad
+                        val hr = hidden.maxOf { it.left + it.width } + pad
+                        val ht = row.top + row.height * 0.14f
+                        val hh = row.height * 0.72f
+                        if (ayah == marks.next) {
+                            drawRoundRect(Palette.NextBg, Offset(hl, ht), Size(hr - hl, hh), radius)
+                            drawRoundRect(
+                                Palette.Gold, Offset(hl, ht), Size(hr - hl, hh), radius,
+                                style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+                            )
+                        } else {
+                            drawRoundRect(Palette.Line, Offset(hl, ht), Size(hr - hl, hh), radius)
+                        }
+                    }
+                }
+            }
+            // Word backgrounds: the current word in soft gold, a mistake in pale red with a brief red flash.
+            for (row in geo.rows) for (p in row.words) {
+                if (p.word.marker || !marks.inPassage(p.word) || marks.covered(p.word)) continue
+                val look = marks.look(p.word)
+                val top = row.top + row.height * 0.1f
+                val height = row.height * 0.8f
+                val bg = when {
+                    look.current -> Palette.SoftGold
+                    look.mistake -> MistakeBg
+                    else -> null
+                }
+                if (bg != null) drawRoundRect(bg, Offset(p.left - pad, top), Size(p.width + 2 * pad, height), radius)
+                if (look.flash) drawRoundRect(MistakeRed.copy(alpha = 0.55f * marks.flash), Offset(p.left - pad, top), Size(p.width + 2 * pad, height), radius)
+            }
+            drawIntoCanvas { c ->
+                val canvas = c.nativeCanvas
+                for (row in geo.rows) {
+                    when (val line = row.line) {
+                        is MushafLayout.Line.Text -> for (p in row.words) {
+                            val word = p.word
+                            if (marks.covered(word)) continue
+                            ink.color = when {
+                                !marks.inPassage(word) -> Palette.Ink.copy(alpha = 0.3f).toArgb()
+                                word.marker -> (if (word.ayah in marks.clean) Palette.Green else Palette.Ink).toArgb()
+                                marks.hide && word.ayah == marks.next && word.ayah !in marks.shown -> Palette.GoldText.toArgb()
+                                else -> marks.look(word).let { look ->
+                                    when {
+                                        look.mistake -> MistakeRed
+                                        look.recited -> Palette.Green
+                                        else -> Palette.Ink
+                                    }
+                                }.toArgb()
+                            }
+                            canvas.drawText(word.glyph, p.left, row.baseline, ink)
+                        }
+                        is MushafLayout.Line.SurahTitle -> drawTitle(canvas, title, line.surah, geo, row)
+                        MushafLayout.Line.Basmala -> drawBasmala(canvas, title, geo, row)
+                        MushafLayout.Line.Empty -> Unit
+                    }
+                }
+            }
+            // Under the words: a red line under a mistake, a dotted gold line under a tajweed note.
+            for (row in geo.rows) for (p in row.words) {
+                if (p.word.marker || !marks.inPassage(p.word) || marks.covered(p.word)) continue
+                val look = marks.look(p.word)
+                val y = row.top + row.height * 0.9f
+                if (look.mistake) {
+                    drawLine(MistakeRed, Offset(p.left, y), Offset(p.left + p.width, y), strokeWidth = 2.5.dp.toPx())
+                } else if (look.note) {
+                    drawLine(
+                        Palette.Gold, Offset(p.left, y), Offset(p.left + p.width, y), strokeWidth = 2.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A line's words split into runs of one ayah each, in order. */
+private fun runs(words: List<Placed>): List<List<Placed>> {
+    val out = ArrayList<MutableList<Placed>>()
+    for (p in words) {
+        val last = out.lastOrNull()?.last()?.word
+        if (last != null && last.surah == p.word.surah && last.ayah == p.word.ayah) out.last().add(p) else out += mutableListOf(p)
+    }
+    return out
+}
