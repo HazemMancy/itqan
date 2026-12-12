@@ -1,0 +1,257 @@
+package com.hazem.itqan.harakat
+
+import ai.onnxruntime.OnnxJavaType
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import ai.onnxruntime.TensorInfo
+import android.content.Context
+import com.hazem.itqan.BuildConfig
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.FloatBuffer
+import java.nio.IntBuffer
+import java.nio.LongBuffer
+import kotlin.math.exp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * HisnLabs Tajweed v2 (Apache-2.0): a Whisper-base encoder fine-tuned on Quran recitation with a CTC head over the
+ * Quranic phonetic script, run on the phone with ONNX Runtime. Its int8 file (about 23 MB) is downloaded once, the first
+ * time the harakat check is turned on, and kept in the app's files.
+ */
+object HarakatModel {
+    const val URL_INT8 = "https://huggingface.co/HisnLabs/tajweed-v2/resolve/main/onnx/model-int8.onnx"
+    private const val FILE = "tajweed-v2-int8.onnx"
+    /** The int8 file is about 23 MB; anything far from that is not the model. */
+    private const val MIN_BYTES = 10L * 1024 * 1024
+    private const val MAX_BYTES = 60L * 1024 * 1024
+    /** The model pads 0.4 s of silence on each side (as its own inference does). */
+    private const val LEAD = 6_400
+    /** The encoder takes at most 3000 frames (30 s). */
+    private const val MAX_FRAMES = 3_000
+    /** Longest audio checked (with the padding it stays under [MAX_FRAMES]). */
+    const val MAX_SAMPLES = (MAX_FRAMES - 2 * LEAD / LogMel.HOP - 2) * LogMel.HOP
+
+    sealed interface State {
+        data object Missing : State
+        data class Downloading(val fraction: Float) : State
+        data object Ready : State
+        data class Failed(val message: String?) : State
+    }
+
+    private val _state = MutableStateFlow<State>(State.Missing)
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var job: Job? = null
+    /** One check at a time, beside the recognition engine. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val worker = Dispatchers.Default.limitedParallelism(1)
+    private var session: OrtSession? = null
+    private var melInput = ""
+    private var riwayaInput: String? = null
+    private var riwayaInt32 = false
+
+    private fun file(context: Context) = File(File(context.applicationContext.filesDir, "harakat"), FILE)
+
+    /** Looks for the model on the phone (call when the app starts or the screen opens). */
+    fun refresh(context: Context) {
+        if (job?.isActive == true || _state.value == State.Ready) return
+        val f = file(context)
+        _state.value = if (f.isFile && f.length() in MIN_BYTES..MAX_BYTES) State.Ready else State.Missing
+    }
+
+    val ready: Boolean get() = _state.value == State.Ready
+
+    /** Downloads the model if it isn't on the phone yet. */
+    fun ensure(context: Context) {
+        refresh(context)
+        if (_state.value == State.Ready || job?.isActive == true) return
+        val target = file(context)
+        _state.value = State.Downloading(0f)
+        job = scope.launch {
+            try {
+                target.parentFile?.mkdirs()
+                val part = File(target.path + ".part")
+                part.delete()
+                val conn = open(URL_INT8)
+                try {
+                    val total = conn.contentLengthLong
+                    if (total > MAX_BYTES) throw IOException("unexpected size $total")
+                    conn.inputStream.use { input ->
+                        part.outputStream().use { out ->
+                            val buf = ByteArray(64 * 1024)
+                            var done = 0L
+                            var shown = -1
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                                done += n
+                                if (done > MAX_BYTES) throw IOException("too large")
+                                val pct = if (total > 0) (done * 100 / total).toInt() else 0
+                                if (pct != shown) {
+                                    shown = pct
+                                    _state.value = State.Downloading((pct / 100f).coerceIn(0f, 1f))
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    conn.disconnect()
+                }
+                if (part.length() !in MIN_BYTES..MAX_BYTES) {
+                    part.delete()
+                    throw IOException("unexpected size ${part.length()}")
+                }
+                if (!part.renameTo(target)) throw IOException("could not save the model")
+                // Make sure the file really is the model before calling it ready.
+                withContext(worker) { load(target) }
+                _state.value = State.Ready
+            } catch (e: Throwable) {
+                target.delete()
+                _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    /** Removes the downloaded model. */
+    fun delete(context: Context) {
+        job?.cancel()
+        scope.launch(worker) {
+            session?.close()
+            session = null
+            file(context).delete()
+            _state.value = State.Missing
+        }
+    }
+
+    private fun load(f: File): OrtSession {
+        session?.let { return it }
+        val env = OrtEnvironment.getEnvironment()
+        val opts = OrtSession.SessionOptions().apply {
+            setIntraOpNumThreads(2)
+            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+        }
+        val s = env.createSession(f.path, opts)
+        var mel: String? = null
+        var riwaya: String? = null
+        var int32 = false
+        for ((name, node) in s.inputInfo) {
+            val info = node.info as? TensorInfo ?: continue
+            when (info.type) {
+                OnnxJavaType.FLOAT -> mel = name
+                OnnxJavaType.INT64 -> riwaya = name
+                OnnxJavaType.INT32 -> {
+                    riwaya = name
+                    int32 = true
+                }
+                else -> {}
+            }
+        }
+        if (mel == null) {
+            s.close()
+            throw IOException("not the harakat model")
+        }
+        melInput = mel
+        riwayaInput = riwaya
+        riwayaInt32 = int32
+        session = s
+        return s
+    }
+
+    /**
+     * Checks the harakat of [audio] (16 kHz, one ayah with a little before and after) against the ayah's Uthmani [words].
+     * Returns the words read with another haraka; empty when nothing clear was found or the model isn't ready.
+     */
+    suspend fun check(context: Context, audio: FloatArray, words: List<String>): List<Harakat.Wrong> = withContext(worker) {
+        if (!ready) return@withContext emptyList()
+        val s = load(file(context))
+        val (symbols, probs) = decode(s, audio.takeLast(MAX_SAMPLES))
+        Harakat.compare(words, Harakat.heard(symbols, probs))
+    }
+
+    private fun FloatArray.takeLast(n: Int): FloatArray = if (size <= n) this else copyOfRange(size - n, size)
+
+    private fun decode(s: OrtSession, audio: FloatArray): Pair<List<Char>, List<Float>> {
+        val padded = FloatArray(audio.size + 2 * LEAD)
+        audio.copyInto(padded, LEAD)
+        val full = LogMel.compute(padded)
+        val n = LogMel.frames(padded.size)
+        val t = minOf(MAX_FRAMES, n / 2 * 2)
+        if (t < 2) return emptyList<Char>() to emptyList()
+        val mel = if (t == n) full else FloatArray(LogMel.N_MELS * t) { k -> full[(k / t) * n + k % t] }
+        val env = OrtEnvironment.getEnvironment()
+        val inputs = HashMap<String, OnnxTensor>()
+        try {
+            inputs[melInput] = OnnxTensor.createTensor(env, FloatBuffer.wrap(mel), longArrayOf(1, LogMel.N_MELS.toLong(), t.toLong()))
+            // Riwaya 0 is Hafs.
+            riwayaInput?.let {
+                inputs[it] = if (riwayaInt32) OnnxTensor.createTensor(env, IntBuffer.wrap(intArrayOf(0)), longArrayOf(1))
+                else OnnxTensor.createTensor(env, LongBuffer.wrap(longArrayOf(0L)), longArrayOf(1))
+            }
+            s.run(inputs).use { result ->
+                @Suppress("UNCHECKED_CAST")
+                val lp = (result.get(0).value as Array<Array<FloatArray>>)[0]
+                return ctc(lp)
+            }
+        } finally {
+            inputs.values.forEach { it.close() }
+        }
+    }
+
+    /** Best-path CTC: the most likely symbol per frame, repeats collapsed, blanks dropped (with each symbol's probability). */
+    fun ctc(logprobs: Array<FloatArray>): Pair<List<Char>, List<Float>> {
+        val symbols = ArrayList<Char>()
+        val probs = ArrayList<Float>()
+        var prev = -1
+        for (frame in logprobs) {
+            var best = 0
+            for (i in 1 until frame.size) if (frame[i] > frame[best]) best = i
+            if (best != prev && best != 0 && best - 1 < Harakat.SYMBOLS.size) {
+                symbols += Harakat.SYMBOLS[best - 1]
+                probs += exp(frame[best])
+            }
+            prev = best
+        }
+        return symbols to probs
+    }
+
+    private fun open(url: String): HttpURLConnection {
+        var target = URL(url)
+        repeat(6) {
+            val conn = (target.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 30_000
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "Itqan-Android/${BuildConfig.VERSION_NAME}")
+            }
+            val code = conn.responseCode
+            if (code in 300..399) {
+                val location = conn.getHeaderField("Location") ?: throw IOException("redirect without location")
+                conn.disconnect()
+                val next = URL(target, location)
+                if (next.protocol != "https") throw IOException("insecure redirect")
+                target = next
+            } else if (code !in 200..299) {
+                conn.disconnect()
+                throw IOException("HTTP $code")
+            } else {
+                return conn
+            }
+        }
+        throw IOException("too many redirects")
+    }
+}

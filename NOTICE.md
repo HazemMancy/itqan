@@ -20,9 +20,19 @@ On first use the app downloads Tilawa's v2 listener model and its reference from
 
 The architecture and training recipe come from k2-fsa icefall (Apache 2.0). Itqan does not use Tilawa's 0.x artifacts (NPL-1.2).
 
+## HisnLabs Tajweed v2 (harakat check)
+
+When the experimental harakat check is turned on, the app downloads `onnx/model-int8.onnx` (about 23 MB) from https://huggingface.co/HisnLabs/tajweed-v2 and runs it on the phone. The model and its code (https://github.com/HisnLabs/tajweed) are under the Apache License 2.0. Full text: `licenses/Apache-2.0.txt`. As its authors list:
+
+- Base encoder: `tarteel-ai/whisper-base-ar-quran`, Apache 2.0.
+- Teacher labels: `obadx/muaalem-model-v3_2`, MIT.
+- Phonetizer: `obadx/quran-transcript`, MIT.
+
+Itqan does not include the model file or HisnLabs' code. Its log-mel features and its comparison of the harakat with the Tanzil text are Itqan's own. Its authors note that the model is a practice aid and not a teacher's judgement.
+
 ## ONNX Runtime
 
-Microsoft ONNX Runtime for Android, MIT License (a dependency of Tilawa).
+Microsoft ONNX Runtime for Android, MIT License (a dependency of Tilawa, also used directly for the harakat check).
 
 ## Fonts
 

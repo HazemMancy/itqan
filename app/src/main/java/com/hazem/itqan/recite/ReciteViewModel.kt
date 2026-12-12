@@ -15,6 +15,8 @@ import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Srs
 import com.hazem.itqan.data.Stage
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.harakat.AudioRing
+import com.hazem.itqan.harakat.HarakatModel
 import dev.tilawa.SessionPolicy
 import dev.tilawa.TilawaEvent
 import dev.tilawa.TilawaSession
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import dev.tilawa.Passage as TilawaPassage
 
 /** How the Recite tab listens: the passage shown, the passage hidden, or free recitation from anywhere in the Quran. */
@@ -46,8 +49,14 @@ data class AyahRef(val surah: Int, val ayah: Int)
 
 val WordPos.ayahRef: AyahRef get() = AyahRef(surah, ayah)
 
-/** A mistake shown to the reciter. [at] is the first word it concerns, in the reference. */
-data class Mistake(val id: String, val at: WordPos, val errorClass: String)
+/**
+ * A mistake shown to the reciter. [at] is the first word it concerns, in the reference. For a haraka mistake, [detail]
+ * holds the haraka written and the one heard.
+ */
+data class Mistake(val id: String, val at: WordPos, val errorClass: String, val detail: String? = null)
+
+/** The class of a letter read with another haraka, found by the harakat check after the ayah. */
+const val HARAKA = "haraka"
 
 data class TakeSummary(val solid: Int, val total: Int, val mistakes: Int, val graduated: Boolean, val tajweed: Int = 0)
 
@@ -136,6 +145,18 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     /** The detection speed this take started with (a change in Settings applies from the next take). */
     private var speed = DetectSpeed.INSTANT
 
+    /** The last [AUDIO_KEEP_S] seconds of the take's audio, for the harakat check of each ayah once it ends. */
+    private val ring = AudioRing(AUDIO_KEEP_S * MicReader.RATE)
+    /** Whether this take checks harakat (the setting is on and the model is on the phone). */
+    private var harakatOn = false
+    /** The ayah the engine is placing the reader in, and the audio time (ms) it first did. */
+    private var lastAyah: AyahRef? = null
+    private var ayahStartMs = 0L
+    /** Ayahs whose harakat were checked in this take, and the checks still running. */
+    private val harakatChecked = HashSet<AyahRef>()
+    private val harakatJobs = ArrayList<Job>()
+    private var autoFinishing = false
+
     private var quran: Quran? = null
     private var session: TilawaSession? = null
     private var collector: Job? = null
@@ -205,6 +226,14 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         confirmedIds.clear()
         shownEarly.clear()
         speed = store.current.settings.detectSpeed
+        ring.clear()
+        HarakatModel.refresh(getApplication())
+        harakatOn = store.current.settings.harakatCheck && HarakatModel.ready
+        lastAyah = null
+        ayahStartMs = 0L
+        harakatChecked.clear()
+        harakatJobs.clear()
+        autoFinishing = false
         val p0 = u.passage
         takeStart = if (u.mode == ReciteMode.FREE || p0 == null) null else WordPos(p0.surah, (fromAyah ?: p0.fromAyah).coerceIn(p0.fromAyah, p0.toAyah), 1)
         viewModelScope.launch {
@@ -264,6 +293,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 for (c in chunks) {
                     if (s.isEnded) break
+                    if (harakatOn) ring.append(c)
                     s.pushAudio(c, MicReader.RATE)
                 }
             } catch (e: Throwable) {
@@ -298,6 +328,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             collector?.cancel()
             s?.dispose()
             session = null
+            // The last ayah's harakat, if it was recited to its end, and any check still running count in this take.
+            checkLastAyah()
+            awaitHarakat()
             record()
         }
     }
@@ -348,6 +381,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private fun onPosition(e: TilawaEvent.Position) {
         val q = quran
         if (e.state == "locked") e.observed.firstOrNull()?.let { firstSeen.getOrPut(it.word.toPos()) { e.timeMs } }
+        if (e.state == "locked") e.observed.firstOrNull()?.let { onAyahPlaced(it.word.toPos().ayahRef, e.timeMs) }
         _ui.update { u ->
             var recited = u.recited
             if (e.withdrawn.isNotEmpty()) recited = recited - e.withdrawn.map { it.toPos() }.toSet()
@@ -422,6 +456,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (s.mistakeVibrate || s.mistakeSound) alert.fire(s.mistakeVibrate, s.mistakeSound, s.alertStrength)
         val now = SystemClock.elapsedRealtime()
         for (m in fresh) {
+            if (m.errorClass == HARAKA) continue // found after the ayah: not a detection-speed measure
             val start = firstSeen.filterKeys { it < m.at }.maxByOrNull { it.key }?.value
             LatencyLog.alert(
                 LatencyLog.Alert(
@@ -446,7 +481,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val reached = reachedAyahs(u, q)
         val freshIds = fresh.map { it.id }.toSet()
         for ((ref, list) in fresh.groupBy { it.at.ayahRef }) {
-            if (ref.ayah in reached) continue
+            // A haraka mistake is found once the ayah is over, so it counts even for an ayah already reached.
+            if (ref.ayah in reached && list.none { it.errorClass == HARAKA }) continue
             if (u.mistakes.any { it.at.ayahRef == ref && it.id !in freshIds }) continue
             _ui.update { s ->
                 val n = (s.tries[ref] ?: 0) + 1
@@ -558,13 +594,79 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         return (p.fromAyah..p.toAyah).firstOrNull { it !in reached }
     }
 
-    /** Once the last ayah is heard, wait a moment for any late mistake, then end the take. */
+    /**
+     * Once the last ayah is heard, wait a moment for any late mistake (and the last ayah's harakat check), then end the
+     * take. In Hide mode a haraka mistake keeps the take open, so the reader can recite that ayah again.
+     */
     private fun autoFinish() {
-        if (finishing) return
+        if (finishing || autoFinishing) return
+        autoFinishing = true
         val id = takeId
         viewModelScope.launch {
             delay(2_000)
-            if (id == takeId && _ui.value.phase == Phase.LISTENING) stop()
+            if (id != takeId || _ui.value.phase != Phase.LISTENING) return@launch
+            checkLastAyah()
+            awaitHarakat()
+            val u = _ui.value
+            if (id != takeId || u.phase != Phase.LISTENING) return@launch
+            if (u.mode == ReciteMode.HIDE && u.mistakes.any { it.errorClass == HARAKA }) return@launch
+            stop()
+        }
+    }
+
+    /** The engine placed the reader in [ref] at audio time [timeMs]: when that is a new ayah, the one before is over. */
+    private fun onAyahPlaced(ref: AyahRef, timeMs: Long) {
+        val last = lastAyah
+        if (last == ref) return
+        if (last != null) checkHarakat(last, ayahStartMs, timeMs)
+        lastAyah = ref
+        ayahStartMs = timeMs
+    }
+
+    /** Checks the ayah the reader is in now, up to the end of the audio (when the take ends). */
+    private fun checkLastAyah() {
+        val last = lastAyah ?: return
+        checkHarakat(last, ayahStartMs, ring.total * 1000 / MicReader.RATE)
+    }
+
+    /** Waits (a few seconds at most) for the harakat checks still running. */
+    private suspend fun awaitHarakat() {
+        val jobs = harakatJobs.toList()
+        if (jobs.isEmpty()) return
+        withTimeoutOrNull(HARAKAT_WAIT_MS) { jobs.forEach { it.join() } }
+    }
+
+    /**
+     * Checks the harakat of [ref], heard from about [startMs] to [endMs] (audio time), when it was recited to its last
+     * word. A letter read clearly with another haraka becomes a mistake on its word, announced like any other.
+     */
+    private fun checkHarakat(ref: AyahRef, startMs: Long, endMs: Long) {
+        if (!harakatOn || !harakatChecked.add(ref)) return
+        val q = quran ?: return
+        val u = _ui.value
+        val p = u.passage
+        if (u.mode != ReciteMode.FREE && p != null && !p.contains(ref.surah, ref.ayah)) return
+        val words = q.ayah(ref.surah, ref.ayah).words
+        if (WordPos(ref.surah, ref.ayah, words.size) !in u.recited) return
+        val rate = MicReader.RATE / 1000L
+        val from = maxOf(0L, startMs - HARAKAT_LEAD_MS) * rate
+        val to = (endMs + HARAKAT_TAIL_MS) * rate
+        if (to - from > HarakatModel.MAX_SAMPLES) return // a long ayah: not checked yet
+        val audio = ring.slice(from, to) ?: return
+        val id = takeId
+        val app = getApplication<Application>()
+        harakatJobs += viewModelScope.launch {
+            val wrong = runCatching { HarakatModel.check(app, audio, words) }.getOrDefault(emptyList())
+            if (id != takeId || wrong.isEmpty()) return@launch
+            val found = wrong.map {
+                val at = WordPos(ref.surah, ref.ayah, it.word + 1)
+                Mistake("$HARAKA_ID${at.surah}:${at.ayah}:${at.word}", at, HARAKA, "${it.expected}${it.heard}")
+            }
+            _ui.update { s ->
+                val add = found.filter { m -> s.mistakes.none { it.id == m.id } }
+                if (add.isEmpty()) s else s.copy(mistakes = s.mistakes + add, mistakenAyahs = s.mistakenAyahs + ref)
+            }
+            announce(_ui.value)
         }
     }
 
@@ -614,6 +716,14 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         /** Hide mode: failed tries at an ayah before the next mistake brings up a hint. */
         const val MAX_TRIES = 3
         private const val SKIP_ID = "itqan-skip-"
+        private const val HARAKA_ID = "itqan-haraka-"
+
+        /** Audio kept for the harakat check: enough for the longest ayah it checks and the next one starting. */
+        private const val AUDIO_KEEP_S = 45
+        /** The engine places the reader a little after an ayah starts: the check listens from this much earlier. */
+        private const val HARAKAT_LEAD_MS = 1_500L
+        private const val HARAKAT_TAIL_MS = 300L
+        private const val HARAKAT_WAIT_MS = 6_000L
 
         private const val MAX_TAJWEED = 20
 

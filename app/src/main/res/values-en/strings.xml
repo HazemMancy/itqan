@@ -126,6 +126,13 @@
     <string name="latency_alert_row">From about the start of the word: %1$s · from first suspicion: %2$s</string>
     <string name="settings_tajweed">Tajweed check (experimental)</string>
     <string name="settings_tajweed_sub">Gentle notes on harakat, letter articulation, madd, shadda, ghunna, tafkheem and qalqalah. They don\'t count as mistakes and may not always be right.</string>
+    <string name="settings_harakat">Harakat check (experimental)</string>
+    <string name="settings_harakat_sub">After each ayah, the harakat are checked on the phone, and a wrong haraka counts as a mistake with the same alert. The model downloads the first time (about 23 MB).</string>
+    <string name="harakat_downloading">Downloading the harakat model… %1$s%%</string>
+    <string name="harakat_failed">The harakat model couldn\'t be downloaded. Check the connection and try again.</string>
+    <string name="harakat_retry">Try again</string>
+    <string name="harakat_ready">The harakat model is ready on the phone.</string>
+    <string name="harakat_missing">The harakat model will download when you\'re online.</string>
     <string name="tajweed_title">Tajweed note (experimental) · %1$s</string>
     <string name="tajweed_vowel">Check the vowel in «%1$s».</string>
     <string name="tajweed_makhraj">Check the letter\'s articulation in «%1$s»: it sounded like a mix-up between %2$s.</string>
@@ -203,6 +210,12 @@
     <string name="mistake_omitted">You left out «%1$s».</string>
     <string name="mistake_added">You added words that aren\'t in the ayah, near «%1$s».</string>
     <string name="mistake_skipped">You skipped part of the ayah at «%1$s».</string>
+    <string name="mistake_haraka">In «%1$s» a letter was read with a %2$s; it should be a %3$s.</string>
+    <string name="mistake_haraka_short">A wrong haraka in «%1$s».</string>
+    <string name="haraka_fatha">fatha</string>
+    <string name="haraka_damma">damma</string>
+    <string name="haraka_kasra">kasra</string>
+    <string name="haraka_other">another vowel</string>
     <string name="mistake_again">Recite the ayah again from its start; the note goes away once it\'s right.</string>
     <string name="retry_from">Try again from ayah %1$s</string>
     <string name="off_title">That isn\'t from the chosen passage</string>
