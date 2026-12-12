@@ -4,8 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -155,10 +153,13 @@ fun ItqanRoot() {
         Overlay.NONE -> {}
     }
 
+    // The window already sits between the status bar and the navigation bar (see MainActivity), so nothing here adds
+    // inset padding of its own: that would leave a gap above the screens.
     Scaffold(
         containerColor = Palette.Cream,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            NavigationBar(containerColor = Palette.Card) {
+            NavigationBar(containerColor = Palette.Card, windowInsets = WindowInsets(0, 0, 0, 0)) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
@@ -215,15 +216,10 @@ fun ItqanRoot() {
     }
 }
 
-/** Keeps a full-screen page clear of the status bar, the navigation bar and any display cutout. */
+/** A full-screen page over the tabs. The window keeps it clear of the status bar and the navigation bar. */
 @Composable
 private fun SafeArea(content: @Composable () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Palette.Cream)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-    ) { content() }
+    Box(Modifier.fillMaxSize().background(Palette.Cream)) { content() }
 }
 
 private fun Tab.icon(): ImageVector = when (this) {

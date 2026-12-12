@@ -299,7 +299,7 @@ private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Mod
                     Row(Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.mushaf_font_failed), style = MaterialTheme.typography.bodySmall, color = Palette.Ink)
-                            MushafFonts.lastError?.let { Text(stringResource(R.string.mushaf_dl_reason, it), style = MaterialTheme.typography.labelSmall, color = Palette.Muted) }
+                            MushafFonts.lastError?.let { Text(stringResource(R.string.mushaf_dl_reason, mushafErrorText(it)), style = MaterialTheme.typography.labelSmall, color = Palette.Muted) }
                         }
                         TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.retry), color = Palette.Green) }
                     }

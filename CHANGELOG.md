@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.11
+
+- Every screen (Today, Recite, Hide, Free mode, Review, Progress, the Mushaf, Settings and the other full screens) now sits below the phone's status bar: the clock, signal, network and battery icons no longer cover the top of the app. The system now lays the app out between the status bar and the navigation bar itself, instead of the app padding each screen, which didn't work on every phone.
+- Mushaf download: the whole Mushaf now comes in 8 zip packs (about 130 MB in all) instead of 604 separate files, three packs at a time. A pack that stops halfway resumes from where it stopped, also after the app is closed. Every font is still checked against its exact size and SHA-256 before it is kept, and any page a pack didn't bring is then fetched on its own as before.
+- Mushaf download: the card now shows the download speed and the percentage, and when something goes wrong it says why in plain words (no internet, the connection timed out or dropped, a damaged file, the server's answer code, or not enough free space).
+- This release was built and tested on GitHub, and the packs were checked to download, resume and match every font from GitHub's servers. It was not tried on a phone before release: the screen top on a Galaxy and the download speed on a mobile network still need checking.
+
 ## 1.0.10
 
 - Recite: recitation now happens on the Mushaf page itself, exactly as printed: the whole page in portrait, and two facing pages in landscape or on a tablet (with the controls in a column beside the pages in landscape), instead of the page split into portions. The words light up green as you recite them, the current word is shaded gold, a mistake turns red with a red line under it and a short red flash, and tajweed notes get a dotted gold line. The Mushaf turns to the next page by itself as you go on. Words outside the passage are dimmed.
