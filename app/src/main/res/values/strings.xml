@@ -189,6 +189,10 @@
     <string name="update_install">تثبيت</string>
     <string name="update_error">تعذّر التحديث: %1$s</string>
     <string name="update_error_network">لا يمكن الوصول إلى صفحة الإصدارات</string>
+    <string name="update_open_releases">فتح صفحة الإصدارات</string>
+    <string name="update_err_limit">طلب GitHub الانتظار لكثرة الطلبات من هذه الشبكة، جرّب بعد قليل أو افتح صفحة الإصدارات</string>
+    <string name="update_err_broken">وصل ردّ غير مفهوم من GitHub</string>
+    <string name="update_err_lost">انقطع الاتصال قبل أن يكتمل</string>
     <string name="update_error_checksum">الملف المنزَّل لا يطابق البصمة المنشورة</string>
     <string name="update_error_no_apk">لا يحتوي الإصدار على ملف تثبيت</string>
     <string name="update_error_package">الملف ليس تحديثًا صالحًا لإتقان</string>
