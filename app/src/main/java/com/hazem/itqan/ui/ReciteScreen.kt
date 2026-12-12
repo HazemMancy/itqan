@@ -87,6 +87,7 @@ import com.hazem.itqan.recite.ReciteMode
 import com.hazem.itqan.recite.ReciteUi
 import com.hazem.itqan.recite.ReciteViewModel
 import com.hazem.itqan.recite.WordPos
+import com.hazem.itqan.recite.ayahRef
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.ui.theme.QuranStyle
 
@@ -265,10 +266,11 @@ fun ReciteScreen(
                     val next = ayahs.firstOrNull { it.number !in reached }?.number
                     items(ayahs, key = { "${it.surah}:${it.number}" }) { ayah ->
                         val clean = ayah.number in reached && AyahRef(ayah.surah, ayah.number) !in ui.flaggedAyahs
-                        val shown = !hide || ayah.number in reached || mistakes.any { it.ayah == ayah.number && it.surah == ayah.surah }
+                        // Hide mode keeps an ayah covered even after a mistake: the reader is only alerted and tries again.
+                        val shown = !hide || ayah.number in reached
                         Crossfade(shown, animationSpec = tween(250), label = "ayah") { visible ->
                             if (visible) AyahWords(ayah, ui, clean, mistakes, style)
-                            else HiddenAyah(ayah, isNext = ayah.number == next, hint = ui.hint, style = style)
+                            else HiddenAyah(ayah, isNext = ayah.number == next, hint = ui.hint, hintAt = ui.hintAt, style = style)
                         }
                     }
                 }
@@ -287,6 +289,8 @@ fun ReciteScreen(
                     val mistake = ui.mistakes.lastOrNull()
                     if (!free && off != null && ui.summary == null) {
                         OffPassageCard(quran, passage, off, onRetry = { withMic { vm.retryFrom(vm.nextAyah()) } })
+                    } else if (mistake != null && ui.summary == null && hide) {
+                        HiddenMistakeCard(mistake, tries = ui.tries[mistake.at.ayahRef] ?: 1, hint = ui.hint, onRetry = { withMic { vm.retryFrom(mistake.at.ayah) } })
                     } else if (mistake != null && ui.summary == null) {
                         MistakeCard(quran, mistake, free, onRetry = { withMic { vm.retryFrom(if (free) null else mistake.at.ayah) } })
                     } else if (ui.tajweed.isNotEmpty() && ui.summary == null) {
@@ -415,8 +419,10 @@ private fun Modifier.goldDots() = drawBehind {
 
 /** Hide mode: an ayah stays covered until it is recited from memory. */
 @Composable
-private fun HiddenAyah(ayah: Ayah, isNext: Boolean, hint: Boolean, style: TextStyle) {
+private fun HiddenAyah(ayah: Ayah, isNext: Boolean, hint: Boolean, hintAt: WordPos?, style: TextStyle) {
     val width = (0.25f + ayah.words.size / 20f).coerceAtMost(1f)
+    // A hint shows the first word; the automatic hint after too many tries shows the ayah up to the word where it went wrong.
+    val upTo = if (hintAt != null && hintAt.surah == ayah.surah && hintAt.ayah == ayah.number) hintAt.word.coerceIn(1, ayah.words.size) else 1
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
@@ -427,7 +433,7 @@ private fun HiddenAyah(ayah: Ayah, isNext: Boolean, hint: Boolean, style: TextSt
                 .padding(horizontal = 10.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (isNext && hint) Text(ayah.words.first() + " …", style = style.copy(color = Palette.GoldText))
+            if (isNext && hint) Text(ayah.words.take(upTo).joinToString(" ") + " …", style = style.copy(color = Palette.GoldText))
         }
         Spacer(Modifier.size(6.dp))
         Text(ayahMarker(ayah.number), style = style.copy(color = Palette.Gold))
@@ -476,6 +482,36 @@ private suspend fun LazyListState.follow(index: Int) {
     val top = item.offset - info.viewportStartOffset
     if (top >= 0 && top + minOf(item.size, height / 2) <= height * 2 / 3) return
     animateScrollBy((top - height / 8).toFloat(), tween(FOLLOW_MS))
+}
+
+/**
+ * Hide mode: a mistake is only announced, without naming the word, so the ayah stays a test of memory. It says which try
+ * this was, and once the hint is up, to use it.
+ */
+@Composable
+private fun HiddenMistakeCard(m: Mistake, tries: Int, hint: Boolean, onRetry: () -> Unit) {
+    val body = when {
+        tries <= ReciteViewModel.MAX_TRIES -> stringResource(R.string.hide_mistake_try, num(tries), num(ReciteViewModel.MAX_TRIES))
+        hint -> stringResource(R.string.hide_mistake_hint)
+        else -> stringResource(R.string.hide_mistake_more)
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MistakeBg, RoundedCornerShape(16.dp))
+            .border(1.dp, MistakeRed.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            stringResource(R.string.mistake_title, stringResource(R.string.where_ayah, num(m.at.ayah))),
+            style = MaterialTheme.typography.titleSmall,
+            color = MistakeRed,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
+        OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.retry_from, num(m.at.ayah)), color = MistakeRed) }
+    }
 }
 
 /** The latest mistake, said plainly, with a way to recite that ayah again. */

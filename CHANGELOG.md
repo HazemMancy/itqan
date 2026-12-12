@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- Hide mode: a mistake no longer uncovers the ayah. You get the usual vibration and tone and a short note that there is a mistake in this ayah, without naming the word, so you can try again from memory.
+- Hide mode: after three failed tries at the same ayah, the next mistake shows a hint automatically: the ayah up to the word where it went wrong. If you already tapped Hint, it stays as you set it. The note says which try it was.
+
 ## 1.0.5
 
 - Recite: a new "Mistake detection speed" setting with three choices. Instant (the new default) shows a wrong or added word the moment the engine's sound-by-sound comparison with the expected text clearly goes off, with no extra wait. Balanced is the 1.0.4 behaviour: a less clear suspicion waits one model step (about a third of a second). After confirmation is the older, slower path that waits until you start the next word; choose it if marks appear and then go away too often.

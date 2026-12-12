@@ -79,6 +79,13 @@ data class ReciteUi(
     /** True when the microphone has sent only silence for a few seconds. */
     val silent: Boolean = false,
     val hint: Boolean = false,
+    /**
+     * Hide mode: failed tries per ayah in this take (a new mistake in an ayah that had none on screen is one more failed
+     * try). Kept across "try again" so the count carries on.
+     */
+    val tries: Map<AyahRef, Int> = emptyMap(),
+    /** Hide mode: the hint shown automatically after too many tries reveals the ayah up to this word (the stuck place). */
+    val hintAt: WordPos? = null,
     val summary: TakeSummary? = null,
     /** An error code from [ReciteViewModel] (`engine`, `mic`, `mic-busy`) or the engine's own message. */
     val error: String? = null,
@@ -148,7 +155,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         _ui.value = ReciteUi(passage = p, mode = mode)
     }
 
-    fun toggleHint() = _ui.update { it.copy(hint = !it.hint) }
+    fun toggleHint() = _ui.update { it.copy(hint = !it.hint, hintAt = if (it.hint) null else it.hintAt) }
 
     fun clearSummary() = _ui.update { ReciteUi(passage = it.passage, mode = it.mode) }
 
@@ -407,6 +414,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private fun announce(u: ReciteUi) {
         if (u.phase != Phase.LISTENING && u.phase != Phase.STARTING) return
         val fresh = u.mistakes.filter { alerted.add(it.id) }
+        if (u.mode == ReciteMode.HIDE && fresh.isNotEmpty()) countTries(u, fresh)
         val off = u.offPassage != null && !wasOff
         wasOff = u.offPassage != null
         if (fresh.isEmpty() && !off) return
@@ -425,6 +433,30 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     fromSuspectMs = suspectedAt[m.id]?.let { now - it },
                 ),
             )
+        }
+    }
+
+    /**
+     * Hide mode: a mistake keeps the ayah covered and only alerts. Each new mistake in a still-covered ayah that had no
+     * mistake on screen is one failed try; after [MAX_TRIES] failed tries, the next mistake shows a hint up to the word
+     * where the reader stopped, unless the reader already asked for a hint.
+     */
+    private fun countTries(u: ReciteUi, fresh: List<Mistake>) {
+        val q = quran ?: return
+        val reached = reachedAyahs(u, q)
+        val freshIds = fresh.map { it.id }.toSet()
+        for ((ref, list) in fresh.groupBy { it.at.ayahRef }) {
+            if (ref.ayah in reached) continue
+            if (u.mistakes.any { it.at.ayahRef == ref && it.id !in freshIds }) continue
+            _ui.update { s ->
+                val n = (s.tries[ref] ?: 0) + 1
+                val auto = n > MAX_TRIES && !s.hint
+                s.copy(
+                    tries = s.tries + (ref to n),
+                    hint = s.hint || auto,
+                    hintAt = if (auto) list.minOf { it.at } else s.hintAt,
+                )
+            }
         }
     }
 
@@ -579,6 +611,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         const val ERR_MIC_BUSY = "mic-busy"
         const val SILENCE_MS = 4_000L
         private const val MAX_HEARD = 30
+        /** Hide mode: failed tries at an ayah before the next mistake brings up a hint. */
+        const val MAX_TRIES = 3
         private const val SKIP_ID = "itqan-skip-"
 
         private const val MAX_TAJWEED = 20
