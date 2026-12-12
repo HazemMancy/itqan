@@ -59,6 +59,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -195,9 +196,18 @@ fun ReciteScreen(
 
     // In landscape the Mushaf takes the screen's height, with the controls in a column beside it.
     val side = !free && pagesReady && config.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // There the pages fill their width and scroll with the reciter, and the control column can fold away to a thin strip.
+    val fit = side && data.settings.mushafFitWidth
+    var panelHidden by rememberSaveable { mutableStateOf(false) }
+    // Beside two large pages the full column leaves them little room, so it folds while the reader recites and opens
+    // again when they stop, with the session's result. They can still open or fold it themselves.
+    LaunchedEffect(ui.listening, fit) { if (fit) panelHidden = ui.listening }
     val header: @Composable () -> Unit = {
         // Header: title, mode switch, surah picker and portions.
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            Modifier.padding(horizontal = if (side) 12.dp else 20.dp, vertical = if (side) 6.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (side) 8.dp else 10.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(
@@ -207,7 +217,7 @@ fun ReciteScreen(
                             ReciteMode.FREE -> R.string.free_title
                         },
                     ),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = if (side) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f),
                 )
                 if (!free) {
@@ -215,8 +225,15 @@ fun ReciteScreen(
                         Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.Green)
                     }
                 }
-                ModeSwitch(mode, enabled = !busy, onChange = onMode)
+                if (side) {
+                    FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
+                    IconButton(onClick = { panelHidden = true }) {
+                        Icon(ItqanIcons.ChevronEnd, contentDescription = stringResource(R.string.recite_hide_panel), tint = Palette.Muted)
+                    }
+                } else ModeSwitch(mode, enabled = !busy, onChange = onMode)
             }
+            // The narrow column beside the pages has no room for the switch in the title row.
+            if (side) ModeSwitch(mode, enabled = !busy, onChange = onMode)
             if (onReviewNext != null && onReviewEnd != null && !free) {
                 Row(
                     Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(start = 14.dp, end = 4.dp),
@@ -300,6 +317,7 @@ fun ReciteScreen(
             RecitePages(
                 passage, marks, twoPages, focusAyah,
                 bodyModifier.padding(horizontal = if (twoPages) 8.dp else 12.dp),
+                fitWidth = fit,
             )
         } else CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             LazyColumn(
@@ -409,11 +427,48 @@ fun ReciteScreen(
 
     if (side) {
         Row(Modifier.fillMaxSize()) {
-            body(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp))
-            Column(Modifier.width(340.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                header()
-                tools()
-                feedback()
+            body(Modifier.weight(1f).fillMaxHeight().padding(vertical = if (fit) 4.dp else 8.dp))
+            if (panelHidden) {
+                // Folded away: a thin strip with the microphone, listening, and the way back to the full controls.
+                Column(
+                    Modifier.width(64.dp).fillMaxHeight().padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    IconButton(onClick = { panelHidden = false }) {
+                        Icon(ItqanIcons.ChevronStart, contentDescription = stringResource(R.string.recite_show_panel), tint = Palette.Muted)
+                    }
+                    IconButton(onClick = { listen = true }, enabled = !busy) {
+                        Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.Green)
+                    }
+                    if (mode == ReciteMode.HIDE) {
+                        IconButton(onClick = { vm.toggleHint() }, enabled = ui.listening) {
+                            Icon(
+                                if (ui.hint) ItqanIcons.Eye else ItqanIcons.Bulb,
+                                contentDescription = stringResource(if (ui.hint) R.string.hide_again else R.string.hint),
+                                tint = if (ui.listening) Palette.GoldText else Palette.Muted,
+                            )
+                        }
+                    }
+                    if (engine == EngineState.Ready) {
+                        val label = stringResource(if (ui.listening) R.string.stop_listening else R.string.start_listening)
+                        Box(
+                            Modifier
+                                .size(52.dp)
+                                .background(if (ui.listening) Palette.Gold else Palette.Green, CircleShape)
+                                .clickable(enabled = ui.phase != Phase.FINISHING, onClickLabel = label) { if (ui.listening) vm.stop() else withMic { vm.start() } },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(if (ui.listening) ItqanIcons.Stop else ItqanIcons.Mic, contentDescription = label, tint = Color.White, modifier = Modifier.size(26.dp))
+                        }
+                    }
+                }
+            } else {
+                Column(Modifier.width(280.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    header()
+                    tools()
+                    feedback()
+                }
             }
         }
     } else {

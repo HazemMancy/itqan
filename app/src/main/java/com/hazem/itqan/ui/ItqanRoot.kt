@@ -1,9 +1,13 @@
 package com.hazem.itqan.ui
 
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -11,6 +15,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -153,8 +161,77 @@ fun ItqanRoot() {
         Overlay.NONE -> {}
     }
 
+    val screens: @Composable () -> Unit = {
+        when (tab) {
+            Tab.TODAY -> TodayScreen(
+                q, store, progress,
+                onRecite = { openRecite(it, false) },
+                onReviewRecite = { openRecite(it, true) },
+                onAllReviews = { tab = Tab.REVIEW },
+                onSettings = { overlay = Overlay.SETTINGS },
+                onMushaf = { overlay = Overlay.MUSHAF },
+                onMistakes = { overlay = Overlay.MISTAKES },
+            )
+            Tab.RECITE -> {
+                val passage = passageId?.let(Passage::parse) ?: progress.currentWird?.passage ?: plan.first()
+                ReciteScreen(
+                    q, store, reciteVm, passage, reciteMode,
+                    onMode = { reciteMode = it },
+                    onPassage = { passageId = it.id },
+                    reviewLeft = reviewQueue.size,
+                    onReviewNext = if (reviewing) ({
+                        reviewQueue.firstOrNull()?.let { next ->
+                            reviewQueue = reviewQueue.drop(1)
+                            passageId = next
+                            reciteMode = ReciteMode.HIDE
+                        }
+                    }) else null,
+                    onReviewEnd = if (reviewing) ({
+                        reviewing = false
+                        reviewQueue = emptyList()
+                    }) else null,
+                )
+            }
+            Tab.REVIEW -> ReviewScreen(q, store, progress, onRecite = { openRecite(it, true) })
+            Tab.PROGRESS -> ProgressScreen(q, progress, data.recitedDays.size, onOpen = { openRecite(it, false) })
+        }
+    }
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = Palette.Green,
+        selectedTextColor = Palette.Green,
+        indicatorColor = Palette.GreenTint,
+        unselectedIconColor = Palette.Muted,
+        unselectedTextColor = Palette.Muted,
+    )
+
     // The window already sits between the status bar and the navigation bar (see MainActivity), so nothing here adds
     // inset padding of its own: that would leave a gap above the screens.
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        // Landscape: the tabs go down the side, so the screens keep the little height there is.
+        Row(Modifier.fillMaxSize().background(Palette.Cream)) {
+            NavigationRail(containerColor = Palette.Card, windowInsets = WindowInsets(0, 0, 0, 0)) {
+                Spacer(Modifier.weight(1f))
+                Tab.entries.forEach { t ->
+                    NavigationRailItem(
+                        selected = tab == t,
+                        onClick = { tab = t },
+                        icon = { Icon(t.icon(), contentDescription = null) },
+                        label = { Text(stringResource(t.label)) },
+                        colors = NavigationRailItemDefaults.colors(
+                            selectedIconColor = Palette.Green,
+                            selectedTextColor = Palette.Green,
+                            indicatorColor = Palette.GreenTint,
+                            unselectedIconColor = Palette.Muted,
+                            unselectedTextColor = Palette.Muted,
+                        ),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+            }
+            Box(Modifier.weight(1f).fillMaxHeight()) { screens() }
+        }
+        return
+    }
     Scaffold(
         containerColor = Palette.Cream,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -166,53 +243,13 @@ fun ItqanRoot() {
                         onClick = { tab = t },
                         icon = { Icon(t.icon(), contentDescription = null) },
                         label = { Text(stringResource(t.label)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Palette.Green,
-                            selectedTextColor = Palette.Green,
-                            indicatorColor = Palette.GreenTint,
-                            unselectedIconColor = Palette.Muted,
-                            unselectedTextColor = Palette.Muted,
-                        ),
+                        colors = itemColors,
                     )
                 }
             }
         },
     ) { inner ->
-        Box(Modifier.padding(inner)) {
-            when (tab) {
-                Tab.TODAY -> TodayScreen(
-                    q, store, progress,
-                    onRecite = { openRecite(it, false) },
-                    onReviewRecite = { openRecite(it, true) },
-                    onAllReviews = { tab = Tab.REVIEW },
-                    onSettings = { overlay = Overlay.SETTINGS },
-                    onMushaf = { overlay = Overlay.MUSHAF },
-                    onMistakes = { overlay = Overlay.MISTAKES },
-                )
-                Tab.RECITE -> {
-                    val passage = passageId?.let(Passage::parse) ?: progress.currentWird?.passage ?: plan.first()
-                    ReciteScreen(
-                        q, store, reciteVm, passage, reciteMode,
-                        onMode = { reciteMode = it },
-                        onPassage = { passageId = it.id },
-                        reviewLeft = reviewQueue.size,
-                        onReviewNext = if (reviewing) ({
-                            reviewQueue.firstOrNull()?.let { next ->
-                                reviewQueue = reviewQueue.drop(1)
-                                passageId = next
-                                reciteMode = ReciteMode.HIDE
-                            }
-                        }) else null,
-                        onReviewEnd = if (reviewing) ({
-                            reviewing = false
-                            reviewQueue = emptyList()
-                        }) else null,
-                    )
-                }
-                Tab.REVIEW -> ReviewScreen(q, store, progress, onRecite = { openRecite(it, true) })
-                Tab.PROGRESS -> ProgressScreen(q, progress, data.recitedDays.size, onOpen = { openRecite(it, false) })
-            }
-        }
+        Box(Modifier.padding(inner)) { screens() }
     }
 }
 

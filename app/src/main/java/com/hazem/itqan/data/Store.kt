@@ -41,6 +41,8 @@ data class Settings(
     val rangeRepeat: Int = 1,
     /** The Mushaf shows two facing pages in landscape or on a tablet. */
     val mushafTwoPages: Boolean = true,
+    /** In landscape or on a tablet: each page fills its width (scrolling down the page) instead of fitting whole. */
+    val mushafFitWidth: Boolean = true,
     /** The Mushaf page last open. */
     val lastMushafPage: Int = 1,
     /** Download the whole Mushaf (all page fonts) on its own; off once the reader pauses it. */
@@ -175,6 +177,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("ayahRepeat", s.ayahRepeat)
                 put("rangeRepeat", s.rangeRepeat)
                 put("mushafTwoPages", s.mushafTwoPages)
+                put("mushafFitWidth", s.mushafFitWidth)
                 put("lastMushafPage", s.lastMushafPage)
                 put("mushafAutoDownload", s.mushafAutoDownload)
                 s.goal?.let { g ->
@@ -231,6 +234,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 ayahRepeat = s.optInt("ayahRepeat", 3).coerceIn(1, 20),
                 rangeRepeat = s.optInt("rangeRepeat", 1).coerceIn(1, 20),
                 mushafTwoPages = s.optBoolean("mushafTwoPages", true),
+                mushafFitWidth = s.optBoolean("mushafFitWidth", true),
                 lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
                 mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
                 goal = s.optJSONObject("goal")?.let { g ->

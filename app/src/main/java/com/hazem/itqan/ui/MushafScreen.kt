@@ -5,11 +5,13 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,15 +20,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -108,7 +116,10 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
     val context = LocalContext.current
     val config = LocalConfiguration.current
     val data by store.data.collectAsStateWithLifecycle()
-    val twoPages = data.settings.mushafTwoPages && wideScreen(config)
+    val wide = wideScreen(config)
+    val twoPages = data.settings.mushafTwoPages && wide
+    // In landscape the pages fill their width and scroll, instead of shrinking to the screen's low height.
+    val fit = wide && data.settings.mushafFitWidth
     var page by rememberSaveable { mutableIntStateOf(store.current.settings.lastMushafPage.coerceIn(1, Mushaf.PAGES)) }
     var tapped by remember { mutableStateOf<AyahRef?>(null) }
     var goTo by remember { mutableStateOf(false) }
@@ -152,14 +163,38 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
     }
     val first = pageAyahs.first()
 
+    fun listenPage() {
+        playAyahs(context, quran, store, pageAyahs.map { AyahRef(it.surah, it.number) })
+    }
+    fun recitePage() {
+        AyahPlayer.stop()
+        onRecite(segment(pageAyahs, first))
+    }
+    val place = stringResource(R.string.mushaf_juz, num(quran.juzOf(first.surah, first.number))) + " · " +
+        stringResource(R.string.mushaf_hizb, num((Mushaf.quarterOf(first.surah, first.number) + 3) / 4))
+
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (wide) {
+            // Landscape: one low row with the page's place and its actions as icons, so the page gets the height.
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
+                Text(
+                    stringResource(R.string.surah_name, surahLabel(quran.surah(first.surah))) + " · " + place,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = ::listenPage) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.mushaf_listen_page), tint = Palette.Green) }
+                IconButton(onClick = ::recitePage) { Icon(ItqanIcons.Mic, contentDescription = stringResource(R.string.mushaf_recite_page), tint = Palette.Green) }
+                FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
+                TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.Green) }
+            }
+        } else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.surah_name, surahLabel(quran.surah(first.surah))), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    stringResource(R.string.mushaf_juz, num(quran.juzOf(first.surah, first.number))) + " · " +
-                        stringResource(R.string.mushaf_hizb, num((Mushaf.quarterOf(first.surah, first.number) + 3) / 4)),
+                    place,
                     style = MaterialTheme.typography.bodySmall,
                     color = Palette.Muted,
                 )
@@ -171,7 +206,18 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    if (twoPages) {
+                    if (twoPages && fit) {
+                        // Both pages as wide as the screen allows, scrolled together from top to bottom.
+                        Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                            MushafPage(quran, 2 * i + 2, playing, Modifier.weight(1f), fitWidth = true) { tapped = it }
+                            Spacer(Modifier.width(6.dp))
+                            MushafPage(quran, 2 * i + 1, playing, Modifier.weight(1f), fitWidth = true) { tapped = it }
+                        }
+                    } else if (fit) {
+                        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                            MushafPage(quran, i + 1, playing, Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), fitWidth = true) { tapped = it }
+                        }
+                    } else if (twoPages) {
                         // Right page first: it is the odd one, as in a printed Mushaf.
                         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp)) {
                             MushafPage(quran, 2 * i + 2, playing, Modifier.weight(1f)) { tapped = it }
@@ -185,16 +231,12 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
             }
         }
 
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (wide) 2.dp else 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ListenBar(quran, showSurah = true)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionChip(ItqanIcons.Headphones, stringResource(R.string.mushaf_listen_page), Modifier.weight(1f)) {
-                    playAyahs(context, quran, store, pageAyahs.map { AyahRef(it.surah, it.number) })
-                }
-                ActionChip(ItqanIcons.Mic, stringResource(R.string.mushaf_recite_page), Modifier.weight(1f)) {
-                    AyahPlayer.stop()
-                    onRecite(segment(pageAyahs, first))
-                }
+            // In landscape these two are icons in the top row.
+            if (!wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionChip(ItqanIcons.Headphones, stringResource(R.string.mushaf_listen_page), Modifier.weight(1f), ::listenPage)
+                ActionChip(ItqanIcons.Mic, stringResource(R.string.mushaf_recite_page), Modifier.weight(1f), ::recitePage)
             }
         }
     }
@@ -235,6 +277,18 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
     }
 }
 
+/** Switches landscape pages between filling the width (and scrolling) and showing the whole page at once. */
+@Composable
+internal fun FitToggle(fit: Boolean, onChange: (Boolean) -> Unit) {
+    IconButton(onClick = { onChange(!fit) }) {
+        Icon(
+            if (fit) ItqanIcons.ZoomOut else ItqanIcons.ZoomIn,
+            contentDescription = stringResource(if (fit) R.string.mushaf_fit_page else R.string.mushaf_fit_width),
+            tint = Palette.Green,
+        )
+    }
+}
+
 /** Landscape or a tablet: room for two facing pages. */
 internal fun wideScreen(config: Configuration) =
     config.orientation == Configuration.ORIENTATION_LANDSCAPE || config.smallestScreenWidthDp >= 600
@@ -270,7 +324,7 @@ private const val AYAH_TAG = "ayah"
  * the internet, the page shows its ayahs in the app's font.
  */
 @Composable
-private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Modifier, onTap: (AyahRef) -> Unit) {
+private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Modifier, fitWidth: Boolean = false, onTap: (AyahRef) -> Unit) {
     val context = LocalContext.current
     var attempt by remember { mutableIntStateOf(0) }
     val layout by produceState(MushafLayout.loaded()) { value = runCatching { MushafLayout.pages(context) }.getOrNull() }
@@ -286,10 +340,17 @@ private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Mod
         modifier.background(Palette.Card, RoundedCornerShape(16.dp)).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            val pageLayout = layout?.getOrNull(page - 1)
+        // Filling the width, the page is as tall as its text; until its font is ready it keeps a page's proportions.
+        val pageLayout = layout?.getOrNull(page - 1)
+        val exact = font is PageFont.Ready && pageLayout != null
+        val area = when {
+            !fitWidth -> Modifier.weight(1f).fillMaxWidth()
+            exact -> Modifier.fillMaxWidth()
+            else -> Modifier.fillMaxWidth().aspectRatio(PAGE_ASPECT)
+        }
+        Box(area) {
             when (val f = font) {
-                is PageFont.Ready -> if (pageLayout != null) ExactPage(pageLayout, f.face, playing, onTap) else ReflowText(quran, page, playing, onTap)
+                is PageFont.Ready -> if (pageLayout != null) ExactPage(pageLayout, f.face, playing, fitWidth, onTap) else ReflowText(quran, page, playing, onTap)
                 PageFont.Loading -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = Palette.Green, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.size(10.dp))
@@ -323,7 +384,19 @@ internal class Placed(val word: MushafLayout.Word, val left: Float, val width: F
 /** A line of the page: its band [top]..[top]+[height], where its text sits, and its words. */
 internal class PlacedRow(val line: MushafLayout.Line, val top: Float, val height: Float, val baseline: Float, val words: List<Placed>)
 
-internal class PageGeometry(val rows: List<PlacedRow>, val textSize: Float, val left: Float, val width: Float)
+internal class PageGeometry(val rows: List<PlacedRow>, val textSize: Float, val left: Float, val width: Float, val height: Float) {
+    /** Where to scroll to show line [row] with a line above it and a few after it, so the reader sees what comes next. */
+    fun focusRect(row: Int, w: Float): androidx.compose.ui.geometry.Rect {
+        val r = rows[row]
+        return androidx.compose.ui.geometry.Rect(0f, (r.top - r.height).coerceAtLeast(0f), w, (r.top + r.height * 4).coerceAtMost(height))
+    }
+}
+
+/** A line's height for the text size, as in the printed page. */
+private const val LINE_RATIO = 1.6f
+
+/** Width over height of a page in the space it takes when it fills its width; for pages still loading. */
+internal const val PAGE_ASPECT = 0.62f
 
 /** Space between words, in em, on centered lines and as the least space on justified ones. */
 private const val WORD_GAP = 0.2f
@@ -332,16 +405,27 @@ private const val WORD_GAP = 0.2f
  * Lays the page out the way it is printed: 15 equal bands, the text as large as the widest justified line and the band
  * height allow, every justified line spread to the same width with the words right to left, centered lines in the
  * middle. A page that doesn't fill its 15 lines (the first two) sits in the middle of the space, as in print.
+ *
+ * With [fitWidth] the text is as large as the width allows, whatever [h] is, and the page is as tall as that makes it
+ * ([PageGeometry.height]): the screen scrolls down the page. That is how a page reads in landscape, where fitting the
+ * whole page in the screen's low height leaves the text tiny.
  */
-internal fun layoutPage(page: MushafLayout.Page, face: Typeface, w: Float, h: Float): PageGeometry {
+internal fun layoutPage(page: MushafLayout.Page, face: Typeface, w: Float, h: Float, fitWidth: Boolean = false): PageGeometry {
     val measure = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; textSize = 100f }
     val natural = page.lines.map { line ->
         if (line is MushafLayout.Line.Text) line.words.sumOf { measure.measureText(it.glyph).toDouble() }.toFloat() + WORD_GAP * 100f * (line.words.size - 1) else 0f
     }
     val justified = page.lines.indices.filter { (page.lines[it] as? MushafLayout.Line.Text)?.centered == false }.maxOfOrNull { natural[it] }
     val widest = justified ?: (natural.maxOrNull()?.takeIf { it > 0f }?.div(0.8f) ?: 100f)
-    val rowH = h / MushafLayout.LINES
-    val size = minOf(w * 100f / widest, rowH / 1.6f)
+    val size: Float
+    val rowH: Float
+    if (fitWidth) {
+        size = w * 0.96f * 100f / widest
+        rowH = size * LINE_RATIO
+    } else {
+        rowH = h / MushafLayout.LINES
+        size = minOf(w * 100f / widest, rowH / LINE_RATIO)
+    }
     val blockW = widest * size / 100f
     val left = (w - blockW) / 2f
     measure.textSize = size
@@ -369,7 +453,7 @@ internal fun layoutPage(page: MushafLayout.Page, face: Typeface, w: Float, h: Fl
         } else emptyList()
         PlacedRow(line, top, rowH, baseline, words)
     }
-    return PageGeometry(rows, size, left, blockW)
+    return PageGeometry(rows, size, left, blockW, if (fitWidth) rowH * MushafLayout.LINES else h)
 }
 
 /** The ayah under a tap: the nearest word on the tapped line. */
@@ -385,18 +469,26 @@ private fun PageGeometry.ayahAt(x: Float, y: Float): AyahRef? {
     return AyahRef(word.word.surah, word.word.ayah)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?, onTap: (AyahRef) -> Unit) {
+private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?, fitWidth: Boolean, onTap: (AyahRef) -> Unit) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val titles = remember { MushafFonts.titles(context) }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(if (fitWidth) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
-        val h = constraints.maxHeight.toFloat()
-        val geo = remember(page, face, w, h) { layoutPage(page, face, w, h) }
+        val h = if (fitWidth) 0f else constraints.maxHeight.toFloat()
+        val geo = remember(page, face, w, h, fitWidth) { layoutPage(page, face, w, h, fitWidth) }
         val ink = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; color = Palette.Ink.toArgb() } }
         val title = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = titles } }
+        // A tall page scrolls by itself to the ayah being played.
+        val requester = remember { BringIntoViewRequester() }
+        val playRow = playing?.let { p -> geo.rows.indexOfFirst { r -> r.words.any { it.word.surah == p.surah && it.word.ayah == p.ayah } } }?.takeIf { it >= 0 }
+        if (fitWidth) LaunchedEffect(playRow, geo) { playRow?.let { requester.bringIntoView(geo.focusRect(it, w)) } }
         Canvas(
-            Modifier.fillMaxSize().pointerInput(geo) {
+            (if (fitWidth) Modifier.fillMaxWidth().height(with(density) { geo.height.toDp() }) else Modifier.fillMaxSize())
+                .bringIntoViewRequester(requester)
+                .pointerInput(geo) {
                 detectTapGestures { pos -> geo.ayahAt(pos.x, pos.y)?.let(onTap) }
             },
         ) {

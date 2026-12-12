@@ -348,6 +348,12 @@
     <string name="settings_mushaf">المصحف والاستماع</string>
     <string name="settings_two_pages">صفحتان متقابلتان</string>
     <string name="settings_two_pages_sub">في الوضع الأفقي أو على التابلت يظهر المصحف مفتوحًا على صفحتين.</string>
+    <string name="settings_fit_width">صفحات كبيرة في الوضع الأفقي</string>
+    <string name="settings_fit_width_sub">في الوضع الأفقي أو على التابلت تملأ كل صفحة عرضها وتُمرَّر لأسفل، بدل أن تُصغَّر لتظهر كاملة.</string>
+    <string name="mushaf_fit_width">ملء العرض</string>
+    <string name="mushaf_fit_page">الصفحة كاملة</string>
+    <string name="recite_hide_panel">إخفاء لوحة التحكم</string>
+    <string name="recite_show_panel">إظهار لوحة التحكم</string>
     <string name="settings_reciter">القارئ في الاستماع</string>
     <string name="harakat_pending">يمكنك التسميع الآن، ويبدأ فحص التشكيل حين يكتمل التنزيل.</string>
 </resources>
