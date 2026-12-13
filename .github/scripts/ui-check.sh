@@ -116,6 +116,24 @@ else
   note "midnight check skipped: no root on this emulator"
 fi
 
+# Holding an ayah on the Mushaf page opens its copy and share options, with the ayah's text.
+tap Today
+if tap Mushaf; then
+  sleep 3
+  read -r W H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1 | tr -d '\r')
+  adb shell input swipe $((W / 2)) $((H / 2)) $((W / 2)) $((H / 2)) 1000
+  sleep 2
+  shot en-ayah-hold
+  dump
+  if python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null && python3 .github/scripts/find_node.py /tmp/ui.xml Share >/dev/null; then
+    note "holding an ayah: copy and share offered"
+    grep -o 'text="[^"]*﴾"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done
+  else
+    note "WRONG: holding an ayah on the Mushaf page didn't offer copy and share"; hijri_bad=1
+  fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+
 # Recitation: start listening for a few seconds (the emulator's microphone sends silence) and stop.
 tap Recite
 # The recognition model downloads on the first visit to Recite, after a tap.

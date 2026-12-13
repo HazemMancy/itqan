@@ -297,8 +297,12 @@
     <string name="mushaf_recite_page">سمّع الصفحة</string>
     <string name="mushaf_recite_here">سمّع من هنا</string>
     <string name="mushaf_listen_here">استمع من هنا</string>
+    <string name="ayah_copy">نسخ</string>
+    <string name="ayah_share">مشاركة</string>
+    <string name="ayah_copied">نُسخت الآية</string>
+    <string name="ayah_share_ref">سورة %1$s، الآية %2$s</string>
     <string name="mushaf_ayah_title">سورة %1$s · الآية %2$s</string>
-    <string name="mushaf_tap_hint">المس أي آية لتسمّع منها أو تستمع إليها.</string>
+    <string name="mushaf_tap_hint">المس أي آية لتسمّع منها أو تستمع إليها، واضغط عليها مطولا لنسخها بالتشكيل أو مشاركتها.</string>
     <string name="mushaf_font_loading">جارٍ تنزيل خط هذه الصفحة من المصحف…</string>
     <string name="mushaf_font_failed">تعذّر تنزيل خط الصفحة، فهي معروضة بخط التطبيق مؤقتًا.</string>
     <string name="mushaf_dl_title">المصحف كاملًا على هاتفك</string>
