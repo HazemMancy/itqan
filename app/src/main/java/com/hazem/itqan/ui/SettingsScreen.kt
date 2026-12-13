@@ -301,6 +301,8 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
 
+            HadithDataCard()
+
             // Updates
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.settings_updates), style = MaterialTheme.typography.titleSmall)
@@ -450,6 +452,9 @@ IBM Plex Sans Arabic, Copyright 2017 IBM Corp., SIL Open Font License 1.1.
 
 Adhkar
 The text of Hisn al-Muslim (Fortress of the Muslim) by Sa'id bin Ali bin Wahf al-Qahtani, with the book's own reference (takhrij) for each dhikr. The text with tashkeel is from azkar-db (github.com/osamayy/azkar-db, public domain) and the references from the book's footnotes as published in hisn_almuslim_json (github.com/rn0x/hisn_almuslim_json); both were matched and checked by tools/adhkar/build.py in the source code.
+
+Hadith
+The hadith texts with tashkeel and their book and chapter numbering are from the Hadith API by fawazahmed0 (github.com/fawazahmed0/hadith-api), released into the public domain under the Unlicense, built into one file by .github/scripts/hadith.py in the source code and kept in this app's own GitHub repository. Arabic chapter titles from the chapter headings of the same books (AhmedBaset/hadith-json). The "similar texts" links are worked out by that script from shared wording; they are not a scholar's takhrij. The rulings shown on the hadiths come from the same source, each with the scholar who made it (al-Albani, Shu'ayb al-Arna'ut, Bashar 'Awwad Ma'ruf, Salim al-Hilali, Zubair 'Ali Za'i); the source also credits four editors of printed editions with rulings that are almost all al-Albani's, and those are not shown. The hadith section takes ideas, not data, from Jami' al-Kutub al-Tis'a.
 
 Prayer times and qibla
 Prayer times are worked out on the phone by Adhan (github.com/batoulapps/adhan-java), MIT License, Copyright (c) 2016 Batoul Apps, and were checked against AlAdhan (aladhan.com) for 14 cities. The qibla is the great-circle direction to the Kaaba. City list from GeoNames (geonames.org), CC BY 4.0.

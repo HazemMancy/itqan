@@ -108,6 +108,7 @@ import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.ui.theme.LocalNightPage
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.ui.theme.QuranStyle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -117,7 +118,7 @@ import kotlinx.coroutines.launch
  * facing pages, the odd page on the right as in a printed Mushaf.
  */
 @Composable
-fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit) {
+fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit, search: String? = null) {
     val context = LocalContext.current
     val config = LocalConfiguration.current
     val data by store.data.collectAsStateWithLifecycle()
@@ -129,7 +130,13 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
     var tapped by remember { mutableStateOf<AyahRef?>(null) }
     var held by remember { mutableStateOf<AyahRef?>(null) }
     var goTo by remember { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(search != null) }
+    var searchQuery by rememberSaveable { mutableStateOf(search.orEmpty()) }
+    // The ayah a search opened, marked on its page for a few seconds.
+    var found by remember { mutableStateOf<AyahRef?>(null) }
+    LaunchedEffect(found) { if (found != null) { delay(6000); found = null } }
     val playing = playingAyah()
+    val marked = playing ?: found
     val scope = rememberCoroutineScope()
 
     DisposableEffect(Unit) { onDispose { AyahPlayer.stop() } }
@@ -181,7 +188,8 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
 
     val night = data.settings.mushafNight
     // At night with the app in dark mode, the whole screen goes black around the page.
-    CompositionLocalProvider(LocalNightPage provides night) {
+    // While searching, the search takes the whole screen; the pages come back where they were.
+    if (!searching) CompositionLocalProvider(LocalNightPage provides night) {
     Column(Modifier.fillMaxSize().background(if (night && Palette.dark) Color.Black else Palette.Cream)) {
         if (wide) {
             // Landscape: one low row with the page's place and its actions as icons, so the page gets the height.
@@ -196,6 +204,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                 IconButton(onClick = ::listenPage) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.mushaf_listen_page), tint = Palette.GreenText) }
                 IconButton(onClick = ::recitePage) { Icon(ItqanIcons.Mic, contentDescription = stringResource(R.string.mushaf_recite_page), tint = Palette.GreenText) }
                 FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
+                SearchButton { searching = true }
                 NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
                 TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
             }
@@ -209,6 +218,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                     color = Palette.Muted,
                 )
             }
+            SearchButton { searching = true }
             NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
             TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
         }
@@ -220,23 +230,23 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                     if (twoPages && fit) {
                         // Both pages as wide as the screen allows, scrolled together from top to bottom.
                         Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
-                            MushafPage(quran, 2 * i + 2, playing, Modifier.weight(1f), fitWidth = true) { tapped = it }
+                            MushafPage(quran, 2 * i + 2, marked, Modifier.weight(1f), fitWidth = true) { tapped = it }
                             Spacer(Modifier.width(6.dp))
-                            MushafPage(quran, 2 * i + 1, playing, Modifier.weight(1f), fitWidth = true) { tapped = it }
+                            MushafPage(quran, 2 * i + 1, marked, Modifier.weight(1f), fitWidth = true) { tapped = it }
                         }
                     } else if (fit) {
                         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-                            MushafPage(quran, i + 1, playing, Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), fitWidth = true) { tapped = it }
+                            MushafPage(quran, i + 1, marked, Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), fitWidth = true) { tapped = it }
                         }
                     } else if (twoPages) {
                         // Right page first: it is the odd one, as in a printed Mushaf.
                         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                            MushafPage(quran, 2 * i + 2, playing, Modifier.weight(1f)) { tapped = it }
+                            MushafPage(quran, 2 * i + 2, marked, Modifier.weight(1f)) { tapped = it }
                             Spacer(Modifier.width(2.dp).fillMaxHeight().background(Palette.Line))
-                            MushafPage(quran, 2 * i + 1, playing, Modifier.weight(1f)) { tapped = it }
+                            MushafPage(quran, 2 * i + 1, marked, Modifier.weight(1f)) { tapped = it }
                         }
                     } else {
-                        MushafPage(quran, i + 1, playing, Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 4.dp)) { tapped = it }
+                        MushafPage(quran, i + 1, marked, Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 4.dp)) { tapped = it }
                     }
                 }
             }
@@ -282,12 +292,24 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
         )
     }
     held?.let { ref -> AyahShareDialog(quran, ref) { held = null } }
+    if (searching) {
+        QuranSearchContent(quran, searchQuery, { searchQuery = it }, onBack = { searching = false }) { ref ->
+            searching = false
+            jump(Mushaf.pageOf(ref.surah, ref.ayah))
+            found = ref
+        }
+    }
     if (goTo) {
         GoToDialog(quran, onDismiss = { goTo = false }) { p ->
             goTo = false
             jump(p)
         }
     }
+}
+
+@Composable
+private fun SearchButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) { Icon(ItqanIcons.Search, contentDescription = stringResource(R.string.quran_search), tint = Palette.GreenText) }
 }
 
 /** Switches landscape pages between filling the width (and scrolling) and showing the whole page at once. */

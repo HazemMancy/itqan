@@ -1,0 +1,113 @@
+name: Hadith data
+
+# Builds the hadith database the app offers as an optional download (see .github/scripts/hadith.py) and keeps two
+# copies of it in this repository: the prerelease "hadith-v1" and the branch "resources" under hadith/v1/.
+#
+# Source: the Hadith API by fawazahmed0 (https://github.com/fawazahmed0/hadith-api), released under the Unlicense
+# (public domain dedication), read at a pinned commit. Arabic text with tashkeel of Sahih al-Bukhari, Sahih Muslim,
+# the Sunans of Abu Dawud, at-Tirmidhi, an-Nasa'i and Ibn Majah, the Muwatta of Malik and three forty-hadith books.
+# The Arabic titles of the books' sections are in .github/scripts/hadith_sections.tsv.
+#
+# Prereleases are never seen by the in-app updater.
+#
+# The app checks the SHA-256 of hadith-v1 (HadithData.kt), so a published v1 is never replaced: this runs only when
+# started by hand, and stops if v1 is already published with other bytes (a changed build needs a new TAG and NAME).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hadith-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HADITH_COMMIT: df57907be35291c91ad6a6691180e22ca9920784
+      TAG: hadith-v1
+      NAME: hadith-v1.db.gz
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the source at its pinned commit
+        run: |
+          base="https://raw.githubusercontent.com/fawazahmed0/hadith-api/$HADITH_COMMIT"
+          mkdir -p src/editions
+          curl -fsSL --retry 5 -o src/info.json "$base/info.json"
+          curl -fsSL --retry 5 -o src/LICENSE "$base/LICENSE"
+          grep -q "public domain" src/LICENSE
+          for b in bukhari muslim abudawud tirmidhi nasai ibnmajah malik nawawi qudsi dehlawi; do
+            curl -fsSL --retry 5 -o "src/editions/ara-$b.json" "$base/editions/ara-$b.json"
+          done
+          ls -la src src/editions
+
+      - name: Build the database
+        run: |
+          mkdir -p out
+          python3 -I .github/scripts/hadith.py src .github/scripts/hadith_sections.tsv out/hadith-v1.db out/hadith-report.txt
+          gzip -9 -n -c out/hadith-v1.db > "out/$NAME"
+          cp src/LICENSE out/SOURCE-LICENSE.txt
+          ( cd out && sha256sum "$NAME" hadith-v1.db > SHA256SUMS.txt && cat SHA256SUMS.txt )
+          echo "db_bytes=$(stat -c %s out/hadith-v1.db)" >> "$GITHUB_ENV"
+
+      - name: Check the database opens and searches
+        run: |
+          python3 -I - <<'PY'
+          import sqlite3
+          d = sqlite3.connect("out/hadith-v1.db")
+          n = d.execute("SELECT COUNT(*) FROM hadith").fetchone()[0]
+          hits = d.execute("SELECT COUNT(*) FROM hadith_fts WHERE hadith_fts MATCH 'بالنيات'").fetchone()[0]
+          assert n > 30000, n
+          assert hits >= 3, hits
+          print("hadiths", n, "hits for بالنيات", hits)
+          PY
+
+      - name: Never replace a published v1
+        run: |
+          want=$(grep " $NAME\$" out/SHA256SUMS.txt | cut -d' ' -f1)
+          url="https://github.com/${{ github.repository }}/releases/download/$TAG/$NAME"
+          if got=$(curl -fsSL "$url" 2>/dev/null | sha256sum | cut -d' ' -f1) && [ "$got" != "$(printf '' | sha256sum | cut -d' ' -f1)" ]; then
+            if [ "$got" != "$want" ]; then echo "::error::$TAG is already published with other bytes ($got); use a new TAG and NAME"; exit 1; fi
+            echo "$TAG already has this build"
+          fi
+
+      - name: Publish to the prerelease
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Hadith data v1" \
+              --notes "Itqan's hadith database (SQLite, gzip), built from the Hadith API by fawazahmed0 (Unlicense, public domain) at commit $HADITH_COMMIT by .github/workflows/hadith.yml. The app downloads it from here and checks its SHA-256. This is not an app release."
+          fi
+          gh release upload "$TAG" "out/$NAME" out/SHA256SUMS.txt out/hadith-report.txt out/SOURCE-LICENSE.txt --clobber
+
+      - name: Keep a second copy on the resources branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin resources
+          git worktree add -q res origin/resources
+          mkdir -p res/hadith/v1
+          cp "out/$NAME" out/SHA256SUMS.txt out/hadith-report.txt out/SOURCE-LICENSE.txt res/hadith/v1/
+          cd res
+          git add hadith/v1
+          if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
+          git commit -q -m "Hadith data v1 from fawazahmed0/hadith-api@${HADITH_COMMIT:0:7}"
+          git push -q origin HEAD:resources
+
+      - name: Check both copies download and match
+        run: |
+          want=$(grep " $NAME\$" out/SHA256SUMS.txt | cut -d' ' -f1)
+          for url in "https://github.com/${{ github.repository }}/releases/download/$TAG/$NAME" \
+                     "https://raw.githubusercontent.com/${{ github.repository }}/resources/hadith/v1/$NAME"; do
+            for i in 1 2 3 4 5 6; do
+              got=$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1) && [ "$got" = "$want" ] && break
+              sleep 20
+            done
+            echo "$url $got"
+            [ "$got" = "$want" ]
+          done

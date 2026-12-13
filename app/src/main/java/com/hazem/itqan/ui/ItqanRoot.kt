@@ -57,7 +57,7 @@ import com.hazem.itqan.widget.SalahWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), SALAH(R.string.tab_salah), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
+enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), SALAH(R.string.tab_salah), HADITH(R.string.tab_hadith), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
 
 enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, MUSHAF, MISTAKES, ADHKAR, TASBIH, QIBLA, SALAH_SETTINGS, CITY }
 
@@ -148,6 +148,11 @@ fun ItqanRoot() {
         tab = Tab.RECITE
     }
 
+    // A search the notification-style intent asked the Mushaf to open with (used by the UI check).
+    var mushafSearch by rememberSaveable { mutableStateOf<String?>(null) }
+    var mushafSearchTurn by rememberSaveable { mutableStateOf(0) }
+    // A search link opens the Mushaf on its search once; the Mushaf opened any other way opens on its pages.
+    LaunchedEffect(overlay) { if (overlay != Overlay.MUSHAF) mushafSearch = null }
     LaunchedEffect(pendingOpen) {
         val open = pendingOpen ?: return@LaunchedEffect
         PendingOpen.target.value = null
@@ -156,6 +161,16 @@ fun ItqanRoot() {
             open == "tasbih" -> { tab = Tab.SALAH; overlay = Overlay.TASBIH }
             open == "wird" -> wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; tab = Tab.TODAY }
             open.startsWith("adhkar:") -> { adhkarId = open.removePrefix("adhkar:"); tab = Tab.SALAH; overlay = Overlay.ADHKAR }
+            open.startsWith("quran-search:") -> {
+                mushafSearch = android.net.Uri.decode(open.removePrefix("quran-search:"))
+                mushafSearchTurn++
+                overlay = Overlay.MUSHAF
+            }
+            open.startsWith("hadith-search:") -> {
+                HadithOpen.search.value = android.net.Uri.decode(open.removePrefix("hadith-search:"))
+                overlay = Overlay.NONE
+                tab = Tab.HADITH
+            }
         }
     }
 
@@ -190,7 +205,9 @@ fun ItqanRoot() {
         }
         Overlay.MUSHAF -> {
             SafeArea {
-                MushafScreen(q, store, onBack = { overlay = Overlay.NONE }, onRecite = { openRecite(it, false) })
+                androidx.compose.runtime.key(mushafSearchTurn) {
+                    MushafScreen(q, store, onBack = { overlay = Overlay.NONE; mushafSearch = null }, onRecite = { mushafSearch = null; openRecite(it, false) }, search = mushafSearch)
+                }
             }
             return
         }
@@ -273,6 +290,7 @@ fun ItqanRoot() {
                 onQibla = { overlay = Overlay.QIBLA },
                 onTasbih = { overlay = Overlay.TASBIH },
             )
+            Tab.HADITH -> HadithScreen()
             Tab.REVIEW -> ReviewScreen(q, store, progress, onRecite = { openRecite(it, true) })
             Tab.PROGRESS -> ProgressScreen(q, progress, data.recitedDays.size, onOpen = { openRecite(it, false) })
         }
@@ -344,6 +362,7 @@ private fun Tab.icon(): ImageVector = when (this) {
     Tab.TODAY -> ItqanIcons.Home
     Tab.RECITE -> ItqanIcons.Mic
     Tab.SALAH -> ItqanIcons.Mosque
+    Tab.HADITH -> ItqanIcons.Book
     Tab.REVIEW -> ItqanIcons.Review
     Tab.PROGRESS -> ItqanIcons.Chart
 }
