@@ -103,8 +103,8 @@ import com.hazem.itqan.recite.ayahRef
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.ui.theme.QuranStyle
 
-private val MistakeRed = Color(0xFFB3261E)
-private val MistakeBg = Color(0xFFFBE9E7)
+private val MistakeRed get() = Palette.Red
+private val MistakeBg get() = Palette.RedBg
 private const val WORD_FADE_MS = 180
 /** How long the red flash on a newly caught mistake takes to fade. */
 private const val FLASH_MS = 900

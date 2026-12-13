@@ -11,8 +11,11 @@ import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Settings
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.data.Streaks
+import com.hazem.itqan.data.ThemeMode
 import com.hazem.itqan.listen.AyahPlayer
 import com.hazem.itqan.recite.AyahRef
+import com.hazem.itqan.ui.theme.Palette
+import androidx.compose.ui.graphics.luminance
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -133,5 +136,38 @@ class FeaturesTest {
         // Turned off after that: it stays off.
         val off = Store.encode(AppData(settings = Settings(harakatCheck = false)))
         assertFalse(Store.decode(off).settings.harakatCheck)
+    }
+
+    @Test fun themeChoiceIsSaved() {
+        assertEquals(ThemeMode.SYSTEM, Settings().theme)
+        assertEquals(ThemeMode.SYSTEM, Store.decode(org.json.JSONObject("{\"settings\":{}}")).settings.theme)
+        assertEquals(ThemeMode.SYSTEM, Store.decode(org.json.JSONObject("{\"settings\":{\"theme\":\"PURPLE\"}}")).settings.theme)
+        for (mode in ThemeMode.entries) {
+            assertEquals(mode, Store.decode(Store.encode(AppData(settings = Settings(theme = mode)))).settings.theme)
+        }
+    }
+
+    @Test fun darkColoursStayReadable() {
+        fun contrast(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Float {
+            val (lo, hi) = listOf(a.luminance(), b.luminance()).sorted()
+            return (hi + 0.05f) / (lo + 0.05f)
+        }
+        val wasDark = Palette.dark
+        try {
+            for (dark in listOf(false, true)) {
+                Palette.dark = dark
+                // The Quran text and the surah frames on the page, and the text on every card.
+                assertTrue(contrast(Palette.Ink, Palette.Card) >= 7f)
+                assertTrue(contrast(Palette.Ink, Palette.SoftGold) >= 4.5f)
+                assertTrue(contrast(Palette.Muted, Palette.Card) >= 4.5f)
+                assertTrue(contrast(Palette.Red, Palette.RedBg) >= 4.5f)
+                assertTrue(contrast(Palette.Gold, Palette.Card) >= 2f)
+                assertTrue(contrast(androidx.compose.ui.graphics.Color.White, Palette.Green) >= 4f)
+            }
+            Palette.dark = true
+            assertTrue(Palette.Card.luminance() < 0.05f)
+        } finally {
+            Palette.dark = wasDark
+        }
     }
 }

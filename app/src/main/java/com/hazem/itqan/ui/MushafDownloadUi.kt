@@ -26,7 +26,7 @@ import com.hazem.itqan.mushaf.MushafDownload
 import com.hazem.itqan.mushaf.MushafDownload.State
 import com.hazem.itqan.ui.theme.Palette
 
-private val ErrorRed = Color(0xFFB3261E)
+private val ErrorRed get() = Palette.Red
 
 private fun mb(bytes: Long): Long = (bytes + 524_288) / 1_048_576
 

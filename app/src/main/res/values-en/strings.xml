@@ -90,6 +90,11 @@
     <string name="back">Back</string>
     <string name="settings_language">App language</string>
     <string name="settings_language_note">Each screen shows one language. The Quran text always stays in Arabic.</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_theme_note">Dark mode darkens the Mushaf pages too, with light text and gold frames.</string>
     <string name="settings_remind">Daily reminder</string>
     <string name="settings_remind_sub">Gently, never nagging, at %1$s</string>
     <string name="settings_remind_time">Reminder time</string>

@@ -2,12 +2,12 @@
 <resources>
     <!-- Android 15 draws apps under the status bar unless they opt out. Itqan opts out, so the system itself keeps
          every screen below the status bar and above the navigation bar, as on older Android versions. -->
-    <style name="Theme.Itqan" parent="Theme.AppCompat.Light.NoActionBar">
+    <style name="Theme.Itqan" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/cream</item>
         <item name="android:statusBarColor">@color/cream</item>
         <item name="android:navigationBarColor">@color/card</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_bars</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
         <item name="colorPrimary">@color/green</item>
         <item name="colorAccent">@color/gold</item>

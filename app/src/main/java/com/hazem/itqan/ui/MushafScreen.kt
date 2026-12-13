@@ -494,6 +494,7 @@ private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?
         ) {
             ink.typeface = face
             ink.textSize = geo.textSize
+            ink.color = Palette.Ink.toArgb()
             // The ayah being played, shaded behind its words line by line.
             if (playing != null) {
                 for (row in geo.rows) {
