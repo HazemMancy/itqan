@@ -1,0 +1,89 @@
+name: Tafsir data
+
+# Builds the tafsir and i'rab packs the app offers as optional downloads (see .github/scripts/tafsir.py) from the
+# Tafsir Center's database, and keeps two copies in this repository: the prerelease "tafsir-v1" and the branch
+# "resources" under tafsir/v1/.
+#
+# Source: Tafsir Center for Quranic Studies (https://tafsir.net), Hugging Face dataset tafsircenter/tafsir-mcp-data,
+# file quran.db, licensed CC BY 4.0, read at a pinned revision. Our packs carry the same licence and credit.
+#
+# Started by hand only. With publish off it only builds and posts the report to the ci-screens prerelease.
+# The app checks each pack's SHA-256, so a published v1 is never replaced (a changed build needs a new version).
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the packs
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tafsir-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HF_REVISION: main
+      TAG: tafsir-v1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download quran.db at its revision
+        run: |
+          mkdir -p src out
+          base="https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data/resolve/$HF_REVISION"
+          curl -fsSL --retry 5 -D src/headers.txt -o src/quran.db "$base/quran.db"
+          grep -i "x-repo-commit\|etag" src/headers.txt || true
+          ls -la src
+          sha256sum src/quran.db
+
+      - name: Build the packs
+        run: |
+          python3 -I .github/scripts/tafsir.py src/quran.db out out/tafsir-report.txt
+          { echo "revision: $HF_REVISION"; grep -i "x-repo-commit" src/headers.txt || true; sha256sum src/quran.db; } >> out/tafsir-report.txt
+          cd out
+          for f in *.db; do gzip -9 -n -c "$f" > "${f%.db}-v1.db.gz"; done
+          sha256sum *.db *.db.gz | tee SHA256SUMS.txt
+          ls -la
+
+      - name: Post the report
+        run: gh release upload ci-screens out/tafsir-report.txt out/SHA256SUMS.txt --clobber
+
+      - name: Publish to the prerelease
+        if: ${{ inputs.publish }}
+        run: |
+          cd out
+          for f in *-v1.db.gz; do
+            want=$(sha256sum "$f" | cut -d' ' -f1)
+            if got=$(curl -fsSL "https://github.com/${{ github.repository }}/releases/download/$TAG/$f" 2>/dev/null | sha256sum | cut -d' ' -f1) && [ "$got" != "$(printf '' | sha256sum | cut -d' ' -f1)" ] && [ "$got" != "$want" ]; then
+              echo "::error::$f is already published with other bytes; use a new version"; exit 1
+            fi
+          done
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Tafsir data v1" \
+              --notes "Itqan's tafsir and i'rab packs (SQLite, gzip), built by .github/workflows/tafsir.yml from the database of the Tafsir Center for Quranic Studies (https://tafsir.net), dataset tafsircenter/tafsir-mcp-data, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The packs carry the same licence. The app downloads them from here and checks their SHA-256. This is not an app release."
+          fi
+          gh release upload "$TAG" *-v1.db.gz SHA256SUMS.txt tafsir-report.txt --clobber
+
+      - name: Keep a second copy on the resources branch
+        if: ${{ inputs.publish }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin resources
+          git worktree add -q res origin/resources
+          mkdir -p res/tafsir/v1
+          cp out/*-v1.db.gz out/SHA256SUMS.txt out/tafsir-report.txt res/tafsir/v1/
+          cd res
+          git add tafsir/v1
+          if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
+          git commit -q -m "Tafsir data v1 from the Tafsir Center's quran.db ($HF_REVISION)"
+          git push -q origin HEAD:resources
