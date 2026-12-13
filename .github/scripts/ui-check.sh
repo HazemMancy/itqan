@@ -50,6 +50,7 @@ walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settin
   if tap "$mistakes"; then shot "${p}-mistakes"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 }
 
+ENGINE_DL="$(sed -n 's/.*name="engine_download">\(.*\)<\/string>.*/\1/p' app/src/main/res/values-en/strings.xml)"
 EN=(Today Recite Review Progress Settings Back Mushaf "Mistake history")
 AR=("اليوم" "التلاوة" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء")
 
@@ -59,6 +60,16 @@ walk en-light "${EN[@]}"
 
 # Recitation: start listening for a few seconds (the emulator's microphone sends silence) and stop.
 tap Recite
+# The recognition model downloads on the first visit to Recite, after a tap.
+if tap "$ENGINE_DL"; then
+  for i in $(seq 1 60); do
+    sleep 5
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    python3 .github/scripts/find_node.py /tmp/ui.xml "Start listening" >/dev/null && break
+  done
+  note "recognition model ready after about $((i * 5)) s"
+fi
+shot en-recite-ready
 if tap "Start listening"; then sleep 6; shot en-recite-listening; tap "Stop listening"; sleep 2; shot en-recite-stopped; fi
 
 adb shell cmd locale set-app-locales $PKG --locales ar || true

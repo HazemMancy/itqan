@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: latency-${{ github.ref }}
@@ -73,3 +73,17 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash .github/scripts/latency.sh
+
+      - name: Publish the results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ci-screens
+        run: |
+          [ -f /tmp/latency.txt ] || exit 0
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "UI check screenshots" \
+              --notes "Screenshots and test results from the UI check and latency workflows, replaced on each run. This is not an app release."
+          fi
+          gh release upload "$TAG" /tmp/latency.txt /tmp/latency-log.txt --clobber || true

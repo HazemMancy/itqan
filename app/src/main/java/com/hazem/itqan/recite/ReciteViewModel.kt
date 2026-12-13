@@ -974,7 +974,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         // A word the fast check flagged comes first: checked at once, on a short stretch of audio around it.
         val flag = flagged.values.firstOrNull { it.ref == ref && (it.triedAt < 0 || nowMs - it.triedAt >= ACCURATE_STEP_MS) }
         if (flag != null) return checkFlag(ref, words, flag, nowMs)
-        if (accurateAt >= 0 && nowMs - accurateAt < ACCURATE_STEP_MS) return
+        // Alone it is the only check while reciting, so it runs as often as it can; beside the fast check, which flags
+        // words for it, it only samples the rest now and then, to catch what the fast check missed (and spare the battery).
+        val step = if (harakatOn) ACCURATE_SAMPLE_MS else ACCURATE_STEP_MS
+        if (accurateAt >= 0 && nowMs - accurateAt < step) return
         val cur = u.current?.takeIf { it.ayahRef == ref }?.word ?: 1
         var lead = maxOf(1, accurateDone)
         if (lead >= words.size) return
@@ -1263,6 +1266,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         /** New audio between two live accurate checks (they also never overlap), and the longest audio one hears. */
         private const val ACCURATE_STEP_MS = 700L
         private const val ACCURATE_OPEN_MAX_MS = 5_000L
+        /** New audio between two sampling accurate checks when the fast check runs too (it flags words at once). */
+        private const val ACCURATE_SAMPLE_MS = 2_500L
         /** The most mistakes one accurate check reports (see [AccurateModel.check]). */
         private const val ACCURATE_LIMIT = 3
         /** How long a word the fast check flagged waits for the accurate check before it shows on the fast check alone. */

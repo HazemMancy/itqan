@@ -17,10 +17,12 @@ class AudioRing(private val capacity: Int) {
 
     @Synchronized
     fun append(samples: FloatArray) {
+        var t = total
         for (x in samples) {
-            buf[(total % capacity).toInt()] = x
-            total++
+            buf[(t % capacity).toInt()] = x
+            t++
         }
+        total = t
     }
 
     /** Samples [from] (inclusive) to [to] (exclusive), clipped to what is still kept; null when nothing of it is left. */

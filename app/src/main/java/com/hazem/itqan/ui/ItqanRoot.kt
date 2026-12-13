@@ -44,6 +44,7 @@ import com.hazem.itqan.data.Plan
 import com.hazem.itqan.data.Progress
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.mushaf.MushafDownload
 import com.hazem.itqan.mushaf.MushafLayout
@@ -90,6 +91,9 @@ fun ItqanRoot() {
     // The harakat check is on by default: fetch its model in the background, so it's ready by the first recitation.
     LaunchedEffect(Unit) {
         if (store.current.settings.harakatCheck) HarakatModel.ensure(context)
+        // The accurate model, once the reader agreed to its download: a download cut off earlier resumes where it stopped.
+        val s = store.current.settings
+        if (s.accurateCheck && s.accurateAgreed) AccurateModel.ensure(context)
     }
 
     // The whole Mushaf downloads once, on the first launch, and picks up where it stopped on the next ones.

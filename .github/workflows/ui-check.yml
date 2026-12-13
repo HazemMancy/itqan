@@ -64,6 +64,7 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ci-screens
         run: |
           ls /tmp/shots/*.png >/dev/null 2>&1 || exit 0

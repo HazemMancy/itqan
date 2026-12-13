@@ -9,10 +9,14 @@ status=0
 adb logcat -d -s ItqanLatency:I | sed -n 's/.*ItqanLatency: //p' > /tmp/latency.txt || true
 cat /tmp/latency.txt
 # GitHub shows only ten notes per step, so the lines go in one note (%0A is a line break there).
+# A note holds about 4 KB, so the lines go in notes of 12 lines (the summaries first), and the whole file is published.
 if [ -s /tmp/latency.txt ]; then
-  echo "::notice title=Latency::$(sed 's/%/%25/g' /tmp/latency.txt | awk '{printf "%s%s", (NR>1 ? "%0A" : ""), $0}')"
+  { grep '^SUMMARY' /tmp/latency.txt; grep -v '^SUMMARY' /tmp/latency.txt; } | sed 's/%/%25/g' | split -l 12 - /tmp/latnote.
+  for f in /tmp/latnote.*; do echo "::notice title=Latency::$(awk '{printf "%s%s", (NR>1 ? "%0A" : ""), $0}' "$f")"; done
 fi
-if [ ! -s /tmp/latency.txt ]; then
-  adb logcat -d | grep -iE "itqan|tilawa|AndroidRuntime|TestRunner" | tail -n 60 | while IFS= read -r l; do echo "::notice title=Log::${l}"; done
+# The test's own failure, if any, and the end of the log.
+adb logcat -d | grep -E "TestRunner|AssertionError|Exception|ItqanLatency" | tail -n 80 > /tmp/latency-log.txt || true
+if [ "$status" != 0 ]; then
+  grep -E "AssertionError|Exception|failed" /tmp/latency-log.txt | head -n 5 | while IFS= read -r l; do echo "::error title=Test::${l}"; done
 fi
 exit $status
