@@ -1,0 +1,8 @@
+Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+These packs are shared under the same licence. Files:
+  0241IbnHanbal.Musnad.Shamela0025794-ara1 (Musnad Ahmad, Mu'assasat al-Risala, 1421/2001)
+  0255CabdAllahDarimi.Sunan.ShamAY0038095-ara4 (al-Darimi, Dar al-Ta'sil, 1436/2015)
+  0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1 (Taqrib al-Tahdhib, ed. Muhammad Awwama, 1406/1986)
+Changes: page and manuscript marks and footnote markers removed; split into hadiths and entries; verdicts,
+generations and book symbols of the Taqrib entries read out of the text automatically.
