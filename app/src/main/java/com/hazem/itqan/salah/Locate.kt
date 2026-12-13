@@ -26,33 +26,52 @@ object Locate {
     fun enabled(context: Context): Boolean =
         LocationManagerCompat.isLocationEnabled(context.getSystemService(Context.LOCATION_SERVICE) as LocationManager)
 
-    /** A fresh fix, or the last one the phone has from the past day; null when none comes within [timeoutMs]. */
+    private fun providers(lm: LocationManager): List<String> = buildList {
+        if (Build.VERSION.SDK_INT >= 31 && lm.allProviders.contains(LocationManager.FUSED_PROVIDER)) add(LocationManager.FUSED_PROVIDER)
+        add(LocationManager.NETWORK_PROVIDER)
+        add(LocationManager.GPS_PROVIDER)
+    }.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+
+    /**
+     * The newest place the phone already knows, from any provider, if it is from the past [maxAgeMs]: no waiting at
+     * all, so the times show at once. Six hours: a city-level place rarely changes faster than that.
+     */
     @SuppressLint("MissingPermission")
-    suspend fun current(context: Context, timeoutMs: Long = 20_000): Location? {
+    fun lastKnown(context: Context, maxAgeMs: Long = 6 * 3_600_000L): Location? {
         if (!allowed(context)) return null
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val providers = buildList {
-            if (Build.VERSION.SDK_INT >= 31 && lm.allProviders.contains(LocationManager.FUSED_PROVIDER)) add(LocationManager.FUSED_PROVIDER)
-            add(LocationManager.NETWORK_PROVIDER)
-            add(LocationManager.GPS_PROVIDER)
-        }.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
-        val recent = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
-            .filter { System.currentTimeMillis() - it.time < 24 * 3_600_000L }
+        return providers(lm).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .filter { System.currentTimeMillis() - it.time in 0..maxAgeMs }
             .maxByOrNull { it.time }
-        for (p in providers) {
-            val fix = withTimeoutOrNull(timeoutMs) {
-                suspendCancellableCoroutine { cont ->
-                    val cancel = CancellationSignal()
-                    cont.invokeOnCancellation { cancel.cancel() }
+    }
+
+    /**
+     * A fresh fix from whichever provider answers first (all are asked at once), or null after [timeoutMs]. 1.3.0 asked
+     * them one after another, each with 20 s to answer, which made "Use my location" slow.
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun fresh(context: Context, timeoutMs: Long = 12_000): Location? {
+        if (!allowed(context)) return null
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val ps = providers(lm)
+        if (ps.isEmpty()) return null
+        return withTimeoutOrNull(timeoutMs) {
+            suspendCancellableCoroutine { cont ->
+                val signals = ps.map { CancellationSignal() }
+                cont.invokeOnCancellation { signals.forEach { it.cancel() } }
+                var nulls = 0
+                ps.forEachIndexed { i, p ->
                     runCatching {
-                        LocationManagerCompat.getCurrentLocation(lm, p, cancel, ContextCompat.getMainExecutor(context)) { loc ->
-                            if (cont.isActive) cont.resume(loc)
+                        LocationManagerCompat.getCurrentLocation(lm, p, signals[i], ContextCompat.getMainExecutor(context)) { loc ->
+                            if (!cont.isActive) return@getCurrentLocation
+                            if (loc != null) {
+                                signals.forEach { it.cancel() }
+                                cont.resume(loc)
+                            } else if (++nulls == ps.size) cont.resume(null)
                         }
-                    }.onFailure { if (cont.isActive) cont.resume(null) }
+                    }.onFailure { if (cont.isActive && ++nulls == ps.size) cont.resume(null) }
                 }
             }
-            if (fix != null) return fix
         }
-        return recent
     }
 }

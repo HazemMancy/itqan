@@ -148,6 +148,7 @@ if tap "Set place"; then
   if tap "Use my location"; then
     for i in $(seq 1 8); do adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1; sleep 3; has_text 'text="Cairo' && break; done
     if has_text 'text="Cairo'; then note "place from the emulator's location: Cairo"; else note "the emulator's location gave no place within 24 s"; fi
+    adb logcat -d -s ItqanLocate:I | grep ItqanLocate | while IFS= read -r l; do note "location: ${l##*: }"; done
     salah_shot en-prayer-located
   fi
   if tap "Pick a city"; then
@@ -216,6 +217,16 @@ if tap Qibla; then
 fi
 for i in 1 2 3; do swipe 50 80 50 25; sleep 1; done
 salah_shot en-prayer-chapters
+
+# The widget drawn at each size, light and dark (a debug-only screen applies the widget's own views).
+gallery() {
+  adb shell am start -n $PKG/com.hazem.itqan.widget.WidgetGalleryActivity --ez night "$2" >/dev/null; sleep 3
+  shot "$1"
+  dump; grep -q 'widget_countdown' /tmp/ui.xml || grep -q 'resource-id="[^"]*widget_next_name"' /tmp/ui.xml || { note "WRONG: widget gallery $1 shows no widget"; salah_bad=1; }
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+}
+gallery en-widget-sizes false
+gallery en-widget-sizes-dark true
 
 # The widget on the home screen.
 adb shell input keyevent KEYCODE_HOME; sleep 3
@@ -300,6 +311,8 @@ if tap "Start listening"; then sleep 6; shot en-recite-listening; tap "Stop list
 
 adb shell cmd locale set-app-locales $PKG --locales ar || true
 sleep 3
+gallery ar-widget-sizes false
+gallery ar-widget-sizes-dark true
 walk ar-light "${AR[@]}"
 
 adb shell cmd uimode night yes

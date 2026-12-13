@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+
+- "Use my location" is fast: the place your phone already knows (from the last six hours) shows at once with its prayer times, and a fresh fix then corrects it only if you are over 1 km away. Every location source is now asked at the same time instead of one after another (each had 20 seconds before), and the city list is read ahead, so naming your place costs nothing when you tap.
+- A new home screen widget: a deep green card with gold, an eight-pointed star in its corner, and the launcher's own rounded corners. It shows the Hijri date, your place, the next prayer in large type with its countdown in a gold pill, and the five prayer times with the next one marked. Resize it: at 2 cells wide it keeps just the next prayer and its countdown; at 4x3 and up it adds the Gregorian date and today's wird (tap the wird to recite). It follows the phone's light and dark mode, and the widget list shows a real preview of it.
+
 ## 1.3.0
 
 - A new Prayer tab. Prayer times for where you are, worked out on the phone with no internet: set your place once with your approximate location (asked only when you tap "Use my location") or by picking your city from a list of 13,352 cities, searchable in Arabic or English. The next prayer shows with a live countdown.

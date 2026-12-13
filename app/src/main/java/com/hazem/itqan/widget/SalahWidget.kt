@@ -4,7 +4,10 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
+import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.hazem.itqan.R
@@ -15,7 +18,8 @@ import com.hazem.itqan.salah.Salah
 import com.hazem.itqan.salah.SalahAlarms
 import com.hazem.itqan.ui.localDigits
 import java.time.Instant
-import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * The home screen widget: the Hijri date, the next prayer with a live countdown, and today's wird. Android counts the
@@ -25,6 +29,10 @@ import java.time.LocalDate
 class SalahWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         SalahWidget.update(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        SalahWidget.update(context, manager, id)
     }
 
     override fun onEnabled(context: Context) {
@@ -62,27 +70,85 @@ object SalahWidget {
     fun update(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, SalahWidgetProvider::class.java))
-        if (ids.isEmpty()) return
+        for (id in ids) update(context, manager, id)
+    }
+
+    /** The three layouts by size: 2x1/2x2 shows the next prayer; 4x2 adds the five times; 4x3 and up the wird. */
+    enum class Size(val layout: Int) { SMALL(R.layout.widget_salah_small), MEDIUM(R.layout.widget_salah), LARGE(R.layout.widget_salah_large) }
+
+    fun update(context: Context, manager: AppWidgetManager, id: Int) {
+        val views = if (Build.VERSION.SDK_INT >= 31) {
+            // Android 12+: the launcher picks the layout that fits as the reader resizes the widget, with no redraw.
+            RemoteViews(
+                mapOf(
+                    SizeF(100f, 40f) to views(context, Size.SMALL),
+                    SizeF(220f, 100f) to views(context, Size.MEDIUM),
+                    SizeF(220f, 190f) to views(context, Size.LARGE),
+                ),
+            )
+        } else {
+            val o = manager.getAppWidgetOptions(id)
+            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
+            val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110)
+            views(context, if (w < 220) Size.SMALL else if (h >= 190) Size.LARGE else Size.MEDIUM)
+        }
+        manager.updateAppWidget(id, views)
+    }
+
+    /** The widget's views at one size, filled with the place's times now. Also used by the debug widget gallery. */
+    fun views(context: Context, size: Size, now: Instant = Instant.now()): RemoteViews {
         val arabic = context.resources.configuration.locales[0].language == "ar"
         val s = Store.get(context).current.settings.salah
-        val v = RemoteViews(context.packageName, R.layout.widget_salah)
-        v.setTextViewText(R.id.widget_hijri, localDigits(HijriDate.of(LocalDate.now()).format(arabic), arabic))
-        val next = Events.nextPrayer(s, Instant.now(), SalahAlarms.isRamadan)
+        val v = RemoteViews(context.packageName, size.layout)
+        val zone = Salah.zone(s)
+        val today = now.atZone(zone).toLocalDate()
+        v.setTextViewText(R.id.widget_hijri, localDigits(HijriDate.of(today).format(arabic), arabic))
+        if (size != Size.SMALL) v.setTextViewText(R.id.widget_place, s.place)
+        if (size == Size.LARGE) {
+            val f = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", if (arabic) Locale("ar") else Locale.ENGLISH)
+            v.setTextViewText(R.id.widget_greg, localDigits(today.format(f), arabic))
+        }
+        val next = Events.nextPrayer(s, now, SalahAlarms.isRamadan)
         if (next == null) {
-            v.setTextViewText(R.id.widget_next, context.getString(R.string.widget_no_place))
+            v.setTextViewText(R.id.widget_next_name, context.getString(R.string.widget_no_place))
+            v.setTextViewTextSize(R.id.widget_next_name, TypedValue.COMPLEX_UNIT_SP, 15f)
+            v.setViewVisibility(R.id.widget_next_time, View.GONE)
             v.setViewVisibility(R.id.widget_countdown, View.GONE)
+            if (size != Size.SMALL) v.setViewVisibility(R.id.widget_next_label, View.GONE)
         } else {
             val (p, at) = next
-            val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
-            v.setTextViewText(R.id.widget_next, context.getString(R.string.widget_next, name, SalahAlarms.timeText(context, at, Salah.zone(s))))
+            v.setTextViewText(R.id.widget_next_name, context.getString(Salah.NAMES[Salah.PRAYERS[p]]))
+            v.setTextViewText(R.id.widget_next_time, SalahAlarms.timeText(context, at, zone))
             v.setViewVisibility(R.id.widget_countdown, View.VISIBLE)
-            val left = at.toEpochMilli() - System.currentTimeMillis()
-            v.setChronometer(R.id.widget_countdown, SystemClock.elapsedRealtime() + left, null, true)
+            v.setChronometer(R.id.widget_countdown, SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli()), null, true)
             v.setChronometerCountDown(R.id.widget_countdown, true)
+            if (size != Size.SMALL) {
+                // The five times of the day the next prayer is on, with that prayer marked in gold.
+                val lat = s.lat
+                val lon = s.lon
+                if (lat != null && lon != null) {
+                    val date = at.atZone(zone).toLocalDate()
+                    val t = Salah.times(lat, lon, date, Salah.method(s), s.hanafi, s.adjust, SalahAlarms.isRamadan(date))
+                    Salah.PRAYERS.forEachIndexed { i, idx ->
+                        v.setTextViewText(CELL_TIME[i], SalahAlarms.timeText(context, t[idx], zone, short = true))
+                        val isNext = i == p
+                        v.setInt(CELLS[i], "setBackgroundResource", if (isNext) R.drawable.widget_cell_next else 0)
+                        v.setTextColor(CELL_NAME[i], context.getColor(if (isNext) R.color.wg_gold else R.color.wg_muted))
+                        v.setTextColor(CELL_TIME[i], context.getColor(if (isNext) R.color.wg_gold else R.color.wg_text))
+                    }
+                }
+            }
         }
-        val wird = wird(context)
-        v.setTextViewText(R.id.widget_wird, if (wird != null) context.getString(R.string.widget_wird, wird) else context.getString(R.string.widget_wird_none))
+        if (size == Size.LARGE) {
+            val wird = wird(context)
+            v.setTextViewText(R.id.widget_wird, if (wird != null) context.getString(R.string.widget_wird, wird) else context.getString(R.string.widget_wird_none))
+            v.setOnClickPendingIntent(R.id.widget_wird_row, SalahAlarms.openIntent(context, "wird", 201))
+        }
         v.setOnClickPendingIntent(R.id.widget_root, SalahAlarms.openIntent(context, "salah", 200))
-        manager.updateAppWidget(ids, v)
+        return v
     }
+
+    private val CELLS = intArrayOf(R.id.widget_p0, R.id.widget_p1, R.id.widget_p2, R.id.widget_p3, R.id.widget_p4)
+    private val CELL_NAME = intArrayOf(R.id.widget_p0_name, R.id.widget_p1_name, R.id.widget_p2_name, R.id.widget_p3_name, R.id.widget_p4_name)
+    private val CELL_TIME = intArrayOf(R.id.widget_p0_time, R.id.widget_p1_time, R.id.widget_p2_time, R.id.widget_p3_time, R.id.widget_p4_time)
 }
