@@ -36,7 +36,8 @@ jobs:
     timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
-      HF_REVISION: main
+      HF_REVISION: dbbfa77518a724a10e72d8d7fd48d2d36a50fa9e
+      QURAN_DB_SHA256: 10e61f615ab5e6a3440e8ecc8ba1dc2273d12cd9048752760fe53a44d191cc27
       TAG: tafsir-v1
     steps:
       - uses: actions/checkout@v4
@@ -48,7 +49,7 @@ jobs:
           curl -fsSL --retry 5 -D src/headers.txt -o src/quran.db "$base/quran.db"
           grep -i "x-repo-commit\|etag" src/headers.txt || true
           ls -la src
-          sha256sum src/quran.db
+          echo "$QURAN_DB_SHA256  src/quran.db" | sha256sum -c
 
       - name: Build the packs
         run: |
