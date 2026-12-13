@@ -105,7 +105,7 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ]; then
   adb shell date "$(date -d "$day" +%m%d)2359$(date -d "$day" +%Y).45" >/dev/null 2>&1
   next=$(date -d "$day + 1 day" +%F)
   want=$(hijri_of "$next")
-  sleep 30
+  sleep 20
   if screen_has "$want"; then note "Hijri date after midnight ($next): $want (moved on by itself)"; else note "WRONG: Hijri date did not move on at midnight, expected $want"; grep -o 'text="[^"]*AH"' /tmp/ui.xml | head -n 2 | while IFS= read -r l; do note "  screen: $l"; done; hijri_bad=1; fi
   shot en-today-after-midnight
   adb shell settings put global auto_time 1
