@@ -160,7 +160,7 @@ fun ReciteScreen(
         if (now.pagesDone > 0 && p != null && p != passage && !free) onPassage(p)
     }
     LaunchedEffect(Unit) {
-        if (ReciteEngine.isDownloaded(context)) ReciteEngine.load(context, store.current.settings.telemetry)
+        if (ReciteEngine.isDownloaded(context)) ReciteEngine.load(context)
     }
     // Keep the screen on while listening, so a long recitation isn't cut off by the screen timeout.
     DisposableEffect(ui.listening) {
@@ -312,6 +312,10 @@ fun ReciteScreen(
     val tools: @Composable () -> Unit = {
         ListenBar(quran, showSurah = false, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
         if (data.settings.harakatCheck && !free) HarakatStatus(ui, busy, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        if (data.settings.accurateCheck && !free) {
+            if (busy) AccurateLive(ui, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+            else AccurateStatus(store, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        }
     }
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
         if (!free && pagesReady) {
@@ -475,12 +479,12 @@ fun ReciteScreen(
                     }
                     ReadyControls(quran, ui, vm, mode, ayahs.size, onStart = { withMic { vm.start() } })
                 }
-                EngineState.Idle -> EngineIntro(onDownload = { ReciteEngine.load(context, store.current.settings.telemetry) })
+                EngineState.Idle -> EngineIntro(onDownload = { ReciteEngine.load(context) })
                 is EngineState.Loading -> EngineLoading(e.fraction)
                 is EngineState.Failed -> {
                     Text(stringResource(R.string.engine_error), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, textAlign = TextAlign.Center)
                     Text(stringResource(R.string.error_detail, e.message), style = MaterialTheme.typography.bodySmall, color = MistakeRed, textAlign = TextAlign.Center)
-                    Button(onClick = { ReciteEngine.load(context, store.current.settings.telemetry) }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green)) {
+                    Button(onClick = { ReciteEngine.load(context) }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green)) {
                         Text(stringResource(R.string.retry))
                     }
                 }
@@ -1137,6 +1141,16 @@ fun SurahPicker(quran: Quran, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.GreenText) } },
     )
+}
+
+/** While listening: whether the accurate check runs in this take, how many checks ran and how long the last took. */
+@Composable
+private fun AccurateLive(ui: ReciteUi, modifier: Modifier = Modifier) {
+    if (!ui.accurateOn) return
+    val last = ui.accurateLastMs
+    val text = if (last == null) stringResource(R.string.accurate_live_wait)
+    else stringResource(R.string.accurate_live, num(ui.accurateRuns), String.format(java.util.Locale.US, "%.1f", last / 1000f))
+    Text(text, style = MaterialTheme.typography.labelSmall, color = Palette.Muted, modifier = modifier.fillMaxWidth())
 }
 
 /**

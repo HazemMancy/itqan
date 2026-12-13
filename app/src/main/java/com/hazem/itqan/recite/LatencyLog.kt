@@ -37,6 +37,10 @@ object LatencyLog {
         val harakatAvgMs: Long? = null,
         val harakatMaxMs: Long? = null,
         val harakatRuns: Int = 0,
+        /** The same for the accurate check (Quran Muaalem). */
+        val accurateAvgMs: Long? = null,
+        val accurateMaxMs: Long? = null,
+        val accurateRuns: Int = 0,
     )
 
     private val _stats = MutableStateFlow(Stats())
@@ -49,6 +53,14 @@ object LatencyLog {
         val n = it.harakatRuns + 1
         harakatSum += ms
         it.copy(harakatAvgMs = harakatSum / n, harakatMaxMs = maxOf(it.harakatMaxMs ?: 0, ms), harakatRuns = n)
+    }
+
+    private var accurateSum = 0L
+
+    fun accurate(ms: Long) = _stats.update {
+        val n = it.accurateRuns + 1
+        accurateSum += ms
+        it.copy(accurateAvgMs = accurateSum / n, accurateMaxMs = maxOf(it.accurateMaxMs ?: 0, ms), accurateRuns = n)
     }
 
     fun engine(threads: Int, model: String?) = _stats.update { it.copy(threads = threads, model = model) }
@@ -78,6 +90,7 @@ object LatencyLog {
     fun clear() {
         lagSum = 0
         harakatSum = 0
+        accurateSum = 0
         _stats.update { Stats(threads = it.threads, model = it.model) }
     }
 

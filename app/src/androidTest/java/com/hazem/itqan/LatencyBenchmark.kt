@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hazem.itqan.data.Passage
+import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.recite.EngineState
@@ -70,19 +71,23 @@ class LatencyBenchmark {
             vm.start()
         }
         val shown = LinkedHashMap<String, Pair<Long, String>>()
-        val end = SystemClock.elapsedRealtime() + ms(pcm.size) + 3_000 + 2_500
+        // The accurate check is slower, and its last checks may end well after the audio does.
+        val extra = if (vm.testChecks?.second == true) 15_000 else 0
+        val end = SystemClock.elapsedRealtime() + ms(pcm.size) + 3_000 + 2_500 + extra
         waitFor(20_000, "the take to start") { vm.ui.value.phase == Phase.LISTENING }
-        while (SystemClock.elapsedRealtime() < end && vm.ui.value.phase == Phase.LISTENING) {
+        // Until the take ends by itself (after the passage's last word, once the checks still running are done) or the time is up.
+        while (SystemClock.elapsedRealtime() < end) {
             val now = SystemClock.elapsedRealtime()
             val u = vm.ui.value
             for (m in u.mistakes) if (m.id !in shown) shown[m.id] = now to m.errorClass
             // Reciting from outside the passage shows too (with its own alert), so it counts as caught.
             if (u.offPassage != null && "off" !in shown) shown["off"] = now to "off_passage"
+            if (u.phase == Phase.IDLE) break
             Thread.sleep(5)
         }
         val start = vm.testAudioStart
         val seen = vm.testFirstSeen()
-        inst.runOnMainSync { vm.stop() }
+        if (vm.ui.value.phase != Phase.IDLE) inst.runOnMainSync { vm.stop() }
         waitFor(20_000, "the take to end") { vm.ui.value.phase == Phase.IDLE }
         inst.runOnMainSync { vm.clearSummary() }
         return Take(start, shown, seen)
@@ -92,7 +97,8 @@ class LatencyBenchmark {
         val s = LatencyLog.stats.value
         val sus = s.all.mapNotNull { it.fromSuspectMs }
         val hold = if (sus.isEmpty()) "" else "suspicion to screen avg ${sus.sum() / sus.size} ms; "
-        return hold + "engine lag avg ${s.lagAvgMs} max ${s.lagMaxMs} ms; tashkeel model avg ${s.harakatAvgMs} max ${s.harakatMaxMs} ms over ${s.harakatRuns} checks"
+        val acc = if (s.accurateRuns == 0) "" else "; accurate model avg ${s.accurateAvgMs} max ${s.accurateMaxMs} ms over ${s.accurateRuns} checks"
+        return hold + "engine lag avg ${s.lagAvgMs} max ${s.lagMaxMs} ms; tashkeel model avg ${s.harakatAvgMs} max ${s.harakatMaxMs} ms over ${s.harakatRuns} checks" + acc
     }
 
     /** Milliseconds from [refAudioMs] (audio time) to the first mistake shown that [match] accepts, or null. */
@@ -109,7 +115,7 @@ class LatencyBenchmark {
 
     @Test
     fun mistakeLatency() {
-        ReciteEngine.load(app, telemetry = false)
+        ReciteEngine.load(app)
         waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
         assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
         HarakatModel.ensure(app)
@@ -120,6 +126,8 @@ class LatencyBenchmark {
         var vm: ReciteViewModel? = null
         inst.runOnMainSync { vm = ReciteViewModel(app) }
         val v = vm!!
+        // The fast check alone first, as before: the accurate check gets its own round below.
+        v.testChecks = true to false
         val word = { c: String -> c != HARAKA }
         val haraka = { c: String -> c == HARAKA }
         val wordLat = ArrayList<Long>()
@@ -177,6 +185,61 @@ class LatencyBenchmark {
         log("SUMMARY word mistakes: ${summary(wordLat)}")
         log("SUMMARY tashkeel mistakes: ${summary(harakaLat)}")
         log("SUMMARY false alarms on correct recitation: $falseAlarms; mistakes not caught: $missed")
+
+        accurateRound(v)
+    }
+
+    /**
+     * The accurate check (Quran Muaalem, downloaded from the release) alone, with the fast check off: how long a tashkeel
+     * mistake takes to show, and false alarms on correct recitation. Then both checks together, for the word mistakes:
+     * the engine shares the processor with both models then.
+     */
+    private fun accurateRound(v: ReciteViewModel) {
+        AccurateModel.ensure(app)
+        waitFor(30 * 60_000L, "the accurate model") { AccurateModel.state.value.let { it == AccurateModel.State.Ready || it is AccurateModel.State.Failed } }
+        if (!AccurateModel.ready) {
+            log("accurate model not available: ${AccurateModel.state.value}")
+            return
+        }
+        v.testChecks = false to true
+        val harakaLat = ArrayList<Long>()
+        val wordLat = ArrayList<Long>()
+        var falseAlarms = 0
+        var missed = 0
+        val haraka = { c: String -> c == HARAKA }
+        val word = { c: String -> c != HARAKA }
+        take(v, Passage(67, 1, 1), audio(67, 1)).let {
+            falseAlarms += it.firstShown.size
+            log("accurate 67:1 clean (warm-up): ${it.firstShown.size} false alarm(s) ${it.firstShown.values.map { m -> m.second }}; ${stats()}")
+        }
+        val foreign = audio(112, 1)
+        for (ayah in AYAHS) {
+            val pcm = audio(67, ayah)
+            val p = Passage(67, ayah, ayah)
+            v.testChecks = false to true
+            val clean = take(v, p, pcm)
+            falseAlarms += clean.firstShown.size
+            log("accurate 67:$ayah clean: ${clean.firstShown.size} false alarm(s) ${clean.firstShown.values.map { it.second }}; ${stats()}")
+            for (k in listOf(K, K + 3)) {
+                val seenK = clean.firstSeen[WordPos(67, ayah, k)] ?: continue
+                val t = take(v, p, pcm) { ref, w -> if (ref.ayah == ayah) changeHaraka(w, k) else w }
+                val l = latency(t, seenK, haraka)
+                if (l == null) missed++ else harakaLat += l
+                log("accurate 67:$ayah tashkeel on word $k (heard at $seenK ms): ${l ?: "not caught"} ms; ${stats()}")
+            }
+            // Both checks on: a wrong word, to see whether the engine slows down beside the two models.
+            val cut = clean.firstSeen[WordPos(67, ayah, K)] ?: continue
+            v.testChecks = true to true
+            val samples = (cut * 16).toInt().coerceIn(0, pcm.size)
+            val t = take(v, p, pcm.copyOf(samples) + foreign)
+            val l = latency(t, ms(samples), word)
+            if (l != null) wordLat += l
+            log("both checks 67:$ayah wrong words from ${ms(samples)} ms: ${l ?: "not caught"} ms; ${stats()}")
+        }
+        v.testChecks = null
+        fun summary(xs: List<Long>) = if (xs.isEmpty()) "none" else "median ${xs.sorted()[xs.size / 2]} ms, avg ${xs.sum() / xs.size} ms, worst ${xs.max()} ms (n=${xs.size})"
+        log("SUMMARY accurate check, tashkeel mistakes: ${summary(harakaLat)}; not caught: $missed; false alarms: $falseAlarms")
+        log("SUMMARY both checks on, word mistakes: ${summary(wordLat)}")
     }
 
     companion object {

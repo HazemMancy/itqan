@@ -132,6 +132,25 @@ object AccurateModel {
         Harakat.compare(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), limit = 3)
     }
 
+    /**
+     * Like [check], for the last few seconds of an ayah still being recited (see [Harakat.compareOpen]): [words] may run
+     * past what was heard, and the last [CUT_MS] of the audio, which may end inside a letter, aren't judged yet. With
+     * [skipFirst] the first word is a lead-in already judged. Null when the model isn't ready.
+     */
+    suspend fun checkOpen(context: Context, audio: FloatArray, words: List<String>, lastIsAyahEnd: Boolean, skipFirst: Boolean): Harakat.Open? = withContext(worker) {
+        if (!ready) return@withContext null
+        val clip = if (audio.size <= OPEN_MAX_SAMPLES) audio else audio.copyOfRange(audio.size - OPEN_MAX_SAMPLES, audio.size)
+        if (clip.size < 16_000 / 2) return@withContext Harakat.Open(emptyList(), -1)
+        val c = decode(context, clip)
+        val endMs = clip.size * 1000f / 16_000 - CUT_MS
+        Harakat.compareOpen(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), (endMs / FRAME_MS).toInt(), lastIsAyahEnd, skipFirst, limit = 3)
+    }
+
+    /** The model's output step (two 10 ms feature frames), the audio at the end of an open check not judged yet, and its longest audio. */
+    private const val FRAME_MS = 20f
+    private const val CUT_MS = 220f
+    private const val OPEN_MAX_SAMPLES = 8 * 16_000
+
     /** Loads the model and runs it on a second of silence, so the first ayah isn't slowed by either. */
     suspend fun warmUp(context: Context) = withContext(worker) {
         if (!ready || session != null) return@withContext

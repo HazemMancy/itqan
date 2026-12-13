@@ -114,7 +114,7 @@ class LogicTest {
 
     @Test fun storeRoundTrip() {
         val p = PortionState(Passage(112, 1, 4), Stage.REVIEW, setOf(1, 2, 3, 4), 3, 2.4, 2, 50, 47, Rating.OKAY)
-        val d = AppData(Settings(fontScale = 1.2f, reminderOn = true, telemetry = true), mapOf(p.passage.id to p), setOf(46L, 47L), listOf(p.passage.id))
+        val d = AppData(Settings(fontScale = 1.2f, reminderOn = true), mapOf(p.passage.id to p), setOf(46L, 47L), listOf(p.passage.id))
         val back = Store.decode(Store.encode(d))
         assertEquals(d, back)
     }
