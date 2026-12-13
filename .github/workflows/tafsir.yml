@@ -58,10 +58,10 @@ jobs:
           cd out
           for f in *.db; do gzip -9 -n -c "$f" > "${f%.db}-v1.db.gz"; done
           sha256sum *.db *.db.gz | tee SHA256SUMS.txt
-          ls -la
+          stat -c '%s %n' *.db *.db.gz | tee SIZES.txt
 
       - name: Post the report
-        run: gh release upload ci-screens out/tafsir-report.txt out/SHA256SUMS.txt --clobber
+        run: gh release upload ci-screens out/tafsir-report.txt out/SHA256SUMS.txt out/SIZES.txt --clobber
 
       - name: Publish to the prerelease
         if: ${{ inputs.publish || github.event_name == 'push' }}
@@ -77,7 +77,7 @@ jobs:
             gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Tafsir data v1" \
               --notes "Itqan's tafsir and i'rab packs (SQLite, gzip), built by .github/workflows/tafsir.yml from the database of the Tafsir Center for Quranic Studies (https://tafsir.net), dataset tafsircenter/tafsir-mcp-data, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The packs carry the same licence. The app downloads them from here and checks their SHA-256. This is not an app release."
           fi
-          gh release upload "$TAG" *-v1.db.gz SHA256SUMS.txt tafsir-report.txt --clobber
+          gh release upload "$TAG" *-v1.db.gz SHA256SUMS.txt SIZES.txt tafsir-report.txt --clobber
 
       - name: Keep a second copy on the resources branch
         if: ${{ inputs.publish || github.event_name == 'push' }}
@@ -87,7 +87,7 @@ jobs:
           git fetch -q origin resources
           git worktree add -q res origin/resources
           mkdir -p res/tafsir/v1
-          cp out/*-v1.db.gz out/SHA256SUMS.txt out/tafsir-report.txt res/tafsir/v1/
+          cp out/*-v1.db.gz out/SHA256SUMS.txt out/SIZES.txt out/tafsir-report.txt res/tafsir/v1/
           cd res
           git add tafsir/v1
           if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
