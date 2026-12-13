@@ -30,17 +30,23 @@ rotate() {
   adb shell cmd window user-rotation lock "$1" >/dev/null 2>&1 || true
 }
 
-# Reads the screen into /tmp/ui.xml. A system "isn't responding" dialog (the emulator's launcher sometimes stalls on a
-# busy runner) would cover the app: it is answered with Wait and the screen read again.
+# Reads the screen into /tmp/ui.xml. A system "isn't responding" dialog (the emulator's launcher stalls on a busy runner)
+# would cover the app: another app's is closed, and the screen read again. Itqan's own fails the run.
 dump() {
   local i
   for i in 1 2 3; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     grep -q "t responding" /tmp/ui.xml || return 0
-    local w
-    w=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Wait") && adb shell input tap $w || adb shell input keyevent KEYCODE_BACK
-    note "answered a system 'not responding' dialog"
+    local w who
+    who=$(grep -o "text=\"[^\"]*t responding\"" /tmp/ui.xml | head -n 1)
+    if echo "$who" | grep -qi "itqan\|إتقان"; then
+      note "WRONG: $who"; hijri_bad=1
+      w=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Wait") && adb shell input tap $w || adb shell input keyevent KEYCODE_BACK
+    else
+      w=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Close app") && adb shell input tap $w || adb shell input keyevent KEYCODE_BACK
+      note "closed a system dialog: $who"
+    fi
     sleep 2
   done
 }
