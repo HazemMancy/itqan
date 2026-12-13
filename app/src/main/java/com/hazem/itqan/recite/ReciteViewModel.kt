@@ -193,6 +193,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      */
     private val verdict = HashMap<WordPos, Boolean>()
     private val flagged = LinkedHashMap<WordPos, Flag>()
+    /** Flagged words shown before the accurate check answered (it was too slow); its later "read right" takes them off. */
+    private val shownEarly = HashSet<WordPos>()
+    /** How long an accurate check takes on this phone, averaged over the last few (ms); -1 before the first. */
+    private var accurateAvgMs = -1L
     private class Flag(val pos: WordPos, val ref: AyahRef, val wrong: Harakat.Wrong, val at: Long) {
         /** Audio time (ms) the accurate check last started on this word. */
         var triedAt = -1L
@@ -313,6 +317,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         accurateAt = -1L
         verdict.clear()
         flagged.clear()
+        shownEarly.clear()
         lastAyah = null
         ayahStartMs = 0L
         partialJob = null
@@ -795,6 +800,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         accurateAt = -1L
         verdict.clear()
         flagged.clear()
+        shownEarly.clear()
         harakatChecked.clear()
         autoFinishing = false
         takeStart = WordPos(next.surah, next.fromAyah, 1)
@@ -948,6 +954,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             val open = runCatching { AccurateModel.check(app, audio, words.subList(lead - 1, words.size), skipFirst = skip == 1) }.getOrNull()
             val ms = SystemClock.elapsedRealtime() - t0
             LatencyLog.accurate(ms)
+            noteAccurateMs(ms)
             if (id == takeId && open != null) {
                 _ui.update { it.copy(accurateRuns = it.accurateRuns + 1, accurateLastMs = ms) }
                 if (open.doneWord >= 0) accurateFound(ref, shift(open.wrong, lead - 1, 0), lead - 1 + skip, lead - 1 + open.doneWord)
@@ -996,6 +1003,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             val open = runCatching { AccurateModel.checkOpen(app, audio, words.subList(lead - 1, upTo), upTo == words.size, skipFirst) }.getOrNull()
             val ms = SystemClock.elapsedRealtime() - t0
             LatencyLog.accurate(ms)
+            noteAccurateMs(ms)
             if (id != takeId || open == null) return@launch
             _ui.update { it.copy(accurateRuns = it.accurateRuns + 1, accurateLastMs = ms) }
             if (open.doneWord < 0) return@launch
@@ -1026,6 +1034,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             val open = runCatching { AccurateModel.checkOpen(app, audio, words.subList(lead - 1, upTo), upTo == words.size, skipFirst) }.getOrNull()
             val ms = SystemClock.elapsedRealtime() - t0
             LatencyLog.accurate(ms)
+            noteAccurateMs(ms)
             if (id != takeId || open == null) return@launch
             _ui.update { it.copy(accurateRuns = it.accurateRuns + 1, accurateLastMs = ms) }
             if (open.doneWord >= 0) accurateFound(ref, shift(open.wrong, lead - 1, 0), lead - 1 + (if (skipFirst) 1 else 0), lead - 1 + open.doneWord)
@@ -1084,6 +1093,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             if (f != null) {
                 LatencyLog.verdict(bad, now - f.at)
                 changed = true
+            } else if (!bad && shownEarly.remove(pos)) {
+                // Shown before the accurate check answered, and it heard the word read right: it comes off the screen.
+                LatencyLog.clearedLate()
+                clearHaraka(pos)
+            } else if (bad && pos in shownEarly) {
+                shownEarly -= pos
             } else if (bad && _ui.value.mistakes.none { it.at == pos && it.errorClass == HARAKA }) {
                 LatencyLog.accurateOnly()
             }
@@ -1094,17 +1109,31 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun publishFlags() = _ui.update { it.copy(suspects = flagged.keys.toSet()) }
 
+    private fun noteAccurateMs(ms: Long) {
+        accurateAvgMs = if (accurateAvgMs < 0) ms else (accurateAvgMs * 2 + ms) / 3
+    }
+
     /**
-     * A flagged word the accurate check couldn't judge within [FLAG_MAX_MS] (or by the time the page or take ends, with
+     * How long a flagged word waits for the accurate check before it shows on the fast check's finding alone: about one
+     * and a half accurate checks on this phone (one may be running already), between [FLAG_MIN_MS] and [FLAG_MAX_MS].
+     * On a phone where the accurate check is slow, the reader isn't kept waiting for it.
+     */
+    private fun flagWaitMs(): Long =
+        if (accurateAvgMs < 0) FLAG_FIRST_MS else (accurateAvgMs * 3 / 2 + 300).coerceIn(FLAG_MIN_MS, FLAG_MAX_MS)
+
+    /**
+     * A flagged word the accurate check couldn't judge within [flagWaitMs] (or by the time the page or take ends, with
      * [all]) shows on the fast check's finding alone, as it would without the accurate check.
      */
     private fun expireFlags(all: Boolean = false) {
         if (flagged.isEmpty()) return
         val now = SystemClock.elapsedRealtime()
-        val due = flagged.values.filter { all || now - it.at > FLAG_MAX_MS }
+        val wait = flagWaitMs()
+        val due = flagged.values.filter { all || now - it.at > wait }
         if (due.isEmpty()) return
         for (f in due) {
             flagged.remove(f.pos)
+            if (!all) shownEarly += f.pos
             LatencyLog.fallback()
         }
         publishFlags()
@@ -1180,6 +1209,15 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Shows and announces the haraka mistakes [wrong] found in [ref] (each word once). */
+    /** Takes a tashkeel mistake at [pos] off the screen (the ayah counts as clean again if nothing else is marked in it). */
+    private fun clearHaraka(pos: WordPos) {
+        _ui.update { s ->
+            val left = s.mistakes.filterNot { it.at == pos && it.errorClass == HARAKA }
+            if (left.size == s.mistakes.size) s
+            else s.copy(mistakes = left, mistakenAyahs = if (left.any { it.at.ayahRef == pos.ayahRef }) s.mistakenAyahs else s.mistakenAyahs - pos.ayahRef)
+        }
+    }
+
     private fun addHaraka(ref: AyahRef, wrong: List<Harakat.Wrong>) {
         if (wrong.isEmpty()) return
         val p = _ui.value.passage
@@ -1271,7 +1309,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         /** The most mistakes one accurate check reports (see [AccurateModel.check]). */
         private const val ACCURATE_LIMIT = 3
         /** How long a word the fast check flagged waits for the accurate check before it shows on the fast check alone. */
-        private const val FLAG_MAX_MS = 8_000L
+        private const val FLAG_MAX_MS = 4_000L
+        private const val FLAG_MIN_MS = 1_500L
+        private const val FLAG_FIRST_MS = 3_000L
         /** How far before the engine placed the reader on a word a windowed harakat check starts. */
         private const val WINDOW_MARGIN_MS = 400L
         private const val TICK_MS = 80L

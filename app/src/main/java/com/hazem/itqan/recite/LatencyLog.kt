@@ -89,6 +89,9 @@ object LatencyLog {
         else it.copy(cleared = it.cleared + 1, verdictAvgMs = verdictSum / verdicts)
     }
 
+    /** A word shown before the accurate check answered, taken off when it heard the word read right. */
+    fun clearedLate() = _stats.update { it.copy(cleared = it.cleared + 1) }
+
     fun engine(threads: Int, model: String?) = _stats.update { it.copy(threads = threads, model = model) }
 
     fun lag(ms: Long) {

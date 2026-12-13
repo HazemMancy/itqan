@@ -15,6 +15,20 @@ adb install -r -g app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || adb in
 adb shell pm grant $PKG android.permission.RECORD_AUDIO || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell settings put system accelerometer_rotation 0
+# Screen size in pixels, for swipes in proportion to it.
+read -r W H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1 | tr -d '\r')
+W=${W:-1080}; H=${H:-2400}
+note "screen: ${W}x${H}"
+# Swipes from (x1%,y1%) to (x2%,y2%) of the screen as it is turned now (width and height swap in landscape).
+swipe() {
+  local w=$W h=$H
+  [ "${LAND:-0}" = 1 ] && { w=$H; h=$W; }
+  adb shell input swipe $((w*$1/100)) $((h*$2/100)) $((w*$3/100)) $((h*$4/100)) 300
+}
+rotate() {
+  adb shell settings put system user_rotation "$1"
+  adb shell cmd window user-rotation lock "$1" >/dev/null 2>&1 || true
+}
 
 # Taps the first node whose text or content description is $1 (exact). Returns 1 if none is on screen.
 tap() {
@@ -45,8 +59,8 @@ walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settin
   tap "$review"; shot "${p}-review"
   tap "$progress"; shot "${p}-progress"
   tap "$today"
-  if tap "$settings"; then shot "${p}-settings"; adb shell input swipe 500 1500 500 400 300; sleep 1; shot "${p}-settings2"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
-  if tap "$mushaf"; then sleep 3; shot "${p}-mushaf"; adb shell input swipe 200 1000 900 1000 200; sleep 2; shot "${p}-mushaf-swiped"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+  if tap "$settings"; then shot "${p}-settings"; swipe 50 80 50 25; sleep 1; shot "${p}-settings2"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+  if tap "$mushaf"; then sleep 3; shot "${p}-mushaf"; swipe 15 50 85 50; sleep 2; shot "${p}-mushaf-swiped"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
   if tap "$mistakes"; then shot "${p}-mistakes"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 }
 
@@ -81,10 +95,12 @@ sleep 3
 walk ar-dark "${AR[@]}"
 adb shell cmd uimode night no
 
-adb shell settings put system user_rotation 1
+rotate 1
+LAND=1
 sleep 3
 walk ar-landscape "${AR[@]}"
-adb shell settings put system user_rotation 0
+rotate 0
+LAND=0
 sleep 2
 
 # Memory and frames after the walk.

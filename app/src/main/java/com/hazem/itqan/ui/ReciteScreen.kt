@@ -224,6 +224,8 @@ fun ReciteScreen(
     // Beside two large pages the full column leaves them little room, so it folds while the reader recites and opens
     // again when they stop, with the session's result. They can still open or fold it themselves.
     LaunchedEffect(ui.listening, fit) { if (fit) panelHidden = ui.listening }
+    // On a narrow phone the mode switch leaves the title too little room ("Recite" broke over two lines), so it gets its own row.
+    val narrow = !side && LocalConfiguration.current.screenWidthDp < 360
     val header: @Composable () -> Unit = {
         // Header: title, mode switch, surah picker and portions.
         Column(
@@ -253,10 +255,10 @@ fun ReciteScreen(
                     IconButton(onClick = { panelHidden = true }) {
                         Icon(ItqanIcons.ChevronEnd, contentDescription = stringResource(R.string.recite_hide_panel), tint = Palette.Muted)
                     }
-                } else ModeSwitch(mode, enabled = !busy, onChange = onMode)
+                } else if (!narrow) ModeSwitch(mode, enabled = !busy, onChange = onMode)
             }
             // The narrow column beside the pages has no room for the switch in the title row.
-            if (side) ModeSwitch(mode, enabled = !busy, onChange = onMode)
+            if (side || narrow) ModeSwitch(mode, enabled = !busy, onChange = onMode)
             if (onReviewNext != null && onReviewEnd != null && !free) {
                 Row(
                     Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(start = 14.dp, end = 4.dp),
