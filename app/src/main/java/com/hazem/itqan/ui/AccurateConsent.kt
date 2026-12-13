@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.harakat.AccurateModel
 
 /**
