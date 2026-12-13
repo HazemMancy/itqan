@@ -276,7 +276,7 @@ internal fun TafsirPage(quran: Quran, page: Int, bookId: String, modifier: Modif
         }
         val entries = shown
         if (entries == null) {
-            item(key = "loading") { Loading() }
+            item(key = "loading") { TafsirLoading() }
             return@LazyColumn
         }
         entries.forEach { s ->
@@ -295,7 +295,7 @@ internal fun TafsirPage(quran: Quran, page: Int, bookId: String, modifier: Modif
 }
 
 @Composable
-private fun Loading() {
+private fun TafsirLoading() {
     Text(stringResource(R.string.tafsir_loading), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, modifier = Modifier.padding(24.dp))
 }
 
@@ -404,7 +404,7 @@ internal fun AyahTafsirScreen(quran: Quran, store: Store, ref: AyahRef, onRef: (
             val s = shown
             when {
                 !ready -> item(key = "download") { TafsirDownloadCard(book, state, Modifier.widthIn(max = 640.dp)) }
-                s == null -> item(key = "loading") { Loading() }
+                s == null -> item(key = "loading") { TafsirLoading() }
                 else -> {
                     item(key = "title") {
                         Column(Modifier.fillMaxWidth()) {
