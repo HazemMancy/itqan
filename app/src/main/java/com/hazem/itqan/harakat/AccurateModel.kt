@@ -121,15 +121,16 @@ object AccurateModel {
     private fun threads(): Int = HarakatModel.threads()
 
     /**
-     * Checks the harakat of [audio] (one ayah, 16 kHz) against its Uthmani [words]. Returns the words read with another
-     * haraka; empty when nothing clear was found or the model isn't ready.
+     * Checks the harakat of [audio] (the rest of an ayah, to its end, 16 kHz) against its Uthmani [words]: the words read
+     * with another haraka, and the last word judged (see [Harakat.Open]; -1 when nothing could be judged). With
+     * [skipFirst] the first word is a lead-in, already judged. Null when the model isn't ready.
      */
-    suspend fun check(context: Context, audio: FloatArray, words: List<String>): List<Harakat.Wrong> = withContext(worker) {
-        if (!ready) return@withContext emptyList()
+    suspend fun check(context: Context, audio: FloatArray, words: List<String>, skipFirst: Boolean): Harakat.Open? = withContext(worker) {
+        if (!ready) return@withContext null
         val clip = if (audio.size <= MAX_SAMPLES) audio else audio.copyOfRange(audio.size - MAX_SAMPLES, audio.size)
-        if (clip.size < 16_000 / 2) return@withContext emptyList()
+        if (clip.size < 16_000 / 2) return@withContext Harakat.Open(emptyList(), -1)
         val c = decode(context, clip)
-        Harakat.compare(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), limit = 3)
+        Harakat.compareOpen(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), Int.MAX_VALUE, true, skipFirst, limit = 3)
     }
 
     /**

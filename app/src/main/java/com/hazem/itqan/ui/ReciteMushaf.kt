@@ -97,6 +97,8 @@ class PageMarks(
     val flash: Float,
     /** Words whose only mistake is a haraka: violet instead of red. */
     val haraka: Set<WordPos> = emptySet(),
+    /** Words the fast tashkeel check flagged, still waiting for the accurate check: a light dashed violet line. */
+    val suspects: Set<WordPos> = emptySet(),
     /** Tapping a marked mistake (not a covered one) opens its explanation. */
     val onMistakeTap: ((WordPos) -> Unit)? = null,
 )
@@ -259,7 +261,7 @@ private val MistakeRed get() = Palette.Red
 private val MistakeBg get() = Palette.RedBg
 
 /** How a visible word of the passage is marked. [harakaOnly]: its mistake is a haraka, not a word. */
-private class WordLook(val current: Boolean, val mistake: Boolean, val recited: Boolean, val note: Boolean, val flash: Boolean, val harakaOnly: Boolean) {
+private class WordLook(val current: Boolean, val mistake: Boolean, val recited: Boolean, val note: Boolean, val flash: Boolean, val harakaOnly: Boolean, val suspect: Boolean = false) {
     val mistakeColor get() = if (harakaOnly) Palette.Haraka else MistakeRed
     val mistakeBg get() = if (harakaOnly) Palette.HarakaBg else MistakeBg
 }
@@ -274,6 +276,7 @@ private fun PageMarks.look(w: MushafLayout.Word): WordLook {
         recited = positions.last() in recited,
         note = positions.any { it in notes },
         flash = flash > 0f && flashAt != null && flashAt in positions,
+        suspect = positions.any { it in suspects },
     )
 }
 
@@ -408,6 +411,11 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                 val y = row.top + row.height * 0.9f
                 if (look.mistake) {
                     drawLine(look.mistakeColor, Offset(p.left, y), Offset(p.left + p.width, y), strokeWidth = 2.5.dp.toPx())
+                } else if (look.suspect) {
+                    drawLine(
+                        Palette.Haraka.copy(alpha = 0.6f), Offset(p.left, y), Offset(p.left + p.width, y), strokeWidth = 2.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
+                    )
                 } else if (look.note) {
                     drawLine(
                         Palette.Gold, Offset(p.left, y), Offset(p.left + p.width, y), strokeWidth = 2.dp.toPx(),
