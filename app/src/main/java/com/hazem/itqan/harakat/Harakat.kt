@@ -46,7 +46,10 @@ object Harakat {
     data class Tok(val c: Char, val v: Char?, val word: Int, val p: Float = 1f)
 
     /** A letter read with another haraka: the word (0-based in the ayah), the haraka written and the one heard. */
-    data class Wrong(val word: Int, val expected: Char, val heard: Char)
+    data class Wrong(val word: Int, val expected: Char, val heard: Char) {
+        /** The letter itself, as pronounced (a hamza for any hamza seat), for telling the reader which one. */
+        var letter: Char? = null
+    }
 
     private fun isMark(ch: Char) = ch in '\u064B'..'\u065F' || ch == '\u0670' || ch in '\u06D6'..'\u06ED' ||
         ch in '\u0610'..'\u061A' || ch in '\u08F0'..'\u08FF'
@@ -119,7 +122,7 @@ object Harakat {
             if (e.v == null || got.v == null || got.p < minProb || e.v == got.v) continue
             // The ayah's last letter takes the waqf form.
             if (e.word == lastWord && ref.subList(r + 1, ref.size).none { it.word == lastWord && it.v != null }) continue
-            if (out.none { it.word == e.word }) out += Wrong(e.word, e.v, got.v)
+            if (out.none { it.word == e.word }) out += Wrong(e.word, e.v, got.v).also { it.letter = e.c }
             if (out.size >= limit) break
         }
         return out

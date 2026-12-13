@@ -161,6 +161,8 @@ class FeaturesTest {
                 assertTrue(contrast(Palette.Ink, Palette.SoftGold) >= 4.5f)
                 assertTrue(contrast(Palette.Muted, Palette.Card) >= 4.5f)
                 assertTrue(contrast(Palette.Red, Palette.RedBg) >= 4.5f)
+                assertTrue(contrast(Palette.Haraka, Palette.HarakaBg) >= 4.5f)
+                assertTrue(contrast(Palette.Haraka, Palette.Card) >= 4.5f)
                 assertTrue(contrast(Palette.Gold, Palette.Card) >= 2f)
                 assertTrue(contrast(androidx.compose.ui.graphics.Color.White, Palette.Green) >= 4f)
             }
