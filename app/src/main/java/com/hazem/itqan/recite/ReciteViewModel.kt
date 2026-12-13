@@ -1167,8 +1167,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun checkHarakatOpen() {
         if (!harakatOn || partialJob?.isActive == true) return
-        // While the accurate check answers on a flagged word, the fast check waits a moment and leaves it the processor.
-        if (accurateLive?.isActive == true && !accurateLiveSample) return
+        // While the accurate check answers on a flagged word, the fast check waits a moment and leaves it the processor
+        // (only where that answer is quick; on a slow phone the fast check goes on, so later words aren't held up).
+        if (accurateLive?.isActive == true && !accurateLiveSample && accurateAvgMs in 0..1_200) return
         val ref = lastAyah ?: return
         if (ref in harakatChecked) return
         val nowMs = ring.total * 1000 / MicReader.RATE
