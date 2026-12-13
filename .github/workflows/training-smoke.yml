@@ -23,7 +23,7 @@ jobs:
       - name: Python packages
         run: |
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "transformers>=4.46" datasets safetensors onnx onnxruntime huggingface_hub soundfile librosa
+          pip install -q "transformers>=4.46" "datasets>=2.19,<4" safetensors onnx onnxruntime huggingface_hub soundfile librosa
       - name: Smoke run
         run: |
           set -o pipefail
