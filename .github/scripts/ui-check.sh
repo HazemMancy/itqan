@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Opens every screen of the debug app on the emulator, in Arabic and English, light and dark, portrait and landscape,
+# takes a screenshot of each, and measures cold start time, memory and dropped frames. Any crash fails the run.
+# Screenshots go to /tmp/shots; the workflow publishes them.
+set -u
+PKG=com.hazem.itqan.debug
+ACT=com.hazem.itqan.MainActivity
+OUT=/tmp/shots
+mkdir -p "$OUT"
+: > /tmp/ui.txt
+note() { echo "$*"; echo "$*" >> /tmp/ui.txt; }
+
+adb logcat -c || true
+adb install -r -g app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || adb install -r -g "$(ls app/build/outputs/apk/debug/*.apk | head -n 1)"
+adb shell pm grant $PKG android.permission.RECORD_AUDIO || true
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+adb shell settings put system accelerometer_rotation 0
+
+# Taps the first node whose text or content description is $1 (exact). Returns 1 if none is on screen.
+tap() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  local xy
+  xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || { note "not found on screen: $1"; return 1; }
+  adb shell input tap $xy
+  sleep 2
+}
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+crashed() { adb logcat -d -b crash | grep -q "$PKG" ; }
+
+# Cold start, three times (the first one also unpacks the app).
+for i in 1 2 3; do
+  adb shell am force-stop $PKG
+  t=$(adb shell am start -W -n $PKG/$ACT | sed -n 's/TotalTime: //p' | tr -d '\r')
+  note "cold start $i: ${t} ms"
+  sleep 3
+done
+# The first launch downloads the Mushaf and the tashkeel model in the background.
+sleep 40
+
+walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settings Back Mushaf Mistakes
+  local p=$1 today=$2 recite=$3 review=$4 progress=$5 settings=$6 back=$7 mushaf=$8 mistakes=$9
+  tap "$today"; shot "${p}-today"
+  tap "$recite"; sleep 2; shot "${p}-recite"
+  tap "$review"; shot "${p}-review"
+  tap "$progress"; shot "${p}-progress"
+  tap "$today"
+  if tap "$settings"; then shot "${p}-settings"; adb shell input swipe 500 1500 500 400 300; sleep 1; shot "${p}-settings2"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+  if tap "$mushaf"; then sleep 3; shot "${p}-mushaf"; adb shell input swipe 200 1000 900 1000 200; sleep 2; shot "${p}-mushaf-swiped"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+  if tap "$mistakes"; then shot "${p}-mistakes"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+}
+
+EN=(Today Recite Review Progress Settings Back Mushaf "Mistake history")
+AR=("اليوم" "التلاوة" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء")
+
+adb shell cmd locale set-app-locales $PKG --locales en || true
+sleep 2
+walk en-light "${EN[@]}"
+
+# Recitation: start listening for a few seconds (the emulator's microphone sends silence) and stop.
+tap Recite
+if tap "Start listening"; then sleep 6; shot en-recite-listening; tap "Stop listening"; sleep 2; shot en-recite-stopped; fi
+
+adb shell cmd locale set-app-locales $PKG --locales ar || true
+sleep 3
+walk ar-light "${AR[@]}"
+
+adb shell cmd uimode night yes
+sleep 3
+walk ar-dark "${AR[@]}"
+adb shell cmd uimode night no
+
+adb shell settings put system user_rotation 1
+sleep 3
+walk ar-landscape "${AR[@]}"
+adb shell settings put system user_rotation 0
+sleep 2
+
+# Memory and frames after the walk.
+pss=$(adb shell dumpsys meminfo $PKG | sed -n 's/^ *TOTAL PSS: *\([0-9]*\).*/\1/p; s/^ *TOTAL *\([0-9]*\) .*/\1/p' | head -n 1 | tr -d '\r')
+note "memory after the walk: ${pss} KB PSS"
+adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|99th percentile" | tr -d '\r' | while IFS= read -r l; do note "frames: $l"; done
+
+if crashed; then
+  note "CRASH:"
+  adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done
+  status=1
+else
+  note "no crash"
+  status=0
+fi
+anr=$(adb logcat -d | grep -cE "ANR in $PKG|FATAL EXCEPTION.*$PKG" || true)
+if [ "${anr:-0}" != "0" ]; then note "ANR or fatal exception lines: $anr"; adb logcat -d | grep -E "ANR in $PKG" | head -n 5 | while IFS= read -r l; do note "$l"; done; status=1; fi
+ls "$OUT" | wc -l | xargs -I{} echo "{} screenshots"
+echo "::notice title=UI check::$(sed 's/%/%25/g' /tmp/ui.txt | awk '{printf "%s%s", (NR>1 ? "%0A" : ""), $0}')"
+exit $status
