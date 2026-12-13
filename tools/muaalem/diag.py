@@ -130,6 +130,17 @@ def differs(e, got):
     return hp >= MIN_PROB and hp - vp[VI[ev]] >= MARGIN
 
 
+SPAN = False  # coverage counted from the first letter found (True) or from the first word's first letter (the app until 1.2.5)
+
+
+def agrees(e, got):
+    if e["v"] is None:
+        return True
+    if got["vp"] is None:
+        return got["v"] == e["v"] and got["p"] >= MIN_PROB
+    return got["v"] is not None and got["vp"][VI[e["v"]]] >= MIN_PROB
+
+
 def compare_open(words, hd, cutoff, last_is_end, skip_first, limit=3):
     ref = expected(words)
     if not ref or not hd:
@@ -138,7 +149,8 @@ def compare_open(words, hd, cutoff, last_is_end, skip_first, limit=3):
     if len(pairs) < MIN_OPEN_PAIRS:
         return [], -1, pairs, ref
     last_ref = max(r for r, _ in pairs)
-    if len(pairs) < (last_ref + 1) * 0.6:
+    first_ref = min(r for r, _ in pairs) if SPAN else 0
+    if len(pairs) < (last_ref - first_ref + 1) * 0.6:
         return [], -1, pairs, ref
     last_word = len(words) - 1
     out = []
@@ -156,7 +168,25 @@ def compare_open(words, hd, cutoff, last_is_end, skip_first, limit=3):
             break
     w = ref[last_ref]["w"]
     done = w if not any(x["w"] == w for x in ref[last_ref + 1:]) else w - 1
+    heard_at = dict(pairs)
+    right = set()
+    for word in range(0, done + 1):
+        if word == 0 and skip_first:
+            continue
+        letters = [r for r in range(len(ref)) if ref[r]["w"] == word and ref[r]["v"]]
+        if not letters or any(o[0] == word for o in out):
+            continue
+        ok = all((word == 0 and r == 0) or
+                 (last_is_end and word == last_word and not any(x["w"] == last_word and x["v"] for x in ref[r + 1:])) or
+                 (r in heard_at and agrees(ref[r], hd[heard_at[r]])) for r in letters)
+        if ok:
+            right.add(word)
+    RIGHT.clear()
+    RIGHT.update(right)
     return out, done, pairs, ref
+
+
+RIGHT = set()
 
 
 def change_haraka(words, k):
@@ -223,12 +253,15 @@ def decode(x):
 
 
 lines = []
+WORDS = {}
 
 
 def log(s):
     print(s, flush=True)
     lines.append(s)
 
+
+import time
 
 for ayah in (2, 3, 5):
     words = text[(67, ayah)]
@@ -237,34 +270,55 @@ for ayah in (2, 3, 5):
     hd = heard(syms)
     log(f"== 67:{ayah} ({len(x) / 16000:.1f} s, {FRAME_MS:.1f} ms per model frame)")
     log("heard: " + "".join(k["raw"] for k in syms))
-    # Clean: nothing should be found.
     clean, _, cpairs, cref = compare_open(words, hd, 10 ** 9, True, False)
     log(f"clean whole ayah: found {[(w + 1, name(e), name(h)) for w, e, h in clean]}")
-    for k in (3, 6):
-        wk = change_haraka(words, k)
-        found, done, pairs, ref = compare_open(wk, hd, 10 ** 9, True, False)
-        hit = any(w == k - 1 for w, _, _ in found)
-        log(f"word {k} {words[k - 1]} -> {wk[k - 1]}: whole ayah {'CAUGHT' if hit else 'missed'}; found {[(w + 1, name(e), name(h)) for w, e, h in found]}")
-        log("   heard on it: " + show_word(wk, k, hd, pairs, ref))
-        # Word timing from the clean alignment: first letter of word k-1, last letter of word k.
-        tw = {}
-        for r, h in cpairs:
-            tw.setdefault(cref[r]["w"], []).append(hd[h]["t"] * FRAME_MS)
-        if (k - 1) not in tw or (k - 2) not in tw:
-            log("   (no timing for the word)")
-            continue
-        prev_start = min(tw[k - 2]) / 1000.0
-        word_end = max(tw[k - 1]) / 1000.0
-        for after in (0.3, 0.6, 1.0):
-            for cap in (1.5, 2.0, 2.5, 3.5):
-                end = min(len(x) / 16000, word_end + after)
-                start = max(0.0, prev_start - 0.4, end - cap)
-                clip = x[int(start * 16000):int(end * 16000)]
-                hs = heard(decode(clip))
-                cut = int((len(clip) * 1000 / 16000 - CUT_MS) / FRAME_MS)
-                sub = wk[k - 2:min(len(wk), k + 1)]
-                f2, d2, p2, r2 = compare_open(sub, hs, cut, k + 1 >= len(wk), True)
-                hit2 = any(w == 1 for w, _, _ in f2)
-                log(f"   slice word end +{after}s cap {cap}s ({start:.2f}-{end:.2f}): {'CAUGHT' if hit2 else 'missed'}, done word {d2}, heard on it: {show_word(sub, 2, hs, p2, r2)}")
+    tw = {}
+    for r, h in cpairs:
+        tw.setdefault(cref[r]["w"], []).append(hd[h]["t"] * FRAME_MS / 1000.0)
+    WORDS[ayah] = (words, x, tw)
+
+# The app's check of a flagged word: words k-1 (lead-in, not judged), k, k+1, on the audio from the start of word k-1
+# (less 0.4 s) to "now", at most CAP seconds; now = the end of word k plus AFTER.
+stats = {}
+for span in (False, True):
+    SPAN = span
+    for after in (0.3, 0.6, 1.0):
+        for cap in (1.5, 2.0, 2.5, 3.0, 3.5):
+            st = dict(caught=0, cases=0, false=0, right=0, unsure=0, wrong_right=0, ms=[])
+            for ayah, (words, x, tw) in WORDS.items():
+                for k in range(3, len(words)):
+                    if (k - 1) not in tw or (k - 2) not in tw:
+                        continue
+                    start0 = min(tw[k - 2]) - 0.4
+                    end = min(len(x) / 16000, max(tw[k - 1]) + after)
+                    start = max(0.0, start0, end - cap)
+                    clip = x[int(start * 16000):int(end * 16000)]
+                    t0 = time.time()
+                    hs = heard(decode(clip))
+                    st["ms"].append((time.time() - t0) * 1000)
+                    cut = int((len(clip) * 1000 / 16000 - CUT_MS) / FRAME_MS)
+                    last = k + 1 >= len(words)
+                    sub = words[k - 2:min(len(words), k + 1)]
+                    f, d, _, _ = compare_open(sub, hs, cut, last, True)
+                    if any(w == 1 for w, _, _ in f):
+                        st["false"] += 1
+                    elif 1 in RIGHT:
+                        st["right"] += 1
+                    else:
+                        st["unsure"] += 1
+                    wk = change_haraka(words, k)
+                    if wk == words:
+                        continue
+                    st["cases"] += 1
+                    f, d, _, _ = compare_open(wk[k - 2:min(len(wk), k + 1)], hs, cut, last, True)
+                    if any(w == 1 for w, _, _ in f):
+                        st["caught"] += 1
+                    elif 1 in RIGHT:
+                        st["wrong_right"] += 1
+            ms = sorted(st["ms"])
+            n = st["false"] + st["right"] + st["unsure"]
+            log(f"span={'first found' if span else 'from start'} now=word end+{after}s cap {cap}s: changed word caught {st['caught']}/{st['cases']}, "
+                f"called right {st['wrong_right']}; clean word: right {st['right']}/{n}, unsure {st['unsure']}, FALSE {st['false']}; "
+                f"model {ms[len(ms) // 2]:.0f} ms median")
 
 open(a.out, "w").write("\n".join(lines) + "\n")
