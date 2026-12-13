@@ -608,12 +608,12 @@ private fun HadithCard(
                 TextButton(onClick = { onSimilar(h.id) }) {
                     Icon(ItqanIcons.Link, contentDescription = null, tint = Palette.GoldText, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.hadith_similar, num(similar)), color = Palette.GoldText, style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.hadith_similar, num(similar)), color = Palette.GoldText, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
             }
             if (onOpen != null) {
                 TextButton(onClick = { onOpen(h) }) {
-                    Text(stringResource(R.string.hadith_open_in_book), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.hadith_open_in_book), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
             }
         }

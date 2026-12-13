@@ -594,7 +594,7 @@
     <string name="hadith_similar_title">Similar texts in other books</string>
     <string name="hadith_similar_note">Linked automatically by similar wording in other books, not a scholar\'s takhrij. It can miss some and can link two hadiths that are only close in wording.</string>
     <string name="hadith_similar_none">No similar texts.</string>
-    <string name="hadith_open_in_book">Show in book</string>
+    <string name="hadith_open_in_book">In book</string>
     <string name="hadith_settings_title">Hadith books</string>
     <string name="hadith_settings_ready">On the phone (%1$s MB)</string>
     <string name="hadith_settings_missing">Not downloaded</string>
