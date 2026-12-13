@@ -507,6 +507,10 @@
     <string name="widget_next">%1$s %2$s</string>
     <string name="widget_wird">ورد اليوم: %1$s</string>
     <string name="widget_wird_none">افتح إتقان لورد اليوم</string>
+    <string name="widget_preview_hijri">٤ رجب ١٤٤٨ هـ</string>
+    <string name="widget_preview_next">العصر ٢:٣٨ م</string>
+    <string name="widget_preview_left" translatable="false">01:24:10</string>
+    <string name="widget_preview_wird">ورد اليوم: سورة الملك ١–١٥</string>
     <string name="channel_prayer">مواقيت الصلاة</string>
     <string name="channel_prayer_desc">تنبيه عند دخول وقت كل صلاة</string>
     <string name="channel_adhkar">الأذكار والورد</string>

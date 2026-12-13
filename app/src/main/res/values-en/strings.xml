@@ -497,6 +497,9 @@
     <string name="widget_next">%1$s %2$s</string>
     <string name="widget_wird">Today\'s wird: %1$s</string>
     <string name="widget_wird_none">Open Itqan for today\'s wird</string>
+    <string name="widget_preview_hijri">4 Rajab 1448 AH</string>
+    <string name="widget_preview_next">Asr 2:38 PM</string>
+    <string name="widget_preview_wird">Today\'s wird: Al-Mulk 1–15</string>
     <string name="channel_prayer">Prayer times</string>
     <string name="channel_prayer_desc">An alert when each prayer\'s time begins</string>
     <string name="channel_adhkar">Adhkar and wird</string>

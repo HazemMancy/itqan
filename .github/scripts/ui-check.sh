@@ -128,6 +128,16 @@ fi
 # home screen widget, the number of alarms set, and the reminders shown when the clock reaches them.
 salah_shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+# Goes back (at most 4 times) until the tab bar shows, without leaving the app.
+to_tabs() {
+  local i
+  for i in 1 2 3 4; do
+    dump
+    python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && return 0
+    adb shell input keyevent KEYCODE_BACK; sleep 1
+  done
+  note "WRONG: couldn't get back to the tabs"; salah_bad=1
+}
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1 || true
 tap Today
@@ -146,6 +156,7 @@ if tap "Set place"; then
     salah_shot en-city-search
     dump
     xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml Cairo 2) && adb shell input tap $xy && sleep 2 || note "WRONG: Cairo not in the city search"
+    if has_text '30.0626, 31.2497'; then note "Cairo picked from the list: 30.0626, 31.2497"; else note "WRONG: picking Cairo didn't set its place"; salah_bad=1; fi
   fi
   # Every reminder on (the notification permission is already granted, so no dialog).
   for label in "Alert at each prayer time" "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep" "A short dhikr through the day" "Wird reminder after Fajr"; do
@@ -159,14 +170,16 @@ if tap "Set place"; then
   done
   salah_shot en-prayer-settings-on
   swipe 50 80 50 20; sleep 1; salah_shot en-prayer-settings-end
+  # Exact alarms (Android 14 asks the reader): the card above offers it; here it is allowed, as after a tap on Allow.
+  adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow || true
   # The widget: Android asks the launcher to add it.
   if tap "Add to home screen"; then
     sleep 2; salah_shot en-widget-ask
-    for b in "ADD AUTOMATICALLY" "Add automatically" "Add" "ADD"; do tap "$b" && break; done
+    for b in "Add to home screen" "ADD AUTOMATICALLY" "Add automatically" "Add"; do tap "$b" && break; done
     sleep 2
   fi
-  adb shell input keyevent KEYCODE_BACK; sleep 2
 fi
+to_tabs Today
 salah_shot en-prayer
 cday=$(TZ=Africa/Cairo date +%F)
 curl -sfL -o /tmp/adhan.jar https://repo1.maven.org/maven2/com/batoulapps/adhan/adhan/1.2.1/adhan-1.2.1.jar || true
@@ -207,7 +220,7 @@ salah_shot en-prayer-chapters
 # The widget on the home screen.
 adb shell input keyevent KEYCODE_HOME; sleep 3
 salah_shot en-widget-home
-if adb shell dumpsys appwidget | grep -q "$PKG"; then note "widget added to the home screen"; else note "widget not added (the launcher may not allow it here)"; fi
+if adb shell dumpsys appwidget | tr -d '\r' | awk '/^Widgets:/{w=1; next} /^[^ ]/{w=0} w' | grep -q "$PKG"; then note "widget added to the home screen"; else note "widget not added (the launcher may not allow it here)"; fi
 adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
 
 # Alarms: with every reminder on, Itqan holds exactly one alarm, for the nearest reminder.
@@ -250,6 +263,8 @@ else
 fi
 # Wake-ups over the run, for the battery report.
 adb shell dumpsys alarm | tr -d '\r' | grep -A3 "u0a[0-9]*:$PKG\|$PKG +" | head -n 8 | while IFS= read -r l; do note "alarm stats: $l"; done
+adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
+to_tabs Today
 
 # Holding an ayah on the Mushaf page opens its copy and share options, with the ayah's text.
 tap Today
