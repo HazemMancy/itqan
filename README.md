@@ -59,4 +59,5 @@ Itqan's code is under the [MIT License](LICENSE). It is built on other people's 
 
 - **Quran text:** [Tanzil](https://tanzil.net) Uthmani text, reproduced verbatim. Please keep it unchanged and keep the credit to Tanzil.
 - **Recognition:** [Tilawa](https://github.com/yazinsai/tilawa) (MIT); its v2 models are CC BY 4.0.
+- **Accurate check (optional):** a converted [Quran Muaalem](https://huggingface.co/obadx/muaalem-model-v3_2) model, under the Quran Muaalem License 1.0 ([licenses/QML-1.0-QuranMuaalem.txt](licenses/QML-1.0-QuranMuaalem.txt)). *This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).* هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.
 - **Fonts:** Amiri Quran and IBM Plex Sans Arabic (SIL Open Font License 1.1).

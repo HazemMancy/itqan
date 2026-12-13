@@ -117,7 +117,7 @@ def _takes_head_mask(layer):
 
 def load_student(vocab_size):
     from transformers import WhisperFeatureExtractor, WhisperModel
-    w = WhisperModel.from_pretrained(STUDENT_ID)
+    w = WhisperModel.from_pretrained(STUDENT_ID, attn_implementation="eager")
     fe = WhisperFeatureExtractor.from_pretrained(STUDENT_ID)
     return Student(w.encoder, vocab_size), fe
 

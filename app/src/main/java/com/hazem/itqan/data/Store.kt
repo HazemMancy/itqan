@@ -49,6 +49,8 @@ data class Settings(
     val mushafNight: Boolean = false,
     /** Recitation: after a page's last ayah, the take goes on to the next page (and surah) by itself. */
     val reciteContinue: Boolean = true,
+    /** The optional accurate check (Quran Muaalem) after each ayah, beside the fast one. Off until the reader turns it on. */
+    val accurateCheck: Boolean = false,
     /** The Mushaf page last open. */
     val lastMushafPage: Int = 1,
     /** Download the whole Mushaf (all page fonts) on its own; off once the reader pauses it. */
@@ -224,6 +226,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mushafFitWidth", s.mushafFitWidth)
                 put("mushafNight", s.mushafNight)
                 put("reciteContinue", s.reciteContinue)
+                put("accurateCheck", s.accurateCheck)
                 put("lastMushafPage", s.lastMushafPage)
                 put("mushafAutoDownload", s.mushafAutoDownload)
                 put("theme", s.theme.name)
@@ -285,6 +288,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mushafFitWidth = s.optBoolean("mushafFitWidth", true),
                 mushafNight = s.optBoolean("mushafNight", false),
                 reciteContinue = s.optBoolean("reciteContinue", true),
+                accurateCheck = s.optBoolean("accurateCheck", false),
                 lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
                 mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
                 theme = ThemeMode.entries.firstOrNull { it.name == s.optString("theme") } ?: ThemeMode.SYSTEM,

@@ -10,7 +10,7 @@ Itqan's own code is under the MIT License (`LICENSE`). It includes or downloads 
 
 MIT License, Copyright (c) 2026 yazinsai. https://github.com/yazinsai/tilawa. Full text: `licenses/MIT-Tilawa.txt`.
 
-On first use the app downloads Tilawa's v2 listener model and its reference from tilawa.dev. The v2 model weights are released under **CC BY 4.0** and are trained on:
+On first use the app downloads Tilawa's v3 listener model (`tilawa-v3-lite-c16-l256-int8` or `tilawa-v3-full-c16-l256-int8`) and its reference `ref-v3.json`. It loads them from this repository's own unchanged copy (branch `resources`, folder `tilawa/v3/`, kept by `.github/workflows/resources.yml` with Tilawa's NOTICE and a SHA256SUMS file), and from https://tilawa.dev/v3/ if that copy can't be reached; the library checks each file's SHA-256 either way. The v3 model weights are released by Tilawa under **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/) and are trained on the sources below, plus about 104 hours of phone and learner audio reclaimed from `tarteel-ai/tlog`:
 
 - tlog (`tarteel-ai/tlog`), by Tarteel, CC BY 4.0.
 - `Salama1429/tarteel-ai-everyayah-Quran`, `azizbekphd/ikhlas_recitations`, `obadx/muaalem-annotated-v3`, `obadx/qdat`, `sobolev210/quran-recitation-errors`, MIT.
@@ -22,13 +22,23 @@ The architecture and training recipe come from k2-fsa icefall (Apache 2.0). Itqa
 
 ## HisnLabs Tajweed v2 (harakat check)
 
-When the experimental harakat check is turned on, the app downloads `onnx/model-int8.onnx` (about 23 MB) from https://huggingface.co/HisnLabs/tajweed-v2 and runs it on the phone. The model and its code (https://github.com/HisnLabs/tajweed) are under the Apache License 2.0. Full text: `licenses/Apache-2.0.txt`. As its authors list:
+When the harakat check is turned on, the app downloads `onnx/model-int8.onnx` (about 23 MB) of https://huggingface.co/HisnLabs/tajweed-v2 and runs it on the phone. It takes the file from this repository's unchanged copy (prerelease `resources-v1`, `tajweed-v2-int8.onnx`, with the licence and a SHA256SUMS file) and from Hugging Face if that copy can't be reached. The model and its code (https://github.com/HisnLabs/tajweed) are under the Apache License 2.0. Full text: `licenses/Apache-2.0.txt`. As its authors list:
 
 - Base encoder: `tarteel-ai/whisper-base-ar-quran`, Apache 2.0.
 - Teacher labels: `obadx/muaalem-model-v3_2`, MIT.
 - Phonetizer: `obadx/quran-transcript`, MIT.
 
-Itqan does not include the model file or HisnLabs' code. Its log-mel features and its comparison of the harakat with the Tanzil text are Itqan's own. Its authors note that the model is a practice aid and not a teacher's judgement.
+The app itself does not include the model file or HisnLabs' code. Its log-mel features and its comparison of the harakat with the Tanzil text are Itqan's own. Its authors note that the model is a practice aid and not a teacher's judgement.
+
+## Quran Muaalem (optional accurate check)
+
+When the reader turns on the optional accurate check, the app downloads `muaalem-int8.onnx` and `muaalem-vocab.json` from this repository's `muaalem-onnx-v1` prerelease and runs them on the phone. They are a derivative of the phoneme level of Quran Muaalem, `obadx/muaalem-model-v3_2` (https://huggingface.co/obadx/muaalem-model-v3_2, revision 5e1a722; code at https://github.com/obadx/quran-muaalem), converted to ONNX and quantised by `tools/muaalem/export.py` in the workflow `.github/workflows/muaalem-model.yml`. Quran Muaalem is under the Quran Muaalem License (QML) 1.0, Copyright (c) 2025 obadx. Full text: `licenses/QML-1.0-QuranMuaalem.txt`; the release carries the model's own LICENSE and NOTICE files too. Itqan is free and has no ads. As that licence requires, the app shows this notice before the accurate check is first used and keeps it in About:
+
+> This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).
+>
+> هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.
+
+The training notebook in `training/` uses Quran Muaalem as a teacher; a model trained with it is a derivative work under the same licence.
 
 ## Madinah Mushaf: King Fahd Glorious Quran Printing Complex
 

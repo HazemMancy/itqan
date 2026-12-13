@@ -17,6 +17,7 @@ import com.hazem.itqan.data.Stage
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.harakat.AudioRing
 import com.hazem.itqan.harakat.Harakat
+import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.harakat.HarakatModel
 import dev.tilawa.SessionPolicy
 import dev.tilawa.TilawaEvent
@@ -169,6 +170,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     /** Ayahs whose harakat were checked in this take, and the checks still running. */
     private val harakatChecked = HashSet<AyahRef>()
     private val harakatJobs = ArrayList<Job>()
+    /** Whether this take also runs the accurate check after each ayah (the setting is on and its model is on the phone). */
+    private var accurateOn = false
+    private val accurateJobs = ArrayList<Job>()
     private var autoFinishing = false
 
     /**
@@ -275,6 +279,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         openAt = -1L
         // The tashkeel model's first run is slow (loading and first-run allocations): pay for it now, not at the first word.
         if (harakatOn) viewModelScope.launch { HarakatModel.warmUp(getApplication()) }
+        AccurateModel.refresh(getApplication())
+        accurateOn = store.current.settings.accurateCheck && AccurateModel.ready
+        if (accurateOn) viewModelScope.launch { AccurateModel.warmUp(getApplication()) }
+        accurateJobs.clear()
         lastAyah = null
         ayahStartMs = 0L
         partialJob = null
@@ -402,6 +410,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             // The last ayah's harakat, if it was recited to its end, and any check still running count in this take.
             checkLastAyah()
             awaitHarakat()
+            awaitAccurate()
             record()
         }
     }
@@ -727,6 +736,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         withTimeoutOrNull(HARAKAT_WAIT_MS) { partialJob?.join() }
         awaitHarakat()
         harakatJobs.clear()
+        awaitAccurate()
+        accurateJobs.clear()
         val lastWord = WordPos(p0.surah, p0.toAyah, q.ayah(p0.surah, p0.toAyah).words.size)
         val endMs = ring.total * 1000 / MicReader.RATE
         val replayMs = (firstSeen[lastWord] ?: (endMs - REPLAY_MS)).coerceIn(maxOf(0L, endMs - AUDIO_KEEP_S * 1000L + 1_000), endMs)
@@ -800,6 +811,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             if (id != takeId || _ui.value.phase != Phase.LISTENING) return@launch
             checkLastAyah()
             awaitHarakat()
+            awaitAccurate()
             val u = _ui.value
             if (id != takeId || u.phase != Phase.LISTENING) return@launch
             if (u.mode == ReciteMode.HIDE && u.mistakes.any { it.errorClass == HARAKA }) return@launch
@@ -830,12 +842,19 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         withTimeoutOrNull(HARAKAT_WAIT_MS) { jobs.forEach { it.join() } }
     }
 
+    /** Waits (longer than for the fast check: the accurate model is slower) for the accurate checks still running. */
+    private suspend fun awaitAccurate() {
+        val jobs = accurateJobs.toList()
+        if (jobs.isEmpty()) return
+        withTimeoutOrNull(ACCURATE_WAIT_MS) { jobs.forEach { it.join() } }
+    }
+
     /**
      * Checks the harakat of [ref], heard from about [startMs] to [endMs] (audio time), when it was recited to its last
      * word. A letter read clearly with another haraka becomes a mistake on its word, announced like any other.
      */
     private fun checkHarakat(ref: AyahRef, startMs: Long, endMs: Long) {
-        if (!harakatOn || !harakatChecked.add(ref)) return
+        if (!(harakatOn || accurateOn) || !harakatChecked.add(ref)) return
         val q = quran ?: return
         val u = _ui.value
         val p = u.passage
@@ -847,6 +866,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         // The words the checks during the ayah already covered aren't checked again: from the last of them (as a lead-in)
         // to the ayah's end. This also lets a long ayah be checked, which didn't fit the model whole.
         val whole = maxOf(0L, startMs - HARAKAT_LEAD_MS) * rate
+        if (accurateOn) checkAccurate(ref, words, whole, to)
+        if (!harakatOn) return
         val lead = if (ref == lastAyah && partialDone >= 1) partialDone else 1
         val from = if (lead == 1) whole else windowStartMs(ref, lead) * rate
         if (to - from > HarakatModel.MAX_SAMPLES) return // still too long to check
@@ -863,6 +884,20 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                 _ui.update { it.copy(harakatRuns = it.harakatRuns + 1, harakatLastMs = ms) }
                 addHaraka(ref, shift(wrong, lead - 1, skip))
             }
+        }
+    }
+
+    /**
+     * The accurate check of [ref] (its Uthmani [words]) on the whole ayah's audio, samples [from] to [to]: run once the
+     * ayah has ended, beside the fast check. Its mistakes join the fast check's (a word already marked isn't marked twice).
+     */
+    private fun checkAccurate(ref: AyahRef, words: List<String>, from: Long, to: Long) {
+        val audio = ring.slice(from, to) ?: return
+        val id = takeId
+        val app = getApplication<Application>()
+        accurateJobs += viewModelScope.launch {
+            val wrong = runCatching { AccurateModel.check(app, audio, words) }.getOrDefault(emptyList())
+            if (id == takeId) addHaraka(ref, wrong)
         }
     }
 
@@ -1015,6 +1050,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val HARAKAT_LEAD_MS = 1_500L
         private const val HARAKAT_TAIL_MS = 300L
         private const val HARAKAT_WAIT_MS = 6_000L
+        private const val ACCURATE_WAIT_MS = 15_000L
         /** How far before the engine placed the reader on a word a windowed harakat check starts. */
         private const val WINDOW_MARGIN_MS = 400L
         private const val TICK_MS = 80L

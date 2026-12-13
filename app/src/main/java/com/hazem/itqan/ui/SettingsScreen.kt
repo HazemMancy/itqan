@@ -64,6 +64,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
 import com.hazem.itqan.data.AlertStrength
+import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.data.AppData
 import com.hazem.itqan.data.DetectSpeed
@@ -291,6 +292,11 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     store.updateSettings { it.copy(harakatCheck = on) }
                     if (on) HarakatModel.ensure(context)
                 }
+                Spacer(Modifier.height(6.dp))
+                AccurateRow(s.accurateCheck) { on ->
+                    store.updateSettings { it.copy(accurateCheck = on) }
+                    if (on) AccurateModel.ensure(context)
+                }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 Spacer(Modifier.height(10.dp))
@@ -432,8 +438,12 @@ The Uthmani Quran text is from Tanzil (https://tanzil.net), reproduced verbatim 
 
 Recitation recognition
 Tilawa (https://tilawa.dev, github.com/yazinsai/tilawa), MIT License, Copyright (c) 2026 yazinsai. Runs on your phone.
-Tilawa v2 listener models, CC BY 4.0. Trained on: tlog by Tarteel (CC BY 4.0); Salama1429/tarteel-ai-everyayah-Quran, azizbekphd/ikhlas_recitations, obadx/muaalem-annotated-v3, obadx/qdat and sobolev210/quran-recitation-errors (MIT); fawazahmed0/quran-audio (CC0 1.0); rabah2026/Quran-Ayah-Corpus and zaibihassan/Quranic-Recitation-Data (Apache 2.0). Architecture from k2-fsa icefall (Apache 2.0).
+Tilawa v3 listener models, CC BY 4.0, loaded from this app's own copy on GitHub. Trained on: tlog by Tarteel (CC BY 4.0); Salama1429/tarteel-ai-everyayah-Quran, azizbekphd/ikhlas_recitations, obadx/muaalem-annotated-v3, obadx/qdat and sobolev210/quran-recitation-errors (MIT); fawazahmed0/quran-audio (CC0 1.0); rabah2026/Quran-Ayah-Corpus and zaibihassan/Quranic-Recitation-Data (Apache 2.0). Architecture from k2-fsa icefall (Apache 2.0).
 ONNX Runtime by Microsoft, MIT License.
+
+Harakat check
+HisnLabs Tajweed v2 (https://huggingface.co/HisnLabs/tajweed-v2), Apache License 2.0, loaded from this app's own copy on GitHub.
+Optional accurate check: Quran Muaalem (obadx/muaalem-model-v3_2, github.com/obadx/quran-muaalem), Copyright (c) 2025 obadx, Quran Muaalem License (QML) 1.0, converted to int8 ONNX for Itqan. The licence text is in the source code (licenses/QML-1.0-QuranMuaalem.txt) and beside the model in its release.
 
 Mushaf pages
 The Madinah Mushaf (1421 H) of the King Fahd Glorious Quran Printing Complex (https://qurancomplex.gov.sa): its page fonts (QCF v2) and surah-title font, © KFGQPC, free to use in software. The page fonts download from the nuqayah/qpc-fonts mirror. Line layout via the Quranic Universal Library (https://qul.tarteel.ai), from manaf/KFGQPC-Madinah-Mushaf.
@@ -462,6 +472,11 @@ fun AboutScreen(onBack: () -> Unit) {
                 Text(stringResource(R.string.settings_version, localDigits(Updater.currentVersion, isArabic())), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium)
+            }
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.accurate_notice_title), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.accurate_notice), style = MaterialTheme.typography.bodySmall)
             }
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.about_credits), style = MaterialTheme.typography.titleSmall)
@@ -653,6 +668,71 @@ private fun HarakatRow(on: Boolean, onChange: (Boolean) -> Unit) {
         }
         HarakatModel.State.Ready -> Text(stringResource(R.string.harakat_ready), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
         HarakatModel.State.Missing -> Text(stringResource(R.string.harakat_missing), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+    }
+}
+
+/**
+ * The optional accurate check: turning it on first shows the download size and the Quranic Teacher notice its licence
+ * asks for, and starts the download only when the reader agrees. Once on, the model's state shows as for [HarakatRow].
+ */
+@Composable
+private fun AccurateRow(on: Boolean, onChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val model by AccurateModel.state.collectAsStateWithLifecycle()
+    var asking by remember { mutableStateOf(false) }
+    LaunchedEffect(on) {
+        AccurateModel.refresh(context)
+        if (on && AccurateModel.state.value == AccurateModel.State.Missing) AccurateModel.ensure(context)
+    }
+    SwitchRow(stringResource(R.string.settings_accurate), stringResource(R.string.settings_accurate_sub), on) { want ->
+        if (want && !AccurateModel.ready) asking = true else onChange(want)
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            containerColor = Palette.Card,
+            title = { Text(stringResource(R.string.accurate_dialog_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.accurate_dialog_size, localDigits("${AccurateModel.SIZE_MB}", isArabic())), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(10.dp))
+                    Text(stringResource(R.string.accurate_notice), style = MaterialTheme.typography.bodyMedium, color = Palette.Red)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    onChange(true)
+                }) { Text(stringResource(R.string.accurate_agree), color = Palette.GreenText) }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
+        )
+    }
+    val m = model
+    if (on) {
+        when (m) {
+            is AccurateModel.State.Downloading -> {
+                Text(
+                    stringResource(R.string.accurate_downloading, localDigits("${(m.fraction * 100).toInt()}", isArabic())),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Palette.Muted,
+                )
+                Spacer(Modifier.height(4.dp))
+                LinearProgressIndicator(progress = { m.fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
+            }
+            is AccurateModel.State.Failed -> {
+                Text(stringResource(R.string.accurate_failed), style = MaterialTheme.typography.bodySmall, color = Palette.Red)
+                TextButton(onClick = { AccurateModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.GreenText) }
+            }
+            AccurateModel.State.Ready -> Text(stringResource(R.string.accurate_ready), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            AccurateModel.State.Missing -> Text(stringResource(R.string.accurate_missing), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        }
+    }
+    if (m == AccurateModel.State.Ready || (!on && m is AccurateModel.State.Downloading)) {
+        TextButton(onClick = {
+            onChange(false)
+            AccurateModel.delete(context)
+        }) { Text(stringResource(R.string.accurate_delete), color = Palette.Muted) }
     }
 }
 
