@@ -460,7 +460,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 quran_search ar-quran-search "قل هو الله أحد" "١١٢:١"
 # The i'rab of an ayah, held down on its page.
 hold 50 45; sleep 3; shot ar-tafsir-hold
-tap "الإعراب"; sleep 2; shot ar-tafsir-irab
+tap "الإعراب"; sleep 2; shot ar-tafsir-irab; dump
 if grep -q 'text="إعراب القرآن (مركز تفسير)"' /tmp/ui.xml; then note "holding an ayah shows its i'rab"; else note "WRONG: no i'rab on the held ayah"; tafsir_bad=1; fi
 if tap "ابن كثير"; then sleep 2; shot ar-tafsir-ibnkathir-card; fi
 if tap "السعدي"; then sleep 3; shot ar-tafsir-saadi; fi
