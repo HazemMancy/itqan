@@ -49,7 +49,11 @@ data class Settings(
     val mushafAutoDownload: Boolean = true,
     /** The memorization goal, if one is set. */
     val goal: Goal? = null,
+    /** Light or dark colours: [ThemeMode.SYSTEM] follows the phone's own dark mode. */
+    val theme: ThemeMode = ThemeMode.SYSTEM,
 )
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /**
  * A memorization goal: memorize [juz] (1..30, or 0 for the whole Quran) between [startDay] and [endDay] (epoch days).
@@ -180,6 +184,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mushafFitWidth", s.mushafFitWidth)
                 put("lastMushafPage", s.lastMushafPage)
                 put("mushafAutoDownload", s.mushafAutoDownload)
+                put("theme", s.theme.name)
                 s.goal?.let { g ->
                     put("goal", JSONObject().apply {
                         put("juz", g.juz)
@@ -237,6 +242,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mushafFitWidth = s.optBoolean("mushafFitWidth", true),
                 lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
                 mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
+                theme = ThemeMode.entries.firstOrNull { it.name == s.optString("theme") } ?: ThemeMode.SYSTEM,
                 goal = s.optJSONObject("goal")?.let { g ->
                     Goal(g.optInt("juz", 30).coerceIn(0, 30), g.optLong("start"), g.optLong("end"))
                 },

@@ -96,6 +96,11 @@
     <string name="back">رجوع</string>
     <string name="settings_language">لغة التطبيق</string>
     <string name="settings_language_note">يظهر التطبيق بلغة واحدة في كل شاشة. نص القرآن يبقى بالعربية دائمًا.</string>
+    <string name="settings_theme">المظهر</string>
+    <string name="theme_system">حسب الهاتف</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="settings_theme_note">الوضع الداكن يغمّق صفحات المصحف أيضًا، بخط فاتح وإطارات ذهبية.</string>
     <string name="settings_remind">تذكير يومي</string>
     <string name="settings_remind_sub">بلطف ودون إلحاح، الساعة %1$s</string>
     <string name="settings_remind_time">وقت التذكير</string>

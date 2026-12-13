@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode: the same colours as Palette's dark ones in ui/theme/Theme.kt, used before the first screen is drawn
+         and behind the status and navigation bars. The launcher icon keeps its cream background. -->
+    <color name="green">#358A68</color>
+    <color name="gold">#D2AE5C</color>
+    <color name="soft_gold">#5C4B1F</color>
+    <color name="cream">#111614</color>
+    <color name="card">#1A211D</color>
+    <color name="ink">#E9E4D6</color>
+</resources>

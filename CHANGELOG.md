@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Dark mode. By default Itqan now follows the phone's own dark mode setting. A new "Appearance" choice in Settings picks System, Light or Dark, and the app switches at once.
+- In dark mode every screen turns dark, the Mushaf pages included: a near-black page, the Quran text in a soft light colour, the surah frames in gold, and the same green, gold and red highlights while reciting, lifted so they stay easy to read. The status and navigation bars follow.
+- A new test checks that the text, the mistake colours and the gold frames keep enough contrast in both light and dark.
+- This release was built and tested on GitHub. It was not tried on a phone before release.
+
 ## 1.1.0
 
 - In-app update fixed. "Check for updates" said the releases page could not be reached, because the app asked GitHub only for the latest full release, and every Itqan build so far is a preview (a GitHub prerelease), which that address leaves out. The app now reads the list of releases and takes the newest preview, so a preview updates itself to the next preview. The signed app, once released, will take only signed releases.

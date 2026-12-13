@@ -196,8 +196,8 @@ private fun RecitePage(page: Int, marks: PageMarks, modifier: Modifier, fitWidth
     }
 }
 
-private val MistakeRed = Color(0xFFB3261E)
-private val MistakeBg = Color(0xFFFBE9E7)
+private val MistakeRed get() = Palette.Red
+private val MistakeBg get() = Palette.RedBg
 
 /** How a visible word of the passage is marked. */
 private class WordLook(val current: Boolean, val mistake: Boolean, val recited: Boolean, val note: Boolean, val flash: Boolean)

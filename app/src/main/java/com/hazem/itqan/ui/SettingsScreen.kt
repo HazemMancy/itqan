@@ -1,5 +1,7 @@
 package com.hazem.itqan.ui
 
+import com.hazem.itqan.applyTheme
+import com.hazem.itqan.data.ThemeMode
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -124,6 +126,38 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.settings_language_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
+
+            // Light or dark
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.background(Palette.Line, RoundedCornerShape(50)).padding(3.dp)) {
+                    listOf(
+                        ThemeMode.SYSTEM to R.string.theme_system,
+                        ThemeMode.LIGHT to R.string.theme_light,
+                        ThemeMode.DARK to R.string.theme_dark,
+                    ).forEach { (mode, label) ->
+                        val on = s.theme == mode
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .background(if (on) Palette.Green else Color.Transparent, RoundedCornerShape(50))
+                                .clickable {
+                                    if (!on) {
+                                        store.updateSettings { it.copy(theme = mode) }
+                                        applyTheme(mode)
+                                    }
+                                }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = if (on) Color.White else Palette.Ink)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.settings_theme_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
 
             // Mushaf and listening
@@ -560,7 +594,7 @@ private fun HarakatRow(on: Boolean, onChange: (Boolean) -> Unit) {
             LinearProgressIndicator(progress = { m.fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
         }
         is HarakatModel.State.Failed -> {
-            Text(stringResource(R.string.harakat_failed), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB3261E))
+            Text(stringResource(R.string.harakat_failed), style = MaterialTheme.typography.bodySmall, color = Palette.Red)
             TextButton(onClick = { HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.Green) }
         }
         HarakatModel.State.Ready -> Text(stringResource(R.string.harakat_ready), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
