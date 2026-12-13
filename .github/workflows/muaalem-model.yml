@@ -64,7 +64,11 @@ jobs:
                       minshawi:5242 minshawi:5243 minshawi:5244 minshawi:6222 abdulbasitmurattal:1 abdulbasitmurattal:2 abdulbasitmurattal:5245 \
                       calib-husary:8 calib-husary:9 calib-husary:10 calib-alafasy:1 calib-alafasy:2 calib-alafasy:3 calib-minshawi:6223 calib-minshawi:9; do
             who=${pair%%:*}; n=${pair##*:}; ed=${who#calib-}
-            curl -fsSL --retry 4 -o "/tmp/$who-$n.mp3" "https://cdn.islamic.network/quran/audio/128/ar.$ed/$n.mp3"
+            got=""
+            for kbps in 128 192 64; do
+              if curl -fsSL --retry 3 -o "/tmp/$who-$n.mp3" "https://cdn.islamic.network/quran/audio/$kbps/ar.$ed/$n.mp3"; then got=$kbps; break; fi
+            done
+            if [ -z "$got" ]; then echo "::warning::no audio for $ed $n, skipped"; continue; fi
             ffmpeg -loglevel error -y -i "/tmp/$who-$n.mp3" -ac 1 -ar 16000 -f f32le "clips/$who-$n.f32"
           done
           ls -l clips
