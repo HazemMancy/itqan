@@ -169,8 +169,17 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private var session: TilawaSession? = null
     private var collector: Job? = null
     private var feeder: Job? = null
-    private var mic: MicReader? = null
+    private var mic: AudioSource? = null
     private var finishing = false
+
+    /** Test only: when set, a take reads this 16 kHz audio at real speed instead of the microphone. */
+    internal var testAudio: FloatArray? = null
+    /** Test only: changes the expected words of an ayah before its harakat check (to make a tashkeel mistake). */
+    internal var testWords: ((AyahRef, List<String>) -> List<String>)? = null
+    /** Test only: the wall-clock time of the take's audio time 0, and when the engine first placed the reader on each word. */
+    internal val testAudioStart: Long get() = audioStart
+    internal fun testFirstSeen(): Map<WordPos, Long> = HashMap(firstSeen)
+
     private var takeId = 0
 
     init {
@@ -283,7 +292,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     /** Reads the microphone on a thread of its own and hands the audio to the session in order. */
     private fun openMic(s: TilawaSession, id: Int) {
         val chunks = Channel<FloatArray>(Channel.UNLIMITED)
-        val reader = MicReader(
+        val fed = testAudio
+        val reader: AudioSource = if (fed != null) PcmFeed(fed, onChunk = { samples ->
+            if (audioStart == 0L) audioStart = SystemClock.elapsedRealtime() - samples.size * 1000L / MicReader.RATE
+            chunks.trySend(samples)
+        }, onStop = { chunks.close() }) else MicReader(
             onChunk = { samples ->
                 if (audioStart == 0L) audioStart = SystemClock.elapsedRealtime() - samples.size * 1000L / MicReader.RATE
                 chunks.trySend(samples)
@@ -662,7 +675,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val u = _ui.value
         val p = u.passage
         if (u.mode != ReciteMode.FREE && p != null && !p.contains(ref.surah, ref.ayah)) return
-        val words = q.ayah(ref.surah, ref.ayah).words
+        val words = expectedWords(q, ref)
         if (WordPos(ref.surah, ref.ayah, words.size) !in u.recited) return
         val rate = MicReader.RATE / 1000L
         val from = maxOf(0L, startMs - HARAKAT_LEAD_MS) * rate
@@ -672,7 +685,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val id = takeId
         val app = getApplication<Application>()
         harakatJobs += viewModelScope.launch {
+            val t0 = SystemClock.elapsedRealtime()
             val wrong = runCatching { HarakatModel.check(app, audio, words) }.getOrDefault(emptyList())
+            LatencyLog.harakat(SystemClock.elapsedRealtime() - t0)
             if (id == takeId) addHaraka(ref, wrong)
         }
     }
@@ -694,7 +709,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val u = _ui.value
         val p = u.passage
         if (u.mode != ReciteMode.FREE && p != null && !p.contains(ref.surah, ref.ayah)) return
-        val words = q.ayah(ref.surah, ref.ayah).words
+        val words = expectedWords(q, ref)
         if (upTo >= words.size) return
         val rate = MicReader.RATE / 1000L
         val from = maxOf(0L, ayahStartMs - HARAKAT_LEAD_MS) * rate
@@ -705,9 +720,16 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val id = takeId
         val app = getApplication<Application>()
         partialJob = viewModelScope.launch {
+            val t0 = SystemClock.elapsedRealtime()
             val wrong = runCatching { HarakatModel.check(app, audio, words.take(upTo)) }.getOrDefault(emptyList())
+            LatencyLog.harakat(SystemClock.elapsedRealtime() - t0)
             if (id == takeId && _ui.value.phase == Phase.LISTENING) addHaraka(ref, wrong)
         }
+    }
+
+    private fun expectedWords(q: Quran, ref: AyahRef): List<String> {
+        val words = q.ayah(ref.surah, ref.ayah).words
+        return testWords?.invoke(ref, words) ?: words
     }
 
     /** Shows and announces the haraka mistakes [wrong] found in [ref] (each word once). */
@@ -819,16 +841,68 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
  * The microphone at 16 kHz mono (`VOICE_RECOGNITION`, so no echo cancellation or gain control), read in 40 ms chunks on
  * a thread of its own. Reports loudness and how long it has heard only silence, so a muted or busy microphone shows.
  */
+/** Where a take's audio comes from: the microphone, or (in tests) a recording played at real speed. */
+internal interface AudioSource {
+    fun start()
+    fun halt()
+    fun stop()
+}
+
+/**
+ * Test only: hands [audio] (16 kHz mono) over in 40 ms chunks at real speed, as the microphone would, then [tailMs] of
+ * silence, so a test measures the same delays a reader would see.
+ */
+internal class PcmFeed(
+    private val audio: FloatArray,
+    private val onChunk: (FloatArray) -> Unit,
+    private val onStop: () -> Unit,
+    private val tailMs: Long = 3_000,
+) : AudioSource {
+    @Volatile private var running = true
+    private var feeder: Thread? = null
+
+    override fun start() {
+        feeder = thread(name = "itqan-test-audio") {
+            val chunk = MicReader.RATE / 25
+            val total = audio.size + (tailMs * MicReader.RATE / 1000).toInt()
+            val t0 = SystemClock.elapsedRealtime()
+            var at = 0
+            try {
+                while (running && at < total) {
+                    val due = t0 + at * 1000L / MicReader.RATE
+                    val wait = due - SystemClock.elapsedRealtime()
+                    if (wait > 0) Thread.sleep(wait)
+                    val n = minOf(chunk, total - at)
+                    onChunk(FloatArray(n) { i -> if (at + i < audio.size) audio[at + i] else 0f })
+                    at += n
+                }
+            } catch (_: InterruptedException) {
+            } finally {
+                onStop()
+            }
+        }
+    }
+
+    override fun halt() {
+        running = false
+    }
+
+    override fun stop() {
+        halt()
+        feeder?.join(1_000)
+    }
+}
+
 internal class MicReader(
     private val onChunk: (FloatArray) -> Unit,
     private val onLevel: (level: Float, silentForMs: Long) -> Unit,
     private val onStop: () -> Unit,
-) {
+) : AudioSource {
     @Volatile private var running = true
     private var reader: Thread? = null
 
     @SuppressLint("MissingPermission") // The screen asks for RECORD_AUDIO before starting a take.
-    fun start() {
+    override fun start() {
         val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (min <= 0) throw IllegalStateException(ReciteViewModel.ERR_MIC)
         val record = try {
@@ -876,12 +950,12 @@ internal class MicReader(
     }
 
     /** Stops within one read, from any thread. */
-    fun halt() {
+    override fun halt() {
         running = false
     }
 
     /** Stops and waits for the last chunk to be handed over. */
-    fun stop() {
+    override fun stop() {
         halt()
         reader?.join(1_000)
     }

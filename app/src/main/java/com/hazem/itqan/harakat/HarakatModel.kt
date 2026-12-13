@@ -34,6 +34,9 @@ import kotlinx.coroutines.withContext
 object HarakatModel {
     const val URL_INT8 = "https://huggingface.co/HisnLabs/tajweed-v2/resolve/main/onnx/model-int8.onnx"
     private const val FILE = "tajweed-v2-int8.onnx"
+
+    /** The download, in megabytes, for the text that says what still needs downloading. */
+    const val SIZE_MB = 23
     /** The int8 file is about 23 MB; anything far from that is not the model. */
     private const val MIN_BYTES = 10L * 1024 * 1024
     private const val MAX_BYTES = 60L * 1024 * 1024
@@ -70,6 +73,8 @@ object HarakatModel {
     fun refresh(context: Context) {
         if (job?.isActive == true || _state.value == State.Ready) return
         val f = file(context)
+        // Only the current model stays: an older model file, or a download that stopped half way, is removed.
+        f.parentFile?.listFiles()?.forEach { if (it.name != FILE) it.delete() }
         _state.value = if (f.isFile && f.length() in MIN_BYTES..MAX_BYTES) State.Ready else State.Missing
     }
 

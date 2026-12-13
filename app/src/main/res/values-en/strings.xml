@@ -224,6 +224,13 @@
     <string name="mistake_haraka">In «%1$s» a letter was read with a %2$s; it should be a %3$s.</string>
     <string name="mistake_title_haraka">Tashkeel mistake in %1$s</string>
     <string name="mistake_haraka_letter">In «%1$s» the letter «%2$s» was read with a %3$s; it should be a %4$s.</string>
+    <string name="mushaf_night_on">Night reading</string>
+    <string name="mushaf_night_off">Turn off night reading</string>
+    <string name="settings_mushaf_night">Night reading for the Mushaf</string>
+    <string name="settings_mushaf_night_sub">A black page with white text, the surah frames and ayah markers in clear colours. In reading and reciting, whatever the app\'s appearance.</string>
+    <string name="retry_short">Retry</string>
+    <string name="retry_ayah_short">Retry ayah %1$s</string>
+    <string name="close">Close</string>
     <string name="legend_word">Word mistake</string>
     <string name="legend_haraka">Tashkeel mistake</string>
     <string name="legend_tap">Tap a mistake to see why</string>
@@ -369,4 +376,23 @@
     <string name="recite_show_panel">Show the controls</string>
     <string name="settings_reciter">Reciter for listening</string>
     <string name="harakat_pending">You can recite now. The harakat check starts once the download finishes.</string>
+    <string name="kept_title">Updated to %1$s</string>
+    <string name="kept_all">Everything was kept: the Mushaf, the recitation model, the tashkeel model, reciter audio and your progress. Nothing needs downloading.</string>
+    <string name="kept_some">Your progress and downloads were kept. Still to download:</string>
+    <string name="kept_missing_mushaf">The rest of the Mushaf pages</string>
+    <string name="kept_missing_engine">The recitation model</string>
+    <string name="kept_missing_harakat">The tashkeel model</string>
+    <string name="kept_mb">about %1$s MB</string>
+    <string name="kept_total">About %1$s MB in all.</string>
+    <string name="kept_download_now">Download now</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_sub">Save your progress, plan, mistake history and settings to a file, and bring them back on another phone or after reinstalling.</string>
+    <string name="backup_export">Save backup</string>
+    <string name="backup_import">Restore backup</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_save_failed">Couldn\'t save the file.</string>
+    <string name="backup_not_valid">This file isn\'t an Itqan backup.</string>
+    <string name="backup_confirm">The backup will replace your current progress on this phone. Continue?</string>
+    <string name="backup_replace">Restore</string>
+    <string name="backup_restored">Backup restored.</string>
 </resources>

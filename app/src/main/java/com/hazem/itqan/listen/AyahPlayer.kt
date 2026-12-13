@@ -148,8 +148,32 @@ object AyahPlayer {
         return n + ref.ayah
     }
 
+    /**
+     * Reciter audio lives in the app's own storage, which Android keeps through updates and doesn't clear when space runs
+     * low. 1.2.1 and older kept it in the cache; that folder is moved over once.
+     */
+    fun audioRoot(context: Context): File {
+        val app = context.applicationContext
+        val root = File(app.filesDir, "audio")
+        val old = File(app.cacheDir, "audio")
+        if (old.isDirectory) {
+            root.mkdirs()
+            old.listFiles()?.forEach { reciterDir ->
+                val dest = File(root, reciterDir.name)
+                if (!dest.exists() && reciterDir.renameTo(dest)) return@forEach
+                dest.mkdirs()
+                reciterDir.listFiles()?.forEach { f ->
+                    val to = File(dest, f.name)
+                    if (!to.exists()) f.renameTo(to) || runCatching { f.copyTo(to); true }.getOrDefault(false)
+                }
+            }
+            old.deleteRecursively()
+        }
+        return root
+    }
+
     private suspend fun file(context: Context, quran: Quran, reciter: String, ref: AyahRef): File = withContext(Dispatchers.IO) {
-        val dir = File(File(context.cacheDir, "audio"), reciter).apply { mkdirs() }
+        val dir = File(audioRoot(context), reciter).apply { mkdirs() }
         val n = globalNumber(quran, ref)
         val f = File(dir, "$n.mp3")
         if (f.isFile && f.length() > 1_000) return@withContext f

@@ -1,6 +1,7 @@
 package com.hazem.itqan.recite
 
 import android.content.Context
+import java.io.File
 import dev.tilawa.DownloadProgress
 import dev.tilawa.Tilawa
 import dev.tilawa.TilawaOptions
@@ -40,7 +41,8 @@ object ReciteEngine {
 
     /** True once the model has been downloaded at least once (so loading needs no network). */
     fun isDownloaded(context: Context): Boolean =
-        context.getSharedPreferences("itqan", Context.MODE_PRIVATE).getBoolean("engineReady", false)
+        context.getSharedPreferences("itqan", Context.MODE_PRIVATE).getBoolean("engineReady", false) &&
+            File(context.applicationContext.noBackupFilesDir, "tilawa").walkTopDown().any { it.isFile && it.length() > 1_000_000 }
 
     /**
      * ONNX Runtime threads for the model. One thread (Tilawa's default) can fall behind real time on a mid-range phone,

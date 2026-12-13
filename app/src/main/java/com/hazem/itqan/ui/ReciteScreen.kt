@@ -41,6 +41,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -100,6 +102,7 @@ import com.hazem.itqan.recite.ReciteUi
 import com.hazem.itqan.recite.ReciteViewModel
 import com.hazem.itqan.recite.WordPos
 import com.hazem.itqan.recite.ayahRef
+import com.hazem.itqan.ui.theme.LocalNightPage
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.ui.theme.QuranStyle
 
@@ -109,6 +112,8 @@ private const val WORD_FADE_MS = 180
 /** How long the red flash on a newly caught mistake takes to fade. */
 private const val FLASH_MS = 900
 private const val FOLLOW_MS = 450
+/** How long the short mistake note stays under the page before it hides by itself. */
+private const val MISTAKE_NOTE_MS = 6_000L
 
 @Composable
 fun ReciteScreen(
@@ -134,6 +139,8 @@ fun ReciteScreen(
     var listen by remember { mutableStateOf(false) }
     // The mistake whose explanation is open, by its word (tapped on the page or in the text).
     var explain by remember { mutableStateOf<WordPos?>(null) }
+    // The mistake whose short note under the page was closed, by hand or after a few seconds.
+    var closedNote by remember { mutableStateOf<String?>(null) }
     val playing = playingAyah()
     val free = mode == ReciteMode.FREE
     val hide = mode == ReciteMode.HIDE
@@ -224,11 +231,12 @@ fun ReciteScreen(
                 )
                 if (!free) {
                     IconButton(onClick = { listen = true }, enabled = !busy) {
-                        Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.Green)
+                        Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.GreenText)
                     }
                 }
                 if (side) {
                     FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
+                    NightToggle(data.settings.mushafNight) { on -> store.updateSettings { it.copy(mushafNight = on) } }
                     IconButton(onClick = { panelHidden = true }) {
                         Icon(ItqanIcons.ChevronEnd, contentDescription = stringResource(R.string.recite_hide_panel), tint = Palette.Muted)
                     }
@@ -242,7 +250,7 @@ fun ReciteScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(R.string.review_queue, num(reviewLeft)), style = MaterialTheme.typography.bodyMedium, color = Palette.GoldText, modifier = Modifier.weight(1f))
-                    if (reviewLeft > 0) TextButton(onClick = onReviewNext, enabled = !busy) { Text(stringResource(R.string.review_next), color = Palette.Green) }
+                    if (reviewLeft > 0) TextButton(onClick = onReviewNext, enabled = !busy) { Text(stringResource(R.string.review_next), color = Palette.GreenText) }
                     TextButton(onClick = onReviewEnd, enabled = !busy) { Text(stringResource(R.string.review_end), color = Palette.Muted) }
                 }
             }
@@ -318,11 +326,13 @@ fun ReciteScreen(
                 onMistakeTap = { explain = it },
             )
             val focusAyah = ui.current?.takeIf { passage.contains(it.surah, it.ayah) }?.ayah ?: if (ui.listening) vm.nextAyah(ui) else null
-            RecitePages(
-                passage, marks, twoPages, focusAyah,
-                bodyModifier.padding(horizontal = if (twoPages) 8.dp else 12.dp),
-                fitWidth = fit,
-            )
+            CompositionLocalProvider(LocalNightPage provides data.settings.mushafNight) {
+                RecitePages(
+                    passage, marks, twoPages, focusAyah,
+                    bodyModifier.padding(horizontal = if (twoPages) 8.dp else 12.dp),
+                    fitWidth = fit,
+                )
+            }
         } else CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             LazyColumn(
                 state = list,
@@ -399,7 +409,15 @@ fun ReciteScreen(
         if (list.isEmpty()) {
             explain = null
         } else {
-            MistakeDialog(quran, at, list, ui.listening, data.settings.reciter, onDismiss = { explain = null })
+            MistakeDialog(
+                quran, at, list, ui.listening, data.settings.reciter,
+                retryLabel = if (free) stringResource(R.string.retry) else stringResource(R.string.retry_from, num(at.ayah)),
+                onRetry = {
+                    explain = null
+                    withMic { vm.retryFrom(if (free) null else at.ayah) }
+                },
+                onDismiss = { explain = null },
+            )
         }
     }
     val feedback: @Composable () -> Unit = {
@@ -412,15 +430,31 @@ fun ReciteScreen(
             when (val e = engine) {
                 EngineState.Ready -> {
                     val off = ui.offPassage
-                    val mistake = ui.mistakes.lastOrNull()
-                    // In Hide mode the words of a covered ayah stay hidden, so the colours there aren't explained.
-                    if (ui.mistakes.isNotEmpty() && ui.summary == null && !hide) MistakeLegend(showHaraka = data.settings.harakatCheck)
+                    val newest = ui.mistakes.lastOrNull()
+                    // Outside Hide mode the note under the page hides by itself after a few seconds: the word stays
+                    // coloured on the page, and tapping it explains the mistake.
+                    LaunchedEffect(newest?.id, hide) {
+                        if (newest != null && !hide) {
+                            delay(MISTAKE_NOTE_MS)
+                            closedNote = newest.id
+                        }
+                    }
+                    val mistake = newest?.takeIf { it.id != closedNote }
+                    // In Hide mode the words of a covered ayah stay hidden, so the colours there aren't explained. The
+                    // legend shows once the short note is gone, so the two never take two rows together.
+                    if (ui.mistakes.isNotEmpty() && mistake == null && ui.summary == null && !hide) MistakeLegend(showHaraka = data.settings.harakatCheck)
                     if (!free && off != null && ui.summary == null) {
                         OffPassageCard(quran, passage, off, onRetry = { withMic { vm.retryFrom(vm.nextAyah()) } })
                     } else if (mistake != null && ui.summary == null && hide) {
-                        HiddenMistakeCard(mistake, tries = ui.tries[mistake.at.ayahRef] ?: 1, hint = ui.hint, onRetry = { withMic { vm.retryFrom(mistake.at.ayah) } })
+                        HiddenMistakeCard(
+                            mistake, tries = ui.tries[mistake.at.ayahRef] ?: 1, hint = ui.hint,
+                            onRetry = { withMic { vm.retryFrom(mistake.at.ayah) } }, onClose = { closedNote = mistake.id },
+                        )
                     } else if (mistake != null && ui.summary == null) {
-                        MistakeCard(quran, mistake, free, onRetry = { withMic { vm.retryFrom(if (free) null else mistake.at.ayah) } })
+                        MistakeCard(
+                            quran, mistake, free,
+                            onRetry = { withMic { vm.retryFrom(if (free) null else mistake.at.ayah) } }, onClose = { closedNote = mistake.id },
+                        )
                     } else if (ui.tajweed.isNotEmpty() && ui.summary == null) {
                         TajweedCard(quran, ui.tajweed.last(), free)
                     }
@@ -453,7 +487,7 @@ fun ReciteScreen(
                         Icon(ItqanIcons.ChevronStart, contentDescription = stringResource(R.string.recite_show_panel), tint = Palette.Muted)
                     }
                     IconButton(onClick = { listen = true }, enabled = !busy) {
-                        Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.Green)
+                        Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.GreenText)
                     }
                     if (mode == ReciteMode.HIDE) {
                         IconButton(onClick = { vm.toggleHint() }, enabled = ui.listening) {
@@ -536,7 +570,7 @@ private fun Word(
     harakaOnly: Boolean = false, onTap: (() -> Unit)? = null,
 ) {
     val markColor = if (harakaOnly) Palette.Haraka else MistakeRed
-    val color by animateColorAsState(if (mistake) markColor else if (recited) Palette.Green else Palette.Ink, tween(WORD_FADE_MS), label = "word")
+    val color by animateColorAsState(if (mistake) markColor else if (recited) Palette.GreenText else Palette.Ink, tween(WORD_FADE_MS), label = "word")
     val bg by animateColorAsState(
         when {
             current -> Palette.SoftGold
@@ -593,7 +627,7 @@ private fun AyahWords(
                 onTap = onTap?.let { { it(pos) } },
             )
         }
-        Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.Green else Palette.Gold))
+        Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.GreenText else Palette.Gold))
     }
 }
 
@@ -686,29 +720,13 @@ private suspend fun LazyListState.follow(index: Int) {
  * this was, and once the hint is up, to use it.
  */
 @Composable
-private fun HiddenMistakeCard(m: Mistake, tries: Int, hint: Boolean, onRetry: () -> Unit) {
+private fun HiddenMistakeCard(m: Mistake, tries: Int, hint: Boolean, onRetry: () -> Unit, onClose: () -> Unit) {
     val body = when {
         tries <= ReciteViewModel.MAX_TRIES -> stringResource(R.string.hide_mistake_try, num(tries), num(ReciteViewModel.MAX_TRIES))
         hint -> stringResource(R.string.hide_mistake_hint)
         else -> stringResource(R.string.hide_mistake_more)
     }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(MistakeBg, RoundedCornerShape(16.dp))
-            .border(1.dp, MistakeRed.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            stringResource(R.string.mistake_title, stringResource(R.string.where_ayah, num(m.at.ayah))),
-            style = MaterialTheme.typography.titleSmall,
-            color = MistakeRed,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
-        OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.retry_from, num(m.at.ayah)), color = MistakeRed) }
-    }
+    MistakeNote(MistakeRed, MistakeBg, body, stringResource(R.string.retry_ayah_short, num(m.at.ayah)), onRetry, onClose)
 }
 
 /** The name of a short vowel (fatha, damma or kasra). */
@@ -720,36 +738,39 @@ private fun harakaName(c: Char): String = when (c) {
     else -> stringResource(R.string.haraka_other)
 }
 
-/** The latest mistake, said plainly, with a way to recite that ayah again. */
+/** The latest mistake, said plainly in one short line under the page, with a way to recite that ayah again. */
 @Composable
-private fun MistakeCard(quran: Quran, m: Mistake, free: Boolean, onRetry: () -> Unit) {
+private fun MistakeCard(quran: Quran, m: Mistake, free: Boolean, onRetry: () -> Unit, onClose: () -> Unit) {
     val word = runCatching { quran.ayah(m.at.surah, m.at.ayah).words[m.at.word - 1] }.getOrDefault("")
-    val where = if (free) {
-        stringResource(R.string.where_surah_ayah, surahLabel(quran.surah(m.at.surah)), num(m.at.ayah))
-    } else {
-        stringResource(R.string.where_ayah, num(m.at.ayah))
-    }
-    val what = mistakeText(m, word)
-    val tint = mistakeColor(m)
-    Column(
+    val retry = if (free) stringResource(R.string.retry_short) else stringResource(R.string.retry_ayah_short, num(m.at.ayah))
+    MistakeNote(mistakeColor(m), mistakeBg(m), mistakeText(m, word), retry, onRetry, onClose)
+}
+
+/**
+ * A small note for a mistake: a coloured dot, one or two lines of text, a short retry button and a close button. It
+ * keeps the Mushaf page in view; the full explanation opens from the coloured word itself.
+ */
+@Composable
+private fun MistakeNote(tint: Color, bg: Color, text: String, retry: String, onRetry: () -> Unit, onClose: () -> Unit) {
+    Row(
         Modifier
             .fillMaxWidth()
-            .background(mistakeBg(m), RoundedCornerShape(16.dp))
-            .border(1.dp, tint.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .background(bg, RoundedCornerShape(12.dp))
+            .border(1.dp, tint.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+            .padding(start = 12.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(Modifier.size(8.dp).background(tint, CircleShape))
+        Spacer(Modifier.size(8.dp))
         Text(
-            stringResource(if (m.errorClass == HARAKA) R.string.mistake_title_haraka else R.string.mistake_title, where),
-            style = MaterialTheme.typography.titleSmall, color = tint, fontWeight = FontWeight.SemiBold,
+            text, style = MaterialTheme.typography.bodySmall, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(vertical = 6.dp),
         )
-        Text(what, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
-        Text(stringResource(R.string.mistake_again), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-        OutlinedButton(onClick = onRetry) {
-            Text(
-                if (free) stringResource(R.string.retry) else stringResource(R.string.retry_from, num(m.at.ayah)),
-                color = tint,
-            )
+        TextButton(onClick = onRetry, contentPadding = PaddingValues(horizontal = 8.dp)) {
+            Text(retry, color = tint, style = MaterialTheme.typography.labelLarge)
+        }
+        IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+            Icon(ItqanIcons.Close, contentDescription = stringResource(R.string.close), tint = Palette.Muted, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -803,7 +824,10 @@ private fun LegendDot(color: Color, label: String) {
  * so it doesn't hear the reciter).
  */
 @Composable
-private fun MistakeDialog(quran: Quran, at: WordPos, list: List<Mistake>, listening: Boolean, reciter: String, onDismiss: () -> Unit) {
+private fun MistakeDialog(
+    quran: Quran, at: WordPos, list: List<Mistake>, listening: Boolean, reciter: String,
+    retryLabel: String, onRetry: () -> Unit, onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val word = runCatching { quran.ayah(at.surah, at.ayah).words[at.word - 1] }.getOrDefault("")
     val haraka = list.all { it.errorClass == HARAKA }
@@ -820,7 +844,7 @@ private fun MistakeDialog(quran: Quran, at: WordPos, list: List<Mistake>, listen
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.explain_correct), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                Text(word, style = QuranStyle.copy(fontSize = 28.sp, lineHeight = 52.sp, color = Palette.Green), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                Text(word, style = QuranStyle.copy(fontSize = 28.sp, lineHeight = 52.sp, color = Palette.GreenText), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 for (m in list) {
                     Text(mistakeText(m, word), style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
                     val heard = m.detail?.takeIf { m.errorClass != HARAKA }
@@ -832,7 +856,12 @@ private fun MistakeDialog(quran: Quran, at: WordPos, list: List<Mistake>, listen
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok), color = Palette.Green) } },
+        confirmButton = {
+            Row {
+                TextButton(onClick = onRetry) { Text(retryLabel, color = if (haraka) Palette.Haraka else MistakeRed) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok), color = Palette.GreenText) }
+            }
+        },
         dismissButton = {
             if (!listening) {
                 TextButton(onClick = {
@@ -939,12 +968,12 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
     if (summary != null && !ui.listening) {
         ItqanCard(padding = 14.dp) {
             if (free) {
-                Text(stringResource(R.string.free_summary, num(summary.total)), style = MaterialTheme.typography.titleSmall, color = Palette.Green)
+                Text(stringResource(R.string.free_summary, num(summary.total)), style = MaterialTheme.typography.titleSmall, color = Palette.GreenText)
             } else {
                 Text(
                     stringResource(if (summary.graduated) R.string.portion_learned else R.string.session_saved),
                     style = MaterialTheme.typography.titleSmall,
-                    color = Palette.Green,
+                    color = Palette.GreenText,
                 )
                 Text(stringResource(R.string.session_summary, num(summary.solid), num(summary.total)), style = MaterialTheme.typography.bodyMedium)
             }
@@ -955,7 +984,7 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
                 Text(stringResource(R.string.session_tajweed, num(summary.tajweed)), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText)
             }
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { vm.clearSummary() }) { Text(stringResource(R.string.session_again), color = Palette.Green) }
+            OutlinedButton(onClick = { vm.clearSummary() }) { Text(stringResource(R.string.session_again), color = Palette.GreenText) }
         }
         return
     }
@@ -994,7 +1023,7 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
     )
     if (ui.listening) LevelMeter(vm, active = ui.phase == Phase.LISTENING)
     if (ui.phase == Phase.STARTING || ui.phase == Phase.FINISHING) {
-        LinearProgressIndicator(Modifier.fillMaxWidth(0.5f), color = Palette.Green, trackColor = Palette.Line)
+        LinearProgressIndicator(Modifier.fillMaxWidth(0.5f), color = Palette.GreenText, trackColor = Palette.Line)
     }
     ui.error?.let { Text(errorText(it), style = MaterialTheme.typography.bodySmall, color = MistakeRed, textAlign = TextAlign.Center) }
 
@@ -1061,10 +1090,10 @@ private fun EngineIntro(onDownload: () -> Unit) {
 private fun EngineLoading(fraction: Float?) {
     if (fraction == null || fraction >= 1f) {
         Text(stringResource(R.string.engine_loading), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
-        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
+        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
     } else {
         Text(stringResource(R.string.engine_downloading, num((fraction * 100).toInt())), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
-        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
+        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
     }
 }
 
@@ -1091,7 +1120,7 @@ fun SurahPicker(quran: Quran, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.Green) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.GreenText) } },
     )
 }
 
@@ -1104,7 +1133,7 @@ private fun HarakatStatus(modifier: Modifier = Modifier) {
         is com.hazem.itqan.harakat.HarakatModel.State.Downloading -> Column(
             modifier.fillMaxWidth().background(Palette.GreenTint, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
         ) {
-            Text(stringResource(R.string.harakat_downloading, num((m.fraction * 100).toInt())), style = MaterialTheme.typography.bodySmall, color = Palette.Green)
+            Text(stringResource(R.string.harakat_downloading, num((m.fraction * 100).toInt())), style = MaterialTheme.typography.bodySmall, color = Palette.GreenText)
             Text(stringResource(R.string.harakat_pending), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
         }
         is com.hazem.itqan.harakat.HarakatModel.State.Failed -> Row(
@@ -1112,7 +1141,7 @@ private fun HarakatStatus(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.harakat_failed), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText, modifier = Modifier.weight(1f))
-            TextButton(onClick = { com.hazem.itqan.harakat.HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.Green) }
+            TextButton(onClick = { com.hazem.itqan.harakat.HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.GreenText) }
         }
         else -> {}
     }

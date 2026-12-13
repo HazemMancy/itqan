@@ -39,8 +39,12 @@ android {
         versionCode = versionCodeOf(appVersionName)
         versionName = appVersionName
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
-        // Phones only: the ONNX Runtime and Tilawa native libraries are large, and x86 is emulators.
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        // Phones only: the ONNX Runtime and Tilawa native libraries are large, and x86 is emulators. The speed test on an
+        // emulator (-Pitqan.x86=true) adds x86_64; released builds never do.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            if (providers.gradleProperty("itqan.x86").orNull == "true") abiFilters += "x86_64"
+        }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -137,4 +141,8 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

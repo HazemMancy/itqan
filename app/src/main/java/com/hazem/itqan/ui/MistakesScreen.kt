@@ -105,9 +105,9 @@ private fun WeakRow(quran: Quran, surah: Int, ayah: Int, stat: AyahStat, onRecit
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onRecite) {
-                Icon(ItqanIcons.Mic, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(16.dp))
+                Icon(ItqanIcons.Mic, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.size(6.dp))
-                Text(stringResource(R.string.mistakes_recite), color = Palette.Green)
+                Text(stringResource(R.string.mistakes_recite), color = Palette.GreenText)
             }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onKnown) { Text(stringResource(R.string.mistakes_known), color = Palette.Muted) }

@@ -173,6 +173,9 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 SwitchRow(stringResource(R.string.settings_fit_width), stringResource(R.string.settings_fit_width_sub), s.mushafFitWidth) { on ->
                     store.updateSettings { it.copy(mushafFitWidth = on) }
                 }
+                SwitchRow(stringResource(R.string.settings_mushaf_night), stringResource(R.string.settings_mushaf_night_sub), s.mushafNight) { on ->
+                    store.updateSettings { it.copy(mushafNight = on) }
+                }
                 Row(Modifier.fillMaxWidth().clickable { pickReciter = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.settings_reciter), style = MaterialTheme.typography.bodyLarge)
@@ -209,7 +212,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(stringResource(R.string.settings_remind_time), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Text(timeText, style = MaterialTheme.typography.titleSmall, color = Palette.Green)
+                        Text(timeText, style = MaterialTheme.typography.titleSmall, color = Palette.GreenText)
                     }
                 }
             }
@@ -237,7 +240,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
             ItqanCard(padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.settings_riwaya), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.settings_hafs), style = MaterialTheme.typography.bodyMedium, color = Palette.Green)
+                    Text(stringResource(R.string.settings_hafs), style = MaterialTheme.typography.bodyMedium, color = Palette.GreenText)
                 }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
                 SwitchRow(stringResource(R.string.settings_mistake_vibrate), stringResource(R.string.settings_mistake_vibrate_sub), s.mistakeVibrate) { on ->
@@ -257,7 +260,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                             selected = s.detectSpeed == level,
                             onClick = { store.updateSettings { it.copy(detectSpeed = level) } },
                             label = { Text(stringResource(level.label())) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.Green),
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.GreenText),
                         )
                     }
                 }
@@ -271,7 +274,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                                 selected = s.alertStrength == level,
                                 onClick = { store.updateSettings { it.copy(alertStrength = level) } },
                                 label = { Text(stringResource(level.label())) },
-                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.Green),
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.GreenText),
                             )
                         }
                     }
@@ -317,9 +320,9 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     enabled = update !is UpdateState.Checking && update !is UpdateState.Downloading,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Icon(ItqanIcons.Download, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(18.dp))
+                    Icon(ItqanIcons.Download, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
-                    Text(stringResource(R.string.settings_check_updates), color = Palette.Green)
+                    Text(stringResource(R.string.settings_check_updates), color = Palette.GreenText)
                 }
                 when (update) {
                     UpdateState.Checking -> InlineNote(stringResource(R.string.update_checking))
@@ -332,11 +335,14 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 }
             }
 
+            // Backup
+            BackupCard(store)
+
             // Developer
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.settings_developer), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.developer_name), style = MaterialTheme.typography.titleMedium, color = Palette.Green)
+                Text(stringResource(R.string.developer_name), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText)
                 Text(stringResource(R.string.developer_role), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 Spacer(Modifier.height(8.dp))
                 LinkRow("LinkedIn") { openUrl(context, LINKEDIN) }
@@ -388,7 +394,7 @@ private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChan
 private fun LinkRow(label: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, modifier = Modifier.weight(1f))
-        Icon(ItqanIcons.Open, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(18.dp))
+        Icon(ItqanIcons.Open, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -449,7 +455,7 @@ fun AboutScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             ItqanCard(padding = 16.dp) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = Palette.Green)
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = Palette.GreenText)
                 Text(stringResource(R.string.settings_version, localDigits(Updater.currentVersion, isArabic())), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium)
@@ -497,7 +503,7 @@ fun UpdateDialog(store: Store) {
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { Updater.download(context, r) }) { Text(stringResource(R.string.update_download), color = Palette.Green) }
+                    TextButton(onClick = { Updater.download(context, r) }) { Text(stringResource(R.string.update_download), color = Palette.GreenText) }
                 },
                 dismissButton = {
                     Row {
@@ -547,7 +553,7 @@ fun UpdateDialog(store: Store) {
                     if (st is UpdateState.Confirm) {
                         TextButton(onClick = {
                             runCatching { context.startActivity(st.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        }) { Text(stringResource(R.string.update_install), color = Palette.Green) }
+                        }) { Text(stringResource(R.string.update_install), color = Palette.GreenText) }
                     }
                 },
                 dismissButton = {
@@ -566,7 +572,7 @@ fun UpdateDialog(store: Store) {
             text = { Text(stringResource(R.string.update_allow_unknown)) },
             // The download is kept: once installs are allowed and the user comes back, the install goes on by itself.
             confirmButton = {
-                TextButton(onClick = { Updater.install(context, st.release, st.file) }) { Text(stringResource(R.string.update_install), color = Palette.Green) }
+                TextButton(onClick = { Updater.install(context, st.release, st.file) }) { Text(stringResource(R.string.update_install), color = Palette.GreenText) }
             },
             dismissButton = {
                 TextButton(onClick = { Updater.openInstallPermissionSettings(context) }) { Text(stringResource(R.string.update_open_settings), color = Palette.GoldText) }
@@ -584,7 +590,7 @@ fun UpdateDialog(store: Store) {
                 onDismissRequest = dismiss,
                 containerColor = Palette.Card,
                 text = { Text(stringResource(R.string.update_error, reason)) },
-                confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.ok), color = Palette.Green) } },
+                confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.ok), color = Palette.GreenText) } },
                 // Whatever went wrong here, the release can still be downloaded from GitHub in the browser.
                 dismissButton = {
                     TextButton(onClick = { openUrl(context, Updater.releasesPage); dismiss() }) {
@@ -605,8 +611,8 @@ private fun ProgressDialog(text: String, fraction: Float?, onDismiss: () -> Unit
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(text)
-                if (fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
-                else LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
+                if (fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
+                else LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
             }
         },
         confirmButton = {},
@@ -636,13 +642,70 @@ private fun HarakatRow(on: Boolean, onChange: (Boolean) -> Unit) {
                 color = Palette.Muted,
             )
             Spacer(Modifier.height(4.dp))
-            LinearProgressIndicator(progress = { m.fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
+            LinearProgressIndicator(progress = { m.fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
         }
         is HarakatModel.State.Failed -> {
             Text(stringResource(R.string.harakat_failed), style = MaterialTheme.typography.bodySmall, color = Palette.Red)
-            TextButton(onClick = { HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.Green) }
+            TextButton(onClick = { HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.GreenText) }
         }
         HarakatModel.State.Ready -> Text(stringResource(R.string.harakat_ready), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
         HarakatModel.State.Missing -> Text(stringResource(R.string.harakat_missing), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+    }
+}
+
+/** Saves the progress to a file the reader picks, and brings it back from one (for a new phone or a reinstall). */
+@Composable
+private fun BackupCard(store: Store) {
+    val context = LocalContext.current
+    var note by remember { mutableStateOf<Int?>(null) }
+    var pending by remember { mutableStateOf<com.hazem.itqan.data.AppData?>(null) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        note = runCatching {
+            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.backup(store.current, com.hazem.itqan.BuildConfig.VERSION_NAME).toByteArray()) }
+            R.string.backup_saved
+        }.getOrDefault(R.string.backup_save_failed)
+    }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching {
+            context.contentResolver.openInputStream(uri)!!.use { input ->
+                val bytes = input.readBytes()
+                if (bytes.size > 20 * 1024 * 1024) null else String(bytes)
+            }
+        }.getOrNull()
+        val d = text?.let { Store.restore(it, store.current) }
+        if (d == null) note = R.string.backup_not_valid else pending = d
+    }
+    ItqanCard(padding = 16.dp) {
+        Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.backup_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { save.launch("itqan-backup-${java.time.LocalDate.now()}.json") }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.backup_export), color = Palette.GreenText)
+            }
+            OutlinedButton(onClick = { open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.backup_import), color = Palette.GreenText)
+            }
+        }
+        note?.let { InlineNote(stringResource(it)) }
+    }
+    pending?.let { d ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            containerColor = Palette.Card,
+            title = { Text(stringResource(R.string.backup_import)) },
+            text = { Text(stringResource(R.string.backup_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    store.replaceAll(d)
+                    pending = null
+                    note = R.string.backup_restored
+                }) { Text(stringResource(R.string.backup_replace), color = Palette.GreenText) }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
+        )
     }
 }

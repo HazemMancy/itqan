@@ -121,7 +121,7 @@ fun TodayScreen(
         if (goal == null) {
             ItqanCard(Modifier.clickable { editGoal = true }, padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(ItqanIcons.Flag, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(22.dp))
+                    Icon(ItqanIcons.Flag, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.size(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.goal_set), style = MaterialTheme.typography.titleSmall)
@@ -136,14 +136,14 @@ fun TodayScreen(
         // With a goal, today's new portion is the first of the goal's portions for today not memorized yet.
         val wird = goalToday.map { progress.state(it) }.firstOrNull { it.stage != Stage.REVIEW } ?: progress.currentWird
         if (wird == null) {
-            ItqanCard { Text(stringResource(R.string.plan_done), style = MaterialTheme.typography.titleMedium, color = Palette.Green) }
+            ItqanCard { Text(stringResource(R.string.plan_done), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText) }
         } else {
             WirdCard(quran, wird, onRecite = { onRecite(wird.passage) }, onKnown = { store.savePortion(Srs.graduate(wird, today), today) })
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.today_reviews), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            TextButton(onClick = onAllReviews) { Text(stringResource(R.string.see_all), color = Palette.Green) }
+            TextButton(onClick = onAllReviews) { Text(stringResource(R.string.see_all), color = Palette.GreenText) }
         }
         val due = progress.due(today)
         if (due.isEmpty()) {
@@ -172,7 +172,7 @@ private fun QuickButton(icon: ImageVector, label: String, modifier: Modifier, on
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
         Spacer(Modifier.size(8.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, color = Palette.Ink, maxLines = 1)
     }
@@ -204,9 +204,9 @@ private fun StreakCard(streak: Int, longest: Int, recitedToday: Boolean, reminde
         }
         if (!reminderOn) {
             TextButton(onClick = onSettings) {
-                Icon(ItqanIcons.Bell, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(16.dp))
+                Icon(ItqanIcons.Bell, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.size(6.dp))
-                Text(stringResource(R.string.reminder_prompt), color = Palette.Green)
+                Text(stringResource(R.string.reminder_prompt), color = Palette.GreenText)
             }
         }
     }
@@ -219,19 +219,19 @@ private fun GoalCard(quran: Quran, progress: Progress, goal: Goal, todays: List<
     val leftWords = left.sumOf { progress.words(it) }
     ItqanCard(padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(ItqanIcons.Flag, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(20.dp))
+            Icon(ItqanIcons.Flag, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
             Spacer(Modifier.size(8.dp))
             Text(
                 if (goal.juz == 0) stringResource(R.string.goal_title_all) else stringResource(R.string.goal_title_juz, num(goal.juz)),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onEdit) { Text(stringResource(R.string.goal_edit), color = Palette.Green) }
+            TextButton(onClick = onEdit) { Text(stringResource(R.string.goal_edit), color = Palette.GreenText) }
         }
         LinearProgressIndicator(
             progress = { if (total == 0) 1f else (total - left.size).toFloat() / total },
             modifier = Modifier.fillMaxWidth().height(6.dp),
-            color = Palette.Green,
+            color = Palette.GreenText,
             trackColor = Palette.Line,
             strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
         )
@@ -257,7 +257,7 @@ private fun GoalCard(quran: Quran, progress: Progress, goal: Goal, todays: List<
                 ) {
                     Text(passageTitle(quran, p) + " · " + passageRange(p), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     if (done) Chip(stringResource(R.string.goal_portion_done), Palette.Green, Palette.GreenTint)
-                    else Icon(ItqanIcons.Mic, contentDescription = stringResource(R.string.recite_now), tint = Palette.Green, modifier = Modifier.size(18.dp))
+                    else Icon(ItqanIcons.Mic, contentDescription = stringResource(R.string.recite_now), tint = Palette.GreenText, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -291,7 +291,7 @@ private fun GoalDialog(goal: Goal?, onDismiss: () -> Unit, onSave: (Goal?) -> Un
             TextButton(onClick = {
                 val today = Store.today()
                 onSave(Goal(juz, today, today + days - 1))
-            }) { Text(stringResource(R.string.goal_save), color = Palette.Green) }
+            }) { Text(stringResource(R.string.goal_save), color = Palette.GreenText) }
         },
         dismissButton = {
             if (goal != null) TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.goal_remove), color = Palette.Muted) }

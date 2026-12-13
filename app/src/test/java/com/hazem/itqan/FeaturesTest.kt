@@ -160,6 +160,9 @@ class FeaturesTest {
                 assertTrue(contrast(Palette.Ink, Palette.Card) >= 7f)
                 assertTrue(contrast(Palette.Ink, Palette.SoftGold) >= 4.5f)
                 assertTrue(contrast(Palette.Muted, Palette.Card) >= 4.5f)
+                assertTrue(contrast(Palette.GreenText, Palette.Card) >= 4.5f)
+                assertTrue(contrast(Palette.GreenText, Palette.Cream) >= 4.5f)
+                assertTrue(contrast(Palette.GreenText, Palette.GreenTint) >= 4.5f)
                 assertTrue(contrast(Palette.Red, Palette.RedBg) >= 4.5f)
                 assertTrue(contrast(Palette.Haraka, Palette.HarakaBg) >= 4.5f)
                 assertTrue(contrast(Palette.Haraka, Palette.Card) >= 4.5f)
@@ -171,5 +174,27 @@ class FeaturesTest {
         } finally {
             Palette.dark = wasDark
         }
+    }
+
+    @Test fun backupRestoresProgressAndKeepsPhoneOnlyFields() {
+        val d = AppData(
+            settings = Settings(reciter = "ar.minshawi", mushafNight = true, skippedVersion = "9.9.9", lastSeenVersion = "1.0.0"),
+            ayahStats = mapOf("2:255" to AyahStat(3, 99, 1)),
+            recitedDays = setOf(100L, 101L),
+            goalDay = 101,
+        )
+        val now = AppData(settings = Settings(skippedVersion = null, lastSeenVersion = "1.2.2", lastUpdateCheck = 5))
+        val back = Store.restore(Store.backup(d, "1.2.2"), now)!!
+        assertEquals("ar.minshawi", back.settings.reciter)
+        assertTrue(back.settings.mushafNight)
+        assertEquals(d.ayahStats, back.ayahStats)
+        assertEquals(d.recitedDays, back.recitedDays)
+        assertEquals(101, back.goalDay)
+        assertEquals(null, back.settings.skippedVersion)
+        assertEquals("1.2.2", back.settings.lastSeenVersion)
+        assertEquals(5L, back.settings.lastUpdateCheck)
+        assertEquals(null, Store.restore("{\"app\":\"other\",\"format\":1,\"data\":{}}", now))
+        assertEquals(null, Store.restore("not json", now))
+        assertEquals("1.2.2", Store.decode(Store.encode(now)).settings.lastSeenVersion)
     }
 }

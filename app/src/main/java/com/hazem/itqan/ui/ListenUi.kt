@@ -119,7 +119,7 @@ fun ListenDialog(quran: Quran, store: Store, passage: Passage, onDismiss: () -> 
                 val ayahs = (from..to).map { AyahRef(passage.surah, it) }
                 AyahPlayer.play(context, quran, AyahPlayer.Plan(ayahs, reciter, ayahRepeat, rangeRepeat))
                 onDismiss()
-            }) { Text(stringResource(R.string.listen_play), color = Palette.Green) }
+            }) { Text(stringResource(R.string.listen_play), color = Palette.GreenText) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
     )
@@ -159,9 +159,9 @@ private fun Stepper(value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
         Modifier.fillMaxWidth().background(Palette.Card, RoundedCornerShape(12.dp)).border(1.dp, Palette.Line, RoundedCornerShape(12.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onMinus) { Text("−", style = MaterialTheme.typography.titleLarge, color = Palette.Green) }
+        TextButton(onClick = onMinus) { Text("−", style = MaterialTheme.typography.titleLarge, color = Palette.GreenText) }
         Text(num(value), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        TextButton(onClick = onPlus) { Text("+", style = MaterialTheme.typography.titleLarge, color = Palette.Green) }
+        TextButton(onClick = onPlus) { Text("+", style = MaterialTheme.typography.titleLarge, color = Palette.GreenText) }
     }
 }
 
@@ -195,8 +195,8 @@ fun ListenBar(quran: Quran, showSurah: Boolean, modifier: Modifier = Modifier) {
                 .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (s.loading) CircularProgressIndicator(Modifier.size(18.dp), color = Palette.Green, strokeWidth = 2.dp)
-            else Icon(ItqanIcons.Headphones, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(20.dp))
+            if (s.loading) CircularProgressIndicator(Modifier.size(18.dp), color = Palette.GreenText, strokeWidth = 2.dp)
+            else Icon(ItqanIcons.Headphones, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
             Spacer(Modifier.size(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -204,12 +204,12 @@ fun ListenBar(quran: Quran, showSurah: Boolean, modifier: Modifier = Modifier) {
                     else if (showSurah) stringResource(R.string.listen_now_surah, surahLabel(quran.surah(s.ayah.surah)), num(s.ayah.ayah), num(s.rep), num(s.reps))
                     else stringResource(R.string.listen_now, num(s.ayah.ayah), num(s.rep), num(s.reps)),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Palette.Green,
+                    color = Palette.GreenText,
                 )
                 if (s.rounds > 1) Text(stringResource(R.string.listen_round, num(s.round), num(s.rounds)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
             IconButton(onClick = { AyahPlayer.stop() }, modifier = Modifier.background(Palette.Card, CircleShape)) {
-                Icon(ItqanIcons.Stop, contentDescription = stringResource(R.string.listen_stop), tint = Palette.Green)
+                Icon(ItqanIcons.Stop, contentDescription = stringResource(R.string.listen_stop), tint = Palette.GreenText)
             }
         }
         is AyahPlayer.State.Failed -> Row(

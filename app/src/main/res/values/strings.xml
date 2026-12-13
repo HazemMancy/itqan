@@ -234,6 +234,13 @@
     <string name="mistake_haraka">في كلمة «%1$s» سُمعت %2$s على حرف، والصواب %3$s.</string>
     <string name="mistake_title_haraka">خطأ في التشكيل في %1$s</string>
     <string name="mistake_haraka_letter">في كلمة «%1$s» قُرئ حرف «%2$s» بـ%3$s، والصواب %4$s.</string>
+    <string name="mushaf_night_on">القراءة الليلية</string>
+    <string name="mushaf_night_off">إيقاف القراءة الليلية</string>
+    <string name="settings_mushaf_night">القراءة الليلية للمصحف</string>
+    <string name="settings_mushaf_night_sub">صفحة سوداء ونص أبيض، مع إطار السورة وعلامات الآيات بألوان واضحة. تعمل في القراءة والتسميع، أيًّا كان مظهر التطبيق.</string>
+    <string name="retry_short">أعد</string>
+    <string name="retry_ayah_short">أعد الآية %1$s</string>
+    <string name="close">إغلاق</string>
     <string name="legend_word">خطأ في الكلمة</string>
     <string name="legend_haraka">خطأ في التشكيل</string>
     <string name="legend_tap">اضغط على الخطأ لمعرفة السبب</string>
@@ -379,4 +386,23 @@
     <string name="recite_show_panel">إظهار لوحة التحكم</string>
     <string name="settings_reciter">القارئ في الاستماع</string>
     <string name="harakat_pending">يمكنك التسميع الآن، ويبدأ فحص التشكيل حين يكتمل التنزيل.</string>
+    <string name="kept_title">تم التحديث إلى %1$s</string>
+    <string name="kept_all">بقي كل شيء كما هو: المصحف ونموذج التلاوة ونموذج التشكيل وتلاوات القرّاء وتقدّمك، فلا حاجة لتنزيل شيء.</string>
+    <string name="kept_some">تقدّمك وما نُزِّل محفوظ، وبقي تنزيل ما يلي:</string>
+    <string name="kept_missing_mushaf">بقية صفحات المصحف</string>
+    <string name="kept_missing_engine">نموذج التعرّف على التلاوة</string>
+    <string name="kept_missing_harakat">نموذج فحص التشكيل</string>
+    <string name="kept_mb">نحو %1$s ميجابايت</string>
+    <string name="kept_total">المجموع نحو %1$s ميجابايت.</string>
+    <string name="kept_download_now">نزّل الآن</string>
+    <string name="backup_title">نسخة احتياطية</string>
+    <string name="backup_sub">احفظ تقدّمك وخطتك وسجل الأخطاء والإعدادات في ملف، واسترجعها على هاتف آخر أو بعد إعادة التثبيت.</string>
+    <string name="backup_export">حفظ نسخة</string>
+    <string name="backup_import">استرجاع نسخة</string>
+    <string name="backup_saved">حُفظت النسخة الاحتياطية.</string>
+    <string name="backup_save_failed">تعذّر حفظ الملف.</string>
+    <string name="backup_not_valid">هذا الملف ليس نسخة احتياطية من إتقان.</string>
+    <string name="backup_confirm">سيحلّ ما في النسخة محلّ تقدّمك الحالي على هذا الهاتف. هل تريد المتابعة؟</string>
+    <string name="backup_replace">استرجاع</string>
+    <string name="backup_restored">استُرجعت النسخة الاحتياطية.</string>
 </resources>
