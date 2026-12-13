@@ -12,6 +12,7 @@ on:
       - '.github/workflows/muaalem-model.yml'
       - 'tools/muaalem/**'
       - '!tools/muaalem/bench.py'
+      - '!tools/muaalem/diag.py'
   workflow_dispatch:
 
 permissions:

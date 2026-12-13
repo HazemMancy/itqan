@@ -152,12 +152,14 @@ object AccurateModel {
         val clip = if (audio.size <= OPEN_MAX_SAMPLES) audio else audio.copyOfRange(audio.size - OPEN_MAX_SAMPLES, audio.size)
         if (clip.size < 16_000 / 2) return@withContext Harakat.Open(emptyList(), -1)
         val c = decode(context, clip, sample)
-        val endMs = clip.size * 1000f / 16_000 - CUT_MS
-        Harakat.compareOpen(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), (endMs / FRAME_MS).toInt(), lastIsAyahEnd, skipFirst, limit = 3)
+        if (c.count <= 0) return@withContext Harakat.Open(emptyList(), -1)
+        // The model's output step, measured (40 ms: one output for every two 20 ms feature frames).
+        val audioMs = clip.size * 1000f / 16_000
+        val frameMs = audioMs / c.count
+        Harakat.compareOpen(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), ((audioMs - CUT_MS) / frameMs).toInt(), lastIsAyahEnd, skipFirst, limit = 3, fromFirstFound = true)
     }
 
-    /** The model's output step (two 10 ms feature frames), the audio at the end of an open check not judged yet, and its longest audio. */
-    private const val FRAME_MS = 20f
+    /** The audio at the end of an open check not judged yet (it may end inside a letter), and an open check's longest audio. */
     private const val CUT_MS = 220f
     private const val OPEN_MAX_SAMPLES = 8 * 16_000
     /** Tries of a download (each resuming the one before) before it is shown as failed. */
@@ -258,7 +260,7 @@ object AccurateModel {
             }
             prev = best
         }
-        return HarakatModel.Ctc(symbols, probs, frames, vowels)
+        return HarakatModel.Ctc(symbols, probs, frames, vowels, logprobs.size)
     }
 
     private fun vowelProbs(frame: FloatArray, t: Table): FloatArray {

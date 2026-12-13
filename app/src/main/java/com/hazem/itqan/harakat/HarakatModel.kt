@@ -254,7 +254,7 @@ object HarakatModel {
     }
 
     /** [ctc] with each symbol's frame and, for a short vowel, the three short vowels' probabilities at its surest frame. */
-    class Ctc(val symbols: List<Char>, val probs: List<Float>, val frames: List<Int>, val vowels: List<FloatArray?>)
+    class Ctc(val symbols: List<Char>, val probs: List<Float>, val frames: List<Int>, val vowels: List<FloatArray?>, val count: Int = 0)
 
     private val VOWEL_IDS = listOf(Harakat.FATHA, Harakat.DAMMA, Harakat.KASRA).map { Harakat.SYMBOLS.indexOf(it) + 1 }
 

@@ -287,8 +287,12 @@
     <string name="mushaf_recite_page">Recite the page</string>
     <string name="mushaf_recite_here">Recite from here</string>
     <string name="mushaf_listen_here">Listen from here</string>
+    <string name="ayah_copy">Copy</string>
+    <string name="ayah_share">Share</string>
+    <string name="ayah_copied">Ayah copied</string>
+    <string name="ayah_share_ref">Surah %1$s, ayah %2$s</string>
     <string name="mushaf_ayah_title">%1$s · Ayah %2$s</string>
-    <string name="mushaf_tap_hint">Tap any ayah to recite or listen from there.</string>
+    <string name="mushaf_tap_hint">Tap any ayah to recite or listen from there. Hold it to copy it with tashkeel or share it.</string>
     <string name="mushaf_font_loading">Downloading this Mushaf page\'s font…</string>
     <string name="mushaf_font_failed">Couldn\'t download the page\'s font, so it shows in the app\'s font for now.</string>
     <string name="mushaf_dl_title">The whole Mushaf on your phone</string>

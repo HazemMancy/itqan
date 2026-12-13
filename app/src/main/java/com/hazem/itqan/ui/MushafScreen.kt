@@ -68,6 +68,10 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -123,6 +127,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
     val fit = wide && data.settings.mushafFitWidth
     var page by rememberSaveable { mutableIntStateOf(store.current.settings.lastMushafPage.coerceIn(1, Mushaf.PAGES)) }
     var tapped by remember { mutableStateOf<AyahRef?>(null) }
+    var held by remember { mutableStateOf<AyahRef?>(null) }
     var goTo by remember { mutableStateOf(false) }
     val playing = playingAyah()
     val scope = rememberCoroutineScope()
@@ -209,7 +214,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
         }
         MushafDownloadCard(store, Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
 
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalAyahHold provides { held = it }) {
             HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     if (twoPages && fit) {
@@ -276,6 +281,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
             },
         )
     }
+    held?.let { ref -> AyahShareDialog(quran, ref) { held = null } }
     if (goTo) {
         GoToDialog(quran, onDismiss = { goTo = false }) { p ->
             goTo = false
@@ -501,6 +507,9 @@ private fun PageGeometry.ayahAt(x: Float, y: Float): AyahRef? {
     return AyahRef(word.word.surah, word.word.ayah)
 }
 
+/** What holding down an ayah on a page does (in the reading Mushaf: copy or share it); nothing where not provided. */
+private val LocalAyahHold = staticCompositionLocalOf<((AyahRef) -> Unit)?> { null }
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?, fitWidth: Boolean, onTap: (AyahRef) -> Unit) {
@@ -508,6 +517,8 @@ private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?
     val night = LocalNightPage.current
     val density = LocalDensity.current
     val titles = remember { MushafFonts.titles(context) }
+    val hold by rememberUpdatedState(LocalAyahHold.current)
+    val haptic = LocalHapticFeedback.current
     BoxWithConstraints(if (fitWidth) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val h = if (fitWidth) 0f else constraints.maxHeight.toFloat()
@@ -522,7 +533,13 @@ private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?
             (if (fitWidth) Modifier.fillMaxWidth().height(with(density) { geo.height.toDp() }) else Modifier.fillMaxSize())
                 .bringIntoViewRequester(requester)
                 .pointerInput(geo) {
-                detectTapGestures { pos -> geo.ayahAt(pos.x, pos.y)?.let(onTap) }
+                detectTapGestures(
+                    onLongPress = { pos ->
+                        val h = hold ?: return@detectTapGestures
+                        geo.ayahAt(pos.x, pos.y)?.let { haptic.performHapticFeedback(HapticFeedbackType.LongPress); h(it) }
+                    },
+                    onTap = { pos -> geo.ayahAt(pos.x, pos.y)?.let(onTap) },
+                )
             },
         ) {
             Palette.page(night) {
@@ -616,6 +633,8 @@ internal fun drawBasmala(canvas: android.graphics.Canvas, paint: Paint, geo: Pag
 private fun ReflowText(quran: Quran, page: Int, playing: AyahRef?, onTap: (AyahRef) -> Unit) {
     val ayahs = remember(page) { Mushaf.ayahsOn(quran, page) }
     val measurer = rememberTextMeasurer()
+    val hold by rememberUpdatedState(LocalAyahHold.current)
+    val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth
@@ -627,13 +646,20 @@ private fun ReflowText(quran: Quran, page: Int, playing: AyahRef?, onTap: (AyahR
         val top = ((h - layout.size.height) / 2f).coerceAtLeast(0f)
         Canvas(
             Modifier.fillMaxSize().pointerInput(layout) {
-                detectTapGestures { pos ->
+                fun ayahAt(pos: Offset): AyahRef? {
                     val offset = layout.getOffsetForPosition(Offset(pos.x, pos.y - top))
-                    layout.layoutInput.text.getStringAnnotations(AYAH_TAG, offset, offset).firstOrNull()?.let { a ->
+                    return layout.layoutInput.text.getStringAnnotations(AYAH_TAG, offset, offset).firstOrNull()?.let { a ->
                         val (s, n) = a.item.split(':').map { it.toInt() }
-                        onTap(AyahRef(s, n))
+                        AyahRef(s, n)
                     }
                 }
+                detectTapGestures(
+                    onLongPress = { pos ->
+                        val h = hold ?: return@detectTapGestures
+                        ayahAt(pos)?.let { haptic.performHapticFeedback(HapticFeedbackType.LongPress); h(it) }
+                    },
+                    onTap = { pos -> ayahAt(pos)?.let(onTap) },
+                )
             },
         ) {
             translate(0f, top) {

@@ -30,10 +30,30 @@ rotate() {
   adb shell cmd window user-rotation lock "$1" >/dev/null 2>&1 || true
 }
 
+# Reads the screen into /tmp/ui.xml. A system "isn't responding" dialog (the emulator's launcher stalls on a busy runner)
+# would cover the app: another app's is closed, and the screen read again. Itqan's own fails the run.
+dump() {
+  local i
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    grep -q "t responding" /tmp/ui.xml || return 0
+    local w who
+    who=$(grep -o "text=\"[^\"]*t responding\"" /tmp/ui.xml | head -n 1)
+    if echo "$who" | grep -qi "itqan\|إتقان"; then
+      note "WRONG: $who"; hijri_bad=1
+      w=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Wait") && adb shell input tap $w || adb shell input keyevent KEYCODE_BACK
+    else
+      w=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Close app") && adb shell input tap $w || adb shell input keyevent KEYCODE_BACK
+      note "closed a system dialog: $who"
+    fi
+    sleep 2
+  done
+}
+
 # Taps the first node whose text or content description is $1 (exact). Returns 1 if none is on screen.
 tap() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  dump
   local xy
   xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || { note "not found on screen: $1"; return 1; }
   adb shell input tap $xy
@@ -71,6 +91,54 @@ AR=("اليوم" "التلاوة" "المراجعة" "التقدم" "الإعد�
 adb shell cmd locale set-app-locales $PKG --locales en || true
 sleep 2
 walk en-light "${EN[@]}"
+
+# The Hijri date on Today: the Umm al-Qura date of the device's day (from Java's own Umm al-Qura table), and the next
+# day's once the device clock passes midnight while Today stays open.
+screen_has() {
+  dump
+  grep -q "[\" ]${1//\'/.*}\"" /tmp/ui.xml
+}
+hijri_of() { java .github/scripts/Hijri.java "$1" 2>/dev/null; }
+day=$(adb shell date +%F | tr -d '\r')
+want=$(hijri_of "$day")
+tap Today
+if screen_has "$want"; then note "Hijri date on Today for $day: $want (right)"; else note "WRONG Hijri date on Today for $day: expected $want"; grep -o 'text="[^"]*AH"' /tmp/ui.xml | head -n 2 | while IFS= read -r l; do note "  screen: $l"; done; hijri_bad=1; fi
+shot en-today-hijri
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+if [ "$(adb shell id -u | tr -d '\r')" = 0 ]; then
+  adb shell settings put global auto_time 0
+  adb shell svc power stayon true
+  adb shell date "$(date -d "$day" +%m%d)2359$(date -d "$day" +%Y).45" >/dev/null 2>&1
+  next=$(date -d "$day + 1 day" +%F)
+  want=$(hijri_of "$next")
+  sleep 20
+  if screen_has "$want"; then note "Hijri date after midnight ($next): $want (moved on by itself)"; else note "WRONG: Hijri date did not move on at midnight, expected $want"; grep -o 'text="[^"]*AH"' /tmp/ui.xml | head -n 2 | while IFS= read -r l; do note "  screen: $l"; done; hijri_bad=1; fi
+  shot en-today-after-midnight
+  adb shell settings put global auto_time 1
+  adb shell date "$(date -u +%m%d%H%M%Y.%S)" >/dev/null 2>&1 || true
+  adb unroot >/dev/null 2>&1 || true
+  sleep 3; adb wait-for-device
+else
+  note "midnight check skipped: no root on this emulator"
+fi
+
+# Holding an ayah on the Mushaf page opens its copy and share options, with the ayah's text.
+tap Today
+if tap Mushaf; then
+  sleep 3
+  read -r W H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1 | tr -d '\r')
+  adb shell input swipe $((W / 2)) $((H / 2)) $((W / 2)) $((H / 2)) 1000
+  sleep 2
+  shot en-ayah-hold
+  dump
+  if python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null && python3 .github/scripts/find_node.py /tmp/ui.xml Share >/dev/null; then
+    note "holding an ayah: copy and share offered"
+    grep -o 'text="[^"]*﴾"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done
+  else
+    note "WRONG: holding an ayah on the Mushaf page didn't offer copy and share"; hijri_bad=1
+  fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
 
 # Recitation: start listening for a few seconds (the emulator's microphone sends silence) and stop.
 tap Recite
@@ -118,6 +186,7 @@ else
 fi
 anr=$(adb logcat -d | grep -cE "ANR in $PKG|FATAL EXCEPTION.*$PKG" || true)
 if [ "${anr:-0}" != "0" ]; then note "ANR or fatal exception lines: $anr"; adb logcat -d | grep -E "ANR in $PKG" | head -n 5 | while IFS= read -r l; do note "$l"; done; status=1; fi
+if [ "${hijri_bad:-0}" = 1 ]; then status=1; fi
 ls "$OUT" | wc -l | xargs -I{} echo "{} screenshots"
 echo "::notice title=UI check::$(sed 's/%/%25/g' /tmp/ui.txt | awk '{printf "%s%s", (NR>1 ? "%0A" : ""), $0}')"
 exit $status

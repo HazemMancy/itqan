@@ -43,5 +43,5 @@ jobs:
           done
       - name: Time
         run: |
-          python tools/muaalem/bench.py --models int8.onnx int4.onnx --audio 5243.f32 5246.f32 --out bench.txt
+          python tools/muaalem/bench.py --models int4.onnx --audio 5243.f32 5246.f32 --windows 2.5 3 3.5 4 --threads 3 --arena off --out bench.txt
           echo "::notice title=Muaalem speed (${{ matrix.os }})::$(sed 's/%/%25/g' bench.txt | awk '{printf "%s%s", (NR>1 ? "%0A" : ""), $0}')"

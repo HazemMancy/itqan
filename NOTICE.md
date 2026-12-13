@@ -6,6 +6,8 @@ Itqan's own code is under the MIT License (`LICENSE`). It includes or downloads 
 
 `app/src/main/assets/quran/quran-uthmani.txt` is the Tanzil Uthmani Quran text (https://tanzil.net), taken word for word from Tilawa's `ref-v3.json` reference (which is phonemized from the Tanzil text with quran-transcript 0.6.4, MIT) so that word positions match the recognition engine. Tanzil's terms ask that the text be reproduced verbatim, with Tanzil credited as its source and a link to tanzil.net. Do not change the text.
 
+`app/src/main/assets/quran/waqf.txt` lists where the Mushaf's pause marks (waqf signs, the sakta sign and the sajda sign) stand in each ayah, so that an ayah copied or shared from the app carries them; Tilawa's reference leaves them out. It was built by `.github/scripts/waqf.py` from the Tanzil-based Uthmani edition served by AlQuran Cloud (https://alquran.cloud), keeping only the marks' positions, for the ayahs whose words match the app's text; the words themselves always come from `quran-uthmani.txt`.
+
 ## Tilawa (`dev.tilawa:tilawa-android` 2.4.0)
 
 MIT License, Copyright (c) 2026 yazinsai. https://github.com/yazinsai/tilawa. Full text: `licenses/MIT-Tilawa.txt`.

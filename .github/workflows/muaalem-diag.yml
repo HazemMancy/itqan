@@ -1,0 +1,50 @@
+name: Muaalem diagnosis
+
+# Replays the app's tashkeel comparison with the accurate (Muaalem) model on the latency test's audio and changed words,
+# on the whole ayah and on short slices like a flagged word's check, and publishes what the model heard (diag.txt on the
+# ci-screens release). Used to see why the accurate check misses or clears a mistake.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/muaalem-diag.yml'
+      - 'tools/muaalem/diag.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Packages
+        run: |
+          python -m pip install -q onnxruntime numpy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Model and audio
+        run: |
+          base=https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1
+          curl -fsSL --retry 4 -o m.onnx "$base/muaalem-int4-b128.onnx"
+          curl -fsSL --retry 4 -o vocab.json "$base/muaalem-vocab.json"
+          mkdir -p clips
+          for pair in 67_2:5243 67_3:5244 67_5:5246; do
+            name=${pair%%:*}; n=${pair##*:}
+            curl -fsSL --retry 4 -o "/tmp/$name.mp3" "https://cdn.islamic.network/quran/audio/128/ar.husary/$n.mp3"
+            ffmpeg -loglevel error -y -i "/tmp/$name.mp3" -ac 1 -ar 16000 -f f32le "clips/$name.f32"
+          done
+      - name: Diagnose
+        run: python tools/muaalem/diag.py --model m.onnx --vocab vocab.json --quran app/src/main/assets/quran/quran-uthmani.txt --audio clips --out /tmp/diag.txt
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [ -f /tmp/diag.txt ] || exit 0
+          gh release upload ci-screens /tmp/diag.txt --clobber
