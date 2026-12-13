@@ -44,9 +44,27 @@ object Cities {
         return starts + contains
     }
 
-    /** The nearest city to [lat],[lon] within [maxKm], to name the place the phone is at. */
-    fun nearest(all: List<City>, lat: Double, lon: Double, maxKm: Double = 60.0): City? =
-        all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) }?.takeIf { distanceKm(lat, lon, it.lat, it.lon) <= maxKm }
+    /**
+     * The city that names the place the phone is at. A big city reaches further than a small one (about 21 km for
+     * Cairo, 1.5 km for a district), so a point in central Cairo is named Cairo and not the district next to it, while
+     * a point in Giza is still Giza. Outside every city's reach, the nearest one within [maxKm]. Only the name and the
+     * country come from it: the times use the phone's own place.
+     */
+    fun nearest(all: List<City>, lat: Double, lon: Double, maxKm: Double = 60.0): City? {
+        var best: City? = null
+        var bestScore = Double.MAX_VALUE
+        var closest: City? = null
+        var closestKm = Double.MAX_VALUE
+        for (c in all) {
+            val d = distanceKm(lat, lon, c.lat, c.lon)
+            if (d < closestKm) { closest = c; closestKm = d }
+            val score = d / reachKm(c.population)
+            if (score <= 1 && score < bestScore) { best = c; bestScore = score }
+        }
+        return best ?: closest?.takeIf { closestKm <= maxKm }
+    }
+
+    internal fun reachKm(population: Long): Double = maxOf(1.5, sqrt(population.toDouble()) / 150)
 
     fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val r = 6371.0

@@ -149,7 +149,10 @@ class SalahTest {
     @Test fun citiesAsset() {
         val all = File("src/main/assets/salah/cities.tsv").readLines().mapNotNull(Cities::parse)
         assertTrue(all.size > 13000)
-        assertEquals("Cairo", Cities.nearest(all, 30.05, 31.24)?.name)
+        assertEquals("Cairo", Cities.nearest(all, 30.05, 31.24)?.name) // Bulaq, a district, is a little nearer
+        assertEquals("Cairo", Cities.nearest(all, 30.0444, 31.2357)?.name) // Tahrir Square
+        assertEquals("Giza", Cities.nearest(all, 30.0094, 31.2086)?.name)
+        assertEquals("Alexandria", Cities.nearest(all, 31.20, 29.92)?.name)
         assertEquals(null, Cities.nearest(all, 0.0, -30.0)) // mid-Atlantic
         assertEquals("Cairo", Cities.search(all, "القاهره").first().name)
         assertEquals("Cairo", Cities.search(all, "cairo").first().name)
