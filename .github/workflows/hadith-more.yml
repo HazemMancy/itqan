@@ -1,0 +1,142 @@
+name: Hadith and narrator packs
+
+# Builds two optional downloads for the Hadith tab and keeps two copies of each in this repository (a prerelease and
+# the branch "resources"):
+#   hadith-more-v1  Musnad Ahmad (Mu'assasat al-Risala edition) and al-Darimi (Dar al-Ta'sil edition), see
+#                   .github/scripts/hadith_more.py; it links texts to the first pack, so it reads hadith-v1.db.
+#   rijal-v1        Taqrib al-Tahdhib by Ibn Hajar (ed. Muhammad Awwama), see .github/scripts/rijal.py.
+# Source: the OpenITI corpus (https://github.com/OpenITI), CC BY-NC-SA 4.0, read at pinned commits.
+#
+# The app checks the SHA-256 of what it downloads, so a published v1 is never replaced: the run stops if a pack is
+# already published with other bytes (a changed build needs a new tag and name). Prereleases are never seen by the
+# in-app updater.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the packs
+        type: boolean
+        default: false
+  push:
+    branches: [next-160]
+    paths:
+      - .github/workflows/hadith-more.yml
+      - .github/scripts/hadith_more.py
+      - .github/scripts/rijal.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hadith-more
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      A250: f696aad3d7ebc3c4fcaf0ef9f8fd6d17df736797
+      A275: bcd338b0a4d98cfda90ff189320ddc4142e0f992
+      A875: 84bcccb29e25e83b29d8a662c20a088d0d278a43
+      PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the sources at their pinned commits
+        run: |
+          mkdir -p src
+          get() { curl -fsSL --retry 5 -o "src/$3" "https://raw.githubusercontent.com/OpenITI/$1/$2/$4"; }
+          get 0250AH "$A250" ahmad.md data/0241IbnHanbal/0241IbnHanbal.Musnad/0241IbnHanbal.Musnad.Shamela0025794-ara1.mARkdown
+          get 0275AH "$A275" darimi.md data/0255CabdAllahDarimi/0255CabdAllahDarimi.Sunan/0255CabdAllahDarimi.Sunan.ShamAY0038095-ara4
+          get 0875AH "$A875" taqrib.md data/0852IbnHajarCasqalani/0852IbnHajarCasqalani.TaqribTahdhib/0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1.completed
+          curl -fsSL --retry 5 -o src/hadith-v1.db.gz "https://github.com/${{ github.repository }}/releases/download/hadith-v1/hadith-v1.db.gz"
+          echo "4abb6aa222cbb3f238acbb17fa2547f9c6bb9f74832cf0591980f9b45528f695  src/hadith-v1.db.gz" | sha256sum -c
+          gunzip -k src/hadith-v1.db.gz
+          ls -la src
+
+      - name: Build the packs
+        run: |
+          mkdir -p out
+          OPENITI_COMMITS="0250AH@$A250 0275AH@$A275" python3 -I .github/scripts/hadith_more.py \
+            src/ahmad.md src/darimi.md src/hadith-v1.db out/hadith-more-v1.db out/hadith-more-report.txt
+          OPENITI_COMMIT="0875AH@$A875" python3 -I .github/scripts/rijal.py src/taqrib.md out/rijal-v1.db out/rijal-report.txt
+          for n in hadith-more-v1 rijal-v1; do gzip -9 -n -c "out/$n.db" > "out/$n.db.gz"; done
+          cat > out/SOURCE-LICENSE.txt <<'EOF'
+          Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
+          Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+          These packs are shared under the same licence. Files:
+            0241IbnHanbal.Musnad.Shamela0025794-ara1 (Musnad Ahmad, Mu'assasat al-Risala, 1421/2001)
+            0255CabdAllahDarimi.Sunan.ShamAY0038095-ara4 (al-Darimi, Dar al-Ta'sil, 1436/2015)
+            0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1 (Taqrib al-Tahdhib, ed. Muhammad Awwama, 1406/1986)
+          Changes: page and manuscript marks and footnote markers removed; split into hadiths and entries; verdicts,
+          generations and book symbols of the Taqrib entries read out of the text automatically.
+          EOF
+          ( cd out && sha256sum *.db.gz *.db > SHA256SUMS.txt && cat SHA256SUMS.txt && stat -c '%n %s' *.db.gz *.db | tee SIZES.txt )
+          cat out/*-report.txt
+
+      - name: Check the packs open and search
+        run: |
+          python3 -I - <<'PY'
+          import sqlite3
+          d = sqlite3.connect("out/hadith-more-v1.db")
+          n = dict(d.execute("SELECT book, count FROM book").fetchall())
+          assert n[11] > 27000 and n[12] > 3400, n
+          hits = d.execute("SELECT COUNT(*) FROM hadith_fts WHERE hadith_fts MATCH 'بالنيات'").fetchone()[0]
+          assert hits >= 2, hits
+          r = sqlite3.connect("out/rijal-v1.db")
+          e = r.execute("SELECT COUNT(*) FROM narrator WHERE xref = 0").fetchone()[0]
+          assert e > 8400, e
+          w = r.execute("SELECT COUNT(*) FROM narrator_fts WHERE narrator_fts MATCH 'وكيع بن الجراح'").fetchone()[0]
+          assert w >= 1, w
+          print("books", n, "hits", hits, "narrators", e)
+          PY
+
+      - name: Publish
+        if: env.PUBLISH == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin resources
+          git worktree add -q res origin/resources
+          for p in hadith-more-v1:hadith/more-v1:"Musnad Ahmad and al-Darimi v1" rijal-v1:rijal/v1:"Taqrib al-Tahdhib v1"; do
+            tag=${p%%:*}; rest=${p#*:}; dir=${rest%%:*}; title=${rest#*:}
+            name="$tag.db.gz"
+            want=$(grep " $name\$" out/SHA256SUMS.txt | cut -d' ' -f1)
+            url="https://github.com/${{ github.repository }}/releases/download/$tag/$name"
+            if got=$(curl -fsSL "$url" 2>/dev/null | sha256sum | cut -d' ' -f1) && [ "$got" != "$(printf '' | sha256sum | cut -d' ' -f1)" ]; then
+              if [ "$got" != "$want" ]; then echo "::error::$tag is already published with other bytes ($got); use a new tag"; exit 1; fi
+              echo "$tag already has this build"
+            fi
+            if ! gh release view "$tag" >/dev/null 2>&1; then
+              gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "$title" \
+                --notes "An optional download of the Itqan app, built from the OpenITI corpus (CC BY-NC-SA 4.0) by .github/workflows/hadith-more.yml. The app checks its SHA-256. This is not an app release."
+            fi
+            gh release upload "$tag" "out/$name" out/SHA256SUMS.txt out/SIZES.txt out/SOURCE-LICENSE.txt out/*-report.txt --clobber
+            mkdir -p "res/$dir"
+            cp "out/$name" out/SHA256SUMS.txt out/SIZES.txt out/SOURCE-LICENSE.txt "res/$dir/"
+          done
+          cd res
+          git add hadith/more-v1 rijal/v1
+          if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
+          git commit -q -m "Musnad Ahmad, al-Darimi and Taqrib packs v1 from OpenITI"
+          git push -q origin HEAD:resources
+
+      - name: Check every copy downloads and matches
+        if: env.PUBLISH == 'true'
+        run: |
+          for p in hadith-more-v1:hadith/more-v1 rijal-v1:rijal/v1; do
+            tag=${p%%:*}; dir=${p#*:}; name="$tag.db.gz"
+            want=$(grep " $name\$" out/SHA256SUMS.txt | cut -d' ' -f1)
+            for url in "https://github.com/${{ github.repository }}/releases/download/$tag/$name" \
+                       "https://raw.githubusercontent.com/${{ github.repository }}/resources/$dir/$name"; do
+              for i in 1 2 3 4 5 6; do
+                got=$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1) && [ "$got" = "$want" ] && break
+                sleep 20
+              done
+              echo "$url $got"
+              [ "$got" = "$want" ]
+            done
+          done
