@@ -1,0 +1,14 @@
+18456576 baghawi.db
+27185152 ibnkathir.db
+17088512 irab.db
+2154496 mukhtasar.db
+2269184 muyassar.db
+8802304 saadi.db
+45154304 tabari.db
+3598121 baghawi-v1.db.gz
+5638988 ibnkathir-v1.db.gz
+2008280 irab-v1.db.gz
+628552 mukhtasar-v1.db.gz
+630485 muyassar-v1.db.gz
+2240974 saadi-v1.db.gz
+9138438 tabari-v1.db.gz
