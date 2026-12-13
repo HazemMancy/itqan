@@ -148,8 +148,14 @@ if tap "Set place"; then
   if tap "Use my location"; then
     for i in $(seq 1 8); do adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1; sleep 3; has_text 'text="Cairo' && break; done
     if has_text 'text="Cairo'; then note "place from the emulator's location: Cairo"; else note "the emulator's location gave no place within 24 s"; fi
-    adb logcat -d -s ItqanLocate:I | grep ItqanLocate | while IFS= read -r l; do note "location: ${l##*: }"; done
+    adb logcat -d -s ItqanLocate:I | grep ItqanLocate | while IFS= read -r l; do note "location, first time: ${l##*: }"; done
     salah_shot en-prayer-located
+    # Again, now that the phone knows a recent location: this is the usual case on a real phone.
+    adb logcat -c
+    if tap "Use my location"; then
+      sleep 4
+      adb logcat -d -s ItqanLocate:I | grep ItqanLocate | while IFS= read -r l; do note "location, second time: ${l##*: }"; done
+    fi
   fi
   if tap "Pick a city"; then
     tap "Search a city in English or Arabic"
@@ -220,9 +226,12 @@ salah_shot en-prayer-chapters
 
 # The widget drawn at each size, light and dark (a debug-only screen applies the widget's own views).
 gallery() {
+  adb logcat -c
   adb shell am start -n $PKG/com.hazem.itqan.widget.WidgetGalleryActivity --ez night "$2" >/dev/null; sleep 3
   shot "$1"
-  dump; grep -q 'widget_countdown' /tmp/ui.xml || grep -q 'resource-id="[^"]*widget_next_name"' /tmp/ui.xml || { note "WRONG: widget gallery $1 shows no widget"; salah_bad=1; }
+  # The ticking countdown keeps the screen from going idle, so the activity reports what it drew in the log.
+  n=$(adb logcat -d -s ItqanGallery:I | grep -c 'drew widget' || true)
+  if [ "${n:-0}" -ge 3 ]; then note "widget gallery $1: $n sizes drawn"; else note "WRONG: widget gallery $1 drew ${n:-0} of 3 sizes"; salah_bad=1; fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
 }
 gallery en-widget-sizes false

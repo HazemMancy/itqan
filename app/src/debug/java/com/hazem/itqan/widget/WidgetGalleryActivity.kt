@@ -5,7 +5,9 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.Log
 import android.util.TypedValue
+import com.hazem.itqan.R
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -45,7 +47,11 @@ class WidgetGalleryActivity : Activity() {
             })
             val holder = FrameLayout(this)
             val views = SalahWidget.views(themed, size)
-            holder.addView(views.apply(themed, holder), FrameLayout.LayoutParams(dp(w), dp(h)))
+            val drawn = views.apply(themed, holder)
+            holder.addView(drawn, FrameLayout.LayoutParams(dp(w), dp(h)))
+            if (drawn.findViewById<android.view.View>(R.id.widget_next_name) != null) {
+                Log.i("ItqanGallery", "drew widget ${size.name.lowercase()}")
+            }
             column.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
         }
         setContentView(ScrollView(this).apply { addView(column) })
