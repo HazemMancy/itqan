@@ -159,7 +159,7 @@ object AccurateModel {
 
     /** The model's output symbols: one character per output (or null for one Itqan doesn't use), and the CTC blank. */
     class Table(val chars: Array<Char?>, val blank: Int) {
-        val vowelIds: IntArray = intArrayOf(Harakat.FATHA, Harakat.DAMMA, Harakat.KASRA).map { v -> chars.indexOf(v) }.toIntArray()
+        val vowelIds: IntArray = charArrayOf(Harakat.FATHA, Harakat.DAMMA, Harakat.KASRA).map { v -> chars.indexOf(v) }.toIntArray()
     }
 
     fun parse(json: String): Table {
