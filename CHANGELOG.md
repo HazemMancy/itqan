@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0
+
+- Tafsir and i'rab, in seven books: al-Tafsir al-Muyassar, al-Mukhtasar, al-Sa'di, Ibn Kathir, al-Baghawi, al-Tabari, and the i'rab of the Quran by the Tafsir Center for Quranic Studies. Each book is an optional download of its own (from 0.6 MB for al-Muyassar to 9 MB for al-Tabari), made once, after which it works offline. Downloads resume if cut off and are checked before use.
+- Hold an ayah on the Mushaf page: the ayah opens with its copy and share buttons (as before) and, under them, what the chosen book says on it, with the editors' footnotes. Switch books with the chips at the top, move to the ayah before or after with the arrows, and copy the tafsir with its reference.
+- A tafsir button beside the moon on the Mushaf page shows the chosen book in place of the pages: the tafsir of the page's ayahs, each ayah in the Mushaf's script above what the book says on it, scrolling down when it's long. Swipe left and right to turn the pages as in the Mushaf; tap the button again, or Back, to return to the Mushaf on the same page. When a book explains a few ayahs together (al-Muyassar often does), they show together.
+- Quran quotations inside the tafsir are green between ﴿ ﴾, and al-Sa'di's ayah numbers are marked in gold.
+- The i'rab is the Tafsir Center's. Al-Da'as's i'rab has no open digital copy that may be shared, so it isn't included.
+- The tafsir books can be deleted one by one in Settings. The texts are from the Tafsir Center's database (tafsir.net), CC BY 4.0, credited in About.
+
 ## 1.4.0
 
 - A new Hadith tab: Sahih al-Bukhari, Sahih Muslim, the Sunans of Abu Dawud, at-Tirmidhi, an-Nasa'i and Ibn Majah, the Muwatta of Malik, and the forty hadiths of an-Nawawi, the forty qudsi hadiths and the forty of ad-Dehlawi: 36,104 hadiths in Arabic with full tashkeel. They are an optional download of 12 MB (57 MB on the phone), made once, after which everything works offline. The download resumes if it is cut off, and is checked before it is used.

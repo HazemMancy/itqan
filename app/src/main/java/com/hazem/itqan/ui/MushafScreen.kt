@@ -1,5 +1,9 @@
 package com.hazem.itqan.ui
 
+import androidx.activity.compose.BackHandler
+import com.hazem.itqan.tafsir.TafsirData
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.res.Configuration
 import android.graphics.Paint
 import android.graphics.Rect
@@ -123,7 +127,9 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
     val config = LocalConfiguration.current
     val data by store.data.collectAsStateWithLifecycle()
     val wide = wideScreen(config)
-    val twoPages = data.settings.mushafTwoPages && wide
+    // The tafsir beside the pages: one page at a time, so each swipe turns one Mushaf page.
+    var tafsirMode by rememberSaveable { mutableStateOf(false) }
+    val twoPages = data.settings.mushafTwoPages && wide && !tafsirMode
     // In landscape the pages fill their width and scroll, instead of shrinking to the screen's low height.
     val fit = wide && data.settings.mushafFitWidth
     var page by rememberSaveable { mutableIntStateOf(store.current.settings.lastMushafPage.coerceIn(1, Mushaf.PAGES)) }
@@ -140,6 +146,10 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
     val scope = rememberCoroutineScope()
 
     DisposableEffect(Unit) { onDispose { AyahPlayer.stop() } }
+    val tafsirBook = TafsirData.book(data.settings.tafsirBook).id
+    LaunchedEffect(tafsirMode) { if (tafsirMode) withContext(Dispatchers.IO) { TafsirData.refresh(context) } }
+    // Back from the tafsir view goes to the Mushaf page it was on, not out of the Mushaf.
+    BackHandler(enabled = tafsirMode && !searching && held == null) { tafsirMode = false }
 
     val pager = key(twoPages) {
         rememberPagerState(initialPage = if (twoPages) (page - 1) / 2 else page - 1) { if (twoPages) Mushaf.PAGES / 2 else Mushaf.PAGES }
@@ -203,8 +213,9 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                 )
                 IconButton(onClick = ::listenPage) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.mushaf_listen_page), tint = Palette.GreenText) }
                 IconButton(onClick = ::recitePage) { Icon(ItqanIcons.Mic, contentDescription = stringResource(R.string.mushaf_recite_page), tint = Palette.GreenText) }
-                FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
+                if (!tafsirMode) FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
                 SearchButton { searching = true }
+                TafsirToggle(tafsirMode) { tafsirMode = it }
                 NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
                 TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
             }
@@ -219,15 +230,22 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                 )
             }
             SearchButton { searching = true }
+            TafsirToggle(tafsirMode) { tafsirMode = it }
             NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
             TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
         }
-        MushafDownloadCard(store, Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
+        if (tafsirMode) {
+            TafsirBookChips(tafsirBook, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) { id ->
+                store.updateSettings { it.copy(tafsirBook = id) }
+            }
+        } else MushafDownloadCard(store, Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalAyahHold provides { held = it }) {
             HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    if (twoPages && fit) {
+                    if (tafsirMode) {
+                        TafsirPage(quran, i + 1, tafsirBook, Modifier.fillMaxSize())
+                    } else if (twoPages && fit) {
                         // Both pages as wide as the screen allows, scrolled together from top to bottom.
                         Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
                             MushafPage(quran, 2 * i + 2, marked, Modifier.weight(1f), fitWidth = true) { tapped = it }
@@ -255,7 +273,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (wide) 2.dp else 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ListenBar(quran, showSurah = true)
             // In landscape these two are icons in the top row.
-            if (!wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!wide && !tafsirMode) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionChip(ItqanIcons.Headphones, stringResource(R.string.mushaf_listen_page), Modifier.weight(1f), ::listenPage)
                 ActionChip(ItqanIcons.Mic, stringResource(R.string.mushaf_recite_page), Modifier.weight(1f), ::recitePage)
             }
@@ -291,7 +309,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
             },
         )
     }
-    held?.let { ref -> AyahShareDialog(quran, ref) { held = null } }
+    held?.let { ref -> AyahTafsirScreen(quran, store, ref, onRef = { held = it }, onClose = { held = null }) }
     if (searching) {
         QuranSearchContent(quran, searchQuery, { searchQuery = it }, onBack = { searching = false }) { ref ->
             searching = false
@@ -320,6 +338,18 @@ internal fun FitToggle(fit: Boolean, onChange: (Boolean) -> Unit) {
             if (fit) ItqanIcons.ZoomOut else ItqanIcons.ZoomIn,
             contentDescription = stringResource(if (fit) R.string.mushaf_fit_page else R.string.mushaf_fit_width),
             tint = Palette.GreenText,
+        )
+    }
+}
+
+/** Shows the chosen book of tafsir or i'rab in place of the pages, page by page, or the Mushaf pages again. */
+@Composable
+private fun TafsirToggle(on: Boolean, onChange: (Boolean) -> Unit) {
+    IconButton(onClick = { onChange(!on) }) {
+        Icon(
+            ItqanIcons.Tafsir,
+            contentDescription = stringResource(if (on) R.string.tafsir_hide else R.string.tafsir_show),
+            tint = if (on) Palette.GoldText else Palette.GreenText,
         )
     }
 }

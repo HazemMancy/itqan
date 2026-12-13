@@ -11,11 +11,6 @@ name: Tafsir data
 # The app checks each pack's SHA-256, so a published v1 is never replaced (a changed build needs a new version).
 
 on:
-  # While the packs are being built on a branch (a workflow can be started by hand only from the default branch),
-  # a push that changes the builder runs it and publishes (a published pack is never replaced: see below).
-  push:
-    branches: [next-150]
-    paths: [.github/workflows/tafsir.yml, .github/scripts/tafsir.py]
   workflow_dispatch:
     inputs:
       publish:
@@ -64,7 +59,7 @@ jobs:
         run: gh release upload ci-screens out/tafsir-report.txt out/SHA256SUMS.txt out/SIZES.txt --clobber
 
       - name: Publish to the prerelease
-        if: ${{ inputs.publish || github.event_name == 'push' }}
+        if: ${{ inputs.publish }}
         run: |
           cd out
           for f in *-v1.db.gz; do
@@ -80,7 +75,7 @@ jobs:
           gh release upload "$TAG" *-v1.db.gz SHA256SUMS.txt SIZES.txt tafsir-report.txt --clobber
 
       - name: Keep a second copy on the resources branch
-        if: ${{ inputs.publish || github.event_name == 'push' }}
+        if: ${{ inputs.publish }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

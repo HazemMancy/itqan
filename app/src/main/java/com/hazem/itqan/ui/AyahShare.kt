@@ -76,14 +76,14 @@ fun AyahShareDialog(quran: Quran, ref: AyahRef, onDismiss: () -> Unit) {
     )
 }
 
-private fun copyAyah(context: Context, text: String, done: String) {
+internal fun copyAyah(context: Context, text: String, done: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText("ayah", text))
     // Android 13 and later show their own note when something is copied.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, done, Toast.LENGTH_SHORT).show()
 }
 
-private fun shareAyah(context: Context, text: String, title: String) {
+internal fun shareAyah(context: Context, text: String, title: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
