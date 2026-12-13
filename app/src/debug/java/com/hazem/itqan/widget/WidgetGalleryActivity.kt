@@ -1,0 +1,59 @@
+package com.hazem.itqan.widget
+
+import android.app.Activity
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.util.Log
+import android.util.TypedValue
+import com.hazem.itqan.R
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+/**
+ * Debug builds only: the home screen widget drawn by its own RemoteViews at the three sizes, on a wallpaper-like
+ * background, in light then dark, so the UI check can photograph every size without resizing it on a launcher.
+ * "night" in the intent picks dark.
+ */
+class WidgetGalleryActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val night = intent.getBooleanExtra("night", false)
+        val conf = Configuration(resources.configuration).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        }
+        val themed = createConfigurationContext(conf)
+        fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(40), dp(16), dp(24))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                if (night) intArrayOf(Color.rgb(20, 24, 33), Color.rgb(40, 34, 52)) else intArrayOf(Color.rgb(120, 160, 205), Color.rgb(222, 190, 160)),
+            )
+        }
+        for ((size, w, h) in listOf(Triple(SalahWidget.Size.SMALL, 170, 110), Triple(SalahWidget.Size.MEDIUM, 340, 170), Triple(SalahWidget.Size.LARGE, 340, 240))) {
+            column.addView(TextView(this).apply {
+                text = "${size.name.lowercase()} ${w}x$h dp"
+                setTextColor(Color.WHITE)
+                textSize = 12f
+                setPadding(0, dp(10), 0, dp(4))
+            })
+            val holder = FrameLayout(this)
+            val views = SalahWidget.views(themed, size)
+            val drawn = views.apply(themed, holder)
+            holder.addView(drawn, FrameLayout.LayoutParams(dp(w), dp(h)))
+            if (drawn.findViewById<android.view.View>(R.id.widget_next_name) != null) {
+                Log.i("ItqanGallery", "drew widget ${size.name.lowercase()}")
+            }
+            column.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        }
+        setContentView(ScrollView(this).apply { addView(column) })
+    }
+}

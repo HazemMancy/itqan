@@ -92,22 +92,35 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
 
     var locating by remember { mutableStateOf(false) }
     var locateError by remember { mutableStateOf<Int?>(null) }
+    // The city list is read once, ahead of time, so naming the place costs nothing when the reader taps.
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Cities.all(context) } }
+    suspend fun usePlace(loc: android.location.Location) {
+        val city = withContext(Dispatchers.Default) { Cities.nearest(Cities.all(context), loc.latitude, loc.longitude) }
+        val country = city?.country ?: runCatching { android.icu.util.TimeZone.getRegion(java.util.TimeZone.getDefault().id) }.getOrDefault("")
+        set {
+            it.copy(
+                lat = loc.latitude, lon = loc.longitude, fromGps = true, cityTz = null, country = country,
+                place = city?.label(arabic) ?: "%.3f, %.3f".format(java.util.Locale.ROOT, loc.latitude, loc.longitude),
+            )
+        }
+    }
+    // The place the phone already knows shows at once; a fresh fix then replaces it only if it is over 1 km away.
     fun locate() {
         locating = true
         locateError = null
         scope.launch {
-            val loc = Locate.current(context)
-            if (loc == null) {
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            val quick = Locate.lastKnown(context)
+            if (quick != null) {
+                usePlace(quick)
+                locating = false
+                android.util.Log.i("ItqanLocate", "known place shown after ${android.os.SystemClock.elapsedRealtime() - t0} ms")
+            }
+            val fresh = Locate.fresh(context, if (quick != null) 20_000 else 12_000)
+            android.util.Log.i("ItqanLocate", "fresh fix ${if (fresh != null) "after" else "none within"} ${android.os.SystemClock.elapsedRealtime() - t0} ms")
+            if (fresh != null && (quick == null || fresh.distanceTo(quick) > 1_000)) usePlace(fresh)
+            if (quick == null && fresh == null) {
                 locateError = if (!Locate.enabled(context)) R.string.salah_locate_off else R.string.salah_locate_failed
-            } else {
-                val city = withContext(Dispatchers.Default) { Cities.nearest(Cities.all(context), loc.latitude, loc.longitude) }
-                val country = city?.country ?: runCatching { android.icu.util.TimeZone.getRegion(java.util.TimeZone.getDefault().id) }.getOrDefault("")
-                set {
-                    it.copy(
-                        lat = loc.latitude, lon = loc.longitude, fromGps = true, cityTz = null, country = country,
-                        place = city?.label(arabic) ?: "%.3f, %.3f".format(java.util.Locale.ROOT, loc.latitude, loc.longitude),
-                    )
-                }
             }
             locating = false
         }

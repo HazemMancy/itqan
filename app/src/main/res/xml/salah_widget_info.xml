@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- updatePeriodMillis 0: the app's own alarm redraws the widget at each prayer time and at midnight, nothing more. -->
+<!-- Resizable from 2x1 (next prayer) to 4x3 and more (dates, the five prayers and the wird). updatePeriodMillis 0: the app's own alarm redraws the widget at each prayer time and at midnight, nothing more. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_salah"
     android:minWidth="250dp"
     android:minHeight="100dp"
-    android:minResizeWidth="180dp"
-    android:minResizeHeight="90dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="50dp"
     android:previewLayout="@layout/widget_salah_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"

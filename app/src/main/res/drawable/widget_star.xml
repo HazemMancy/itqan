@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An eight-pointed star (two squares, one turned) with a ring: the widget's corner decoration. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <path
+        android:pathData="M60,8 L96.77,23.23 L112,60 L96.77,96.77 L60,112 L23.23,96.77 L8,60 L23.23,23.23 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="@color/wg_gold" />
+    <path
+        android:pathData="M23.23,23.23 L96.77,23.23 L96.77,96.77 L23.23,96.77 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="@color/wg_gold" />
+    <path
+        android:pathData="M60,8 L112,60 L60,112 L8,60 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="@color/wg_gold" />
+    <path
+        android:pathData="M60,38 A22,22 0 1,1 59.99,38 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="@color/wg_gold" />
+</vector>

@@ -113,9 +113,11 @@ object SalahAlarms {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    fun timeText(context: Context, at: Instant, zone: ZoneId): String {
+    /** A time as the phone shows times (12 or 24 hours); [short] leaves out AM/PM, for the widget's row of five. */
+    fun timeText(context: Context, at: Instant, zone: ZoneId, short: Boolean = false): String {
         val arabic = context.resources.configuration.locales[0].language == "ar"
-        val f = DateTimeFormatter.ofPattern(if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a", if (arabic) Locale("ar") else Locale.ENGLISH)
+        val h24 = android.text.format.DateFormat.is24HourFormat(context)
+        val f = DateTimeFormatter.ofPattern(if (h24) "HH:mm" else if (short) "h:mm" else "h:mm a", if (arabic) Locale("ar") else Locale.ENGLISH)
         val text = at.atZone(zone).format(f)
         return if (arabic) com.hazem.itqan.ui.localDigits(text, true) else text
     }

@@ -504,11 +504,18 @@
     <string name="widget_added_note">وافق على الإضافة في النافذة التي تظهر. إن لم تظهر، اضغط مطولاً على الشاشة الرئيسية واختر الأدوات (Widgets).</string>
     <string name="widget_description">التاريخ الهجري، والصلاة القادمة مع العد التنازلي، وورد اليوم</string>
     <string name="widget_no_place">افتح إتقان وحدّد مكانك</string>
-    <string name="widget_next">%1$s %2$s</string>
     <string name="widget_wird">ورد اليوم: %1$s</string>
     <string name="widget_wird_none">افتح إتقان لورد اليوم</string>
     <string name="widget_preview_hijri">٤ رجب ١٤٤٨ هـ</string>
-    <string name="widget_preview_next">العصر ٢:٣٨ م</string>
+    <string name="widget_preview_next">العصر</string>
+    <string name="widget_preview_time">٢:٣٨ م</string>
+    <string name="widget_preview_place">القاهرة</string>
+    <string name="widget_preview_greg">الأحد ١٣ ديسمبر ٢٠٢٦</string>
+    <string name="widget_preview_t0">٥:٠٩</string>
+    <string name="widget_preview_t1">١١:٥٠</string>
+    <string name="widget_preview_t2">٢:٣٨</string>
+    <string name="widget_preview_t3">٤:٥٦</string>
+    <string name="widget_preview_t4">٦:١٩</string>
     <string name="widget_preview_left" translatable="false">01:24:10</string>
     <string name="widget_preview_wird">ورد اليوم: سورة الملك ١–١٥</string>
     <string name="channel_prayer">مواقيت الصلاة</string>
