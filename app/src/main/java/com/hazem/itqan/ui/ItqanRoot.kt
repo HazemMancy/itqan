@@ -151,6 +151,8 @@ fun ItqanRoot() {
     // A search the notification-style intent asked the Mushaf to open with (used by the UI check).
     var mushafSearch by rememberSaveable { mutableStateOf<String?>(null) }
     var mushafSearchTurn by rememberSaveable { mutableStateOf(0) }
+    // A search link opens the Mushaf on its search once; the Mushaf opened any other way opens on its pages.
+    LaunchedEffect(overlay) { if (overlay != Overlay.MUSHAF) mushafSearch = null }
     LaunchedEffect(pendingOpen) {
         val open = pendingOpen ?: return@LaunchedEffect
         PendingOpen.target.value = null

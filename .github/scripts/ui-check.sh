@@ -366,7 +366,7 @@ if tap "Sahih al-Bukhari"; then
     if tap Share; then sleep 2; shot en-hadith-share; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
     if tap_prefix "Similar texts ("; then
       sleep 1; shot en-hadith-similar
-      dump; n=$(grep -c 'text="Show in book"' /tmp/ui.xml || true)
+      dump; n=$(grep -c 'text="\(Show in book\|In book\)"' /tmp/ui.xml || true)
       note "similar texts for Bukhari 1: ${n:-0} cards (the database has 5: Abu Dawud 2201, Tirmidhi 1647, Nasai 75, Ibn Majah 4227, Nawawi 1)"
       swipe 50 80 50 25; sleep 1; shot en-hadith-similar2
       adb shell input keyevent KEYCODE_BACK; sleep 1
