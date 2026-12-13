@@ -87,7 +87,9 @@ class LatencyBenchmark {
 
     private fun stats(): String {
         val s = LatencyLog.stats.value
-        return "engine lag avg ${s.lagAvgMs} max ${s.lagMaxMs} ms; tashkeel model avg ${s.harakatAvgMs} max ${s.harakatMaxMs} ms over ${s.harakatRuns} checks"
+        val sus = s.all.mapNotNull { it.fromSuspectMs }
+        val hold = if (sus.isEmpty()) "" else "suspicion to screen avg ${sus.sum() / sus.size} ms; "
+        return hold + "engine lag avg ${s.lagAvgMs} max ${s.lagMaxMs} ms; tashkeel model avg ${s.harakatAvgMs} max ${s.harakatMaxMs} ms over ${s.harakatRuns} checks"
     }
 
     /** Milliseconds from [refAudioMs] (audio time) to the first mistake shown that [match] accepts, or null. */

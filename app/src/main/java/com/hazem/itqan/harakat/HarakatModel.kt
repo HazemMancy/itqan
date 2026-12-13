@@ -188,6 +188,12 @@ object HarakatModel {
         Harakat.compare(words, Harakat.heard(symbols, probs))
     }
 
+    /** Loads the model and runs it once on a second of silence, so the first real check isn't slowed by either. */
+    suspend fun warmUp(context: Context) = withContext(worker) {
+        if (!ready || session != null) return@withContext
+        runCatching { decode(load(file(context)), FloatArray(16_000)) }
+    }
+
     private fun FloatArray.takeLast(n: Int): FloatArray = if (size <= n) this else copyOfRange(size - n, size)
 
     private fun decode(s: OrtSession, audio: FloatArray): Pair<List<Char>, List<Float>> {
