@@ -46,6 +46,8 @@ data class Settings(
     val mushafFitWidth: Boolean = true,
     /** Night reading: the Mushaf pages drawn black with white text, whatever the app's own theme. */
     val mushafNight: Boolean = false,
+    /** The book shown beside the Mushaf and when an ayah is held: a [com.hazem.itqan.tafsir.TafsirBook] id. */
+    val tafsirBook: String = "saadi",
     /** Recitation: after a page's last ayah, the take goes on to the next page (and surah) by itself. */
     val reciteContinue: Boolean = true,
     /** The accurate check (Quran Muaalem) while reciting and after each ayah, beside the fast one. On by default. */
@@ -315,6 +317,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mushafTwoPages", s.mushafTwoPages)
                 put("mushafFitWidth", s.mushafFitWidth)
                 put("mushafNight", s.mushafNight)
+                put("tafsirBook", s.tafsirBook)
                 put("reciteContinue", s.reciteContinue)
                 put("accurateOn", s.accurateCheck)
                 put("accurateAgreed", s.accurateAgreed)
@@ -378,6 +381,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mushafTwoPages = s.optBoolean("mushafTwoPages", true),
                 mushafFitWidth = s.optBoolean("mushafFitWidth", true),
                 mushafNight = s.optBoolean("mushafNight", false),
+                tafsirBook = s.optString("tafsirBook", "saadi"),
                 reciteContinue = s.optBoolean("reciteContinue", true),
                 accurateCheck = s.optBoolean("accurateOn", true),
                 accurateAgreed = s.optBoolean("accurateAgreed", false),
