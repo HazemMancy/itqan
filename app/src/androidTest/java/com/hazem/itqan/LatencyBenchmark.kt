@@ -74,7 +74,10 @@ class LatencyBenchmark {
         waitFor(20_000, "the take to start") { vm.ui.value.phase == Phase.LISTENING }
         while (SystemClock.elapsedRealtime() < end && vm.ui.value.phase == Phase.LISTENING) {
             val now = SystemClock.elapsedRealtime()
-            for (m in vm.ui.value.mistakes) if (m.id !in shown) shown[m.id] = now to m.errorClass
+            val u = vm.ui.value
+            for (m in u.mistakes) if (m.id !in shown) shown[m.id] = now to m.errorClass
+            // Reciting from outside the passage shows too (with its own alert), so it counts as caught.
+            if (u.offPassage != null && "off" !in shown) shown["off"] = now to "off_passage"
             Thread.sleep(5)
         }
         val start = vm.testAudioStart
@@ -124,8 +127,11 @@ class LatencyBenchmark {
         var falseAlarms = 0
         var missed = 0
 
-        // Warm-up take, not counted.
-        take(v, Passage(67, 1, 1), audio(67, 1))
+        // Warm-up take: only its false alarms count.
+        take(v, Passage(67, 1, 1), audio(67, 1)).let {
+            falseAlarms += it.firstShown.size
+            log("67:1 clean (warm-up): ${it.firstShown.size} false alarm(s) ${it.firstShown.values.map { m -> m.second }}")
+        }
 
         val foreign = audio(112, 1)
         for (ayah in AYAHS) {

@@ -314,6 +314,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         )
         reader.start()
         mic = reader
+        if (harakatOn) harakatTicker(id)
         feeder = viewModelScope.launch(Dispatchers.Default) {
             try {
                 for (c in chunks) {
@@ -323,6 +324,20 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Throwable) {
                 if (id == takeId && !finishing) _ui.update { it.copy(error = e.message ?: e.javaClass.simpleName) }
+            }
+        }
+    }
+
+    /** While the take listens, checks the word being recited once it has settled (see [checkHarakatSoFar]). */
+    private fun harakatTicker(id: Int) {
+        viewModelScope.launch {
+            while (id == takeId && !finishing) {
+                delay(TICK_MS)
+                val u = _ui.value
+                if (u.phase != Phase.LISTENING || audioStart == 0L) continue
+                val word = u.current ?: continue
+                val seen = firstSeen[word] ?: continue
+                if (audioNow() - seen >= SETTLE_MS) checkHarakatSoFar(word, settled = true)
             }
         }
     }
@@ -703,14 +718,16 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      * Checks the harakat of the ayah in progress on the words heard so far, while the reader goes on: a word read with
      * another haraka is flagged and announced a word or so after it, not only once the ayah is over. The word being
      * recited is left out (it may be half said), and so is the last letter checked, which may still be a pause. One check
-     * runs at a time; the next starts from the word the reader has reached by then. The whole ayah is checked again at
-     * its end ([checkHarakat]), and a mistake already shown isn't announced twice.
+     * runs at a time; the next starts from the word the reader has reached by then. The words not checked yet are
+     * checked at the ayah's end ([checkHarakat]), and a mistake already shown isn't announced twice. With [settled] the
+     * word being recited is checked too: [harakatTicker] passes it once [SETTLE_MS] of audio have come after the engine
+     * placed the reader on it, so a wrong haraka doesn't wait for the next word to be recited.
      */
-    private fun checkHarakatSoFar(word: WordPos) {
+    private fun checkHarakatSoFar(word: WordPos, settled: Boolean = false) {
         if (!harakatOn || partialJob?.isActive == true) return
         val ref = word.ayahRef
         if (ref != lastAyah || ref in harakatChecked) return
-        val upTo = word.word - 1
+        val upTo = if (settled) word.word else word.word - 1
         if (upTo < PARTIAL_MIN_WORDS || upTo <= partialDone) return
         val q = quran ?: return
         val u = _ui.value
@@ -838,6 +855,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val PARTIAL_MIN_WORDS = 2
         /** How far before the engine placed the reader on a word a windowed harakat check starts. */
         private const val WINDOW_MARGIN_MS = 400L
+        /** Audio after the engine placed the reader on a word before the word itself is checked for harakat. */
+        private const val SETTLE_MS = 350L
+        private const val TICK_MS = 80L
 
         private const val MAX_TAJWEED = 20
 
