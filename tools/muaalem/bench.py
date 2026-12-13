@@ -12,8 +12,9 @@ import onnxruntime as ort
 ap = argparse.ArgumentParser()
 ap.add_argument("--models", nargs="+", required=True)
 ap.add_argument("--audio", nargs="+", required=True)
-ap.add_argument("--windows", nargs="+", type=float, default=[1.5, 2, 2.5, 3, 5])
-ap.add_argument("--threads", nargs="+", type=int, default=[2, 3, 4])
+ap.add_argument("--windows", nargs="+", type=float, default=[2, 2.5, 3])
+ap.add_argument("--threads", nargs="+", type=int, default=[3, 4])
+ap.add_argument("--arena", nargs="+", default=["on", "off"], help="onnxruntime memory arena (the app turns it off)")
 ap.add_argument("--repeat", type=int, default=3)
 ap.add_argument("--out", default="bench.txt")
 a = ap.parse_args()
@@ -27,9 +28,11 @@ except Exception:
 print(lines[-1])
 for m in a.models:
     size = os.path.getsize(m) / 1e6
-    for th in a.threads:
+    for th, arena in [(t, ar) for t in a.threads for ar in a.arena]:
         so = ort.SessionOptions()
         so.intra_op_num_threads = th
+        so.enable_cpu_mem_arena = arena == "on"
+        so.enable_mem_pattern = arena == "on"
         so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         t0 = time.time()
         s = ort.InferenceSession(m, so, providers=["CPUExecutionProvider"])
@@ -46,7 +49,7 @@ for m in a.models:
                     s.run(None, {name: x})
                     ts.append(time.time() - t0)
             ts.sort()
-            line = f"{os.path.basename(m)} ({size:.0f} MB) threads={th} window {w:.1f} s: median {ts[len(ts)//2]:.2f} s, worst {ts[-1]:.2f} s (load {load:.1f} s)"
+            line = f"{os.path.basename(m)} ({size:.0f} MB) threads={th} arena {arena} window {w:.1f} s: median {ts[len(ts)//2]:.2f} s, worst {ts[-1]:.2f} s (load {load:.1f} s)"
             print(line, flush=True)
             lines.append(line)
         del s

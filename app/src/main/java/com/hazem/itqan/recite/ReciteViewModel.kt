@@ -1344,8 +1344,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val TICK_MS = 80L
         /** New audio between two tashkeel checks while the reader recites. */
         private const val OPEN_STEP_MS = 200L
-        /** The longest audio one of those checks hears (shorter is faster, and the lead-in word is enough context). */
-        private const val OPEN_MAX_MS = 4_000L
+        /** The longest audio one of those checks hears. */
+        private const val OPEN_MAX_MS = 6_000L
         /** Words past the one the engine places the reader on that a check may judge (the engine lags behind the voice). */
         private const val OPEN_AHEAD_WORDS = 3
         /** After a page's last ayah, how long to wait for a late mistake there before moving on to the next page. */
