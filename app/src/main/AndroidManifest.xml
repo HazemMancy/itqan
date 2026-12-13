@@ -38,6 +38,17 @@
             android:name=".update.InstallResultReceiver"
             android:exported="false" />
 
+        <!-- Lets Android's installer app read a downloaded update, when Android's update screen doesn't come up. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
+
         <!-- Keeps the in-app language choice on Android 12 and older (AppCompat per-app locales). -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

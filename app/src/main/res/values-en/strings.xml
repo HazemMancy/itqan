@@ -173,7 +173,7 @@
 
     <string name="update_checking">Checking for updates…</string>
     <string name="update_none">You have the latest version</string>
-    <string name="update_available_title">New version: %1$s</string>
+    <string name="update_available_title">Update available: version %1$s</string>
     <string name="update_whats_new">What\'s new</string>
     <string name="update_download">Download and install</string>
     <string name="update_later">Later</string>
@@ -181,9 +181,11 @@
     <string name="update_downloading">Downloading %1$s%%</string>
     <string name="update_verifying">Verifying the file…</string>
     <string name="update_installing">Android is opening the installer…</string>
-    <string name="update_allow_unknown">Allow Itqan to install updates in your phone\'s settings, then tap Install again.</string>
+    <string name="update_allow_unknown">Allow Itqan to install updates in your phone\'s settings, then come back: the download is kept and the install goes on by itself.</string>
     <string name="update_open_settings">Open settings</string>
     <string name="update_install">Install</string>
+    <string name="update_installer_slow">Android\'s install screen didn\'t open? You can open the same file with the phone\'s installer.</string>
+    <string name="update_other_installer">Install another way</string>
     <string name="update_error">Update failed: %1$s</string>
     <string name="update_error_network">The releases page could not be reached</string>
     <string name="update_open_releases">Open the releases page</string>

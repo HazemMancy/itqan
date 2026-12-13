@@ -515,11 +515,56 @@ fun UpdateDialog(store: Store) {
             st.fraction,
         )
         is UpdateState.Verifying -> ProgressDialog(stringResource(R.string.update_verifying), null)
-        is UpdateState.ReadyToInstall, is UpdateState.Installing -> ProgressDialog(stringResource(R.string.update_installing), null, onDismiss = dismiss)
+        is UpdateState.ReadyToInstall -> ProgressDialog(stringResource(R.string.update_installing), null)
+        is UpdateState.Installing, is UpdateState.Confirm -> {
+            val file = if (st is UpdateState.Confirm) st.file else (st as UpdateState.Installing).file
+            // Android's update screen is opened from here, by the open screen, which Android always allows.
+            if (st is UpdateState.Confirm) {
+                LaunchedEffect(st.intent) {
+                    runCatching { context.startActivity(st.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+            }
+            // If Android's screen hasn't come up after a few seconds, the same file can go to Android's installer app.
+            var slow by remember(st) { mutableStateOf(st is UpdateState.Confirm) }
+            LaunchedEffect(st) {
+                kotlinx.coroutines.delay(8_000)
+                slow = true
+            }
+            AlertDialog(
+                // Closing it keeps the download: the next "Download and install" uses the same file.
+                onDismissRequest = { Updater.closeInstall() },
+                containerColor = Palette.Card,
+                text = {
+                    Column {
+                        Text(stringResource(R.string.update_installing))
+                        if (slow) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(stringResource(R.string.update_installer_slow), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                        }
+                    }
+                },
+                confirmButton = {
+                    if (st is UpdateState.Confirm) {
+                        TextButton(onClick = {
+                            runCatching { context.startActivity(st.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        }) { Text(stringResource(R.string.update_install), color = Palette.Green) }
+                    }
+                },
+                dismissButton = {
+                    if (slow) {
+                        TextButton(onClick = {
+                            runCatching { Updater.installWithSystemInstaller(context, file) }
+                                .onFailure { openUrl(context, Updater.releasesPage) }
+                        }) { Text(stringResource(R.string.update_other_installer), color = Palette.GoldText) }
+                    }
+                },
+            )
+        }
         is UpdateState.NeedsPermission -> AlertDialog(
             onDismissRequest = dismiss,
             containerColor = Palette.Card,
             text = { Text(stringResource(R.string.update_allow_unknown)) },
+            // The download is kept: once installs are allowed and the user comes back, the install goes on by itself.
             confirmButton = {
                 TextButton(onClick = { Updater.install(context, st.release, st.file) }) { Text(stringResource(R.string.update_install), color = Palette.Green) }
             },
