@@ -322,7 +322,7 @@ if tap "Start listening"; then sleep 6; shot en-recite-listening; tap "Stop list
 # Hadith: download the books, open a book and a chapter, bookmark, share, similar texts, and search with and without
 # tashkeel (the search is opened by a link into the app, since adb can't type Arabic).
 hadith_search() { # $1: shot name; $2: query
-  adb shell am start -n $PKG/$ACT --es itqan.open "hadith-search:$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$2")" >/dev/null
+  adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open "hadith-search:$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$2")" >/dev/null
   sleep 5; shot "$1"; dump
   local r
   r=$(grep -o 'text="\(Results: [^"]*\|Showing the first [^"]*\|No results[^"]*\|النتائج: [^"]*\|يظهر أول [^"]*\|لا توجد نتائج[^"]*\)"' /tmp/ui.xml | head -n 1)
