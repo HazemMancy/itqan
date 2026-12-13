@@ -100,6 +100,12 @@ data class ReciteUi(
     val summary: TakeSummary? = null,
     /** An error code from [ReciteViewModel] (`engine`, `mic`, `mic-busy`) or the engine's own message. */
     val error: String? = null,
+    /** Whether this take checks tashkeel (null before a take), how many checks ran and how long the last one took. */
+    val harakatOn: Boolean? = null,
+    val harakatRuns: Int = 0,
+    val harakatLastMs: Long? = null,
+    /** Pages finished earlier in this take, before it went on to the passage on screen. */
+    val pagesDone: Int = 0,
 ) {
     val listening: Boolean get() = phase == Phase.STARTING || phase == Phase.LISTENING
     val mistakeWords: Set<WordPos> get() = mistakes.map { it.at }.toSet()
@@ -164,6 +170,21 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private val harakatChecked = HashSet<AyahRef>()
     private val harakatJobs = ArrayList<Job>()
     private var autoFinishing = false
+
+    /**
+     * Where a take goes once the passage's last ayah is recited: the next page of the Mushaf (set by the screen), or null
+     * to end the take there.
+     */
+    var nextPassage: ((Passage) -> Passage?)? = null
+    /** The take is moving on to the next passage, and the passage that will be. */
+    private var rolling = false
+    @Volatile private var rollTo: Passage? = null
+    /** Audio time (ms) of the current session's own time 0: after moving on to a new page, its session starts later. */
+    @Volatile private var timeOffsetMs = 0L
+    /** The pages finished earlier in this take, added up for its summary. */
+    private var done = TakeSummary(0, 0, 0, false, 0)
+    /** Audio time (ms) the last open tashkeel check ran up to. */
+    private var openAt = -1L
 
     private var quran: Quran? = null
     private var session: TilawaSession? = null
@@ -246,6 +267,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         ring.clear()
         HarakatModel.refresh(getApplication())
         harakatOn = store.current.settings.harakatCheck && HarakatModel.ready
+        _ui.update { it.copy(harakatOn = if (store.current.settings.harakatCheck) harakatOn else null, harakatRuns = 0, harakatLastMs = null, pagesDone = 0) }
+        rolling = false
+        rollTo = null
+        timeOffsetMs = 0L
+        done = TakeSummary(0, 0, 0, false, 0)
+        openAt = -1L
         // The tashkeel model's first run is slow (loading and first-run allocations): pay for it now, not at the first word.
         if (harakatOn) viewModelScope.launch { HarakatModel.warmUp(getApplication()) }
         lastAyah = null
@@ -318,9 +345,16 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         feeder = viewModelScope.launch(Dispatchers.Default) {
             try {
                 for (c in chunks) {
-                    if (s.isEnded) break
-                    if (harakatOn) ring.append(c)
-                    s.pushAudio(c, MicReader.RATE)
+                    rollTo?.let { next ->
+                        rollTo = null
+                        withContext(Dispatchers.Main.immediate) { moveOn(next, id) }
+                    }
+                    if (id != takeId) break
+                    val cur = session ?: break
+                    if (cur.isEnded) break
+                    // Kept for the tashkeel check, and to hand the start of the next page to its session.
+                    ring.append(c)
+                    cur.pushAudio(c, MicReader.RATE)
                 }
             } catch (e: Throwable) {
                 if (id == takeId && !finishing) _ui.update { it.copy(error = e.message ?: e.javaClass.simpleName) }
@@ -328,16 +362,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** While the take listens, checks the word being recited once it has settled (see [checkHarakatSoFar]). */
+    /** While the take listens, checks the tashkeel of what was just recited every [OPEN_STEP_MS] (see [checkHarakatOpen]). */
     private fun harakatTicker(id: Int) {
         viewModelScope.launch {
             while (id == takeId && !finishing) {
                 delay(TICK_MS)
-                val u = _ui.value
-                if (u.phase != Phase.LISTENING || audioStart == 0L) continue
-                val word = u.current ?: continue
-                val seen = firstSeen[word] ?: continue
-                if (audioNow() - seen >= SETTLE_MS) checkHarakatSoFar(word, settled = true)
+                if (_ui.value.phase != Phase.LISTENING || audioStart == 0L) continue
+                checkHarakatOpen()
             }
         }
     }
@@ -404,7 +435,14 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     /** Audio time now, in ms since the take's first microphone chunk. */
     private fun audioNow(wall: Long = SystemClock.elapsedRealtime()) = wall - audioStart
 
-    private fun onEvent(e: TilawaEvent) {
+    private fun onEvent(raw: TilawaEvent) {
+        // A session started for a later page counts its time from its own start.
+        val off = timeOffsetMs
+        val e = if (off == 0L) raw else when (raw) {
+            is TilawaEvent.Position -> raw.copy(timeMs = raw.timeMs + off)
+            is TilawaEvent.Checker -> raw.copy(timeMs = raw.timeMs + off)
+            else -> raw
+        }
         val t = when (e) {
             is TilawaEvent.Position -> e.timeMs
             is TilawaEvent.Checker -> e.timeMs
@@ -467,8 +505,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val u = _ui.value
         val p = u.passage
         announce(u)
-        if (e.state == "locked" && u.phase == Phase.LISTENING) u.current?.let(::checkHarakatSoFar)
-        if (q != null && p != null && u.mode != ReciteMode.FREE && u.phase == Phase.LISTENING && reachedAyahs(u, q).size >= p.size) autoFinish()
+        if (e.state == "locked" && u.phase == Phase.LISTENING) checkHarakatOpen()
+        if (q != null && p != null && u.mode != ReciteMode.FREE && u.phase == Phase.LISTENING && reachedAyahs(u, q).size >= p.size) endOfPassage()
     }
 
     /**
@@ -567,6 +605,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val u0 = _ui.value
         val p0 = u0.passage
         if (u0.mode != ReciteMode.FREE && p0 != null && !p0.contains(at.surah, at.ayah)) return
+        // The reader went on past the page's last ayah into the next page: not a word added to this one.
+        if (rolling && e.errorClass == "added_word" && p0 != null && at.surah == p0.surah && at.ayah == p0.toAyah) return
         if (e.errorClass in WORD_CLASSES) {
             if (e.state == "suspected") suspectedAt.getOrPut(e.id) { SystemClock.elapsedRealtime() }
             if (e.state == "suspected" && !e.due) {
@@ -640,6 +680,114 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * The passage's last ayah was recited: the take goes on to the next page when there is one (and the setting is on),
+     * else it ends as before. In Hide mode a haraka mistake keeps the reader on this page to recite that ayah again.
+     */
+    private fun endOfPassage() {
+        if (finishing || autoFinishing || rolling) return
+        val u = _ui.value
+        val p = u.passage
+        val next = if (u.mode != ReciteMode.FREE && p != null && store.current.settings.reciteContinue) nextPassage?.invoke(p) else null
+        if (next == null) {
+            autoFinish()
+            return
+        }
+        rolling = true
+        val id = takeId
+        viewModelScope.launch {
+            // A moment for a mistake in the last word to show (the reader goes on meanwhile; nothing is lost).
+            delay(ROLL_WAIT_MS)
+            if (id != takeId || _ui.value.phase != Phase.LISTENING) return@launch
+            val now = _ui.value
+            if (now.mode == ReciteMode.HIDE && now.mistakes.any { it.errorClass == HARAKA && p?.contains(it.at.surah, it.at.ayah) == true }) {
+                rolling = false
+                return@launch
+            }
+            rollTo = next
+        }
+    }
+
+    /**
+     * Moves the take on to [next] without stopping the microphone: the page just finished is saved, its session is ended
+     * (its last mistakes still count), and a session for [next] starts on the audio from the page's last word on, which
+     * is kept, so the words recited meanwhile are heard too. Runs between two chunks of audio, so none is lost.
+     */
+    private suspend fun moveOn(next: Passage, id: Int) {
+        val old = session ?: return
+        val q = quran ?: return
+        val tilawa = ReciteEngine.tilawa ?: return
+        if (id != takeId) return
+        val u0 = _ui.value
+        val p0 = u0.passage ?: return
+        collector?.cancel()
+        runCatching { old.end() }.getOrDefault(emptyList()).forEach(::onEvent)
+        old.dispose()
+        checkLastAyah()
+        // This page's last tashkeel checks count on it (the audio meanwhile waits in the queue; none is lost).
+        withTimeoutOrNull(HARAKAT_WAIT_MS) { partialJob?.join() }
+        awaitHarakat()
+        harakatJobs.clear()
+        val lastWord = WordPos(p0.surah, p0.toAyah, q.ayah(p0.surah, p0.toAyah).words.size)
+        val endMs = ring.total * 1000 / MicReader.RATE
+        val replayMs = (firstSeen[lastWord] ?: (endMs - REPLAY_MS)).coerceIn(maxOf(0L, endMs - AUDIO_KEEP_S * 1000L + 1_000), endMs)
+        val page = savePage(_ui.value)
+        done = TakeSummary(done.solid + page.solid, done.total + page.total, done.mistakes + page.mistakes, done.graduated || page.graduated, done.tajweed + page.tajweed)
+        // A fresh page: what was shown for the last one goes; the take, its alerts and its tashkeel figures go on.
+        alerted.clear()
+        wasOff = false
+        firstSeen.clear()
+        suspectedAt.clear()
+        pending.clear()
+        confirmedIds.clear()
+        shownEarly.clear()
+        lastAyah = null
+        ayahStartMs = 0L
+        partialJob = null
+        partialDone = 0
+        openAt = -1L
+        harakatChecked.clear()
+        autoFinishing = false
+        takeStart = WordPos(next.surah, next.fromAyah, 1)
+        _ui.update { s ->
+            ReciteUi(
+                passage = next, mode = s.mode, phase = Phase.LISTENING, silent = s.silent,
+                harakatOn = s.harakatOn, harakatRuns = s.harakatRuns, harakatLastMs = s.harakatLastMs, pagesDone = s.pagesDone + 1,
+            )
+        }
+        try {
+            val s = tilawa.startMemorization(TilawaPassage(next.surah, next.fromAyah, next.toAyah), policy())
+            if (id != takeId) {
+                s.dispose()
+                return
+            }
+            timeOffsetMs = replayMs
+            session = s
+            collector = viewModelScope.launch {
+                try {
+                    s.events.collect { onEvent(it) }
+                } catch (e: Throwable) {
+                    if (id == takeId) _ui.update { it.copy(error = e.message ?: e.javaClass.simpleName) }
+                }
+            }
+            // The audio since the page's last word, in pieces the size the microphone sends.
+            val audio = ring.slice(replayMs * MicReader.RATE / 1000, ring.total)
+            if (audio != null) withContext(Dispatchers.Default) {
+                var at = 0
+                val step = MicReader.RATE / 2
+                while (at < audio.size && id == takeId) {
+                    s.pushAudio(audio.copyOfRange(at, minOf(audio.size, at + step)), MicReader.RATE)
+                    at += step
+                }
+            }
+        } catch (e: Throwable) {
+            session = null
+            _ui.update { it.copy(error = e.message ?: e.javaClass.simpleName) }
+        } finally {
+            rolling = false
+        }
+    }
+
+    /**
      * Once the last ayah is heard, wait a moment for any late mistake (and the last ayah's harakat check), then end the
      * take. In Hide mode a haraka mistake keeps the take open, so the reader can recite that ayah again.
      */
@@ -709,50 +857,58 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         harakatJobs += viewModelScope.launch {
             val t0 = SystemClock.elapsedRealtime()
             val wrong = runCatching { HarakatModel.check(app, audio, words.subList(lead - 1, words.size)) }.getOrDefault(emptyList())
-            LatencyLog.harakat(SystemClock.elapsedRealtime() - t0)
-            if (id == takeId) addHaraka(ref, shift(wrong, lead - 1, skip))
+            val ms = SystemClock.elapsedRealtime() - t0
+            LatencyLog.harakat(ms)
+            if (id == takeId) {
+                _ui.update { it.copy(harakatRuns = it.harakatRuns + 1, harakatLastMs = ms) }
+                addHaraka(ref, shift(wrong, lead - 1, skip))
+            }
         }
     }
 
     /**
-     * Checks the harakat of the ayah in progress on the words heard so far, while the reader goes on: a word read with
-     * another haraka is flagged and announced a word or so after it, not only once the ayah is over. The word being
-     * recited is left out (it may be half said), and so is the last letter checked, which may still be a pause. One check
-     * runs at a time; the next starts from the word the reader has reached by then. The words not checked yet are
-     * checked at the ayah's end ([checkHarakat]), and a mistake already shown isn't announced twice. With [settled] the
-     * word being recited is checked too: [harakatTicker] passes it once [SETTLE_MS] of audio have come after the engine
-     * placed the reader on it, so a wrong haraka doesn't wait for the next word to be recited.
+     * Checks the tashkeel of the ayah in progress while the reader goes on, on the last few seconds of audio: from the
+     * last word already judged (as a lead-in) to a few words past the word the engine has placed the reader on, so it
+     * doesn't wait for the engine, which places the reader on a word a second or so after it is said. Only what was heard
+     * up to just before the end of the audio is judged (see [Harakat.compareOpen]); one check runs at a time, every
+     * [OPEN_STEP_MS] of new audio. The words not judged by the ayah's end are checked then ([checkHarakat]), and a mistake
+     * already shown isn't announced twice.
      */
-    private fun checkHarakatSoFar(word: WordPos, settled: Boolean = false) {
+    private fun checkHarakatOpen() {
         if (!harakatOn || partialJob?.isActive == true) return
-        val ref = word.ayahRef
-        if (ref != lastAyah || ref in harakatChecked) return
-        val upTo = if (settled) word.word else word.word - 1
-        if (upTo < PARTIAL_MIN_WORDS || upTo <= partialDone) return
+        val ref = lastAyah ?: return
+        if (ref in harakatChecked) return
+        val nowMs = ring.total * 1000 / MicReader.RATE
+        if (openAt >= 0 && nowMs - openAt < OPEN_STEP_MS) return
         val q = quran ?: return
         val u = _ui.value
         val p = u.passage
         if (u.mode != ReciteMode.FREE && p != null && !p.contains(ref.surah, ref.ayah)) return
         val words = expectedWords(q, ref)
-        if (upTo >= words.size) return
-        // Only the new words are checked, with the last word already checked as a lead-in and the audio from just before
-        // it: the model then hears a second or two instead of the whole ayah so far, so each check takes a fraction of
-        // the time and leaves the processor to the recognition engine.
-        val lead = maxOf(1, partialDone)
+        val cur = u.current?.takeIf { it.ayahRef == ref }?.word ?: 1
+        var lead = maxOf(1, partialDone)
+        if (lead >= words.size) return
+        // Never more than a few seconds of audio: if the words judged lag far behind, start nearer the reader.
+        if (nowMs - windowStartMs(ref, lead) > OPEN_MAX_MS) lead = maxOf(lead, minOf(words.size - 1, cur - 1))
+        val from = maxOf(windowStartMs(ref, lead), nowMs - OPEN_MAX_MS)
+        val upTo = minOf(words.size, maxOf(cur, lead) + OPEN_AHEAD_WORDS)
         val rate = MicReader.RATE / 1000L
-        val from = windowStartMs(ref, lead) * rate
-        val to = ring.total
-        if (to - from > HarakatModel.MAX_SAMPLES) return
-        val audio = ring.slice(from, to) ?: return
-        val skip = if (partialDone >= 1) 1 else 0
-        partialDone = upTo
+        val audio = ring.slice(from * rate, ring.total) ?: return
+        if (audio.size < MicReader.RATE / 2) return
+        openAt = nowMs
+        val skipFirst = partialDone >= 1
         val id = takeId
         val app = getApplication<Application>()
         partialJob = viewModelScope.launch {
             val t0 = SystemClock.elapsedRealtime()
-            val wrong = runCatching { HarakatModel.check(app, audio, words.subList(lead - 1, upTo)) }.getOrDefault(emptyList())
-            LatencyLog.harakat(SystemClock.elapsedRealtime() - t0)
-            if (id == takeId && _ui.value.phase == Phase.LISTENING) addHaraka(ref, shift(wrong, lead - 1, skip))
+            val open = runCatching { HarakatModel.checkOpen(app, audio, words.subList(lead - 1, upTo), upTo == words.size, skipFirst) }.getOrNull()
+            val ms = SystemClock.elapsedRealtime() - t0
+            LatencyLog.harakat(ms)
+            if (id != takeId || open == null) return@launch
+            _ui.update { it.copy(harakatRuns = it.harakatRuns + 1, harakatLastMs = ms) }
+            if (ref != lastAyah || _ui.value.phase != Phase.LISTENING) return@launch
+            if (open.doneWord >= 0) partialDone = maxOf(partialDone, lead + open.doneWord)
+            addHaraka(ref, shift(open.wrong, lead - 1, 0))
         }
     }
 
@@ -779,6 +935,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     /** Shows and announces the haraka mistakes [wrong] found in [ref] (each word once). */
     private fun addHaraka(ref: AyahRef, wrong: List<Harakat.Wrong>) {
         if (wrong.isEmpty()) return
+        val p = _ui.value.passage
+        // A check of the page before, ending after the take moved on, has nothing to mark here.
+        if (_ui.value.mode != ReciteMode.FREE && p != null && !p.contains(ref.surah, ref.ayah)) return
         val found = wrong.map {
             val at = WordPos(ref.surah, ref.ayah, it.word + 1)
             Mistake("$HARAKA_ID${at.surah}:${at.ayah}:${at.word}", at, HARAKA, "${it.expected}${it.heard}${it.letter ?: ""}")
@@ -807,25 +966,30 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             _ui.update { it.copy(phase = Phase.IDLE, current = null, summary = TakeSummary(it.heardAyahs.size, it.heardAyahs.size, it.mistakenAyahs.size, false, it.tajweed.size)) }
             return
         }
+        val page = savePage(u)
+        val d = done
+        _ui.update {
+            it.copy(
+                phase = Phase.IDLE,
+                current = null,
+                summary = TakeSummary(d.solid + page.solid, d.total + page.total, d.mistakes + page.mistakes, d.graduated || page.graduated, d.tajweed + page.tajweed),
+            )
+        }
+    }
+
+    /** Saves what this take did on the passage [u] shows (its portion's progress and each ayah's result). */
+    private fun savePage(u: ReciteUi): TakeSummary {
+        val p = u.passage ?: return TakeSummary(0, 0, 0, false, 0)
         val reached = reachedAyahs(u)
         val mistaken = u.mistakenAyahs.filter { it.surah == p.surah }.map { it.ayah }.toSet()
         val today = Store.today()
         val before: PortionState = store.portion(p)
         val after = if (reached.isEmpty()) before else Srs.applyTake(before, reached, mistaken, today)
         if (reached.isNotEmpty()) store.savePortion(after, today)
-        store.recordAyahs(
-            (mistaken intersect (p.fromAyah..p.toAyah).toSet()).map { p.surah to it },
-            (reached - mistaken).map { p.surah to it },
-            today,
-        )
+        val wrongHere = mistaken intersect (p.fromAyah..p.toAyah).toSet()
+        store.recordAyahs(wrongHere.map { p.surah to it }, (reached - mistaken).map { p.surah to it }, today)
         val graduated = before.stage != Stage.REVIEW && after.stage == Stage.REVIEW
-        _ui.update {
-            it.copy(
-                phase = Phase.IDLE,
-                current = null,
-                summary = TakeSummary((reached - mistaken).size, p.size, (mistaken intersect (p.fromAyah..p.toAyah).toSet()).size, graduated, it.tajweed.size),
-            )
-        }
+        return TakeSummary((reached - mistaken).size, p.size, wrongHere.size, graduated, u.tajweed.size)
     }
 
     override fun onCleared() {
@@ -851,13 +1015,19 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val HARAKAT_LEAD_MS = 1_500L
         private const val HARAKAT_TAIL_MS = 300L
         private const val HARAKAT_WAIT_MS = 6_000L
-        /** The harakat check during an ayah starts once this many of its words are fully heard. */
-        private const val PARTIAL_MIN_WORDS = 2
         /** How far before the engine placed the reader on a word a windowed harakat check starts. */
         private const val WINDOW_MARGIN_MS = 400L
-        /** Audio after the engine placed the reader on a word before the word itself is checked for harakat. */
-        private const val SETTLE_MS = 350L
         private const val TICK_MS = 80L
+        /** New audio between two tashkeel checks while the reader recites. */
+        private const val OPEN_STEP_MS = 300L
+        /** The longest audio one of those checks hears. */
+        private const val OPEN_MAX_MS = 6_000L
+        /** Words past the one the engine places the reader on that a check may judge (the engine lags behind the voice). */
+        private const val OPEN_AHEAD_WORDS = 3
+        /** After a page's last ayah, how long to wait for a late mistake there before moving on to the next page. */
+        private const val ROLL_WAIT_MS = 900L
+        /** Audio handed to the next page's session when the page's last word wasn't placed (rare). */
+        private const val REPLAY_MS = 2_000L
 
         private const val MAX_TAJWEED = 20
 

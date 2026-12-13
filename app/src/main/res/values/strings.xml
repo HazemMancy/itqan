@@ -405,4 +405,11 @@
     <string name="backup_confirm">سيحلّ ما في النسخة محلّ تقدّمك الحالي على هذا الهاتف. هل تريد المتابعة؟</string>
     <string name="backup_replace">استرجاع</string>
     <string name="backup_restored">استُرجعت النسخة الاحتياطية.</string>
+    <string name="settings_recite_continue">متابعة التسميع للصفحة التالية</string>
+    <string name="settings_recite_continue_sub">عند آخر آية في الصفحة تُقلب الصفحة ويستمر التسميع دون توقف</string>
+    <string name="harakat_missing_now">فحص التشكيل يحتاج نموذجًا (٢٣ م.ب) لم يُحمّل بعد</string>
+    <string name="harakat_download">تحميل</string>
+    <string name="harakat_live">فحص التشكيل يعمل · %1$s فحص · آخرها %2$s ث</string>
+    <string name="harakat_live_wait">فحص التشكيل يعمل · ينتظر أول كلمات</string>
+    <string name="harakat_live_off">فحص التشكيل متوقف في هذا التسميع (النموذج غير جاهز)</string>
 </resources>

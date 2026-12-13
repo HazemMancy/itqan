@@ -41,6 +41,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -118,6 +120,37 @@ fun surahUnits(quran: Quran, surah: Int, twoPages: Boolean): List<Pair<List<Int>
     }
 }
 
+/** Every page of the Mushaf in order, or every two-page spread: the pages the recitation can be turned to. */
+fun allUnits(twoPages: Boolean): List<List<Int>> =
+    if (twoPages) (0 until (Mushaf.PAGES + 1) / 2).map { i -> listOf(2 * i + 1, 2 * i + 2).filter { it <= Mushaf.PAGES } }
+    else (1..Mushaf.PAGES).map { listOf(it) }
+
+/** The index in [allUnits] of the page or spread that holds [page]. */
+fun unitOf(page: Int, twoPages: Boolean): Int = if (twoPages) (page - 1) / 2 else page - 1
+
+/** What to recite on [pages] (a page or a spread): the ayahs there of the first surah on them. */
+fun portionOn(quran: Quran, pages: List<Int>): Passage? {
+    val ayahs = pages.sorted().flatMap { Mushaf.ayahsOn(quran, it) }
+    val first = ayahs.firstOrNull() ?: return null
+    val same = ayahs.takeWhile { it.surah == first.surah }
+    return Passage(first.surah, first.number, same.last().number)
+}
+
+/**
+ * Where a take goes on to once [p] is recited: the rest of the page (or spread) the next ayah is on, within its surah,
+ * so a surah that ends mid-page goes on with the next surah on the same page. Null after the Quran's last ayah.
+ */
+fun nextPortion(quran: Quran, p: Passage, twoPages: Boolean): Passage? {
+    val (s, a) = when {
+        p.toAyah < quran.surah(p.surah).ayahCount -> p.surah to p.toAyah + 1
+        p.surah < 114 -> p.surah + 1 to 1
+        else -> return null
+    }
+    val unit = allUnits(twoPages)[unitOf(Mushaf.pageOf(s, a), twoPages)]
+    val last = quran.ayahsOf(s).last { Mushaf.pageOf(s, it.number) in unit }.number
+    return Passage(s, a, last)
+}
+
 /**
  * Gets the passage's pages ready to show on the Mushaf: the layout and every page font of its pages. True when all are
  * on the phone (downloading what is missing); false when one can't be had, so the recitation shows the plain text.
@@ -134,17 +167,34 @@ suspend fun preparePages(context: Context, passage: Passage, twoPages: Boolean):
  * down by themselves to follow the reciter.
  */
 @Composable
-fun RecitePages(passage: Passage, marks: PageMarks, twoPages: Boolean, focusAyah: Int?, modifier: Modifier = Modifier, fitWidth: Boolean = false) {
-    val units = remember(passage, twoPages) { passageUnits(passage, twoPages) }
-    val pager = key(units) { rememberPagerState { units.size } }
-    LaunchedEffect(focusAyah, units) {
-        val ayah = focusAyah ?: return@LaunchedEffect
-        val page = Mushaf.pageOf(passage.surah, ayah)
-        val i = units.indexOfFirst { page in it }
-        if (i >= 0 && i != pager.currentPage) pager.animateScrollToPage(i)
+fun RecitePages(
+    passage: Passage,
+    marks: PageMarks,
+    twoPages: Boolean,
+    focusAyah: Int?,
+    modifier: Modifier = Modifier,
+    fitWidth: Boolean = false,
+    onSwipe: ((List<Int>) -> Unit)? = null,
+) {
+    // The whole Mushaf, so the reader can turn to any page by swiping, as in the reading view.
+    val units = remember(twoPages) { allUnits(twoPages) }
+    val start = unitOf(Mushaf.pageOf(passage.surah, focusAyah ?: passage.fromAyah), twoPages)
+    val pager = key(twoPages) { rememberPagerState(initialPage = start) { units.size } }
+    LaunchedEffect(focusAyah, passage, twoPages) {
+        val i = unitOf(Mushaf.pageOf(passage.surah, focusAyah ?: passage.fromAyah), twoPages)
+        if (i != pager.currentPage && !pager.isScrollInProgress) pager.animateScrollToPage(i)
+    }
+    // A page turned by hand becomes what is recited (only between takes: while listening the page follows the reader).
+    val swipe by rememberUpdatedState(onSwipe)
+    val own by rememberUpdatedState(passageUnits(passage, twoPages))
+    LaunchedEffect(pager, twoPages) {
+        snapshotFlow { pager.settledPage }.collect { i ->
+            val pages = units.getOrNull(i) ?: return@collect
+            if (pages !in own) swipe?.invoke(pages)
+        }
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        HorizontalPager(pager, modifier = modifier, beyondViewportPageCount = 1) { i ->
+        HorizontalPager(pager, modifier = modifier, beyondViewportPageCount = 1, userScrollEnabled = !marks.listening) { i ->
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 val pages = units[i]
                 if (fitWidth && pages.size == 2) {

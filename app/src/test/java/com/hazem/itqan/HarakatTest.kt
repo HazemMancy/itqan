@@ -138,4 +138,49 @@ class HarakatTest {
         ring.clear()
         assertNull(ring.slice(0, 5))
     }
+
+    /** What the model would hear for [words]: each letter at frame 10 × its place, with the vowel probabilities given. */
+    private fun heardOf(words: List<String>, change: Map<Int, Pair<Char, FloatArray>> = emptyMap()): List<Tok> =
+        Harakat.expected(words).mapIndexed { k, e ->
+            val c = change[k]
+            val v = c?.first ?: e.v
+            val vp = c?.second ?: v?.let { FloatArray(3) { j -> if (j == Harakat.vowelIndex(it)) 0.9f else 0.05f } }
+            Tok(e.c, v, -1, vp?.maxOrNull() ?: 1f, t = k * 10, vp = vp)
+        }
+
+    @Test fun openAlignmentFindsAPartFromTheMiddle() {
+        val ref = Harakat.expected(bismillah)
+        // The audio holds the end of something else, then the first three words, and stops there.
+        val heard = listOf(Tok('ق', FATHA, -1), Tok('ك', null, -1)) + heardOf(bismillah).take(9)
+        val pairs = Harakat.alignOpen(ref, heard)
+        assertEquals((0 until 9).map { it to it + 2 }, pairs)
+    }
+
+    @Test fun openCheckFindsAWrongVowelBeforeTheAyahEnds() {
+        val words = bismillah.take(3)
+        // The ra of "ar-rahman" (letter 5) read with a kasra, clearly.
+        val heard = heardOf(words, mapOf(5 to (KASRA to floatArrayOf(0.1f, 0.05f, 0.85f))))
+        val open = Harakat.compareOpen(bismillah, heard, cutoff = 1_000, lastIsAyahEnd = true, skipFirst = false)
+        assertEquals(listOf(Harakat.Wrong(2, FATHA, KASRA)), open.wrong)
+        assertEquals(2, open.doneWord)
+        // Before that letter was heard to its end, only the first two words are judged, and nothing is wrong there.
+        val early = Harakat.compareOpen(bismillah, heard, cutoff = 45, lastIsAyahEnd = true, skipFirst = false)
+        assertTrue(early.wrong.isEmpty())
+        assertEquals(1, early.doneWord)
+    }
+
+    @Test fun openCheckNeedsAClearMargin() {
+        val words = bismillah.take(3)
+        // Kasra only a little likelier than the fatha written: not counted.
+        val heard = heardOf(words, mapOf(5 to (KASRA to floatArrayOf(0.42f, 0.03f, 0.55f))))
+        assertTrue(Harakat.compareOpen(bismillah, heard, cutoff = 1_000, lastIsAyahEnd = true, skipFirst = false).wrong.isEmpty())
+        // The lead-in word is never judged again.
+        val first = heardOf(words, mapOf(0 to (FATHA to floatArrayOf(0.9f, 0.05f, 0.05f))))
+        assertTrue(Harakat.compareOpen(bismillah, first, cutoff = 1_000, lastIsAyahEnd = true, skipFirst = true).wrong.isEmpty())
+    }
+
+    @Test fun tooLittleHeardJudgesNothing() {
+        val heard = heardOf(bismillah).take(3)
+        assertEquals(-1, Harakat.compareOpen(bismillah, heard, cutoff = 1_000, lastIsAyahEnd = true).doneWord)
+    }
 }

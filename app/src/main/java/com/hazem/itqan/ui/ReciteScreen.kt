@@ -59,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -146,6 +147,18 @@ fun ReciteScreen(
     val hide = mode == ReciteMode.HIDE
 
     LaunchedEffect(passage, mode) { vm.setPassage(passage, mode) }
+    val config0 = LocalConfiguration.current
+    val twoPages0 = data.settings.mushafTwoPages && wideScreen(config0)
+    // At a page's last ayah the take goes on to the next page by itself (not in a review round, which has its own order).
+    SideEffect {
+        vm.nextPassage = if (onReviewNext == null && data.settings.reciteContinue) { p -> nextPortion(quran, p, twoPages0) } else null
+    }
+    // The take moved on to the next page: the screen follows it.
+    LaunchedEffect(ui.pagesDone, ui.passage) {
+        val now = vm.ui.value
+        val p = now.passage
+        if (now.pagesDone > 0 && p != null && p != passage && !free) onPassage(p)
+    }
     LaunchedEffect(Unit) {
         if (ReciteEngine.isDownloaded(context)) ReciteEngine.load(context, store.current.settings.telemetry)
     }
@@ -298,7 +311,7 @@ fun ReciteScreen(
     }
     val tools: @Composable () -> Unit = {
         ListenBar(quran, showSurah = false, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        if (data.settings.harakatCheck && !busy) HarakatStatus(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        if (data.settings.harakatCheck && !free) HarakatStatus(ui, busy, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
     }
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
         if (!free && pagesReady) {
@@ -325,12 +338,14 @@ fun ReciteScreen(
                 haraka = ui.harakaWords,
                 onMistakeTap = { explain = it },
             )
-            val focusAyah = ui.current?.takeIf { passage.contains(it.surah, it.ayah) }?.ayah ?: if (ui.listening) vm.nextAyah(ui) else null
+            val focusAyah = if (ui.passage != passage) null
+            else ui.current?.takeIf { passage.contains(it.surah, it.ayah) }?.ayah ?: if (ui.listening) vm.nextAyah(ui) else null
             CompositionLocalProvider(LocalNightPage provides data.settings.mushafNight) {
                 RecitePages(
                     passage, marks, twoPages, focusAyah,
                     bodyModifier.padding(horizontal = if (twoPages) 8.dp else 12.dp),
                     fitWidth = fit,
+                    onSwipe = if (onReviewNext == null) { pages -> if (!busy) portionOn(quran, pages)?.let(onPassage) } else null,
                 )
             }
         } else CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -1124,12 +1139,33 @@ fun SurahPicker(quran: Quran, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     )
 }
 
-/** While the harakat model is still downloading (or failed to), says so: reciting works meanwhile, without that check. */
+/**
+ * Where the tashkeel check stands: while listening, whether it runs in this take, how many checks ran and how long the
+ * last took; between takes, the model's download (or that it is missing, with a button to get it).
+ */
 @Composable
-private fun HarakatStatus(modifier: Modifier = Modifier) {
+private fun HarakatStatus(ui: ReciteUi, busy: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val model by com.hazem.itqan.harakat.HarakatModel.state.collectAsStateWithLifecycle()
+    if (busy) {
+        val on = ui.harakatOn ?: return
+        val last = ui.harakatLastMs
+        val text = when {
+            !on -> stringResource(R.string.harakat_live_off)
+            last == null -> stringResource(R.string.harakat_live_wait)
+            else -> stringResource(R.string.harakat_live, num(ui.harakatRuns), String.format(java.util.Locale.US, "%.1f", last / 1000f))
+        }
+        Text(text, style = MaterialTheme.typography.labelSmall, color = if (on) Palette.Muted else Palette.GoldText, modifier = modifier.fillMaxWidth())
+        return
+    }
     when (val m = model) {
+        com.hazem.itqan.harakat.HarakatModel.State.Missing -> Row(
+            modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(start = 14.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.harakat_missing_now), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText, modifier = Modifier.weight(1f))
+            TextButton(onClick = { com.hazem.itqan.harakat.HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_download), color = Palette.GreenText) }
+        }
         is com.hazem.itqan.harakat.HarakatModel.State.Downloading -> Column(
             modifier.fillMaxWidth().background(Palette.GreenTint, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
         ) {

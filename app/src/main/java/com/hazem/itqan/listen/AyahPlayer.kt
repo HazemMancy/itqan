@@ -11,6 +11,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -22,17 +23,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
-/** A reciter of the Islamic Network audio CDN (one file per ayah). */
-data class Reciter(val id: String, val nameAr: String, val nameEn: String)
+/**
+ * A reciter with one audio file per ayah: on the Islamic Network audio CDN by default, or, when [everyAyah] names its
+ * folders (tried in order), on EveryAyah.
+ */
+data class Reciter(val id: String, val nameAr: String, val nameEn: String, val everyAyah: List<String> = emptyList())
 
 /**
  * Listen and repeat: plays a range of ayahs in a chosen recitation, each ayah [Plan.ayahRepeat] times and the whole
  * range [Plan.rangeRepeat] times. Each ayah's file (about 100 KB) is downloaded the first time it is played and kept in
  * the app's cache, so repeats and replays work without the network. Audio: cdn.islamic.network (alquran.cloud), the
- * open CDN its authors offer for apps.
+ * open CDN its authors offer for apps; a few reciters it lacks come from EveryAyah (everyayah.com), one file per ayah too.
  */
 object AyahPlayer {
     val RECITERS: List<Reciter> = listOf(
@@ -46,6 +51,10 @@ object AyahPlayer {
         Reciter("ar.muhammadayyoub", "محمد أيوب", "Muhammad Ayyoub"),
         Reciter("ar.abdullahbasfar", "عبد الله بصفر", "Abdullah Basfar"),
         Reciter("ar.shaatree", "أبو بكر الشاطري", "Abu Bakr Ash-Shaatree"),
+        Reciter("ea.alijaber", "علي عبد الله جابر", "Ali Abdullah Jaber", listOf("Ali_Jaber_64kbps")),
+        Reciter("ea.yasserdossari", "ياسر الدوسري", "Yasser Al-Dosari", listOf("Yasser_Ad-Dussary_128kbps")),
+        Reciter("ea.nasserqatami", "ناصر القطامي", "Nasser Al-Qatami", listOf("Nasser_Alqatami_128kbps")),
+        Reciter("ea.saudshuraim", "سعود الشريم", "Saud Al-Shuraim", listOf("Saood_ash-Shuraym_128kbps")),
     )
 
     fun reciter(id: String): Reciter = RECITERS.firstOrNull { it.id == id } ?: RECITERS.first()
@@ -65,35 +74,80 @@ object AyahPlayer {
 
     private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
     private var job: Job? = null
-    private var player: MediaPlayer? = null
+    /** Every player made for the playback in progress (the one playing and the next one, ready). */
+    private val players = ArrayList<MediaPlayer>()
 
     val playing: Boolean get() = _state.value is State.Playing
 
+    /** One playing of one ayah: its [rep]th time in round [round]. */
+    private data class Step(val ref: AyahRef, val rep: Int, val round: Int)
+
+    /**
+     * Plays the plan with no gap between one ayah and the next: while an ayah plays, the next one's player is made ready
+     * and handed to it ([MediaPlayer.setNextMediaPlayer]), so the next starts the moment it ends, as one recitation. A
+     * short pause is kept only before an ayah is repeated and between rounds of the whole range.
+     */
     fun play(context: Context, quran: Quran, plan: Plan) {
         stop()
         if (plan.ayahs.isEmpty()) return
         val app = context.applicationContext
         job = scope.launch {
             try {
-                val files = HashMap<AyahRef, Deferred<File>>()
-                fun fetch(ref: AyahRef) = files.getOrPut(ref) { async(Dispatchers.IO) { file(app, quran, plan.reciter, ref) } }
-                val rounds = plan.rangeRepeat.coerceAtLeast(1)
-                val reps = plan.ayahRepeat.coerceAtLeast(1)
-                for (round in 1..rounds) {
-                    for ((i, ref) in plan.ayahs.withIndex()) {
-                        _state.value = State.Playing(ref, 1, reps, round, rounds, loading = true)
-                        val f = fetch(ref).await()
-                        // Fetch the next ayah while this one plays.
-                        plan.ayahs.getOrNull(i + 1)?.let { fetch(it) }
-                        for (rep in 1..reps) {
-                            _state.value = State.Playing(ref, rep, reps, round, rounds, loading = false)
-                            playFile(f)
-                            if (rep < reps) delay(GAP_MS)
+                // A download that fails is reported where it is awaited, without cancelling the rest first.
+                supervisorScope {
+                    val files = HashMap<AyahRef, Deferred<File>>()
+                    fun fetch(ref: AyahRef) = files.getOrPut(ref) { async(Dispatchers.IO) { file(app, quran, plan.reciter, ref) } }
+                    val rounds = plan.rangeRepeat.coerceAtLeast(1)
+                    val reps = plan.ayahRepeat.coerceAtLeast(1)
+                    val steps = buildList { for (round in 1..rounds) for (ref in plan.ayahs) for (rep in 1..reps) add(Step(ref, rep, round)) }
+                    fun state(st: Step, loading: Boolean) = State.Playing(st.ref, st.rep, reps, st.round, rounds, loading)
+                    _state.value = state(steps[0], loading = true)
+                    var cur = prepared(fetch(steps[0].ref).await())
+                    var started = false
+                    for ((i, st) in steps.withIndex()) {
+                        val next = steps.getOrNull(i + 1)
+                        // The file after next downloads meanwhile, so a slow network doesn't stop the flow.
+                        steps.getOrNull(i + 2)?.let { fetch(it.ref) }
+                        val done = CompletableDeferred<Unit>()
+                        cur.setOnCompletionListener { done.complete(Unit) }
+                        val failing = cur
+                        cur.setOnErrorListener { _, what, _ ->
+                            files.remove(st.ref)
+                            done.completeExceptionally(IOException("playback error $what"))
+                            true
                         }
-                        delay(GAP_MS)
+                        _state.value = state(st, loading = false)
+                        if (!started) cur.start()
+                        started = false
+                        // Straight on to the next ayah; a pause only before a repeat or a new round.
+                        val gapless = next != null && next.ref != st.ref && next.round == st.round
+                        val nextPlayer = next?.let { n -> async { prepared(fetch(n.ref).await()) } }
+                        var chained: MediaPlayer? = null
+                        val chain = if (gapless && nextPlayer != null) launch {
+                            val np = runCatching { nextPlayer.await() }.getOrNull() ?: return@launch
+                            if (!done.isCompleted) {
+                                runCatching { failing.setNextMediaPlayer(np) }.onSuccess { chained = np }
+                            }
+                        } else null
+                        done.await()
+                        chain?.cancel()
+                        if (nextPlayer == null || next == null) break
+                        val np = chained
+                        if (np != null) {
+                            // It started by itself; if the hand-over came a moment too late, start it now.
+                            if (runCatching { np.isPlaying }.getOrDefault(true).not()) np.start()
+                            started = true
+                        } else {
+                            if (!gapless) delay(GAP_MS)
+                            if (!nextPlayer.isCompleted) _state.value = state(next, loading = true)
+                        }
+                        val old = cur
+                        cur = nextPlayer.await()
+                        players.remove(old)
+                        runCatching { old.release() }
                     }
+                    _state.value = State.Idle
                 }
-                _state.value = State.Idle
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -116,16 +170,18 @@ object AyahPlayer {
     }
 
     private fun release() {
-        player?.let { runCatching { it.stop() }; it.release() }
-        player = null
+        for (p in players.toList()) {
+            runCatching { p.stop() }
+            runCatching { p.release() }
+        }
+        players.clear()
     }
 
-    private suspend fun playFile(f: File) = suspendCancellableCoroutine<Unit> { cont ->
-        release()
+    /** A player for [f], prepared and ready to start. */
+    private suspend fun prepared(f: File): MediaPlayer = suspendCancellableCoroutine { cont ->
         val mp = MediaPlayer()
-        player = mp
+        players += mp
         mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-        mp.setOnCompletionListener { if (cont.isActive) cont.resume(Unit) }
         mp.setOnErrorListener { _, what, _ ->
             f.delete() // a broken file is fetched again next time
             if (cont.isActive) cont.resumeWith(Result.failure(IOException("playback error $what")))
@@ -133,12 +189,12 @@ object AyahPlayer {
         }
         try {
             mp.setDataSource(f.path)
-            mp.setOnPreparedListener { it.start() }
+            mp.setOnPreparedListener { if (cont.isActive) cont.resume(it) }
             mp.prepareAsync()
         } catch (e: Throwable) {
             if (cont.isActive) cont.resumeWith(Result.failure(e))
         }
-        cont.invokeOnCancellation { scope.launch { if (player === mp) release() } }
+        cont.invokeOnCancellation { scope.launch { players.remove(mp); runCatching { mp.release() } } }
     }
 
     /** The ayah's number in the whole Quran (1..6236), as the CDN names its files. */
@@ -178,9 +234,15 @@ object AyahPlayer {
         val f = File(dir, "$n.mp3")
         if (f.isFile && f.length() > 1_000) return@withContext f
         var last: Throwable? = null
-        for (bitrate in listOf(128, 64)) {
+        val r = RECITERS.firstOrNull { it.id == reciter }
+        val urls = if (r != null && r.everyAyah.isNotEmpty()) {
+            // EveryAyah names a file by surah and ayah, three digits each.
+            val name = "%03d%03d.mp3".format(java.util.Locale.US, ref.surah, ref.ayah)
+            r.everyAyah.map { "https://everyayah.com/data/$it/$name" }
+        } else listOf(128, 64).map { "https://cdn.islamic.network/quran/audio/$it/$reciter/$n.mp3" }
+        for (url in urls) {
             try {
-                download("https://cdn.islamic.network/quran/audio/$bitrate/$reciter/$n.mp3", f)
+                download(url, f)
                 return@withContext f
             } catch (e: Throwable) {
                 last = e
