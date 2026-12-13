@@ -45,7 +45,7 @@ def clean(t):
             return ""
         notes.append(n)
         return f"⟦{len(notes)}⟧"
-    t = NOTE.sub(anchor, t)
+    t = NOTE.sub(anchor, t).replace("¬", "").replace("¥", "")
     t = "\n".join(re.sub(r"[ \t]+", " ", line).strip() for line in t.split("\n"))
     t = re.sub(r"\n{3,}", "\n\n", t).strip()
     return t, notes
