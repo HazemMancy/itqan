@@ -11,6 +11,11 @@ name: Tafsir data
 # The app checks each pack's SHA-256, so a published v1 is never replaced (a changed build needs a new version).
 
 on:
+  # While the packs are being built on a branch (a workflow can be started by hand only from the default branch),
+  # a push that changes the builder runs it with publish off.
+  push:
+    branches: [next-150]
+    paths: [.github/workflows/tafsir.yml, .github/scripts/tafsir.py]
   workflow_dispatch:
     inputs:
       publish:
