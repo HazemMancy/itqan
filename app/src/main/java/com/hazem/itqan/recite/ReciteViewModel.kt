@@ -1034,7 +1034,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val lead = maxOf(1, word - 1)
         val skipFirst = lead < word
         val upTo = minOf(words.size, word + 1)
-        // The word, the one before as a lead-in, and what was said since: about two to three seconds, so the check is short.
+        // The word, the one before as a lead-in, and what was said since: at most 2.5 seconds, so the check is short.
         val from = maxOf(windowStartMs(ref, lead), nowMs - FLAG_AUDIO_MS)
         val rate = MicReader.RATE / 1000L
         val audio = ring.slice(from * rate, ring.total) ?: return
@@ -1167,6 +1167,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun checkHarakatOpen() {
         if (!harakatOn || partialJob?.isActive == true) return
+        // While the accurate check answers on a flagged word, the fast check waits a moment and leaves it the processor.
+        if (accurateLive?.isActive == true && !accurateLiveSample) return
         val ref = lastAyah ?: return
         if (ref in harakatChecked) return
         val nowMs = ring.total * 1000 / MicReader.RATE
@@ -1328,7 +1330,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val FLAG_MIN_MS = 1_500L
         private const val FLAG_FIRST_MS = 3_000L
         /** The longest audio a check of a flagged word hears. */
-        private const val FLAG_AUDIO_MS = 3_000L
+        private const val FLAG_AUDIO_MS = 2_500L
         /** How far before the engine placed the reader on a word a windowed harakat check starts. */
         private const val WINDOW_MARGIN_MS = 400L
         private const val TICK_MS = 80L
