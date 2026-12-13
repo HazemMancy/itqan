@@ -46,17 +46,17 @@ fun AfterUpdateDialog(store: Store) {
         val seen = store.current.settings.lastSeenVersion
         if (seen == version) return@LaunchedEffect
         val app = context.applicationContext
-        val list = withContext(Dispatchers.IO) {
+        val list: List<Missing>? = withContext(Dispatchers.IO) {
             HarakatModel.refresh(app)
-            val (pages, bytes) = runCatching { MushafFonts.cachedCount(app) }.getOrDefault(0 to 0L)
+            val (pages, bytes) = runCatching { MushafFonts.cachedCount(app) }.getOrNull() ?: (0 to 0L)
             val engine = ReciteEngine.isDownloaded(app)
             val firstInstall = seen == null && !engine && pages == 0 && store.current.recitedDays.isEmpty()
             if (firstInstall) {
                 null
             } else {
-                buildList {
+                buildList<Missing> {
                     if (pages < MushafLayout.PAGE_COUNT) {
-                        val total = runCatching { MushafFonts.manifest(app).totalBytes }.getOrDefault(MushafDownload.DOWNLOAD_MB * 1_048_576L)
+                        val total: Long = runCatching { MushafFonts.manifest(app).totalBytes }.getOrNull() ?: (MushafDownload.DOWNLOAD_MB * 1_048_576L)
                         val left = ((total - bytes).coerceAtLeast(1_048_576L) / 1_048_576L).toInt()
                         add(Missing(R.string.kept_missing_mushaf, left.coerceAtMost(MushafDownload.DOWNLOAD_MB)))
                     }
