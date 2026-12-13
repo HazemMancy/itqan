@@ -1,0 +1,399 @@
+bukhari	1	كتاب بدء الوحي	Revelation
+bukhari	2	كتاب الإيمان	Belief
+bukhari	3	كتاب العلم	Knowledge
+bukhari	4	كتاب الوضوء	Ablutions (Wudu')
+bukhari	5	كتاب الغسل	Bathing (Ghusl)
+bukhari	6	كتاب الحيض	Menstrual Periods
+bukhari	7	كتاب التيمم	Rubbing hands and feet with dust (Tayammum)
+bukhari	8	كتاب الصلاة	Prayers (Salat)
+bukhari	9	كتاب مواقيت الصلاة	Times of the Prayers
+bukhari	10	كتاب الأذان	Call to Prayers (Adhaan)
+bukhari	11	كتاب الجمعة	Friday Prayer
+bukhari	12	كتاب صلاة الخوف	Fear Prayer
+bukhari	13	كتاب العيدين	The Two Festivals (Eids)
+bukhari	14	كتاب الوتر	Witr Prayer
+bukhari	15	كتاب الاستسقاء	Invoking Allah for Rain (Istisqaa)
+bukhari	16	كتاب الكسوف	Eclipses
+bukhari	17	كتاب سجود القرآن	Prostration During Recital of Qur'an
+bukhari	18	كتاب التقصير	Shortening the Prayers (At-Taqseer)
+bukhari	19	كتاب التهجد	Prayer at Night (Tahajjud)
+bukhari	20	كتاب فضل الصلاة في مسجد مكة والمدينة	Virtues of Prayer at Masjid Makkah and Madinah
+bukhari	21	كتاب العمل في الصلاة	Actions while Praying
+bukhari	22	كتاب السهو	Forgetfulness in Prayer
+bukhari	23	كتاب الجنائز	Funerals (Al-Janaa'iz)
+bukhari	24	كتاب الزكاة	Obligatory Charity Tax (Zakat)
+bukhari	25	كتاب الحج	Hajj (Pilgrimage)
+bukhari	26	كتاب العمرة	`Umrah (Minor pilgrimage)
+bukhari	27	كتاب المحصر	Pilgrims Prevented from Completing the Pilgrimage
+bukhari	28	كتاب جزاء الصيد	Penalty of Hunting while on Pilgrimage
+bukhari	29	كتاب فضائل المدينة	Virtues of Madinah
+bukhari	30	كتاب الصوم	Fasting
+bukhari	31	كتاب صلاة التراويح	Praying at Night in Ramadaan (Taraweeh)
+bukhari	32	كتاب فضل ليلة القدر	Virtues of the Night of Qadr
+bukhari	33	كتاب الاعتكاف	Retiring to a Mosque for Remembrance of Allah (I'tikaf)
+bukhari	34	كتاب البيوع	Sales and Trade
+bukhari	35	كتاب السلم	Sales in which a Price is paid for Goods to be Delivered Later (As-Salam)
+bukhari	36	كتاب الشفعة	Shuf'a
+bukhari	37	كتاب الإجارة	Hiring
+bukhari	38	كتاب الحوالات	Transferance of a Debt from One Person to Another (Al-Hawaala)
+bukhari	39	كتاب الكفالة	Kafalah
+bukhari	40	كتاب الوكالة	Representation, Authorization, Business by Proxy
+bukhari	41	كتاب المزارعة	Agriculture
+bukhari	42	كتاب المساقاة	Distribution of Water
+bukhari	43	كتاب في الاستقراض	Loans, Payment of Loans, Freezing of Property, Bankruptcy
+bukhari	44	كتاب الخصومات	Khusoomaat
+bukhari	45	كتاب في اللقطة	Lost Things Picked up by Someone (Luqatah)
+bukhari	46	كتاب المظالم	Oppressions
+bukhari	47	كتاب الشركة	Partnership
+bukhari	48	كتاب الرهن	Mortgaging
+bukhari	49	كتاب العتق	Manumission of Slaves
+bukhari	50	كتاب المكاتب	Makaatib
+bukhari	51	كتاب الهبة وفضلها والتحريض عليها	Gifts
+bukhari	52	كتاب الشهادات	Witnesses
+bukhari	53	كتاب الصلح	Peacemaking
+bukhari	54	كتاب الشروط	Conditions
+bukhari	55	كتاب الوصايا	Wills and Testaments (Wasaayaa)
+bukhari	56	كتاب الجهاد والسير	Fighting for the Cause of Allah (Jihaad)
+bukhari	57	كتاب فرض الخمس	One-fifth of Booty to the Cause of Allah (Khumus)
+bukhari	58	كتاب الجزية والموادعة	Jizyah and Mawaada'ah
+bukhari	59	كتاب بدء الخلق	Beginning of Creation
+bukhari	60	كتاب أحاديث الأنبياء	Prophets
+bukhari	61	كتاب المناقب	Virtues and Merits of the Prophet (pbuh) and his Companions
+bukhari	62	كتاب فضائل أصحاب النبي صلى الله عليه وسلم	Companions of the Prophet
+bukhari	63	كتاب مناقب الأنصار	Merits of the Helpers in Madinah (Ansaar)
+bukhari	64	كتاب المغازي	Military Expeditions led by the Prophet (pbuh) (Al-Maghaazi)
+bukhari	65	كتاب التفسير	Prophetic Commentary on the Qur'an (Tafseer of the Prophet (pbuh))
+bukhari	66	كتاب فضائل القرآن	Virtues of the Qur'an
+bukhari	67	كتاب النكاح	Wedlock, Marriage (Nikaah)
+bukhari	68	كتاب الطلاق	Divorce
+bukhari	69	كتاب النفقات	Supporting the Family
+bukhari	70	كتاب الأطعمة	Food, Meals
+bukhari	71	كتاب العقيقة	Sacrifice on Occasion of Birth (`Aqiqa)
+bukhari	72	كتاب الذبائح والصيد	Hunting, Slaughtering
+bukhari	73	كتاب الأضاحي	Al-Adha Festival Sacrifice (Adaahi)
+bukhari	74	كتاب الأشربة	Drinks
+bukhari	75	كتاب المرضى	Patients
+bukhari	76	كتاب الطب	Medicine
+bukhari	77	كتاب اللباس	Dress
+bukhari	78	كتاب الأدب	Good Manners and Form (Al-Adab)
+bukhari	79	كتاب الاستئذان	Asking Permission
+bukhari	80	كتاب الدعوات	Invocations
+bukhari	81	كتاب الرقاق	To make the Heart Tender (Ar-Riqaq)
+bukhari	82	كتاب القدر	Divine Will (Al-Qadar)
+bukhari	83	كتاب الأيمان والنذور	Oaths and Vows
+bukhari	84	كتاب كفارات الأيمان	Expiation for Unfulfilled Oaths
+bukhari	85	كتاب الفرائض	Laws of Inheritance (Al-Faraa'id)
+bukhari	86	كتاب الحدود	Limits and Punishments set by Allah (Hudood)
+bukhari	87	كتاب الديات	Blood Money (Ad-Diyat)
+bukhari	88	كتاب استتابة المرتدين والمعاندين وقتالهم	Apostates
+bukhari	89	كتاب الإكراه	(Statements made under) Coercion
+bukhari	90	كتاب الحيل	Tricks
+bukhari	91	كتاب التعبير	Interpretation of Dreams
+bukhari	92	كتاب الفتن	Afflictions and the End of the World
+bukhari	93	كتاب الأحكام	Judgments (Ahkaam)
+bukhari	94	كتاب التمني	Wishes
+bukhari	95	كتاب أخبار الآحاد	Accepting Information Given by a Truthful Person
+bukhari	96	كتاب الاعتصام بالكتاب والسنة	Holding Fast to the Qur'an and Sunnah
+bukhari	97	كتاب التوحيد	Oneness, Uniqueness of Allah (Tawheed)
+muslim	0	المقدمة	Introduction
+muslim	1	كتاب الإيمان	The Book of Faith
+muslim	2	كتاب الطهارة	The Book of Purification
+muslim	3	كتاب الحيض	The Book of Menstruation
+muslim	4	كتاب الصلاة	The Book of Prayers 
+muslim	5	كتاب المساجد ومواضع الصلاة	The Book of Mosques and Places of Prayer
+muslim	6	كتاب صلاة المسافرين وقصرها	The Book of Prayer - Travellers
+muslim	7	كتاب الجمعة	The Book of Prayer - Friday
+muslim	8	كتاب صلاة العيدين	The Book of Prayer - Two Eids
+muslim	9	كتاب صلاة الاستسقاء	The Book of Prayer - Rain
+muslim	10	كتاب الكسوف	The Book of Prayer - Eclipses
+muslim	11	كتاب الجنائز	The Book of Prayer - Funerals
+muslim	12	كتاب الزكاة	The Book of Zakat
+muslim	13	كتاب الصيام	The Book of Fasting 
+muslim	14	كتاب الاعتكاف	The Book of I'tikaf
+muslim	15	كتاب الحج	The Book of Pilgrimage
+muslim	16	كتاب النكاح	The Book of Marriage
+muslim	17	كتاب الرضاع	The Book of Suckling
+muslim	18	كتاب الطلاق	The Book of Divorce 
+muslim	19	كتاب اللعان	The Book of Invoking Curses
+muslim	20	كتاب العتق	The Book of Emancipating Slaves
+muslim	21	كتاب البيوع	The Book of Transactions
+muslim	22	كتاب المساقاة	The Book of Musaqah
+muslim	23	كتاب الفرائض	The Book of the Rules of Inheritance
+muslim	24	كتاب الهبات	The Book of Gifts
+muslim	25	كتاب الوصية	The Book of Wills
+muslim	26	كتاب النذر	The Book of Vows
+muslim	27	كتاب الأيمان	The Book of Oaths
+muslim	28	كتاب القسامة والمحاربين والقصاص والديات	The Book of Oaths, Muharibin, Qasas (Retaliation), and Diyat (Blood Money)
+muslim	29	كتاب الحدود	The Book of Legal Punishments
+muslim	30	كتاب الأقضية	The Book of Judicial Decisions
+muslim	31	كتاب اللقطة	The Book of Lost Property
+muslim	32	كتاب الجهاد والسير	The Book of Jihad and Expeditions
+muslim	33	كتاب الإمارة	The Book on Government
+muslim	34	كتاب الصيد والذبائح وما يؤكل من الحيوان	The Book of Hunting, Slaughter, and what may be Eaten
+muslim	35	كتاب الأضاحي	The Book of Sacrifices
+muslim	36	كتاب الأشربة	The Book of Drinks
+muslim	37	كتاب اللباس والزينة	The Book of Clothes and Adornment
+muslim	38	كتاب الآداب	The Book of Manners and Etiquette
+muslim	39	كتاب السلام	The Book of Greetings
+muslim	40	كتاب الألفاظ من الأدب وغيرها	The Book Concerning the Use of Correct Words
+muslim	41	كتاب الشعر	The Book of Poetry
+muslim	42	كتاب الرؤيا	The Book of Dreams
+muslim	43	كتاب الفضائل	The Book of Virtues
+muslim	44	كتاب فضائل الصحابة رضي الله تعالى عنهم	The Book of the Merits of the Companions
+muslim	45	كتاب البر والصلة والآداب	The Book of Virtue, Enjoining Good Manners, and Joining of the Ties of Kinship
+muslim	46	كتاب القدر	The Book of Destiny
+muslim	47	كتاب العلم	The Book of Knowledge
+muslim	48	كتاب الذكر والدعاء والتوبة والاستغفار	The Book Pertaining to the Remembrance of Allah, Supplication, Repentance and Seeking Forgiveness 
+muslim	49	كتاب الرقاق	The Book of Heart-Melting Traditions
+muslim	50	كتاب التوبة	The Book of Repentance
+muslim	51	كتاب صفات المنافقين وأحكامهم	Characteristics of The Hypocrites And Rulings Concerning Them
+muslim	52	كتاب صفة القيامة والجنة والنار	Characteristics of the Day of Judgment, Paradise, and Hell
+muslim	53	كتاب الجنة وصفة نعيمها وأهلها	The Book of Paradise, its Description, its Bounties and its Inhabitants
+muslim	54	كتاب الفتن وأشراط الساعة	The Book of Tribulations and Portents of the Last Hour
+muslim	55	كتاب الزهد والرقائق	The Book of Zuhd and Softening of Hearts 
+muslim	56	كتاب التفسير	The Book of Commentary on the Qur'an
+abudawud	1	كتاب الطهارة	Purification (Kitab Al-Taharah)
+abudawud	2	كتاب الصلاة	Prayer (Kitab Al-Salat)
+abudawud	3	كتاب الاستسقاء	The Book Of The Prayer For Rain (Kitab al-Istisqa')
+abudawud	4	كتاب صلاة السفر	Prayer (Kitab Al-Salat): Detailed Rules of Law about the Prayer during Journey
+abudawud	5	كتاب التطوع	Prayer (Kitab Al-Salat): Voluntary Prayers
+abudawud	6	كتاب شهر رمضان	Prayer (Kitab Al-Salat): Detailed Injunctions about Ramadan
+abudawud	7	كتاب سجود القرآن	Prayer (Kitab Al-Salat): Prostration while reciting the Qur'an
+abudawud	8	كتاب الوتر	Prayer (Kitab Al-Salat): Detailed Injunctions about Witr
+abudawud	9	كتاب الزكاة	Zakat (Kitab Al-Zakat)
+abudawud	10	كتاب اللقطة	The Book of Lost and Found Items
+abudawud	11	كتاب المناسك	The Rites of Hajj (Kitab Al-Manasik Wa'l-Hajj)
+abudawud	12	كتاب النكاح	Marriage (Kitab Al-Nikah)
+abudawud	13	كتاب الطلاق	Divorce (Kitab Al-Talaq)
+abudawud	14	كتاب الصوم	Fasting (Kitab Al-Siyam)
+abudawud	15	كتاب الجهاد	Jihad (Kitab Al-Jihad)
+abudawud	16	كتاب الضحايا	Sacrifice (Kitab Al-Dahaya)
+abudawud	17	كتاب الصيد	Game (Kitab Al-Said)
+abudawud	18	كتاب الوصايا	Wills (Kitab Al-Wasaya)
+abudawud	19	كتاب الفرائض	Shares of Inheritance (Kitab Al-Fara'id)
+abudawud	20	كتاب الخراج والإمارة والفيء	Tribute, Spoils, and Rulership (Kitab Al-Kharaj, Wal-Fai' Wal-Imarah)
+abudawud	21	كتاب الجنائز	Funerals (Kitab Al-Jana'iz)
+abudawud	22	كتاب الأيمان والنذور	Oaths and Vows (Kitab Al-Aiman Wa Al-Nudhur)
+abudawud	23	كتاب البيوع	Commercial Transactions (Kitab Al-Buyu)
+abudawud	24	كتاب الإجارة	Wages (Kitab Al-Ijarah)
+abudawud	25	كتاب الأقضية	The Office of the Judge (Kitab Al-Aqdiyah)
+abudawud	26	كتاب العلم	Knowledge (Kitab Al-Ilm)
+abudawud	27	كتاب الأشربة	Drinks (Kitab Al-Ashribah)
+abudawud	28	كتاب الأطعمة	Foods (Kitab Al-At'imah)
+abudawud	29	كتاب الطب	Medicine (Kitab Al-Tibb)
+abudawud	30	كتاب الكهانة والتطير	Divination and Omens (Kitab Al-Kahanah Wa Al-Tatayyur)
+abudawud	31	كتاب العتق	The Book of Manumission of Slaves
+abudawud	32	كتاب الحروف والقراءات	Dialects and Readings of the Qur'an (Kitab Al-Huruf Wa Al-Qira'at)
+abudawud	33	كتاب الحمام	Hot Baths (Kitab Al-Hammam)
+abudawud	34	كتاب اللباس	Clothing (Kitab Al-Libas)
+abudawud	35	كتاب الترجل	Combing the Hair (Kitab Al-Tarajjul)
+abudawud	36	كتاب الخاتم	Signet-Rings (Kitab Al-Khatam)
+abudawud	37	كتاب الفتن والملاحم	Trials and Fierce Battles (Kitab Al-Fitan Wa Al-Malahim)
+abudawud	38	كتاب المهدي	The Promised Deliverer (Kitab Al-Mahdi)
+abudawud	39	كتاب الملاحم	Battles (Kitab Al-Malahim)
+abudawud	40	كتاب الحدود	Prescribed Punishments (Kitab Al-Hudud)
+abudawud	41	كتاب الديات	Types of Blood-Wit (Kitab Al-Diyat)
+abudawud	42	كتاب السنة	Model Behavior of the Prophet (Kitab Al-Sunnah)
+abudawud	43	كتاب الأدب	General Behavior (Kitab Al-Adab)
+tirmidhi	1	كتاب الطهارة	The Book on Purification
+tirmidhi	2	كتاب الصلاة	The Book on Salat (Prayer)
+tirmidhi	3	أبواب الوتر	The Book on Al-Witr
+tirmidhi	4	كتاب الجمعة	The Book on the Day of Friday
+tirmidhi	5	أبواب العيدين	The Book on the Two Eids
+tirmidhi	6	أبواب السفر	The Book on Traveling
+tirmidhi	7	كتاب الزكاة	The Book on Zakat
+tirmidhi	8	كتاب الصوم	The Book on Fasting
+tirmidhi	9	كتاب الحج	The Book on Hajj
+tirmidhi	10	كتاب الجنائز	The Book on Jana''iz (Funerals)
+tirmidhi	11	كتاب النكاح	The Book on Marriage
+tirmidhi	12	كتاب الرضاع	The Book on Suckling
+tirmidhi	13	كتاب الطلاق واللعان	The Book on Divorce and Li'an
+tirmidhi	14	كتاب البيوع	The Book on Business
+tirmidhi	15	كتاب الأحكام	The Chapters On Judgements From The Messenger of Allah
+tirmidhi	16	كتاب الديات	The Book on Blood Money
+tirmidhi	17	كتاب الحدود	The Book on Legal Punishments (Al-Hudud)
+tirmidhi	18	كتاب الصيد والذبائح	The Book on Hunting
+tirmidhi	19	كتاب الأضاحي	The Book on Sacrifices
+tirmidhi	20	كتاب النذور والأيمان	The Book on Vows and Oaths
+tirmidhi	21	كتاب السير	The Book on Military Expeditions
+tirmidhi	22	كتاب فضائل الجهاد	The Book on Virtues of Jihad
+tirmidhi	23	كتاب الجهاد	The Book on Jihad
+tirmidhi	24	كتاب اللباس	The Book on Clothing
+tirmidhi	25	كتاب الأطعمة	The Book on Food
+tirmidhi	26	كتاب الأشربة	The Book on Drinks
+tirmidhi	27	كتاب البر والصلة	Chapters on Righteousness And Maintaining Good Relations With Relatives
+tirmidhi	28	كتاب الطب	Chapters on Medicine
+tirmidhi	29	كتاب الفرائض	Chapters On Inheritance
+tirmidhi	30	كتاب الوصايا	Chapters On Wasaya (Wills and Testament)
+tirmidhi	31	كتاب الولاء والهبة	Chapters On Wala' And Gifts
+tirmidhi	32	كتاب القدر	Chapters On Al-Qadar
+tirmidhi	33	كتاب الفتن	Chapters On Al-Fitan
+tirmidhi	34	كتاب الرؤيا	Chapters On Dreams
+tirmidhi	35	كتاب الشهادات	Chapters On Witnesses
+tirmidhi	36	كتاب الزهد	Chapters On Zuhd
+tirmidhi	37	كتاب صفة القيامة والرقائق والورع	Chapters on the description of the Day of Judgement, Ar-Riqaq, and Al-Wara'
+tirmidhi	38	كتاب صفة الجنة	Chapters on the description of Paradise
+tirmidhi	39	كتاب صفة جهنم	The Book on the Description of Hellfire
+tirmidhi	40	كتاب الإيمان	The Book on Faith
+tirmidhi	41	كتاب العلم	Chapters on Knowledge
+tirmidhi	42	كتاب الاستئذان والآداب	Chapters on Seeking Permission
+tirmidhi	43	كتاب الأدب	Chapters on Manners
+tirmidhi	44	كتاب الأمثال	Chapters on Parables
+tirmidhi	45	كتاب ثواب القرآن	Chapters on The Virtues of the Qur'an
+tirmidhi	46	كتاب القراءات	Chapters on Recitation
+tirmidhi	47	كتاب تفسير القرآن	Chapters on Tafsir
+tirmidhi	48	كتاب الدعوات	Chapters on Supplication
+tirmidhi	49	كتاب المناقب	Chapters on Virtues
+nasai	1	كتاب الطهارة	The Book of Purification
+nasai	2	كتاب المياه	The Book of Water
+nasai	3	كتاب الحيض والاستحاضة	The Book of Menstruation and Istihadah
+nasai	4	كتاب الغسل والتيمم	The Book of Ghusl and Tayammum
+nasai	5	كتاب الصلاة	The Book of Salah
+nasai	6	كتاب المواقيت	The Book of the Times (of Prayer)
+nasai	7	كتاب الأذان	The Book of the Adhan (The Call to Prayer)
+nasai	8	كتاب المساجد	The Book of the Masjids
+nasai	9	كتاب القبلة	The Book of the Qiblah
+nasai	10	كتاب الإمامة	The Book of Leading the Prayer (Al-Imamah)
+nasai	11	كتاب الافتتاح	The Book of the Commencement of the Prayer
+nasai	12	كتاب التطبيق	The Book of The At-Tatbiq (Clasping One's Hands Together)
+nasai	13	كتاب السهو	The Book of Forgetfulness (In Prayer)
+nasai	14	كتاب الجمعة	The Book of Jumu'ah (Friday Prayer)
+nasai	15	كتاب تقصير الصلاة في السفر	The Book of Shortening the Prayer When Traveling
+nasai	16	كتاب الكسوف	The Book of Eclipses
+nasai	17	كتاب الاستسقاء	The Book of Praying for Rain (Al-Istisqa')
+nasai	18	كتاب صلاة الخوف	The Book of the Fear Prayer
+nasai	19	كتاب صلاة العيدين	The Book of the Prayer for the Two 'Eids
+nasai	20	كتاب قيام الليل وتطوع النهار	The Book of Qiyam Al-Lail (The Night Prayer) and Voluntary Prayers During the Day
+nasai	21	كتاب الجنائز	The Book of Funerals
+nasai	22	كتاب الصيام	The Book of Fasting
+nasai	23	كتاب الزكاة	The Book of Zakah
+nasai	24	كتاب مناسك الحج	The Book of Hajj
+nasai	25	كتاب الجهاد	The Book of Jihad
+nasai	26	كتاب النكاح	The Book of Marriage
+nasai	27	كتاب الطلاق	The Book of Divorce
+nasai	28	كتاب الخيل	The Book of Horses, Races and Shooting
+nasai	29	كتاب الإحباس	The Book of Endowments
+nasai	30	كتاب الوصايا	The Book of Wills
+nasai	31	كتاب النحل	The Book of Presents
+nasai	32	كتاب الهبة	The Book of Gifts
+nasai	33	كتاب الرقبى	The Book of ar-Ruqba
+nasai	34	كتاب العمرى	The Book of 'Umra
+nasai	35	كتاب المزارعة	The Book of Agriculture
+nasai	36	كتاب عشرة النساء	The Book of the Kind Treatment of Women
+nasai	37	كتاب تحريم الدم	The Book of Fighting [The Prohibition of Bloodshed]
+nasai	38	كتاب قسم الفيء	The Book of Distribution of Al-Fay'
+nasai	39	كتاب البيعة	The Book of al-Bay'ah
+nasai	40	كتاب العقيقة	The Book of al-'Aqiqah
+nasai	41	كتاب الفرع والعتيرة	The Book of al-Fara' and al-'Atirah
+nasai	42	كتاب الصيد والذبائح	The Book of Hunting and Slaughtering
+nasai	43	كتاب الضحايا	The Book of ad-Dahaya (Sacrifices)
+nasai	44	كتاب البيوع	The Book of Financial Transactions
+nasai	45	كتاب القسامة	The Book of Oaths (qasamah), Retaliation and Blood Money
+nasai	46	كتاب قطع السارق	The Book of Cutting off the Hand of the Thief
+nasai	47	كتاب الإيمان وشرائعه	The Book Of Faith and its Signs
+nasai	48	كتاب الزينة من السنن	The Book of Adornment
+nasai	49	كتاب آداب القضاة	The Book of the Etiquette of Judges
+nasai	50	كتاب الاستعاذة	The Book of Seeking Refuge with Allah
+nasai	51	كتاب الأشربة	The Book of Drinks
+ibnmajah	0	كتاب المقدمة	The Book of the Sunnah
+ibnmajah	1	كتاب الطهارة وسننها	The Book of Purification and its Sunnah
+ibnmajah	2	كتاب الصلاة	The Book of the Prayer
+ibnmajah	3	كتاب الأذان والسنة فيها	The Book of the Adhan and the Sunnah Regarding It
+ibnmajah	4	كتاب المساجد والجماعات	The Book On The Mosques And The Congregations
+ibnmajah	5	كتاب إقامة الصلاة والسنة فيها	Establishing the Prayer and the Sunnah Regarding Them
+ibnmajah	6	كتاب الجنائز	Chapters Regarding Funerals
+ibnmajah	7	كتاب الصيام	Fasting
+ibnmajah	8	كتاب الزكاة	The Chapters Regarding Zakat
+ibnmajah	9	كتاب النكاح	The Chapters on Marriage
+ibnmajah	10	كتاب الطلاق	The Chapters on Divorce
+ibnmajah	11	كتاب الكفارات	The Chapters on Expiation
+ibnmajah	12	كتاب التجارات	The Chapters on Business Transactions
+ibnmajah	13	كتاب الأحكام	The Chapters on Rulings
+ibnmajah	14	كتاب الهبات	The Chapters on Gifts
+ibnmajah	15	كتاب الصدقات	The Chapters on Charity
+ibnmajah	16	كتاب الرهون	The Chapters on Pawning
+ibnmajah	17	كتاب الشفعة	The Chapters on Pre-emption
+ibnmajah	18	كتاب اللقطة	The Chapters on Lost Property
+ibnmajah	19	كتاب العتق	The Chapters on Manumission (of Slaves)
+ibnmajah	20	كتاب الحدود	The Chapters on Legal Punishments
+ibnmajah	21	كتاب الديات	The Chapters on Blood Money
+ibnmajah	22	كتاب الوصايا	The Chapters on Wills
+ibnmajah	23	كتاب الفرائض	Chapters on Shares of Inheritance
+ibnmajah	24	كتاب الجهاد	The Chapters on Jihad
+ibnmajah	25	كتاب المناسك	Chapters on Hajj Rituals
+ibnmajah	26	كتاب الأضاحي	Chapters on Sacrifices
+ibnmajah	27	كتاب الذبائح	Chapters on Slaughtering
+ibnmajah	28	كتاب الصيد	Chapters on Hunting
+ibnmajah	29	كتاب الأطعمة	 Chapters on Food
+ibnmajah	30	كتاب الأشربة	Chapters on Drinks
+ibnmajah	31	كتاب الطب	Chapters on Medicine
+ibnmajah	32	كتاب اللباس	Chapters on Dress
+ibnmajah	33	كتاب الأدب	Etiquette
+ibnmajah	34	كتاب الدعاء	Supplication
+ibnmajah	35	كتاب تعبير الرؤيا	Interpretation of Dreams
+ibnmajah	36	كتاب الفتن	Tribulations
+ibnmajah	37	كتاب الزهد	Zuhd
+malik	1	كتاب وقوت الصلاة	The Times of Prayer
+malik	2	كتاب الطهارة	Purity
+malik	3	كتاب الصلاة	Prayer
+malik	4	كتاب السهو	Forgetfulness in Prayer
+malik	5	كتاب الجمعة	Jumu'a
+malik	6	كتاب الصلاة في رمضان	Prayer in Ramadan
+malik	7	كتاب صلاة الليل	Tahajjud
+malik	8	كتاب صلاة الجماعة	Prayer in Congregation
+malik	9	كتاب قصر الصلاة في السفر	Shortening the Prayer
+malik	10	كتاب العيدين	The Two 'Ids
+malik	11	كتاب صلاة الخوف	The Fear Prayer
+malik	12	كتاب صلاة الكسوف	The Eclipse Prayer
+malik	13	كتاب الاستسقاء	Asking for Rain
+malik	14	كتاب القبلة	The Qibla
+malik	15	كتاب القرآن	The Qur'an
+malik	16	كتاب الجنائز	Burials
+malik	17	كتاب الزكاة	Zakat
+malik	18	كتاب الصيام	Fasting
+malik	19	كتاب الاعتكاف	I'tikaf in Ramadan
+malik	20	كتاب الحج	Hajj
+malik	21	كتاب الجهاد	Jihad
+malik	22	كتاب النذور والأيمان	Vows and Oaths
+malik	23	كتاب الضحايا	Sacrificial Animals
+malik	24	كتاب الذبائح	Slaughtering Animals
+malik	25	كتاب الصيد	Game
+malik	26	كتاب العقيقة	The 'Aqiqa
+malik	27	كتاب الفرائض	Fara'id
+malik	28	كتاب النكاح	Marriage
+malik	29	كتاب الطلاق	Divorce
+malik	30	كتاب الرضاع	Suckling
+malik	31	كتاب البيوع	Business Transactions
+malik	32	كتاب القراض	Qirad
+malik	33	كتاب المساقاة	Sharecropping
+malik	34	كتاب كراء الأرض	Renting Land
+malik	35	كتاب الشفعة	Pre-emption in Property
+malik	36	كتاب الأقضية	Judgements
+malik	37	كتاب الوصية	Wills and Testaments
+malik	38	كتاب العتق والولاء	Setting Free and Wala'
+malik	39	كتاب المكاتب	The Mukatab
+malik	40	كتاب المدبر	The Mudabbar
+malik	41	كتاب الحدود	Hudud
+malik	42	كتاب الأشربة	Drinks
+malik	43	كتاب العقول	Blood-Money
+malik	44	كتاب القسامة	The Oath of Qasama
+malik	45	كتاب المدينة	Madina
+malik	46	كتاب القدر	The Decree
+malik	47	كتاب حسن الخلق	Good Character
+malik	48	كتاب اللباس	Dress
+malik	49	كتاب صفة النبي صلى الله عليه وسلم	The Description of the Prophet, may Allah Bless Him and Grant Him Peace
+malik	50	كتاب العين	The Evil Eye
+malik	51	كتاب الشعر	Hair
+malik	52	كتاب الرؤيا	Visions
+malik	53	كتاب السلام	Greetings
+malik	54	كتاب الاستئذان	General Subjects
+malik	55	كتاب البيعة	The Oath of Allegiance
+malik	56	كتاب الكلام	Speech
+malik	57	كتاب جهنم	Jahannam
+malik	58	كتاب الصدقة	Sadaqa
+malik	59	كتاب العلم	Knowledge
+malik	60	كتاب دعوة المظلوم	The Supplication of the Unjustly Wronged
+malik	61	كتاب أسماء النبي صلى الله عليه وسلم	The Names of the Prophet, may Allah Bless Him and Grant Him Peace
+nawawi	1	الأربعون النووية	Forty Hadith of an-Nawawi
+qudsi	1	الأربعون القدسية	Forty Hadith Qudsi
+dehlawi	1	الأربعون للدهلوي	Forty Hadith of Shah Waliullah Dehlawi
