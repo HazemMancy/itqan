@@ -603,6 +603,16 @@
     <string name="hadith_delete_confirm">The hadith books are removed from the phone; your bookmarks stay. You can download them again from the Hadith tab.</string>
     <string name="hadith_delete_yes">Delete</string>
     <string name="hadith_delete_no">Cancel</string>
+    <string name="quran_search">Search the Quran</string>
+    <string name="quran_search_hint">Search the Quran</string>
+    <string name="quran_search_help">Type a word or part of an ayah in Arabic, in everyday spelling, with or without tashkeel, for example يا أيها الذين آمنوا. It finds the words as the Mushaf writes them (الصلاة: ٱلصَّلَوٰةَ), and the last word can be just its start. Tap a result to open its page.</string>
+    <string name="quran_search_none">No results. Try another word or a shorter part of the ayah.</string>
+    <string name="quran_search_limited">Showing the first %1$s of %2$s ayahs. Add a word to narrow it down.</string>
+    <string name="quran_search_place">%1$s · Ayah %2$s · Page %3$s</string>
+    <plurals name="ayah_count">
+        <item quantity="one">1 ayah</item>
+        <item quantity="other">%s ayahs</item>
+    </plurals>
     <plurals name="hadith_count">
         <item quantity="one">%d hadith</item>
         <item quantity="other">%d hadiths</item>

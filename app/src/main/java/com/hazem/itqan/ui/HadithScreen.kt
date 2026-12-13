@@ -211,7 +211,7 @@ private fun HadithPage(title: String, subtitle: String?, onBack: () -> Unit, con
 }
 
 @Composable
-private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: (() -> Unit)?, focus: FocusRequester? = null) {
+internal fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: (() -> Unit)?, focus: FocusRequester? = null, hint: Int = R.string.hadith_search_hint) {
     val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(
         value = query,
@@ -223,7 +223,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: (() 
         trailingIcon = if (query.isNotEmpty()) {
             { IconButton(onClick = { onQuery("") }) { Icon(ItqanIcons.Close, contentDescription = stringResource(R.string.hadith_clear), tint = Palette.Muted) } }
         } else null,
-        placeholder = { Text(stringResource(R.string.hadith_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        placeholder = { Text(stringResource(hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onSubmit?.invoke() }),
         shape = RoundedCornerShape(16.dp),
@@ -359,7 +359,7 @@ private fun HadithBookPage(bookId: Int, onBack: () -> Unit, onSection: (Int) -> 
 }
 
 @Composable
-private fun Loading() {
+internal fun Loading() {
     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Palette.Green) }
 }
 
@@ -492,7 +492,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Note(text: String) {
+internal fun Note(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp))
 }
 

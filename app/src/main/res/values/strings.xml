@@ -614,6 +614,20 @@
     <string name="hadith_delete_confirm">تُحذف كتب الحديث من الهاتف وتبقى محفوظاتك. يمكنك تنزيلها مرة أخرى من قسم الحديث.</string>
     <string name="hadith_delete_yes">حذف</string>
     <string name="hadith_delete_no">إلغاء</string>
+    <string name="quran_search">بحث في القرآن</string>
+    <string name="quran_search_hint">ابحث في القرآن</string>
+    <string name="quran_search_help">اكتب كلمة أو جزءًا من آية بالإملاء المعتاد، بالتشكيل أو بدونه، مثل: يا أيها الذين آمنوا. يجد الكلمة كما رُسمت في المصحف (الصلاة: ٱلصَّلَوٰةَ)، وآخر كلمة تكفي بدايتها. اضغط على النتيجة لتفتح صفحتها.</string>
+    <string name="quran_search_none">لا توجد نتائج. جرّب كلمة أخرى أو جزءًا أقصر من الآية.</string>
+    <string name="quran_search_limited">يظهر أول %1$s من %2$s آية. أضف كلمة لتضييق البحث.</string>
+    <string name="quran_search_place">%1$s · الآية %2$s · صفحة %3$s</string>
+    <plurals name="ayah_count">
+        <item quantity="zero">لا آيات</item>
+        <item quantity="one">آية واحدة</item>
+        <item quantity="two">آيتان</item>
+        <item quantity="few">%s آيات</item>
+        <item quantity="many">%s آية</item>
+        <item quantity="other">%s آية</item>
+    </plurals>
     <plurals name="hadith_count">
         <item quantity="zero">لا أحاديث</item>
         <item quantity="one">حديث واحد</item>

@@ -148,6 +148,9 @@ fun ItqanRoot() {
         tab = Tab.RECITE
     }
 
+    // A search the notification-style intent asked the Mushaf to open with (used by the UI check).
+    var mushafSearch by rememberSaveable { mutableStateOf<String?>(null) }
+    var mushafSearchTurn by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(pendingOpen) {
         val open = pendingOpen ?: return@LaunchedEffect
         PendingOpen.target.value = null
@@ -156,6 +159,11 @@ fun ItqanRoot() {
             open == "tasbih" -> { tab = Tab.SALAH; overlay = Overlay.TASBIH }
             open == "wird" -> wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; tab = Tab.TODAY }
             open.startsWith("adhkar:") -> { adhkarId = open.removePrefix("adhkar:"); tab = Tab.SALAH; overlay = Overlay.ADHKAR }
+            open.startsWith("quran-search:") -> {
+                mushafSearch = android.net.Uri.decode(open.removePrefix("quran-search:"))
+                mushafSearchTurn++
+                overlay = Overlay.MUSHAF
+            }
             open.startsWith("hadith-search:") -> {
                 HadithOpen.search.value = android.net.Uri.decode(open.removePrefix("hadith-search:"))
                 overlay = Overlay.NONE
@@ -195,7 +203,9 @@ fun ItqanRoot() {
         }
         Overlay.MUSHAF -> {
             SafeArea {
-                MushafScreen(q, store, onBack = { overlay = Overlay.NONE }, onRecite = { openRecite(it, false) })
+                androidx.compose.runtime.key(mushafSearchTurn) {
+                    MushafScreen(q, store, onBack = { overlay = Overlay.NONE; mushafSearch = null }, onRecite = { mushafSearch = null; openRecite(it, false) }, search = mushafSearch)
+                }
             }
             return
         }

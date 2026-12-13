@@ -386,6 +386,26 @@ hadith_search en-hadith-search-wrong "بُالنِّيَّاتِ"
 hadith_search en-hadith-search-prefix "صلاة الج"
 hadith_search en-hadith-search-many "قال"
 adb shell input keyevent KEYCODE_BACK; sleep 1
+
+# Quran search, opened the same way; tapping a result opens its Mushaf page with the ayah marked.
+quran_search() { # $1: shot name; $2: query; $3: the result to tap, for example 2:255 (optional)
+  adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open "quran-search:$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$2")" >/dev/null
+  sleep 5; shot "$1"; dump
+  local r
+  r=$(grep -o 'text="\(Results: [^"]*\|Showing the first [^"]*\|No results[^"]*\|النتائج: [^"]*\|يظهر أول [^"]*\|لا توجد نتائج[^"]*\)"' /tmp/ui.xml | head -n 1)
+  note "quran search '$2': ${r:-no result line}"
+  [ -n "$r" ] || hadith_bad=1
+  if [ -n "${3:-}" ]; then
+    if tap_prefix "$3"; then sleep 2; shot "$1-page"; else hadith_bad=1; fi
+  fi
+}
+quran_search en-quran-search-kursi "الله لا إله إلا هو الحي القيوم" "2:255"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+quran_search en-quran-search-many "يا أيها الذين آمنوا"
+quran_search en-quran-search-tashkeel "ٱلصَّلَوٰةَ"
+quran_search en-quran-search-hamza "شيء"
+quran_search en-quran-search-none "قثقثقث"
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
 if [ "$hadith_bad" = 1 ]; then salah_bad=1; fi
 
 adb shell cmd locale set-app-locales $PKG --locales ar || true
@@ -397,6 +417,8 @@ to_tabs "اليوم"
 tap "الحديث"; sleep 1; shot ar-hadith-home
 if tap "صحيح البخاري"; then shot ar-hadith-book; tap "كتاب بدء الوحي" && { sleep 1; shot ar-hadith-section; adb shell input keyevent KEYCODE_BACK; sleep 1; }; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 hadith_search ar-hadith-search "إنما الأعمال"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+quran_search ar-quran-search "قل هو الله أحد" "١١٢:١"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 adb shell cmd uimode night yes
