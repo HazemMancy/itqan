@@ -197,6 +197,25 @@ class HarakatTest {
         assertTrue(0 !in Harakat.compareOpen(bismillah, heardOf(words), cutoff = 1_000, lastIsAyahEnd = true, skipFirst = true).right)
     }
 
+    @Test fun aSliceStartingInsideTheWordsIsJudgedFromWhereItStarts() {
+        val ref = Harakat.expected(bismillah)
+        val first = ref.indexOfFirst { it.word == 2 }
+        // The slice starts at the third word: the first two were before it.
+        val heard = heardOf(bismillah).drop(first)
+        val open = Harakat.compareOpen(bismillah, heard, cutoff = 1_000, lastIsAyahEnd = true, skipFirst = true, fromFirstFound = true)
+        assertEquals(3, open.doneWord)
+        assertTrue(2 in open.right)
+        assertTrue(1 !in open.right)
+        // A wrong haraka on the third word is found there.
+        val ra = ref.indexOfFirst { it.word == 2 && it.v == FATHA }
+        val wrong = Harakat.compareOpen(
+            bismillah, heardOf(bismillah, mapOf(ra to (KASRA to floatArrayOf(0.05f, 0.05f, 0.9f)))).drop(first),
+            cutoff = 1_000, lastIsAyahEnd = true, skipFirst = true, fromFirstFound = true,
+        )
+        assertEquals(listOf(2), wrong.wrong.map { it.word })
+        assertTrue(2 !in wrong.right)
+    }
+
     @Test fun tooLittleHeardJudgesNothing() {
         val heard = heardOf(bismillah).take(3)
         assertEquals(-1, Harakat.compareOpen(bismillah, heard, cutoff = 1_000, lastIsAyahEnd = true).doneWord)

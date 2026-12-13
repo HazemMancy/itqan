@@ -156,7 +156,7 @@ object AccurateModel {
         // The model's output step, measured (40 ms: one output for every two 20 ms feature frames).
         val audioMs = clip.size * 1000f / 16_000
         val frameMs = audioMs / c.count
-        Harakat.compareOpen(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), ((audioMs - CUT_MS) / frameMs).toInt(), lastIsAyahEnd, skipFirst, limit = 3)
+        Harakat.compareOpen(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), ((audioMs - CUT_MS) / frameMs).toInt(), lastIsAyahEnd, skipFirst, limit = 3, fromFirstFound = true)
     }
 
     /** The audio at the end of an open check not judged yet (it may end inside a letter), and an open check's longest audio. */

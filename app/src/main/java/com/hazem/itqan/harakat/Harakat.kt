@@ -164,16 +164,22 @@ object Harakat {
      * words not reached yet are simply not judged), and only letters heard at model frame [cutoff] or earlier are judged
      * (the very end of the audio may be a letter cut in half). [lastIsAyahEnd]: [words] end at the ayah's end, whose last
      * letter takes the waqf form. With [skipFirst] the first word is a lead-in (already judged) and isn't judged again;
-     * without it only its first letter is left out (the first sound of a breath is often clipped).
+     * without it only its first letter is left out (the first sound of a breath is often clipped). With [fromFirstFound]
+     * the audio may start inside the first words (a short slice cut from a longer recitation): enough letters must be
+     * found from the first one found, not from the first word's start.
      */
-    fun compareOpen(words: List<String>, heard: List<Tok>, cutoff: Int, lastIsAyahEnd: Boolean, skipFirst: Boolean = true, minProb: Float = MIN_PROB, limit: Int = 2): Open {
+    fun compareOpen(
+        words: List<String>, heard: List<Tok>, cutoff: Int, lastIsAyahEnd: Boolean, skipFirst: Boolean = true,
+        minProb: Float = MIN_PROB, limit: Int = 2, fromFirstFound: Boolean = false,
+    ): Open {
         val ref = expected(words)
         if (ref.isEmpty() || heard.isEmpty()) return Open(emptyList(), -1)
         val pairs = alignOpen(ref, heard).filter { (_, h) -> heard[h].t in 0..cutoff }
         if (pairs.size < MIN_OPEN_PAIRS) return Open(emptyList(), -1)
         val lastRef = pairs.maxOf { it.first }
+        val firstRef = if (fromFirstFound) pairs.minOf { it.first } else 0
         // Too few of the letters up to the last one found: the audio may not be these words.
-        if (pairs.size < (lastRef + 1) * 0.6) return Open(emptyList(), -1)
+        if (pairs.size < (lastRef - firstRef + 1) * 0.6) return Open(emptyList(), -1)
         val lastWord = words.size - 1
         val out = ArrayList<Wrong>()
         for ((r, h) in pairs) {

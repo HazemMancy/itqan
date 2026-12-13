@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.6
+
+- The Today screen now shows the Hijri date first, by the Umm al-Qura calendar used in Saudi Arabia (for example "Sunday, 4 Rajab 1448 AH"), with the Gregorian date under it in smaller type. It changes at midnight by itself, also while Itqan stays open, and is checked again whenever you come back to the app. The official start of Ramadan, Shawwal and Dhu al-Hijjah is announced by moon sighting and can differ by a day from the calendar.
+- A more accurate tashkeel check. Testing showed that the accurate check (Quran Muaalem) finds every changed haraka when it hears a whole ayah, but when it checked a word the fast check had flagged, it decided on under half of them: it heard only 2.5 seconds, it threw away a slice that started inside a word, and it used the wrong length for its model's time steps (20 ms instead of the real 40 ms), so it ignored the end of what it heard. All three are fixed, and the check of a flagged word now hears up to 4 seconds. On three ayahs of Husary with a haraka changed in each word in turn, it now confirms all 32 changed words (28 at its first try, the rest within 1.4 seconds), against 13 before, and still marks no word read right as wrong.
+- A mark is cleared only when the accurate check heard the word clearly read right. Before, a word the accurate check didn't hear well enough could also clear a correct mark, and in the speed test one real mistake was cleared that way. A word it isn't sure of now keeps its mark.
+- New tests on GitHub: the Today screen must show the Hijri date of the day, and again after the emulator's clock passes midnight; and a diagnosis tool that measures how the accurate check judges each word of three ayahs, used to choose the new settings.
+
 ## 1.2.5
 
 - The two tashkeel checks now work together. The fast check listens while you recite and, when it hears a haraka read differently, marks the word lightly at once (a dashed line under it, with no alert). The accurate check (Quran Muaalem) then listens to a short stretch around that word straight away and either confirms it, and the mistake shows as usual, or clears the mark when it hears the word read right. Between those, the accurate check also listens now and then to the rest of the recitation, to catch what the fast check missed. A word the accurate check has already judged follows its answer.

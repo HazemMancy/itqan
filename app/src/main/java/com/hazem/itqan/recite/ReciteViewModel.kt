@@ -1031,7 +1031,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * The accurate check of one word the fast check flagged ([flag]), on the audio from the word before it (a lead-in, not
-     * judged) to now, at most [FLAG_AUDIO_MS]: a short check, so its answer comes soon after the light mark.
+     * judged) to now, at most [FLAG_AUDIO_MS]: a short check, so its answer comes soon after the light mark, but long
+     * enough for the model to hear the word in context (with 2.5 seconds it judged under half of the test words).
      */
     private fun checkFlag(ref: AyahRef, words: List<String>, flag: Flag, nowMs: Long) {
         flag.triedAt = nowMs
@@ -1039,7 +1040,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val lead = maxOf(1, word - 1)
         val skipFirst = lead < word
         val upTo = minOf(words.size, word + 1)
-        // The word, the one before as a lead-in, and what was said since: at most 2.5 seconds, so the check is short.
+        // The word, the one before as a lead-in, and what was said since: at most 4 seconds, so the check is short.
         val from = maxOf(windowStartMs(ref, lead), nowMs - FLAG_AUDIO_MS)
         val rate = MicReader.RATE / 1000L
         val audio = ring.slice(from * rate, ring.total) ?: return
@@ -1340,8 +1341,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val FLAG_MAX_MS = 4_000L
         private const val FLAG_MIN_MS = 1_500L
         private const val FLAG_FIRST_MS = 3_000L
-        /** The longest audio a check of a flagged word hears. */
-        private const val FLAG_AUDIO_MS = 2_500L
+        /**
+         * The longest audio a check of a flagged word hears. Measured on three ayahs of Husary with a haraka changed in each
+         * word in turn: with 4 seconds the check judged all 32 changed words (28 at its first try) and 30 of 32 words read
+         * right, wrongly judging none; with 2.5 seconds it judged 18 of the 32.
+         */
+        private const val FLAG_AUDIO_MS = 4_000L
         /** How far before the engine placed the reader on a word a windowed harakat check starts. */
         private const val WINDOW_MARGIN_MS = 400L
         private const val TICK_MS = 80L
