@@ -166,6 +166,11 @@ fun ItqanRoot() {
                 mushafSearchTurn++
                 overlay = Overlay.MUSHAF
             }
+            open.startsWith("narrator-search:") -> {
+                HadithOpen.narrators.value = android.net.Uri.decode(open.removePrefix("narrator-search:"))
+                overlay = Overlay.NONE
+                tab = Tab.HADITH
+            }
             open.startsWith("hadith-search:") -> {
                 HadithOpen.search.value = android.net.Uri.decode(open.removePrefix("hadith-search:"))
                 overlay = Overlay.NONE

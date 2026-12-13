@@ -161,6 +161,10 @@ object HadithText {
         return n.substringBefore('.')
     }
 
+    /** A second number to show beside [citedNumber]: al-Darimi's number in the Dar al-Bashair edition, when known. */
+    fun otherNumber(h: Hadith, bookKey: String): String? =
+        if (bookKey == "darimi") h.arabicNum.takeIf { it.isNotBlank() } else null
+
     /** The text to copy or share: the hadith with its tashkeel, then its book, section and number. */
     fun shareText(h: Hadith, book: HadithBook, sectionName: String?): String = buildString {
         append(h.text.trim())
@@ -168,6 +172,7 @@ object HadithText {
         append(book.nameAr)
         if (!sectionName.isNullOrBlank() && sectionName != book.nameAr) append("، ").append(sectionName)
         append("، رقم ").append(arabicDigits(citedNumber(h, book.key)))
+        otherNumber(h, book.key)?.let { append("، البشائر ").append(arabicDigits(it)) }
         append("]")
         HadithGrades.of(h.grades).forEach { g -> append("\nحكم ").append(g.scholar.ar).append(": ").append(g.text(true)) }
     }

@@ -18,12 +18,6 @@ on:
         description: Publish the packs
         type: boolean
         default: false
-  push:
-    branches: [next-160]
-    paths:
-      - .github/workflows/hadith-more.yml
-      - .github/scripts/hadith_more.py
-      - .github/scripts/rijal.py
 
 permissions:
   contents: write
@@ -41,7 +35,7 @@ jobs:
       A250: f696aad3d7ebc3c4fcaf0ef9f8fd6d17df736797
       A275: bcd338b0a4d98cfda90ff189320ddc4142e0f992
       A875: 84bcccb29e25e83b29d8a662c20a088d0d278a43
-      PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+      PUBLISH: ${{ inputs.publish }}
     steps:
       - uses: actions/checkout@v4
 
