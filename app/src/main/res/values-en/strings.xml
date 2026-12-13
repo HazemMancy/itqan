@@ -558,4 +558,52 @@
     <string name="qibla_acc_unknown">unknown</string>
     <string name="qibla_calibrate">To calibrate: move the phone in a figure 8 a few times, away from metal, magnets and magnetic cases.</string>
     <string name="qibla_note">The direction is the great circle to the Kaaba. Compasses are thrown off by metal and nearby devices, so when in doubt check against a nearby mosque\'s mihrab.</string>
+
+    <!-- Hadith -->
+    <string name="tab_hadith">Hadith</string>
+    <string name="hadith_title">Hadith</string>
+    <string name="hadith_subtitle">The books of the Sunnah with tashkeel, offline</string>
+    <string name="hadith_intro">The hadith books in Arabic with tashkeel. Download them once, then browse and search them offline.</string>
+    <string name="hadith_books_six">The six books: Sahih al-Bukhari, Sahih Muslim, Sunan Abi Dawud, Jami\' at-Tirmidhi, Sunan an-Nasa\'i, Sunan Ibn Majah</string>
+    <string name="hadith_books_malik">Muwatta Malik</string>
+    <string name="hadith_books_forty">The forty of an-Nawawi, the forty qudsi hadiths and the forty of ad-Dehlawi</string>
+    <string name="hadith_size">%1$s MB to download, %2$s MB on the phone.</string>
+    <string name="hadith_source">Texts from the Hadith API project by fawazahmed0, public domain (Unlicense), with a copy kept in Itqan\'s repository. Gradings are not shown in this version.</string>
+    <string name="hadith_source_short">Texts from the Hadith API project, public domain.</string>
+    <string name="hadith_download">Download the hadith books</string>
+    <string name="hadith_downloading">Downloading… %1$s%%</string>
+    <string name="hadith_unpacking">Getting ready…</string>
+    <string name="hadith_failed">The download didn\'t finish. Check the connection and try again; it carries on where it stopped.</string>
+    <string name="hadith_retry">Try again</string>
+    <string name="hadith_search_hint">Search the hadiths</string>
+    <string name="hadith_search_help">Type one or more Arabic words, with or without tashkeel. Without tashkeel every form matches; with it, only what agrees with what you typed.</string>
+    <string name="hadith_clear">Clear</string>
+    <string name="hadith_all_books">All books</string>
+    <string name="hadith_results">Results: %1$s</string>
+    <string name="hadith_results_limited">Showing the first %1$s of %2$s. Add a word or pick a book to narrow it down.</string>
+    <string name="hadith_no_results">No results. Try another word, or type it without tashkeel.</string>
+    <string name="hadith_bookmarks">Bookmarks</string>
+    <string name="hadith_bookmarks_empty">No bookmarks yet. Tap the bookmark on any hadith to find it here.</string>
+    <string name="hadith_continue">Continue reading</string>
+    <string name="hadith_none_yet">Nothing yet</string>
+    <string name="hadith_books">Books</string>
+    <string name="hadith_bookmark">Bookmark</string>
+    <string name="hadith_unbookmark">Remove bookmark</string>
+    <string name="hadith_copied">Hadith copied</string>
+    <string name="hadith_similar">Similar texts (%1$s)</string>
+    <string name="hadith_similar_title">Similar texts in other books</string>
+    <string name="hadith_similar_note">Linked automatically by similar wording in other books, not a scholar\'s takhrij. It can miss some and can link two hadiths that are only close in wording.</string>
+    <string name="hadith_similar_none">No similar texts.</string>
+    <string name="hadith_open_in_book">Show in book</string>
+    <string name="hadith_settings_title">Hadith books</string>
+    <string name="hadith_settings_ready">On the phone (%1$s MB)</string>
+    <string name="hadith_settings_missing">Not downloaded</string>
+    <string name="hadith_delete">Delete the hadith books</string>
+    <string name="hadith_delete_confirm">The hadith books are removed from the phone; your bookmarks stay. You can download them again from the Hadith tab.</string>
+    <string name="hadith_delete_yes">Delete</string>
+    <string name="hadith_delete_no">Cancel</string>
+    <plurals name="hadith_count">
+        <item quantity="one">%d hadith</item>
+        <item quantity="other">%d hadiths</item>
+    </plurals>
 </resources>

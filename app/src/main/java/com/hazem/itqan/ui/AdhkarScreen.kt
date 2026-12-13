@@ -197,10 +197,10 @@ fun dhikrShareText(d: Dhikr, chapter: String?): String = buildString {
     if (!chapter.isNullOrBlank()) append("\n— ").append(chapter).append("، حصن المسلم")
 }
 
-fun copyText(context: Context, text: String) {
+fun copyText(context: Context, text: String, copied: Int = R.string.dhikr_copied) {
     val cm = context.getSystemService(ClipboardManager::class.java)
-    cm.setPrimaryClip(ClipData.newPlainText("dhikr", text))
-    Toast.makeText(context, R.string.dhikr_copied, Toast.LENGTH_SHORT).show()
+    cm.setPrimaryClip(ClipData.newPlainText("itqan", text))
+    Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
 }
 
 fun shareText(context: Context, text: String) {

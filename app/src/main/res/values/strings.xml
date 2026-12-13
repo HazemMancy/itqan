@@ -569,4 +569,56 @@
     <string name="qibla_acc_unknown">غير معروفة</string>
     <string name="qibla_calibrate">لمعايرة البوصلة: حرّك الهاتف في الهواء على شكل الرقم 8 عدة مرات، وابتعد عن المعادن والمغناطيس وغطاء الهاتف المغناطيسي.</string>
     <string name="qibla_note">الاتجاه محسوب بالدائرة العظمى إلى الكعبة، والبوصلة تتأثر بالمعادن والأجهزة القريبة، فتأكد عند الشك بمحراب مسجد قريب.</string>
+
+    <!-- Hadith -->
+    <string name="tab_hadith">الحديث</string>
+    <string name="hadith_title">الحديث الشريف</string>
+    <string name="hadith_subtitle">كتب السنة بالتشكيل، تعمل بلا إنترنت</string>
+    <string name="hadith_intro">كتب الحديث مشكولة، تنزّلها مرة واحدة ثم تتصفحها وتبحث فيها بلا إنترنت.</string>
+    <string name="hadith_books_six">الكتب الستة: صحيح البخاري، صحيح مسلم، سنن أبي داود، جامع الترمذي، سنن النسائي، سنن ابن ماجه</string>
+    <string name="hadith_books_malik">موطأ الإمام مالك</string>
+    <string name="hadith_books_forty">الأربعون النووية، والأربعون القدسية، والأربعون للدهلوي</string>
+    <string name="hadith_size">التنزيل %1$s ميجابايت، وتشغل %2$s ميجابايت على الهاتف.</string>
+    <string name="hadith_source">النصوص من مشروع Hadith API (fawazahmed0) وهو ملكية عامة (Unlicense)، ونسخة منها محفوظة في مستودع إتقان. لا تُعرض درجات الأحاديث في هذا الإصدار.</string>
+    <string name="hadith_source_short">النصوص من مشروع Hadith API، ملكية عامة.</string>
+    <string name="hadith_download">تنزيل كتب الحديث</string>
+    <string name="hadith_downloading">جارٍ التنزيل… %1$s٪</string>
+    <string name="hadith_unpacking">جارٍ التجهيز…</string>
+    <string name="hadith_failed">تعذّر التنزيل. تأكد من الاتصال وحاول مرة أخرى، وسيكمل من حيث توقف.</string>
+    <string name="hadith_retry">إعادة المحاولة</string>
+    <string name="hadith_search_hint">ابحث في الأحاديث</string>
+    <string name="hadith_search_help">اكتب كلمة أو أكثر، بالتشكيل أو بدونه. بدون تشكيل يجد كل الصيغ، ومع التشكيل يجد ما يطابق ما كتبته فقط.</string>
+    <string name="hadith_clear">مسح</string>
+    <string name="hadith_all_books">كل الكتب</string>
+    <string name="hadith_results">النتائج: %1$s</string>
+    <string name="hadith_results_limited">يظهر أول %1$s من %2$s. أضف كلمة أو اختر كتابًا لتضييق البحث.</string>
+    <string name="hadith_no_results">لا توجد نتائج. جرّب كلمة أخرى أو اكتبها بلا تشكيل.</string>
+    <string name="hadith_bookmarks">المحفوظات</string>
+    <string name="hadith_bookmarks_empty">لا محفوظات بعد. اضغط علامة الحفظ على أي حديث لتجده هنا.</string>
+    <string name="hadith_continue">أكمل القراءة</string>
+    <string name="hadith_none_yet">لا شيء بعد</string>
+    <string name="hadith_books">الكتب</string>
+    <string name="hadith_bookmark">حفظ</string>
+    <string name="hadith_unbookmark">إزالة من المحفوظات</string>
+    <string name="hadith_copied">نُسخ الحديث</string>
+    <string name="hadith_similar">مواضع مشابهة (%1$s)</string>
+    <string name="hadith_similar_title">مواضع مشابهة في الكتب الأخرى</string>
+    <string name="hadith_similar_note">ربط آلي بتشابه نص الحديث في الكتب الأخرى، وليس تخريجًا من عالم. قد يفوته بعض المواضع، وقد يربط حديثين متقاربين في اللفظ.</string>
+    <string name="hadith_similar_none">لا مواضع مشابهة.</string>
+    <string name="hadith_open_in_book">في موضعه</string>
+    <string name="hadith_settings_title">كتب الحديث</string>
+    <string name="hadith_settings_ready">على الهاتف (%1$s ميجابايت)</string>
+    <string name="hadith_settings_missing">لم تُنزَّل</string>
+    <string name="hadith_delete">حذف كتب الحديث</string>
+    <string name="hadith_delete_confirm">تُحذف كتب الحديث من الهاتف وتبقى محفوظاتك. يمكنك تنزيلها مرة أخرى من قسم الحديث.</string>
+    <string name="hadith_delete_yes">حذف</string>
+    <string name="hadith_delete_no">إلغاء</string>
+    <plurals name="hadith_count">
+        <item quantity="zero">لا أحاديث</item>
+        <item quantity="one">حديث واحد</item>
+        <item quantity="two">حديثان</item>
+        <item quantity="few">%d أحاديث</item>
+        <item quantity="many">%d حديثًا</item>
+        <item quantity="other">%d حديث</item>
+    </plurals>
 </resources>

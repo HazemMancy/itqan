@@ -57,7 +57,7 @@ import com.hazem.itqan.widget.SalahWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), SALAH(R.string.tab_salah), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
+enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), SALAH(R.string.tab_salah), HADITH(R.string.tab_hadith), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
 
 enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, MUSHAF, MISTAKES, ADHKAR, TASBIH, QIBLA, SALAH_SETTINGS, CITY }
 
@@ -273,6 +273,7 @@ fun ItqanRoot() {
                 onQibla = { overlay = Overlay.QIBLA },
                 onTasbih = { overlay = Overlay.TASBIH },
             )
+            Tab.HADITH -> HadithScreen()
             Tab.REVIEW -> ReviewScreen(q, store, progress, onRecite = { openRecite(it, true) })
             Tab.PROGRESS -> ProgressScreen(q, progress, data.recitedDays.size, onOpen = { openRecite(it, false) })
         }
@@ -344,6 +345,7 @@ private fun Tab.icon(): ImageVector = when (this) {
     Tab.TODAY -> ItqanIcons.Home
     Tab.RECITE -> ItqanIcons.Mic
     Tab.SALAH -> ItqanIcons.Mosque
+    Tab.HADITH -> ItqanIcons.Book
     Tab.REVIEW -> ItqanIcons.Review
     Tab.PROGRESS -> ItqanIcons.Chart
 }
