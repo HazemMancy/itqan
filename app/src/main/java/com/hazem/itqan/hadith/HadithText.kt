@@ -169,6 +169,7 @@ object HadithText {
         if (!sectionName.isNullOrBlank() && sectionName != book.nameAr) append("، ").append(sectionName)
         append("، رقم ").append(arabicDigits(citedNumber(h, book.key)))
         append("]")
+        HadithGrades.of(h.grades).forEach { g -> append("\nحكم ").append(g.scholar.ar).append(": ").append(g.text(true)) }
     }
 
     fun arabicDigits(s: String): String = buildString { s.forEach { c -> append(if (c in '0'..'9') "٠١٢٣٤٥٦٧٨٩"[c - '0'] else c) } }

@@ -26,7 +26,7 @@ data class HadithSection(val book: Int, val num: Int, val nameAr: String, val na
 /**
  * One hadith: [id] is its place in the database, [num] its number in its book (as the book's printed editions number it;
  * "5051.2" is the second text under 5051) and [arabicNum] the number in the Arabic edition when the book has another.
- * [text] keeps its tashkeel. [grades] are the gradings the source gives (scholar, grade); not shown yet.
+ * [text] keeps its tashkeel. [grades] are the gradings the source gives (scholar, grade); [HadithGrades] picks the ones shown.
  */
 data class Hadith(
     val id: Int,

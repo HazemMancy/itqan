@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -64,6 +65,7 @@ import com.hazem.itqan.R
 import com.hazem.itqan.hadith.Hadith
 import com.hazem.itqan.hadith.HadithBook
 import com.hazem.itqan.hadith.HadithData
+import com.hazem.itqan.hadith.HadithGrades
 import com.hazem.itqan.hadith.HadithPrefs
 import com.hazem.itqan.hadith.HadithSection
 import com.hazem.itqan.hadith.HadithText
@@ -598,6 +600,11 @@ private fun HadithCard(
         }
         Spacer(Modifier.height(6.dp))
         Text(text, style = TextStyle(fontFamily = Mushaf, fontSize = 21.sp, lineHeight = 42.sp, color = Palette.Ink, textAlign = TextAlign.Start))
+        val grades = remember(h.id) { HadithGrades.of(h.grades) }
+        if (grades.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            HadithGradeRows(grades, arabic)
+        }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             IconButton(onClick = { copyText(context, share, R.string.hadith_copied) }) { Icon(ItqanIcons.Copy, contentDescription = stringResource(R.string.ayah_copy), tint = Palette.GreenText) }
@@ -615,6 +622,31 @@ private fun HadithCard(
                 TextButton(onClick = { onOpen(h) }) {
                     Text(stringResource(R.string.hadith_open_in_book), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
+            }
+        }
+    }
+}
+
+/** Each scholar's ruling on its own line, named as his: "حكم الألباني: صحيح". */
+@Composable
+private fun HadithGradeRows(grades: List<HadithGrades.Grade>, arabic: Boolean) {
+    Column(
+        Modifier.fillMaxWidth().background(Palette.Cream, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        grades.forEach { g ->
+            Row(verticalAlignment = Alignment.Top) {
+                val dot = when (g.kind) {
+                    HadithGrades.Kind.SOUND -> Palette.Green
+                    HadithGrades.Kind.WEAK -> Palette.Red
+                    HadithGrades.Kind.OTHER -> Palette.Muted
+                }
+                Box(Modifier.padding(top = 7.dp).size(7.dp).background(dot, CircleShape))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.hadith_grade_by, g.name(arabic), g.text(arabic)),
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.Ink,
+                )
             }
         }
     }

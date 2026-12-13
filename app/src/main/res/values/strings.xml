@@ -579,7 +579,8 @@
     <string name="hadith_books_malik">موطأ الإمام مالك</string>
     <string name="hadith_books_forty">الأربعون النووية، والأربعون القدسية، والأربعون للدهلوي</string>
     <string name="hadith_size">التنزيل %1$s ميجابايت، وتشغل %2$s ميجابايت على الهاتف.</string>
-    <string name="hadith_source">النصوص من مشروع Hadith API (fawazahmed0) وهو ملكية عامة (Unlicense)، ونسخة منها محفوظة في مستودع إتقان. لا تُعرض درجات الأحاديث في هذا الإصدار.</string>
+    <string name="hadith_source">النصوص من مشروع Hadith API (fawazahmed0) وهو ملكية عامة (Unlicense)، ونسخة منها محفوظة في مستودع إتقان. وأحكام العلماء على أحاديث السنن والموطأ منسوبة إلى أصحابها: الألباني، وشعيب الأرناؤوط، وبشار عواد معروف، وسليم الهلالي، وزبير علي زئي.</string>
+    <string name="hadith_grade_by">حكم %1$s: %2$s</string>
     <string name="hadith_source_short">النصوص من مشروع Hadith API، ملكية عامة.</string>
     <string name="hadith_download">تنزيل كتب الحديث</string>
     <string name="hadith_downloading">جارٍ التنزيل… %1$s٪</string>

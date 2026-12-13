@@ -568,7 +568,8 @@
     <string name="hadith_books_malik">Muwatta Malik</string>
     <string name="hadith_books_forty">The forty of an-Nawawi, the forty qudsi hadiths and the forty of ad-Dehlawi</string>
     <string name="hadith_size">%1$s MB to download, %2$s MB on the phone.</string>
-    <string name="hadith_source">Texts from the Hadith API project by fawazahmed0, public domain (Unlicense), with a copy kept in Itqan\'s repository. Gradings are not shown in this version.</string>
+    <string name="hadith_source">Texts from the Hadith API project by fawazahmed0, public domain (Unlicense), with a copy kept in Itqan\'s repository. The rulings on the hadiths of the Sunans and the Muwatta are each given with the scholar who made them: al-Albani, Shu\'ayb al-Arna\'ut, Bashar \'Awwad Ma\'ruf, Salim al-Hilali and Zubair \'Ali Za\'i.</string>
+    <string name="hadith_grade_by">%1$s: %2$s</string>
     <string name="hadith_source_short">Texts from the Hadith API project, public domain.</string>
     <string name="hadith_download">Download the hadith books</string>
     <string name="hadith_downloading">Downloading… %1$s%%</string>
