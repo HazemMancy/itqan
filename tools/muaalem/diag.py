@@ -20,7 +20,8 @@ CARRIERS = "اوىيـ"
 VOWEL_OF = {"َ": FATHA, "ً": FATHA, "ࣰ": FATHA, "ُ": DAMMA, "ٌ": DAMMA, "ࣱ": DAMMA,
             "ِ": KASRA, "ٍ": KASRA, "ࣲ": KASRA}
 VI = {FATHA: 0, DAMMA: 1, KASRA: 2}
-MIN_PROB, MARGIN, MIN_OPEN_PAIRS, FRAME_MS, CUT_MS = 0.5, 0.3, 4, 20, 220
+MIN_PROB, MARGIN, MIN_OPEN_PAIRS, CUT_MS = 0.5, 0.3, 4, 220
+FRAME_MS = 40  # measured from the output length below (vocab.json's frame_ms of 20 is wrong)
 
 
 def is_mark(ch):
@@ -213,9 +214,11 @@ inp = sess.get_inputs()[0].name
 
 
 def decode(x):
+    global FRAME_MS
     lp = sess.run(None, {inp: x.astype(np.float32)})[0]
     if lp.ndim == 3:
         lp = lp[0]
+    FRAME_MS = len(x) / 16.0 / lp.shape[0]
     return ctc(lp, chars, blank, vowel_ids)
 
 
@@ -232,7 +235,7 @@ for ayah in (2, 3, 5):
     x = np.fromfile(os.path.join(a.audio, f"67_{ayah}.f32"), dtype=np.float32)
     syms = decode(x)
     hd = heard(syms)
-    log(f"== 67:{ayah} ({len(x) / 16000:.1f} s)")
+    log(f"== 67:{ayah} ({len(x) / 16000:.1f} s, {FRAME_MS:.1f} ms per model frame)")
     log("heard: " + "".join(k["raw"] for k in syms))
     # Clean: nothing should be found.
     clean, _, cpairs, cref = compare_open(words, hd, 10 ** 9, True, False)
@@ -252,8 +255,8 @@ for ayah in (2, 3, 5):
             continue
         prev_start = min(tw[k - 2]) / 1000.0
         word_end = max(tw[k - 1]) / 1000.0
-        for after in (0.3, 0.6, 1.0, 1.5):
-            for cap in (2.5, 3.5, 5.0):
+        for after in (0.3, 0.6, 1.0):
+            for cap in (1.5, 2.0, 2.5, 3.5):
                 end = min(len(x) / 16000, word_end + after)
                 start = max(0.0, prev_start - 0.4, end - cap)
                 clip = x[int(start * 16000):int(end * 16000)]
