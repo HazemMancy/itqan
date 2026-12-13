@@ -30,10 +30,24 @@ rotate() {
   adb shell cmd window user-rotation lock "$1" >/dev/null 2>&1 || true
 }
 
+# Reads the screen into /tmp/ui.xml. A system "isn't responding" dialog (the emulator's launcher sometimes stalls on a
+# busy runner) would cover the app: it is answered with Wait and the screen read again.
+dump() {
+  local i
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    grep -q "t responding" /tmp/ui.xml || return 0
+    local w
+    w=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Wait") && adb shell input tap $w || adb shell input keyevent KEYCODE_BACK
+    note "answered a system 'not responding' dialog"
+    sleep 2
+  done
+}
+
 # Taps the first node whose text or content description is $1 (exact). Returns 1 if none is on screen.
 tap() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  dump
   local xy
   xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || { note "not found on screen: $1"; return 1; }
   adb shell input tap $xy
@@ -75,7 +89,7 @@ walk en-light "${EN[@]}"
 # The Hijri date on Today: the Umm al-Qura date of the device's day (from Java's own Umm al-Qura table), and the next
 # day's once the device clock passes midnight while Today stays open.
 screen_has() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  dump
   grep -q "[\" ]${1//\'/.*}\"" /tmp/ui.xml
 }
 hijri_of() { java .github/scripts/Hijri.java "$1" 2>/dev/null; }
