@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.3
+
+- Reciting goes on across pages. When the last ayah of the page is recited, the page turns by itself (or the two facing pages, in landscape) and the recitation goes on with the next page without stopping, through the end of a surah into the next one. The microphone keeps listening the whole time, so the words said while the page turns are heard too. The summary at the end counts every page of the take. A switch in Settings (Mushaf) turns this off; review rounds keep their own order.
+- Pages turn by swiping left and right while reciting too, as in the reading view, in the Mushaf's direction. A swiped page becomes the passage to recite. While listening, the page follows the reciter and can't be swiped away by mistake.
+- Faster tashkeel check. It now listens every third of a second to the last few seconds of the recitation, a little past the word the recognition engine has reached, instead of waiting for the engine to place the reader on each word (the engine is about a second behind the voice). It uses three processor threads on phones with eight cores. It judges each vowel against the one written: a haraka counts as wrong only when the model clearly prefers another one, which also lets it catch a wrong haraka read less loudly.
+- A status line under the page while reciting says whether the tashkeel check is running in this take, how many checks ran and how long the last one took. When the tashkeel model isn't downloaded yet, a note with a Download button says so before you start.
+- Listen and repeat plays the ayahs one after another with no break when an ayah is played once: each next ayah is ready before the current one ends. A short pause is kept before a repeat and between rounds.
+- New reciters: Ali Abdullah Jaber, Yasser Al-Dosari, Nasser Al-Qatami and Saud Al-Shuraim, from EveryAyah (one file per ayah). Muhammad Ayyub was already there. Bader Al-Turki has no per-ayah recording on an open source, so he isn't included.
+- Word mistakes: the time they take is set by the recognition engine, which waits to hear enough of the next sounds to be sure. No open on-phone model was found that is both faster and as accurate.
+- This release was built and tested on GitHub. It was not tried on a phone before release, and the new reciters' audio couldn't be tried from the build machine.
+
 ## 1.2.2
 
 - The first signed release of Itqan. It installs as its own app, "إتقان" / "Itqan", beside the preview builds, and from now on updates itself from Settings > Updates to each new signed release. The preview ("إتقان (تجريبي)") can be uninstalled once this one is installed; its progress and downloads stay with it, so the Mushaf and the models download again once in the signed app.

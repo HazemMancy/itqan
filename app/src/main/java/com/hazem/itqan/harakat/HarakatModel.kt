@@ -34,6 +34,8 @@ import kotlinx.coroutines.withContext
 object HarakatModel {
     const val URL_INT8 = "https://huggingface.co/HisnLabs/tajweed-v2/resolve/main/onnx/model-int8.onnx"
     private const val FILE = "tajweed-v2-int8.onnx"
+    /** The end of audio still being recited isn't judged yet: the last letter may be cut in half. */
+    private const val CUT_MS = 220f
 
     /** The download, in megabytes, for the text that says what still needs downloading. */
     const val SIZE_MB = 23
@@ -143,11 +145,17 @@ object HarakatModel {
         }
     }
 
+    /**
+     * Threads for the tashkeel model: the recognition engine keeps two, the rest of a phone's big cores can serve this
+     * model (two on a 4-core emulator, three on an 8-core phone such as the Galaxy M52).
+     */
+    fun threads(): Int = (Runtime.getRuntime().availableProcessors() - 5).coerceIn(2, 3)
+
     private fun load(f: File): OrtSession {
         session?.let { return it }
         val env = OrtEnvironment.getEnvironment()
         val opts = OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(2)
+            setIntraOpNumThreads(threads())
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
         }
         val s = env.createSession(f.path, opts)
@@ -184,25 +192,44 @@ object HarakatModel {
     suspend fun check(context: Context, audio: FloatArray, words: List<String>): List<Harakat.Wrong> = withContext(worker) {
         if (!ready) return@withContext emptyList()
         val s = load(file(context))
-        val (symbols, probs) = decode(s, audio.takeLast(MAX_SAMPLES))
-        Harakat.compare(words, Harakat.heard(symbols, probs))
+        val d = decode(s, audio.takeLast(MAX_SAMPLES))
+        Harakat.compare(words, Harakat.heard(d.symbols, d.probs, d.frames, d.vowels))
+    }
+
+    /**
+     * Checks [audio] that ends while the reader is still reciting (see [Harakat.compareOpen]): the letters in its last
+     * [CUT_MS] aren't judged yet. Null when the model isn't ready.
+     */
+    suspend fun checkOpen(context: Context, audio: FloatArray, words: List<String>, lastIsAyahEnd: Boolean, skipFirst: Boolean): Harakat.Open? = withContext(worker) {
+        if (!ready) return@withContext null
+        val s = load(file(context))
+        val clip = audio.takeLast(MAX_SAMPLES)
+        val d = decode(s, clip)
+        if (d.frameMs <= 0f) return@withContext Harakat.Open(emptyList(), -1)
+        // Model frames count from the padding before the audio.
+        val endMs = (LEAD + clip.size) * 1000f / 16_000 - CUT_MS
+        Harakat.compareOpen(words, Harakat.heard(d.symbols, d.probs, d.frames, d.vowels), (endMs / d.frameMs).toInt(), lastIsAyahEnd, skipFirst)
     }
 
     /** Loads the model and runs it once on a second of silence, so the first real check isn't slowed by either. */
     suspend fun warmUp(context: Context) = withContext(worker) {
         if (!ready || session != null) return@withContext
         runCatching { decode(load(file(context)), FloatArray(16_000)) }
+        Unit
     }
 
     private fun FloatArray.takeLast(n: Int): FloatArray = if (size <= n) this else copyOfRange(size - n, size)
 
-    private fun decode(s: OrtSession, audio: FloatArray): Pair<List<Char>, List<Float>> {
+    /** The model's best reading of some audio: symbols with their probability, model frame and (vowels) vowel probabilities. */
+    class Decoded(val symbols: List<Char>, val probs: List<Float>, val frames: List<Int>, val vowels: List<FloatArray?>, val frameMs: Float)
+
+    private fun decode(s: OrtSession, audio: FloatArray): Decoded {
         val padded = FloatArray(audio.size + 2 * LEAD)
         audio.copyInto(padded, LEAD)
         val full = LogMel.compute(padded)
         val n = LogMel.frames(padded.size)
         val t = minOf(MAX_FRAMES, n / 2 * 2)
-        if (t < 2) return emptyList<Char>() to emptyList()
+        if (t < 2) return Decoded(emptyList(), emptyList(), emptyList(), emptyList(), 0f)
         val mel = if (t == n) full else FloatArray(LogMel.N_MELS * t) { k -> full[(k / t) * n + k % t] }
         val env = OrtEnvironment.getEnvironment()
         val inputs = HashMap<String, OnnxTensor>()
@@ -216,11 +243,51 @@ object HarakatModel {
             s.run(inputs).use { result ->
                 @Suppress("UNCHECKED_CAST")
                 val lp = (result.get(0).value as Array<Array<FloatArray>>)[0]
-                return ctc(lp)
+                val c = ctcFull(lp)
+                return Decoded(c.symbols, c.probs, c.frames, c.vowels, if (lp.isEmpty()) 0f else t * LogMel.HOP * 1000f / 16_000 / lp.size)
             }
         } finally {
             inputs.values.forEach { it.close() }
         }
+    }
+
+    /** [ctc] with each symbol's frame and, for a short vowel, the three short vowels' probabilities at its surest frame. */
+    class Ctc(val symbols: List<Char>, val probs: List<Float>, val frames: List<Int>, val vowels: List<FloatArray?>)
+
+    private val VOWEL_IDS = listOf(Harakat.FATHA, Harakat.DAMMA, Harakat.KASRA).map { Harakat.SYMBOLS.indexOf(it) + 1 }
+
+    fun ctcFull(logprobs: Array<FloatArray>): Ctc {
+        val symbols = ArrayList<Char>()
+        val probs = ArrayList<Float>()
+        val frames = ArrayList<Int>()
+        val vowels = ArrayList<FloatArray?>()
+        var prev = -1
+        for ((t, frame) in logprobs.withIndex()) {
+            var best = 0
+            for (i in 1 until frame.size) if (frame[i] > frame[best]) best = i
+            val p = exp(frame[best])
+            val isVowel = best in VOWEL_IDS
+            if (best != prev && best != 0 && best - 1 < Harakat.SYMBOLS.size) {
+                symbols += Harakat.SYMBOLS[best - 1]
+                probs += p
+                frames += t
+                vowels += if (isVowel) vowelProbs(frame) else null
+            } else if (best == prev && best != 0 && best - 1 < Harakat.SYMBOLS.size && probs.isNotEmpty() && p > probs.last()) {
+                // The same symbol held over more frames: keep its surest frame.
+                probs[probs.size - 1] = p
+                frames[frames.size - 1] = t
+                if (isVowel) vowels[vowels.size - 1] = vowelProbs(frame)
+            }
+            prev = best
+        }
+        return Ctc(symbols, probs, frames, vowels)
+    }
+
+    /** The three short vowels' probabilities in one frame, out of the three (so they add up to 1). */
+    private fun vowelProbs(frame: FloatArray): FloatArray {
+        val e = FloatArray(3) { exp(frame[VOWEL_IDS[it]]) }
+        val sum = e.sum().takeIf { it > 0f } ?: return e
+        return FloatArray(3) { e[it] / sum }
     }
 
     /** Best-path CTC: the most likely symbol per frame, repeats collapsed, blanks dropped (with each symbol's probability). */

@@ -42,8 +42,20 @@ object Harakat {
         '\u0650' to KASRA, '\u064D' to KASRA, '\u08F2' to KASRA,
     )
 
-    /** One pronounced letter: its sound, its short vowel (null for none), the word it is in, and how sure the model was. */
-    data class Tok(val c: Char, val v: Char?, val word: Int, val p: Float = 1f)
+    /**
+     * One pronounced letter: its sound, its short vowel (null for none), the word it is in, and how sure the model was.
+     * A heard letter also carries the model frame its vowel was heard at ([t], -1 when unknown) and the model's
+     * probability for each short vowel there ([vp]: fatha, damma, kasra), so a reading can be judged against the vowel
+     * written and not only against the one the model liked best.
+     */
+    data class Tok(val c: Char, val v: Char?, val word: Int, val p: Float = 1f, val t: Int = -1, val vp: FloatArray? = null)
+
+    /** The index of a short vowel in [Tok.vp]. */
+    fun vowelIndex(v: Char): Int = when (v) {
+        FATHA -> 0
+        DAMMA -> 1
+        else -> 2
+    }
 
     /** A letter read with another haraka: the word (0-based in the ayah), the haraka written and the one heard. */
     data class Wrong(val word: Int, val expected: Char, val heard: Char) {
@@ -84,19 +96,20 @@ object Harakat {
      * The letters in the model's output ([symbols] with the probability of each), with the short vowel after each one.
      * A doubled letter (shadda, or idgham) counts once.
      */
-    fun heard(symbols: List<Char>, probs: List<Float>): List<Tok> {
+    fun heard(symbols: List<Char>, probs: List<Float>, frames: List<Int>? = null, vowels: List<FloatArray?>? = null): List<Tok> {
         val out = ArrayList<Tok>()
         for ((k, s) in symbols.withIndex()) {
             val p = probs.getOrElse(k) { 1f }
+            val t = frames?.getOrNull(k) ?: -1
             when {
                 s in CONSONANTS -> {
                     val last = out.lastOrNull()
-                    if (last != null && last.c == s && last.v == null) out[out.size - 1] = last.copy(p = minOf(last.p, p))
-                    else out += Tok(s, null, -1, p)
+                    if (last != null && last.c == s && last.v == null) out[out.size - 1] = last.copy(p = minOf(last.p, p), t = maxOf(last.t, t))
+                    else out += Tok(s, null, -1, p, t)
                 }
                 s == FATHA || s == DAMMA || s == KASRA -> {
                     val last = out.lastOrNull()
-                    if (last != null && last.v == null) out[out.size - 1] = last.copy(v = s, p = p)
+                    if (last != null && last.v == null) out[out.size - 1] = last.copy(v = s, p = p, t = maxOf(last.t, t), vp = vowels?.getOrNull(k))
                 }
                 else -> {}
             }
@@ -108,7 +121,7 @@ object Harakat {
      * Words of the ayah [words] that were read with another haraka, at most [limit], judged from what the model [heard].
      * Nothing is judged when too few of the ayah's letters were found in what was heard (the audio may not be this ayah).
      */
-    fun compare(words: List<String>, heard: List<Tok>, minProb: Float = 0.7f, limit: Int = 2): List<Wrong> {
+    fun compare(words: List<String>, heard: List<Tok>, minProb: Float = MIN_PROB, limit: Int = 2): List<Wrong> {
         val ref = expected(words)
         if (ref.isEmpty() || heard.isEmpty()) return emptyList()
         val pairs = align(ref, heard)
@@ -119,7 +132,7 @@ object Harakat {
             if (r == 0) continue // the first sound of a breath is often clipped
             val e = ref[r]
             val got = heard[h]
-            if (e.v == null || got.v == null || got.p < minProb || e.v == got.v) continue
+            if (!differs(e, got, minProb)) continue
             // The ayah's last letter takes the waqf form.
             if (e.word == lastWord && ref.subList(r + 1, ref.size).none { it.word == lastWord && it.v != null }) continue
             if (out.none { it.word == e.word }) out += Wrong(e.word, e.v, got.v).also { it.letter = e.c }
@@ -127,6 +140,96 @@ object Harakat {
         }
         return out
     }
+
+    /** The vowel the model heard most likely is clearly not the one written: likely enough, and well ahead of it. */
+    private fun differs(e: Tok, got: Tok, minProb: Float): Boolean {
+        val ev = e.v ?: return false
+        val gv = got.v ?: return false
+        if (ev == gv) return false
+        val vp = got.vp
+        if (vp == null) return got.p >= maxOf(minProb, 0.7f)
+        val heardP = vp[vowelIndex(gv)]
+        return heardP >= minProb && heardP - vp[vowelIndex(ev)] >= MARGIN
+    }
+
+    /** What [compareOpen] found: the words read with another haraka, and the last word (0-based) fully judged, or -1. */
+    data class Open(val wrong: List<Wrong>, val doneWord: Int)
+
+    /**
+     * Like [compare], for audio that ends while the reader is still reciting: [words] may run past what was heard (the
+     * words not reached yet are simply not judged), and only letters heard at model frame [cutoff] or earlier are judged
+     * (the very end of the audio may be a letter cut in half). [lastIsAyahEnd]: [words] end at the ayah's end, whose last
+     * letter takes the waqf form. With [skipFirst] the first word is a lead-in (already judged) and isn't judged again;
+     * without it only its first letter is left out (the first sound of a breath is often clipped).
+     */
+    fun compareOpen(words: List<String>, heard: List<Tok>, cutoff: Int, lastIsAyahEnd: Boolean, skipFirst: Boolean = true, minProb: Float = MIN_PROB, limit: Int = 2): Open {
+        val ref = expected(words)
+        if (ref.isEmpty() || heard.isEmpty()) return Open(emptyList(), -1)
+        val pairs = alignOpen(ref, heard).filter { (_, h) -> heard[h].t in 0..cutoff }
+        if (pairs.size < MIN_OPEN_PAIRS) return Open(emptyList(), -1)
+        val lastRef = pairs.maxOf { it.first }
+        // Too few of the letters up to the last one found: the audio may not be these words.
+        if (pairs.size < (lastRef + 1) * 0.6) return Open(emptyList(), -1)
+        val lastWord = words.size - 1
+        val out = ArrayList<Wrong>()
+        for ((r, h) in pairs) {
+            val e = ref[r]
+            if (e.word == 0 && (skipFirst || r == 0)) continue
+            if (!differs(e, heard[h], minProb)) continue
+            if (lastIsAyahEnd && e.word == lastWord && ref.subList(r + 1, ref.size).none { it.word == lastWord && it.v != null }) continue
+            if (out.none { it.word == e.word }) out += Wrong(e.word, e.v!!, heard[h].v!!).also { it.letter = e.c }
+            if (out.size >= limit) break
+        }
+        // The word of the last letter judged may go on after the audio; the words before it are done. When that letter is
+        // the word's last pronounced one, the word is done too.
+        val w = ref[lastRef].word
+        val wordDone = ref.subList(lastRef + 1, ref.size).none { it.word == w }
+        return Open(out, if (wordDone) w else w - 1)
+    }
+
+    /**
+     * Local alignment of [ref] against [heard]: either may have extra letters before and after the part that matches
+     * (the reader hasn't reached the last words yet, and the audio holds a bit of what came before). Returns the pairs of
+     * indices where the same letter was heard.
+     */
+    fun alignOpen(ref: List<Tok>, heard: List<Tok>): List<Pair<Int, Int>> {
+        val n = ref.size
+        val m = heard.size
+        val s = Array(n + 1) { IntArray(m + 1) }
+        for (i in 1..n) s[i][0] = -i
+        var bi = 0
+        var bj = 0
+        for (i in 1..n) for (j in 1..m) {
+            val diag = s[i - 1][j - 1] + if (ref[i - 1].c == heard[j - 1].c) 2 else -1
+            s[i][j] = maxOf(diag, s[i - 1][j] - 1, s[i][j - 1] - 1)
+            if (s[i][j] > s[bi][bj]) {
+                bi = i
+                bj = j
+            }
+        }
+        var i = bi
+        var j = bj
+        val pairs = ArrayList<Pair<Int, Int>>()
+        while (i > 0 && j > 0) {
+            val same = ref[i - 1].c == heard[j - 1].c
+            when {
+                s[i][j] == s[i - 1][j - 1] + (if (same) 2 else -1) -> {
+                    if (same) pairs += (i - 1) to (j - 1)
+                    i--
+                    j--
+                }
+                s[i][j] == s[i - 1][j] - 1 -> i--
+                else -> j--
+            }
+        }
+        return pairs.reversed()
+    }
+
+    /** A heard vowel this likely (by the model) can count against the vowel written. */
+    const val MIN_PROB = 0.5f
+    /** ... and it must be this far ahead of the written vowel's own probability. */
+    const val MARGIN = 0.3f
+    private const val MIN_OPEN_PAIRS = 4
 
     /**
      * Aligns the two letter sequences (edit distance on the letters alone, free extra letters before and after the ayah

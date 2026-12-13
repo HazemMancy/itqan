@@ -176,6 +176,9 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 SwitchRow(stringResource(R.string.settings_mushaf_night), stringResource(R.string.settings_mushaf_night_sub), s.mushafNight) { on ->
                     store.updateSettings { it.copy(mushafNight = on) }
                 }
+                SwitchRow(stringResource(R.string.settings_recite_continue), stringResource(R.string.settings_recite_continue_sub), s.reciteContinue) { on ->
+                    store.updateSettings { it.copy(reciteContinue = on) }
+                }
                 Row(Modifier.fillMaxWidth().clickable { pickReciter = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.settings_reciter), style = MaterialTheme.typography.bodyLarge)

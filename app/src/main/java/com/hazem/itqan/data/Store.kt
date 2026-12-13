@@ -47,6 +47,8 @@ data class Settings(
     val mushafFitWidth: Boolean = true,
     /** Night reading: the Mushaf pages drawn black with white text, whatever the app's own theme. */
     val mushafNight: Boolean = false,
+    /** Recitation: after a page's last ayah, the take goes on to the next page (and surah) by itself. */
+    val reciteContinue: Boolean = true,
     /** The Mushaf page last open. */
     val lastMushafPage: Int = 1,
     /** Download the whole Mushaf (all page fonts) on its own; off once the reader pauses it. */
@@ -221,6 +223,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mushafTwoPages", s.mushafTwoPages)
                 put("mushafFitWidth", s.mushafFitWidth)
                 put("mushafNight", s.mushafNight)
+                put("reciteContinue", s.reciteContinue)
                 put("lastMushafPage", s.lastMushafPage)
                 put("mushafAutoDownload", s.mushafAutoDownload)
                 put("theme", s.theme.name)
@@ -281,6 +284,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mushafTwoPages = s.optBoolean("mushafTwoPages", true),
                 mushafFitWidth = s.optBoolean("mushafFitWidth", true),
                 mushafNight = s.optBoolean("mushafNight", false),
+                reciteContinue = s.optBoolean("reciteContinue", true),
                 lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
                 mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
                 theme = ThemeMode.entries.firstOrNull { it.name == s.optString("theme") } ?: ThemeMode.SYSTEM,

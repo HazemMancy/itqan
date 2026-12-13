@@ -395,4 +395,11 @@
     <string name="backup_confirm">The backup will replace your current progress on this phone. Continue?</string>
     <string name="backup_replace">Restore</string>
     <string name="backup_restored">Backup restored.</string>
+    <string name="settings_recite_continue">Continue to the next page</string>
+    <string name="settings_recite_continue_sub">After a page\'s last ayah the page turns and the recitation goes on</string>
+    <string name="harakat_missing_now">The tashkeel check needs a model (23 MB) that isn\'t downloaded yet</string>
+    <string name="harakat_download">Download</string>
+    <string name="harakat_live">Tashkeel check on · %1$s checks · last %2$s s</string>
+    <string name="harakat_live_wait">Tashkeel check on · waiting for the first words</string>
+    <string name="harakat_live_off">Tashkeel check off in this take (model not ready)</string>
 </resources>
