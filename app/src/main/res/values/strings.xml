@@ -412,4 +412,16 @@
     <string name="harakat_live">فحص التشكيل يعمل · %1$s فحص · آخرها %2$s ث</string>
     <string name="harakat_live_wait">فحص التشكيل يعمل · ينتظر أول كلمات</string>
     <string name="harakat_live_off">فحص التشكيل متوقف في هذا التسميع (النموذج غير جاهز)</string>
+    <string name="settings_accurate">الفحص الدقيق بعد كل آية (اختياري)</string>
+    <string name="settings_accurate_sub">نموذج أكبر وأدق (المعلّم القرآني) يفحص تشكيل الآية بعد انتهائها، إلى جانب الفحص السريع. أبطأ من الفحص السريع ويحتاج تنزيلاً كبيراً مرة واحدة.</string>
+    <string name="accurate_dialog_title">تشغيل الفحص الدقيق</string>
+    <string name="accurate_dialog_size">حجم التنزيل نحو %1$s ميجابايت، ويُحفظ على الهاتف. يُفضَّل التنزيل عبر Wi‑Fi.</string>
+    <string name="accurate_notice">هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</string>
+    <string name="accurate_agree">فهمت، نزِّل وشغِّل</string>
+    <string name="accurate_downloading">جارٍ تنزيل نموذج الفحص الدقيق… %1$s٪</string>
+    <string name="accurate_failed">تعذّر تنزيل نموذج الفحص الدقيق. تأكد من الاتصال وحاول مرة أخرى.</string>
+    <string name="accurate_ready">نموذج الفحص الدقيق جاهز على الهاتف.</string>
+    <string name="accurate_missing">سيُنزَّل نموذج الفحص الدقيق عند الاتصال بالإنترنت.</string>
+    <string name="accurate_delete">حذف النموذج من الهاتف</string>
+    <string name="accurate_notice_title">تنبيه عن المعلّم القرآني</string>
 </resources>

@@ -33,6 +33,8 @@ import kotlinx.coroutines.withContext
  */
 object HarakatModel {
     const val URL_INT8 = "https://huggingface.co/HisnLabs/tajweed-v2/resolve/main/onnx/model-int8.onnx"
+    /** Our unchanged copy of the same file, in this repository's "resources-v1" prerelease: tried first. */
+    const val MIRROR_INT8 = "https://github.com/HazemMancy/itqan/releases/download/resources-v1/tajweed-v2-int8.onnx"
     private const val FILE = "tajweed-v2-int8.onnx"
     /** The end of audio still being recited isn't judged yet: the last letter may be cut in half. */
     private const val CUT_MS = 220f
@@ -93,7 +95,7 @@ object HarakatModel {
                 target.parentFile?.mkdirs()
                 val part = File(target.path + ".part")
                 part.delete()
-                val conn = open(URL_INT8)
+                val conn = runCatching { open(MIRROR_INT8) }.getOrElse { open(URL_INT8) }
                 try {
                     val total = conn.contentLengthLong
                     if (total > MAX_BYTES) throw IOException("unexpected size $total")

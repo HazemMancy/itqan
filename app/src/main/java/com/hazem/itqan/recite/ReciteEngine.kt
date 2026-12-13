@@ -27,6 +27,13 @@ sealed interface EngineState {
  * the app's private storage; later loads are offline.
  */
 object ReciteEngine {
+    /**
+     * Our copy of https://tilawa.dev/v3/ (the models and the Quran reference, same layout, CC BY 4.0), kept on this
+     * repository's "resources" branch by the "Resources mirror" workflow. The engine loads from it first and from
+     * tilawa.dev if it can't. Downloads are checked against the SHA-256 the library bundles either way.
+     */
+    private const val MIRROR = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/tilawa/v3/"
+
     /** Shown before the first download: the lite model plus the reference, roughly. */
     const val FIRST_DOWNLOAD_MB = 35
 
@@ -66,6 +73,25 @@ object ReciteEngine {
         }
     }
 
+    private suspend fun create(app: Context, telemetry: Boolean, assetBase: String?): Tilawa {
+        progress.clear()
+        return Tilawa.create(
+            app,
+            TilawaOptions(
+                tier = "auto",
+                assetBase = assetBase,
+                threads = THREADS,
+                telemetry = telemetry,
+                onProgress = { p ->
+                    progress[p.key] = p
+                    val total = progress.values.sumOf { it.total }
+                    val loaded = progress.values.sumOf { it.loaded }
+                    _state.value = EngineState.Loading(if (total > 0) (loaded.toFloat() / total).coerceIn(0f, 1f) else null)
+                },
+            ),
+        )
+    }
+
     fun load(context: Context, telemetry: Boolean) {
         val current = _state.value
         if (current is EngineState.Loading || current is EngineState.Ready) return
@@ -74,20 +100,7 @@ object ReciteEngine {
         progress.clear()
         scope.launch {
             try {
-                val t = Tilawa.create(
-                    app,
-                    TilawaOptions(
-                        tier = "auto",
-                        threads = THREADS,
-                        telemetry = telemetry,
-                        onProgress = { p ->
-                            progress[p.key] = p
-                            val total = progress.values.sumOf { it.total }
-                            val loaded = progress.values.sumOf { it.loaded }
-                            _state.value = EngineState.Loading(if (total > 0) (loaded.toFloat() / total).coerceIn(0f, 1f) else null)
-                        },
-                    ),
-                )
+                val t = runCatching { create(app, telemetry, MIRROR) }.getOrElse { create(app, telemetry, null) }
                 warmUp(t)
                 LatencyLog.engine(THREADS, listOfNotNull(t.model.tier, t.model.backend).joinToString(" · ").ifEmpty { t.model.id })
                 tilawa = t

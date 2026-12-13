@@ -1,0 +1,107 @@
+name: Muaalem model
+
+# Converts the Quran Muaalem phoneme model (obadx/muaalem-model-v3_2, MIT on Hugging Face, QML 1.0 in its code
+# repository) to an int8 ONNX file small enough for a phone, using tools/muaalem/export.py, and checks it against the
+# original in float32 on a set of recited ayahs. The result is published to this repository's own prerelease
+# "muaalem-onnx-v1" together with the model's LICENSE and NOTICE, so the app can offer it as an optional download.
+# The release is a prerelease, so the in-app updater never sees it.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/muaalem-model.yml'
+      - 'tools/muaalem/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      TAG: muaalem-onnx-v1
+      REPO_ID: obadx/muaalem-model-v3_2
+      REVISION: 5e1a7220bb4ff2f2db9072f4053cf2894c4255d3
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Python packages
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q transformers safetensors onnx onnx-ir onnxruntime huggingface_hub numpy
+          python -c "import torch, transformers, onnxruntime; print(torch.__version__, transformers.__version__, onnxruntime.__version__)"
+
+      - name: Download the model at a fixed revision
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import snapshot_download
+          p = snapshot_download(os.environ["REPO_ID"], revision=os.environ["REVISION"], local_dir="muaalem-src")
+          print(p); print(sorted(os.listdir(p)))
+          PY
+          ls -l muaalem-src
+
+      - name: Recitation audio
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          mkdir -p clips
+          # Whole-Quran ayah numbers: 1:1-7 are 1-7, 2:255 is 262, 67:1-5 are 5242-5246, 112:1-4 are 6222-6225.
+          for pair in husary:1 husary:2 husary:3 husary:4 husary:5 husary:6 husary:7 husary:262 \
+                      husary:5242 husary:5243 husary:5244 husary:5245 husary:5246 husary:6222 husary:6223 husary:6224 husary:6225 \
+                      alafasy:5242 alafasy:5243 alafasy:5244 alafasy:6222 \
+                      minshawi:5242 minshawi:5243 minshawi:5244 minshawi:6222 abdulbasitmurattal:1 abdulbasitmurattal:2 abdulbasitmurattal:5245 \
+                      calib-husary:8 calib-husary:9 calib-husary:10 calib-alafasy:1 calib-alafasy:2 calib-alafasy:3 calib-minshawi:6223 calib-minshawi:9; do
+            who=${pair%%:*}; n=${pair##*:}; ed=${who#calib-}
+            got=""
+            for kbps in 128 192 64; do
+              if curl -fsSL --retry 3 -o "/tmp/$who-$n.mp3" "https://cdn.islamic.network/quran/audio/$kbps/ar.$ed/$n.mp3"; then got=$kbps; break; fi
+            done
+            if [ -z "$got" ]; then echo "::warning::no audio for $ed $n, skipped"; continue; fi
+            ffmpeg -loglevel error -y -i "/tmp/$who-$n.mp3" -ac 1 -ar 16000 -f f32le "clips/$who-$n.f32"
+          done
+          ls -l clips
+
+      - name: Convert and check
+        run: |
+          set -o pipefail
+          python tools/muaalem/export.py --src muaalem-src --out out --audio clips --int4 --static --trim 2 4 6 8 2>&1 | tee convert.log
+          ls -l out
+
+      - name: Show the results
+        if: always()
+        run: |
+          [ -f out/report.txt ] || cp convert.log out/report.txt 2>/dev/null || true
+          sed -n '/^SUMMARY/,$p' out/report.txt | head -14 | while read -r line; do
+            echo "::notice::$line"
+          done
+          tail -5 convert.log | while read -r line; do echo "::notice::log: $line"; done
+
+      - name: Publish
+        if: always()
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+              --title "Quran Muaalem phoneme model for Itqan (ONNX)" \
+              --notes "The phoneme level of Quran Muaalem (obadx/muaalem-model-v3_2 at revision ${REVISION:0:7}) converted to ONNX and quantised to int8 for Itqan's optional accurate check. It is a derivative of the original model and is shared under the same terms: see LICENSE and NOTICE. This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah). This is not an app release."
+          fi
+          gh release upload "$TAG" out/report.txt --clobber || true
+          if [ -f out/muaalem-int8.onnx ] && grep -q "int8 threads=4" out/report.txt; then
+            cp muaalem-src/LICENSE out/LICENSE-muaalem.txt
+            cp muaalem-src/NOTICE out/NOTICE-muaalem.txt
+            files="out/muaalem-int8.onnx out/muaalem-vocab.json out/LICENSE-muaalem.txt out/NOTICE-muaalem.txt"
+            for f in out/muaalem-int4-*.onnx out/muaalem-trim*.onnx out/muaalem-int8-static.onnx; do [ -f "$f" ] && files="$files $f"; done
+            (cd out && sha256sum muaalem-*.onnx muaalem-vocab.json > SHA256SUMS.txt && cat SHA256SUMS.txt)
+            gh release upload "$TAG" $files out/SHA256SUMS.txt --clobber
+          fi

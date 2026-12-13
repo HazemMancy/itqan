@@ -1,0 +1,107 @@
+name: Resources mirror
+
+# Keeps our own copy of every model the app downloads, so Itqan never depends on another site staying up:
+#
+# - Tilawa v3 recognition models and their Quran reference (CC BY 4.0, from https://tilawa.dev/v3/) go to the branch
+#   "resources" under tilawa/v3/, in the same layout as tilawa.dev, because the Tilawa library fetches them by path
+#   (models/<id>/<version>/model.onnx, reference/ref-v3.json). The app reads them from raw.githubusercontent.com.
+# - The HisnLabs Tajweed v2 int8 model (Apache 2.0) goes to the prerelease "resources-v1".
+# - The Mushaf fonts have their own workflow (mushaf-fonts.yml) and the Quran Muaalem model its own (muaalem-model.yml).
+#
+# Every file is checked against the size and SHA-256 its source publishes before anything is stored, and the branch
+# and the release carry a SHA256SUMS.txt. Prereleases are never seen by the in-app updater.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/resources.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: resources
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TILAWA: https://tilawa.dev/v3/
+      TAG: resources-v1
+      HISN_URL: https://huggingface.co/HisnLabs/tajweed-v2/resolve/main/onnx/model-int8.onnx
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the Tilawa v3 models and reference
+        run: |
+          mkdir -p mirror/tilawa/v3
+          cd mirror/tilawa/v3
+          curl -fsSL --retry 5 -o manifest.json "${TILAWA}manifest.json"
+          python3 - <<'PY'
+          import json, hashlib, os, subprocess, sys
+          base = os.environ["TILAWA"]
+          m = json.load(open("manifest.json"))
+          keep = [f for f in m["files"] if f["path"].startswith(("models/", "reference/"))]
+          print("files to mirror:", len(keep), "of", len(m["files"]))
+          for f in keep:
+              p = f["path"]
+              os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+              subprocess.run(["curl", "-fsSL", "--retry", "5", "-o", p, base + p], check=True)
+              data = open(p, "rb").read()
+              if len(data) != f["bytes"] or hashlib.sha256(data).hexdigest() != f["sha256"]:
+                  sys.exit(f"{p}: size or sha256 differs")
+              if len(data) > 95 * 1024 * 1024:
+                  sys.exit(f"{p}: {len(data)} bytes is too big for a git file")
+              print(f"ok {p} {len(data)}")
+          json.dump({"schema": m.get("schema", 1), "source": base, "files": keep}, open("manifest.json", "w"), indent=1)
+          PY
+          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          curl -fsSL --retry 5 -o LICENSE-code.txt https://raw.githubusercontent.com/yazinsai/tilawa/main/LICENSE
+          curl -fsSL --retry 5 -o NOTICE.md https://raw.githubusercontent.com/yazinsai/tilawa/main/NOTICE.md
+          printf '%s\n' "Tilawa v3 listener models and Quran reference, mirrored unchanged from https://tilawa.dev/v3/ for Itqan." \
+            "The model weights are released by Tilawa (https://github.com/yazinsai/tilawa) under the Creative Commons" \
+            "Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/); see NOTICE.md" \
+            "for the training data and their attribution. The reference is phonemized from the Tanzil text (https://tanzil.net)." > README.txt
+
+      - name: Store them on the resources branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf /tmp/res && mkdir /tmp/res
+          if git ls-remote --exit-code --heads origin resources >/dev/null; then
+            git clone -q --depth 1 --branch resources "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/res
+          else
+            git init -q -b resources /tmp/res
+            git -C /tmp/res remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            printf '%s\n' "# Itqan resources" "" "Copies of the models Itqan downloads, kept here so the app never depends on another site. Written by .github/workflows/resources.yml on main; each folder has its licence and SHA256SUMS.txt." > /tmp/res/README.md
+          fi
+          mkdir -p /tmp/res/tilawa
+          rm -rf /tmp/res/tilawa/v3
+          cp -r mirror/tilawa/v3 /tmp/res/tilawa/v3
+          cd /tmp/res
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Mirror Tilawa v3 models and reference (CC BY 4.0)"
+          git push -q origin resources
+
+      - name: Mirror the HisnLabs Tajweed v2 model
+        run: |
+          mkdir -p rel && cd rel
+          curl -fsSL --retry 5 -o tajweed-v2-int8.onnx "$HISN_URL"
+          size=$(stat -c %s tajweed-v2-int8.onnx); echo "size $size"
+          [ "$size" -gt 10000000 ] && [ "$size" -lt 60000000 ]
+          curl -fsSL --retry 5 -o LICENSE-tajweed-v2.txt https://www.apache.org/licenses/LICENSE-2.0.txt
+          printf '%s\n' "HisnLabs Tajweed v2 int8 ONNX model, mirrored unchanged from https://huggingface.co/HisnLabs/tajweed-v2 (onnx/model-int8.onnx)," \
+            "Apache License 2.0. Base encoder tarteel-ai/whisper-base-ar-quran (Apache 2.0); teacher labels obadx/muaalem-model-v3_2 (MIT)." > NOTICE-tajweed-v2.txt
+          sha256sum tajweed-v2-int8.onnx > SHA256SUMS.txt; cat SHA256SUMS.txt
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Itqan resources (models)" \
+              --notes "Copies of models Itqan downloads, so the app never depends on another site. Each file keeps its own licence (see the LICENSE and NOTICE files). This is not an app release."
+          fi
+          gh release upload "$TAG" tajweed-v2-int8.onnx LICENSE-tajweed-v2.txt NOTICE-tajweed-v2.txt SHA256SUMS.txt --clobber

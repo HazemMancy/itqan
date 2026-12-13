@@ -402,4 +402,16 @@
     <string name="harakat_live">Tashkeel check on · %1$s checks · last %2$s s</string>
     <string name="harakat_live_wait">Tashkeel check on · waiting for the first words</string>
     <string name="harakat_live_off">Tashkeel check off in this take (model not ready)</string>
+    <string name="settings_accurate">Accurate check after each ayah (optional)</string>
+    <string name="settings_accurate_sub">A bigger, more accurate model (Quran Muaalem) checks the ayah\'s harakat after it ends, beside the fast check. It is slower than the fast check and needs one large download.</string>
+    <string name="accurate_dialog_title">Turn on the accurate check</string>
+    <string name="accurate_dialog_size">The download is about %1$s MB and stays on the phone. Wi‑Fi is best.</string>
+    <string name="accurate_notice">This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).\n\nهذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</string>
+    <string name="accurate_agree">I understand, download and turn on</string>
+    <string name="accurate_downloading">Downloading the accurate check model… %1$s%%</string>
+    <string name="accurate_failed">Couldn\'t download the accurate check model. Check the connection and try again.</string>
+    <string name="accurate_ready">The accurate check model is on the phone.</string>
+    <string name="accurate_missing">The accurate check model will download when you\'re online.</string>
+    <string name="accurate_delete">Remove the model from the phone</string>
+    <string name="accurate_notice_title">About the Quranic Teacher model</string>
 </resources>
