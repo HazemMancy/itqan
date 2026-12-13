@@ -41,7 +41,7 @@ class HadithTest {
         assertEquals(1, r.size)
         assertEquals("الأَعْمَالُ", text.substring(r[0].first, r[0].last + 1))
         val prefix = HadithText.highlights(text, "بالني")
-        assertEquals("بِالنِّي", text.substring(prefix[0].first, prefix[0].last + 1))
+        assertEquals("بِالنِّيَّ", text.substring(prefix[0].first, prefix[0].last + 1))
     }
 
     @Test

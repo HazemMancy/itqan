@@ -72,11 +72,12 @@ done
 # The first launch downloads the Mushaf and the tashkeel model in the background.
 sleep 40
 
-walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settings Back Mushaf Mistakes Prayer
-  local p=$1 today=$2 recite=$3 review=$4 progress=$5 settings=$6 back=$7 mushaf=$8 mistakes=$9 prayer=${10}
+walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settings Back Mushaf Mistakes Prayer Hadith
+  local p=$1 today=$2 recite=$3 review=$4 progress=$5 settings=$6 back=$7 mushaf=$8 mistakes=$9 prayer=${10} hadith=${11}
   tap "$today"; shot "${p}-today"
   tap "$recite"; sleep 2; shot "${p}-recite"
   tap "$prayer"; sleep 1; shot "${p}-prayer"; swipe 50 80 50 30; sleep 1; shot "${p}-prayer2"
+  tap "$hadith"; sleep 1; shot "${p}-hadith"
   tap "$review"; shot "${p}-review"
   tap "$progress"; shot "${p}-progress"
   tap "$today"
@@ -86,8 +87,8 @@ walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settin
 }
 
 ENGINE_DL="$(sed -n 's/.*name="engine_download">\(.*\)<\/string>.*/\1/p' app/src/main/res/values-en/strings.xml)"
-EN=(Today Recite Review Progress Settings Back Mushaf "Mistake history" Prayer)
-AR=("اليوم" "التلاوة" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء" "الصلاة")
+EN=(Today Recite Review Progress Settings Back Mushaf "Mistake history" Prayer Hadith)
+AR=("اليوم" "التلاوة" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء" "الصلاة" "الحديث")
 
 adb shell cmd locale set-app-locales $PKG --locales en || true
 sleep 2
@@ -318,11 +319,85 @@ fi
 shot en-recite-ready
 if tap "Start listening"; then sleep 6; shot en-recite-listening; tap "Stop listening"; sleep 2; shot en-recite-stopped; fi
 
+# Hadith: download the books, open a book and a chapter, bookmark, share, similar texts, and search with and without
+# tashkeel (the search is opened by a link into the app, since adb can't type Arabic).
+hadith_search() { # $1: shot name; $2: query
+  adb shell am start -n $PKG/$ACT --es itqan.open "hadith-search:$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$2")" >/dev/null
+  sleep 5; shot "$1"; dump
+  local r
+  r=$(grep -o 'text="\(Results: [^"]*\|Showing the first [^"]*\|No results[^"]*\|النتائج: [^"]*\|يظهر أول [^"]*\|لا توجد نتائج[^"]*\)"' /tmp/ui.xml | head -n 1)
+  note "hadith search '$2': ${r:-no result line}"
+  [ -n "$r" ] || hadith_bad=1
+}
+# Taps the first node whose text starts with $1.
+tap_prefix() {
+  dump
+  local xy
+  xy=$(python3 - "$1" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
+    if (n.get("text") or "").startswith(sys.argv[1]):
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups()); print((x1 + x2) // 2, (y1 + y2) // 2); sys.exit(0)
+sys.exit(1)
+PY
+) || { note "not found on screen: $1…"; return 1; }
+  adb shell input tap $xy; sleep 2
+}
+hadith_bad=0
+to_tabs Today
+tap Hadith; sleep 1; shot en-hadith-download
+if tap "Download the hadith books"; then
+  t0=$(date +%s)
+  for i in $(seq 1 60); do sleep 3; dump; grep -q 'text="Books"' /tmp/ui.xml && break; done
+  if grep -q 'text="Books"' /tmp/ui.xml; then note "hadith books downloaded and ready after about $(( $(date +%s) - t0 )) s"; else note "WRONG: hadith books not ready after 180 s"; shot en-hadith-not-ready; hadith_bad=1; fi
+else
+  note "WRONG: no hadith download button"; hadith_bad=1
+fi
+shot en-hadith-home
+if tap "Sahih al-Bukhari"; then
+  shot en-hadith-book
+  if tap Revelation; then
+    sleep 1; shot en-hadith-section
+    if has_text 'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ'; then note "Bukhari 1 shown with its tashkeel"; else note "WRONG: Bukhari 1 not shown"; hadith_bad=1; fi
+    tap Bookmark && note "bookmarked Bukhari 1"
+    if tap Share; then sleep 2; shot en-hadith-share; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+    if tap_prefix "Similar texts ("; then
+      sleep 1; shot en-hadith-similar
+      dump; n=$(grep -c 'text="Show in book"' /tmp/ui.xml || true)
+      note "similar texts for Bukhari 1: ${n:-0} cards (the database has 5: Abu Dawud 2201, Tirmidhi 1647, Nasai 75, Ibn Majah 4227, Nawawi 1)"
+      swipe 50 80 50 25; sleep 1; shot en-hadith-similar2
+      adb shell input keyevent KEYCODE_BACK; sleep 1
+    else hadith_bad=1; fi
+  else hadith_bad=1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+else hadith_bad=1; fi
+if tap Bookmarks; then
+  shot en-hadith-bookmarks
+  if has_text 'إِنَّمَا الْأَعْمَالُ'; then note "the bookmark is listed"; else note "WRONG: bookmark not listed"; hadith_bad=1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+shot en-hadith-home-after
+hadith_search en-hadith-search-plain "الأعمال بالنيات"
+hadith_search en-hadith-search-tashkeel "بِالنِّيَّاتِ"
+hadith_search en-hadith-search-wrong "بُالنِّيَّاتِ"
+hadith_search en-hadith-search-prefix "صلاة الج"
+hadith_search en-hadith-search-many "قال"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+if [ "$hadith_bad" = 1 ]; then salah_bad=1; fi
+
 adb shell cmd locale set-app-locales $PKG --locales ar || true
 sleep 3
 gallery ar-widget-sizes false
 gallery ar-widget-sizes-dark true
 walk ar-light "${AR[@]}"
+to_tabs "اليوم"
+tap "الحديث"; sleep 1; shot ar-hadith-home
+if tap "صحيح البخاري"; then shot ar-hadith-book; tap "كتاب بدء الوحي" && { sleep 1; shot ar-hadith-section; adb shell input keyevent KEYCODE_BACK; sleep 1; }; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+hadith_search ar-hadith-search "إنما الأعمال"
+adb shell input keyevent KEYCODE_BACK; sleep 1
 
 adb shell cmd uimode night yes
 sleep 3

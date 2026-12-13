@@ -81,6 +81,11 @@ import kotlinx.coroutines.withContext
  * "similar:<hadith id>".
  */
 
+/** A search to open in the hadith tab (from a link into the app: "hadith-search:<query, URL-encoded>"). */
+object HadithOpen {
+    val search = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+}
+
 @Composable
 fun HadithScreen() {
     val context = LocalContext.current
@@ -99,6 +104,13 @@ fun HadithScreen() {
     val push: (String) -> Unit = { stack = stack + it }
     val pop: () -> Unit = { stack = stack.dropLast(1) }
     BackHandler(enabled = stack.size > 1) { pop() }
+    val asked by HadithOpen.search.collectAsState()
+    LaunchedEffect(asked) {
+        val q = asked ?: return@LaunchedEffect
+        HadithOpen.search.value = null
+        query = q
+        if (stack.last() != "search") stack = stack + "search"
+    }
     val page = stack.last()
     val parts = page.split(':')
     when (parts[0]) {

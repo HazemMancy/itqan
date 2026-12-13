@@ -156,6 +156,11 @@ fun ItqanRoot() {
             open == "tasbih" -> { tab = Tab.SALAH; overlay = Overlay.TASBIH }
             open == "wird" -> wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; tab = Tab.TODAY }
             open.startsWith("adhkar:") -> { adhkarId = open.removePrefix("adhkar:"); tab = Tab.SALAH; overlay = Overlay.ADHKAR }
+            open.startsWith("hadith-search:") -> {
+                HadithOpen.search.value = android.net.Uri.decode(open.removePrefix("hadith-search:"))
+                overlay = Overlay.NONE
+                tab = Tab.HADITH
+            }
         }
     }
 
