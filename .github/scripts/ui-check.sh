@@ -72,10 +72,11 @@ done
 # The first launch downloads the Mushaf and the tashkeel model in the background.
 sleep 40
 
-walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settings Back Mushaf Mistakes
-  local p=$1 today=$2 recite=$3 review=$4 progress=$5 settings=$6 back=$7 mushaf=$8 mistakes=$9
+walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settings Back Mushaf Mistakes Prayer
+  local p=$1 today=$2 recite=$3 review=$4 progress=$5 settings=$6 back=$7 mushaf=$8 mistakes=$9 prayer=${10}
   tap "$today"; shot "${p}-today"
   tap "$recite"; sleep 2; shot "${p}-recite"
+  tap "$prayer"; sleep 1; shot "${p}-prayer"; swipe 50 80 50 30; sleep 1; shot "${p}-prayer2"
   tap "$review"; shot "${p}-review"
   tap "$progress"; shot "${p}-progress"
   tap "$today"
@@ -85,8 +86,8 @@ walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settin
 }
 
 ENGINE_DL="$(sed -n 's/.*name="engine_download">\(.*\)<\/string>.*/\1/p' app/src/main/res/values-en/strings.xml)"
-EN=(Today Recite Review Progress Settings Back Mushaf "Mistake history")
-AR=("اليوم" "التلاوة" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء")
+EN=(Today Recite Review Progress Settings Back Mushaf "Mistake history" Prayer)
+AR=("اليوم" "التلاوة" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء" "الصلاة")
 
 adb shell cmd locale set-app-locales $PKG --locales en || true
 sleep 2
@@ -121,6 +122,134 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ]; then
 else
   note "midnight check skipped: no root on this emulator"
 fi
+
+# Prayer tab. The place: first from the emulator's location, then Cairo picked from the city list (its exact place and
+# time zone), the six times checked against Adhan run here; then adhkar, tasbih, qibla, every reminder turned on, the
+# home screen widget, the number of alarms set, and the reminders shown when the clock reaches them.
+salah_shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
+adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1 || true
+tap Today
+tap Prayer
+salah_shot en-prayer-noplace
+if tap "Set place"; then
+  salah_shot en-prayer-settings
+  if tap "Use my location"; then
+    for i in $(seq 1 8); do adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1; sleep 3; has_text 'text="Cairo' && break; done
+    if has_text 'text="Cairo'; then note "place from the emulator's location: Cairo"; else note "the emulator's location gave no place within 24 s"; fi
+    salah_shot en-prayer-located
+  fi
+  if tap "Pick a city"; then
+    tap "Search a city in English or Arabic"
+    adb shell input text Cairo; sleep 2
+    salah_shot en-city-search
+    dump
+    xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml Cairo 2) && adb shell input tap $xy && sleep 2 || note "WRONG: Cairo not in the city search"
+  fi
+  # Every reminder on (the notification permission is already granted, so no dialog).
+  for label in "Alert at each prayer time" "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep" "A short dhikr through the day" "Wird reminder after Fajr"; do
+    ok=0
+    for i in 1 2 3; do
+      dump
+      if xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$label"); then adb shell input tap $xy; sleep 1; ok=1; break; fi
+      swipe 50 75 50 45; sleep 1
+    done
+    [ $ok = 1 ] || { note "WRONG: no switch for $label"; salah_bad=1; }
+  done
+  salah_shot en-prayer-settings-on
+  swipe 50 80 50 20; sleep 1; salah_shot en-prayer-settings-end
+  # The widget: Android asks the launcher to add it.
+  if tap "Add to home screen"; then
+    sleep 2; salah_shot en-widget-ask
+    for b in "ADD AUTOMATICALLY" "Add automatically" "Add" "ADD"; do tap "$b" && break; done
+    sleep 2
+  fi
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+fi
+salah_shot en-prayer
+cday=$(TZ=Africa/Cairo date +%F)
+curl -sfL -o /tmp/adhan.jar https://repo1.maven.org/maven2/com/batoulapps/adhan/adhan/1.2.1/adhan-1.2.1.jar || true
+want_times=$(java -cp /tmp/adhan.jar .github/scripts/PrayerCheck.java 30.0626 31.2497 "$cday" EGYPTIAN SHAFI Africa/Cairo 2>/dev/null)
+note "Cairo $cday by Adhan: $want_times"
+dump
+missing=""
+for t in $want_times; do
+  shown=$(date -d "$t" +"%-I:%M %p")
+  grep -q "text=\"$shown\"\|text=\"$t\"" /tmp/ui.xml || missing="$missing $shown"
+done
+if [ -n "$want_times" ] && [ -z "$missing" ]; then note "Prayer tab shows all six Cairo times"; else note "WRONG: Prayer tab misses:$missing"; salah_bad=1; fi
+for tile in Morning Evening "After prayer" Sleep; do
+  if tap "$tile"; then sleep 1; salah_shot "en-adhkar-$(echo "$tile" | tr ' A-Z' '-a-z')"; adb shell input keyevent KEYCODE_BACK; sleep 1; else note "WRONG: no $tile adhkar tile"; salah_bad=1; fi
+done
+if tap Morning; then
+  # Count the first dhikr by tapping it, then long-press it for copy and share.
+  adb shell input tap $((W / 2)) $((H * 45 / 100)); sleep 1
+  salah_shot en-adhkar-counted
+  adb shell input swipe $((W / 2)) $((H * 45 / 100)) $((W / 2)) $((H * 45 / 100)) 1000; sleep 2
+  salah_shot en-adhkar-hold
+  if has_text 'text="Copy"' && has_text 'text="Share"'; then note "holding a dhikr: copy and share offered"; else note "WRONG: holding a dhikr didn't offer copy and share"; salah_bad=1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+if tap Tasbih; then
+  for i in $(seq 1 5); do adb shell input tap $((W / 2)) $((H / 2)); done
+  sleep 1; salah_shot en-tasbih
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+if tap Qibla; then
+  sleep 3; salah_shot en-qibla
+  if has_text '136° from north'; then note "qibla for Cairo: 136° from north"; else note "WRONG: qibla bearing for Cairo isn't 136°"; grep -o 'text="[^"]*from north[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done; salah_bad=1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+for i in 1 2 3; do swipe 50 80 50 25; sleep 1; done
+salah_shot en-prayer-chapters
+
+# The widget on the home screen.
+adb shell input keyevent KEYCODE_HOME; sleep 3
+salah_shot en-widget-home
+if adb shell dumpsys appwidget | grep -q "$PKG"; then note "widget added to the home screen"; else note "widget not added (the launcher may not allow it here)"; fi
+adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
+
+# Alarms: with every reminder on, Itqan holds exactly one alarm, for the nearest reminder.
+salah_alarms() { adb shell dumpsys alarm | python3 -c '
+import re, sys
+txt = sys.stdin.read()
+whens = []
+for block in re.split(r"\n(?=\s*(?:RTC|ELAPSED)\S* #\d+)", txt):
+    if "com.hazem.itqan.SALAH_ALARM" in block:
+        m = re.search(r"origWhen (\d+)", block)
+        if m: whens.append(int(m.group(1)))
+print(len(whens), min(whens) if whens else 0)'; }
+read -r n_alarms next_ms < <(salah_alarms)
+note "Itqan's alarms with every reminder on: $n_alarms (next at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo)"
+[ "$n_alarms" = 1 ] || salah_bad=1
+
+# Reminders: the clock is moved just past the next two alarms, and the notifications are read back.
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
+  adb shell settings put global auto_time 0
+  for round in 1 2; do
+    read -r n_alarms next_ms < <(salah_alarms)
+    [ "${next_ms:-0}" -gt 0 ] || break
+    adb shell date "$(date -u -d @$((next_ms / 1000 + 20)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1
+    sleep 10
+    adb shell dumpsys notification --noredact | tr -d '\r' | grep -A40 "pkg=$PKG" | grep -E "android.title=|android.text=|channel=" | sort -u | head -n 12 | while IFS= read -r l; do note "notification $round: $(echo "$l" | sed 's/^ *//')"; done
+  done
+  adb shell cmd statusbar expand-notifications; sleep 2
+  salah_shot en-notifications
+  adb shell cmd statusbar collapse; sleep 1
+  if adb shell dumpsys notification --noredact | grep -q "pkg=$PKG.*" && adb shell dumpsys notification --noredact | grep -q "channel=\(prayer\|adhkar\)"; then note "reminders shown when the clock reached them"; else note "WRONG: no reminder shown when the clock reached the alarm"; salah_bad=1; fi
+  read -r n_alarms next_ms < <(salah_alarms)
+  note "after the reminders: $n_alarms alarm, next at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo"
+  adb shell settings put global auto_time 1
+  adb shell date "$(date -u +%m%d%H%M%Y.%S)" >/dev/null 2>&1 || true
+  adb unroot >/dev/null 2>&1 || true
+  sleep 3; adb wait-for-device
+else
+  note "reminder check skipped: no root on this emulator"
+fi
+# Wake-ups over the run, for the battery report.
+adb shell dumpsys alarm | tr -d '\r' | grep -A3 "u0a[0-9]*:$PKG\|$PKG +" | head -n 8 | while IFS= read -r l; do note "alarm stats: $l"; done
 
 # Holding an ayah on the Mushaf page opens its copy and share options, with the ayah's text.
 tap Today
@@ -187,6 +316,7 @@ fi
 anr=$(adb logcat -d | grep -cE "ANR in $PKG|FATAL EXCEPTION.*$PKG" || true)
 if [ "${anr:-0}" != "0" ]; then note "ANR or fatal exception lines: $anr"; adb logcat -d | grep -E "ANR in $PKG" | head -n 5 | while IFS= read -r l; do note "$l"; done; status=1; fi
 if [ "${hijri_bad:-0}" = 1 ]; then status=1; fi
+if [ "${salah_bad:-0}" = 1 ]; then status=1; fi
 ls "$OUT" | wc -l | xargs -I{} echo "{} screenshots"
 echo "::notice title=UI check::$(sed 's/%/%25/g' /tmp/ui.txt | awk '{printf "%s%s", (NR>1 ? "%0A" : ""), $0}')"
 exit $status
