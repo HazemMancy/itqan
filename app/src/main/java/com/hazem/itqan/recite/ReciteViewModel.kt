@@ -194,7 +194,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private val verdict = HashMap<WordPos, Boolean>()
     private val flagged = LinkedHashMap<WordPos, Flag>()
     /** Flagged words shown before the accurate check answered (it was too slow); its later "read right" takes them off. */
-    private val shownEarly = HashSet<WordPos>()
+    private val harakaEarly = HashSet<WordPos>()
     /** How long an accurate check takes on this phone, averaged over the last few (ms); -1 before the first. */
     private var accurateAvgMs = -1L
     private class Flag(val pos: WordPos, val ref: AyahRef, val wrong: Harakat.Wrong, val at: Long) {
@@ -317,7 +317,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         accurateAt = -1L
         verdict.clear()
         flagged.clear()
-        shownEarly.clear()
+        harakaEarly.clear()
         lastAyah = null
         ayahStartMs = 0L
         partialJob = null
@@ -800,7 +800,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         accurateAt = -1L
         verdict.clear()
         flagged.clear()
-        shownEarly.clear()
+        harakaEarly.clear()
         harakatChecked.clear()
         autoFinishing = false
         takeStart = WordPos(next.surah, next.fromAyah, 1)
@@ -1093,12 +1093,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             if (f != null) {
                 LatencyLog.verdict(bad, now - f.at)
                 changed = true
-            } else if (!bad && shownEarly.remove(pos)) {
+            } else if (!bad && harakaEarly.remove(pos)) {
                 // Shown before the accurate check answered, and it heard the word read right: it comes off the screen.
                 LatencyLog.clearedLate()
                 clearHaraka(pos)
-            } else if (bad && pos in shownEarly) {
-                shownEarly -= pos
+            } else if (bad && pos in harakaEarly) {
+                harakaEarly -= pos
             } else if (bad && _ui.value.mistakes.none { it.at == pos && it.errorClass == HARAKA }) {
                 LatencyLog.accurateOnly()
             }
@@ -1133,7 +1133,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (due.isEmpty()) return
         for (f in due) {
             flagged.remove(f.pos)
-            if (!all) shownEarly += f.pos
+            if (!all) harakaEarly += f.pos
             LatencyLog.fallback()
         }
         publishFlags()
