@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.data.Goal
+import com.hazem.itqan.data.HijriDate
 import com.hazem.itqan.data.GoalPlan
 import com.hazem.itqan.data.Stage
 import com.hazem.itqan.data.Streaks
@@ -56,6 +57,12 @@ import com.hazem.itqan.data.Srs
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.ui.theme.Palette
 import java.time.LocalDate
+import java.time.Duration
+import java.time.ZonedDateTime
+import kotlinx.coroutines.delay
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -70,7 +77,9 @@ fun TodayScreen(
     onMushaf: () -> Unit,
     onMistakes: () -> Unit,
 ) {
-    val today = Store.today()
+    // Today follows the clock while the screen is open: at midnight the Hijri and Gregorian dates (and today's plan) move on.
+    val day = rememberToday()
+    val today = day.toEpochDay()
     val data by store.data.collectAsStateWithLifecycle()
     val goal = data.settings.goal
     var editGoal by remember { mutableStateOf(false) }
@@ -87,7 +96,9 @@ fun TodayScreen(
     val goalToday = remember(data.goalToday) { data.goalToday.mapNotNull(Passage::parse) }
     val locale = LocalConfiguration.current.locales[0]
     val arabic = isArabic()
-    val date = localDigits(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale)), arabic)
+    // The Hijri date (Umm al-Qura) first, with the weekday; the Gregorian date under it.
+    val hijri = localDigits(day.format(DateTimeFormatter.ofPattern("EEEE", locale)) + " " + HijriDate.of(day).format(arabic), arabic)
+    val gregorian = localDigits(day.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)) + if (arabic) " م" else "", arabic)
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
@@ -96,7 +107,8 @@ fun TodayScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.greeting), style = MaterialTheme.typography.headlineSmall)
-                Text(date, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Text(hijri, style = MaterialTheme.typography.titleSmall, color = Palette.GreenText)
+                Text(gregorian, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
             IconButton(onClick = onSettings, modifier = Modifier.background(Palette.Card, CircleShape)) {
                 Icon(ItqanIcons.Settings, contentDescription = stringResource(R.string.settings), tint = Palette.Ink)
@@ -366,4 +378,25 @@ fun StrengthChip(p: PortionState) {
         p.reps == 0 -> Chip(stringResource(R.string.strength_fresh), Palette.GoldText, Palette.NextBg)
         else -> Chip(stringResource(R.string.strength_weak), Palette.GoldText, Palette.NextBg)
     }
+}
+
+/**
+ * Today's date, kept current while the screen is shown: it changes at midnight, and is read again whenever the app comes
+ * back to the screen (and at least once a minute, in case the clock or the time zone was changed).
+ */
+@Composable
+fun rememberToday(): LocalDate {
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                today = LocalDate.now()
+                val now = ZonedDateTime.now()
+                val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+                delay(Duration.between(now, midnight).toMillis().coerceIn(0, 60_000) + 200)
+            }
+        }
+    }
+    return today
 }

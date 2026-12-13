@@ -72,6 +72,36 @@ adb shell cmd locale set-app-locales $PKG --locales en || true
 sleep 2
 walk en-light "${EN[@]}"
 
+# The Hijri date on Today: the Umm al-Qura date of the device's day (from Java's own Umm al-Qura table), and the next
+# day's once the device clock passes midnight while Today stays open.
+screen_has() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  grep -q "[\" ]${1//\'/.*}\"" /tmp/ui.xml
+}
+hijri_of() { java .github/scripts/Hijri.java "$1" 2>/dev/null; }
+day=$(adb shell date +%F | tr -d '\r')
+want=$(hijri_of "$day")
+tap Today
+if screen_has "$want"; then note "Hijri date on Today for $day: $want (right)"; else note "WRONG Hijri date on Today for $day: expected $want"; grep -o 'text="[^"]*AH"' /tmp/ui.xml | head -n 2 | while IFS= read -r l; do note "  screen: $l"; done; hijri_bad=1; fi
+shot en-today-hijri
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+if [ "$(adb shell id -u | tr -d '\r')" = 0 ]; then
+  adb shell settings put global auto_time 0
+  adb shell svc power stayon true
+  adb shell date "$(date -d "$day" +%m%d)2359$(date -d "$day" +%Y).45" >/dev/null 2>&1
+  next=$(date -d "$day + 1 day" +%F)
+  want=$(hijri_of "$next")
+  sleep 30
+  if screen_has "$want"; then note "Hijri date after midnight ($next): $want (moved on by itself)"; else note "WRONG: Hijri date did not move on at midnight, expected $want"; grep -o 'text="[^"]*AH"' /tmp/ui.xml | head -n 2 | while IFS= read -r l; do note "  screen: $l"; done; hijri_bad=1; fi
+  shot en-today-after-midnight
+  adb shell settings put global auto_time 1
+  adb shell date "$(date -u +%m%d%H%M%Y.%S)" >/dev/null 2>&1 || true
+  adb unroot >/dev/null 2>&1 || true
+  sleep 3; adb wait-for-device
+else
+  note "midnight check skipped: no root on this emulator"
+fi
+
 # Recitation: start listening for a few seconds (the emulator's microphone sends silence) and stop.
 tap Recite
 # The recognition model downloads on the first visit to Recite, after a tap.
@@ -118,6 +148,7 @@ else
 fi
 anr=$(adb logcat -d | grep -cE "ANR in $PKG|FATAL EXCEPTION.*$PKG" || true)
 if [ "${anr:-0}" != "0" ]; then note "ANR or fatal exception lines: $anr"; adb logcat -d | grep -E "ANR in $PKG" | head -n 5 | while IFS= read -r l; do note "$l"; done; status=1; fi
+if [ "${hijri_bad:-0}" = 1 ]; then status=1; fi
 ls "$OUT" | wc -l | xargs -I{} echo "{} screenshots"
 echo "::notice title=UI check::$(sed 's/%/%25/g' /tmp/ui.txt | awk '{printf "%s%s", (NR>1 ? "%0A" : ""), $0}')"
 exit $status
