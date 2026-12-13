@@ -82,7 +82,7 @@ jobs:
           python3 -I - <<'PY'
           import sqlite3
           d = sqlite3.connect("out/hadith-more-v1.db")
-          n = dict(d.execute("SELECT book, count FROM book").fetchall())
+          n = dict(d.execute("SELECT id, count FROM book").fetchall())
           assert n[11] > 27000 and n[12] > 3400, n
           hits = d.execute("SELECT COUNT(*) FROM hadith_fts WHERE hadith_fts MATCH 'الاعمال بالنيه'").fetchone()[0]
           assert hits >= 1, hits
