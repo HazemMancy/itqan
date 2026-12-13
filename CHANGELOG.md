@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0
+
+- A new Hadith tab: Sahih al-Bukhari, Sahih Muslim, the Sunans of Abu Dawud, at-Tirmidhi, an-Nasa'i and Ibn Majah, the Muwatta of Malik, and the forty hadiths of an-Nawawi, the forty qudsi hadiths and the forty of ad-Dehlawi: 36,104 hadiths in Arabic with full tashkeel. They are an optional download of 12 MB (57 MB on the phone), made once, after which everything works offline. The download resumes if it is cut off, and is checked before it is used.
+- Browse a book by its chapters (kutub), with each hadith numbered as it is usually cited (Muslim by the Arabic edition's numbers, for example "1907").
+- Search all the books or one, with or without tashkeel. Without tashkeel every spelling matches (أ إ آ ا, ى ي, ة ه); with tashkeel only the words whose tashkeel agrees with what you typed. The last word can be the start of a word, and the words found are highlighted in the text.
+- Copy or share a hadith with its tashkeel and its reference, for example "[صحيح مسلم، كتاب الإمارة، رقم ١٩٠٧]". Bookmark hadiths and pick up where you stopped reading.
+- "Similar texts": for 15,419 hadiths, the places in the other books where the same wording appears, found by comparing the texts. It is a pointer, not a scholar's takhrij, and the app says so.
+- The texts come from the Hadith API by fawazahmed0, which is public domain (Unlicense); a copy is kept in Itqan's repository. They were compared with a second, independent digitization of the same books: the wording agrees, and the differences in tashkeel are spelling conventions. The source also has gradings of the Sunans' hadiths by named scholars; they are not shown in this version.
+- Navigation now has six tabs: Today, Recite, Prayer, Hadith, Review, Progress. The hadith books can be deleted in Settings (bookmarks stay).
+
 ## 1.3.1
 
 - "Use my location" is fast: the place your phone already knows (from the last six hours) shows at once with its prayer times, and a fresh fix then corrects it only if you are over 1 km away. Every location source is now asked at the same time instead of one after another (each had 20 seconds before), and the city list is read ahead, so naming your place costs nothing when you tap.
