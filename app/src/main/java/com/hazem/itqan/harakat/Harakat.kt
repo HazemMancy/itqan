@@ -135,7 +135,7 @@ object Harakat {
             if (!differs(e, got, minProb)) continue
             // The ayah's last letter takes the waqf form.
             if (e.word == lastWord && ref.subList(r + 1, ref.size).none { it.word == lastWord && it.v != null }) continue
-            if (out.none { it.word == e.word }) out += Wrong(e.word, e.v, got.v).also { it.letter = e.c }
+            if (out.none { it.word == e.word }) out += Wrong(e.word, e.v!!, got.v!!).also { it.letter = e.c }
             if (out.size >= limit) break
         }
         return out

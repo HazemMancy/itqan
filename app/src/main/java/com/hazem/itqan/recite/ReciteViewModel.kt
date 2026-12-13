@@ -699,7 +699,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             delay(ROLL_WAIT_MS)
             if (id != takeId || _ui.value.phase != Phase.LISTENING) return@launch
             val now = _ui.value
-            if (now.mode == ReciteMode.HIDE && now.mistakes.any { it.errorClass == HARAKA && p.contains(it.at.surah, it.at.ayah) }) {
+            if (now.mode == ReciteMode.HIDE && now.mistakes.any { it.errorClass == HARAKA && p?.contains(it.at.surah, it.at.ayah) == true }) {
                 rolling = false
                 return@launch
             }
