@@ -73,6 +73,31 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/itqan-release.jks"
           echo "ITQAN_KEYSTORE_FILE=$RUNNER_TEMP/itqan-release.jks" >> "$GITHUB_ENV"
 
+      - name: Check the signing secrets
+        if: steps.version.outputs.skip != 'true' && env.PREVIEW != 'true'
+        env:
+          ITQAN_KEYSTORE_PASSWORD: ${{ secrets.ITQAN_KEYSTORE_PASSWORD }}
+          ITQAN_KEY_ALIAS: ${{ secrets.ITQAN_KEY_ALIAS }}
+          ITQAN_KEY_PASSWORD: ${{ secrets.ITQAN_KEY_PASSWORD }}
+        run: |
+          # Says which secret is wrong, without printing any of them.
+          KS="$ITQAN_KEYSTORE_FILE"
+          if [ ! -s "$KS" ]; then echo "::error::ITQAN_KEYSTORE_BASE64 did not decode to a keystore file"; exit 1; fi
+          for v in ITQAN_KEYSTORE_PASSWORD ITQAN_KEY_ALIAS ITQAN_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::The $v secret is empty or missing"; exit 1; fi
+          done
+          if ! keytool -list -keystore "$KS" -storepass:env ITQAN_KEYSTORE_PASSWORD > /dev/null 2>&1; then
+            echo "::error::The keystore can't be opened: ITQAN_KEYSTORE_BASE64 is not a whole keystore, or ITQAN_KEYSTORE_PASSWORD is wrong"; exit 1
+          fi
+          if ! keytool -list -keystore "$KS" -storepass:env ITQAN_KEYSTORE_PASSWORD -alias "$ITQAN_KEY_ALIAS" > /dev/null 2>&1; then
+            ALIASES=$(keytool -list -keystore "$KS" -storepass:env ITQAN_KEYSTORE_PASSWORD 2>/dev/null | grep -E 'PrivateKeyEntry' | cut -d, -f1 | paste -sd ' ')
+            echo "::error::ITQAN_KEY_ALIAS doesn't match the key in the keystore (the keystore has: $ALIASES)"; exit 1
+          fi
+          if ! keytool -certreq -keystore "$KS" -storepass:env ITQAN_KEYSTORE_PASSWORD -alias "$ITQAN_KEY_ALIAS" -keypass:env ITQAN_KEY_PASSWORD -file /dev/null > /dev/null 2>&1; then
+            echo "::error::ITQAN_KEY_PASSWORD is wrong"; exit 1
+          fi
+          echo "::notice title=Signing::The four signing secrets work."
+
       - name: Test and build the signed APK
         if: steps.version.outputs.skip != 'true' && env.PREVIEW != 'true'
         env:
@@ -97,7 +122,9 @@ jobs:
           BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
           cd dist
           APK=$(ls *.apk)
-          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK" | tee /tmp/certs.txt
+          DIGEST=$(grep -m1 'certificate SHA-256 digest' /tmp/certs.txt | awk '{print $NF}')
+          echo "::notice title=Signing certificate::$APK is signed with the certificate whose SHA-256 is $DIGEST"
           sha256sum "$APK" > "$APK.sha256"
           cat "$APK.sha256"
 

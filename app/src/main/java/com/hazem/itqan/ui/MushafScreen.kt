@@ -612,7 +612,8 @@ private fun ReflowText(quran: Quran, page: Int, playing: AyahRef?, onTap: (AyahR
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth
         val h = constraints.maxHeight
-        val layout = remember(page, w, h) { fitPage(quran, ayahs, measurer, density, w, h) }
+        val night = LocalNightPage.current
+        val layout = remember(page, w, h, night) { fitPage(quran, ayahs, measurer, density, w, h, night) }
         val playRange = playing?.let { ref -> layout.layoutInput.text.getStringAnnotations(AYAH_TAG, 0, layout.layoutInput.text.length).firstOrNull { it.item == "${ref.surah}:${ref.ayah}" } }
         val highlight = remember(layout, playRange) { playRange?.let { layout.getPathForRange(it.start, it.end) } }
         val top = ((h - layout.size.height) / 2f).coerceAtLeast(0f)
@@ -643,8 +644,8 @@ private fun fitPage(
     density: androidx.compose.ui.unit.Density,
     w: Int,
     h: Int,
+    night: Boolean,
 ): TextLayoutResult {
-    val night = LocalNightPage.current
     val style = QuranStyle.copy(textDirection = TextDirection.Rtl, textAlign = TextAlign.Justify, color = Palette.page(night) { Palette.Ink })
     fun measure(size: Float): TextLayoutResult =
         measurer.measure(pageText(quran, ayahs, size), style.copy(fontSize = size.sp, lineHeight = (size * 1.9f).sp), constraints = Constraints(maxWidth = w.coerceAtLeast(1)), density = density)
