@@ -8,8 +8,10 @@ import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -60,11 +62,13 @@ fun AyahShareDialog(quran: Quran, ref: AyahRef, onDismiss: () -> Unit) {
             Row {
                 TextButton(onClick = { copyAyah(context, full, copied); onDismiss() }) {
                     Icon(ItqanIcons.Copy, contentDescription = null, tint = Palette.GreenText)
-                    Text(" " + stringResource(R.string.ayah_copy), color = Palette.GreenText)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.ayah_copy), color = Palette.GreenText)
                 }
                 TextButton(onClick = { shareAyah(context, full, shareTitle); onDismiss() }) {
                     Icon(ItqanIcons.Share, contentDescription = null, tint = Palette.GreenText)
-                    Text(" " + shareTitle, color = Palette.GreenText)
+                    Spacer(Modifier.width(6.dp))
+                    Text(shareTitle, color = Palette.GreenText)
                 }
             }
         },
