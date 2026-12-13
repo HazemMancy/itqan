@@ -138,6 +138,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
     implementation("androidx.work:work-runtime-ktx:2.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    // Prayer times (MIT, Batoul Apps): worked out on the phone, offline.
+    implementation("com.batoulapps.adhan:adhan:1.2.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

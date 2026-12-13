@@ -60,6 +60,45 @@ data class Settings(
     val goal: Goal? = null,
     /** Light or dark colours: [ThemeMode.SYSTEM] follows the phone's own dark mode. */
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    /** Prayer times, qibla and the adhkar reminders. */
+    val salah: SalahSettings = SalahSettings(),
+)
+
+/**
+ * Where prayer times are worked out for, how, and which reminders come. Every reminder is off until the reader turns it on.
+ * [lat]/[lon] are null until a place is set. [cityTz] is the chosen city's time zone (null: the phone's own zone).
+ */
+data class SalahSettings(
+    val lat: Double? = null,
+    val lon: Double? = null,
+    /** The place's name as shown, and its country code (for the default method). */
+    val place: String = "",
+    val country: String = "",
+    val cityTz: String? = null,
+    /** The place comes from the phone's location (true) or a city picked from the list (false). */
+    val fromGps: Boolean = true,
+    /** A [com.hazem.itqan.salah.PrayerMethod] name, or null for the one used in the place's country. */
+    val method: String? = null,
+    val hanafi: Boolean = false,
+    /** Minutes added to each prayer's time (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha), to match the local mosque. */
+    val adjust: List<Int> = List(6) { 0 },
+    /** A notification at each of the five prayers' times, for the prayers in [alertPrayers] (0 Fajr .. 4 Isha). */
+    val prayerAlerts: Boolean = false,
+    val alertPrayers: Set<Int> = setOf(0, 1, 2, 3, 4),
+    /** The adhkar after the prayer, [afterMinutes] after each prayer's time. */
+    val afterPrayer: Boolean = false,
+    val afterMinutes: Int = 15,
+    /** Morning adhkar after Fajr, evening adhkar after Asr. */
+    val morningEvening: Boolean = false,
+    val sleep: Boolean = false,
+    val sleepHour: Int = 22,
+    val sleepMinute: Int = 30,
+    /** A short dhikr shown every [dhikrHours] hours between 8:00 and 22:00. */
+    val dhikr: Boolean = false,
+    val dhikrHours: Int = 3,
+    /** Today's wird, [wirdMinutes] after Fajr. */
+    val wird: Boolean = false,
+    val wirdMinutes: Int = 45,
 )
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -201,6 +240,57 @@ class Store private constructor(private val prefs: SharedPreferences) {
 
         private const val HARAKAT_DEFAULT_ON = "harakatDefaultOn108"
 
+        fun encodeSalah(s: SalahSettings): JSONObject = JSONObject().apply {
+            s.lat?.let { put("lat", it) }
+            s.lon?.let { put("lon", it) }
+            put("place", s.place)
+            put("country", s.country)
+            putOpt("cityTz", s.cityTz)
+            put("fromGps", s.fromGps)
+            putOpt("method", s.method)
+            put("hanafi", s.hanafi)
+            put("adjust", JSONArray(s.adjust))
+            put("prayerAlerts", s.prayerAlerts)
+            put("alertPrayers", JSONArray(s.alertPrayers.sorted()))
+            put("afterPrayer", s.afterPrayer)
+            put("afterMinutes", s.afterMinutes)
+            put("morningEvening", s.morningEvening)
+            put("sleep", s.sleep)
+            put("sleepHour", s.sleepHour)
+            put("sleepMinute", s.sleepMinute)
+            put("dhikr", s.dhikr)
+            put("dhikrHours", s.dhikrHours)
+            put("wird", s.wird)
+            put("wirdMinutes", s.wirdMinutes)
+        }
+
+        fun decodeSalah(o: JSONObject): SalahSettings {
+            fun ints(name: String): List<Int>? = o.optJSONArray(name)?.let { a -> List(a.length()) { a.optInt(it) } }
+            return SalahSettings(
+                lat = if (o.has("lat")) o.optDouble("lat").takeIf { !it.isNaN() } else null,
+                lon = if (o.has("lon")) o.optDouble("lon").takeIf { !it.isNaN() } else null,
+                place = o.optString("place", ""),
+                country = o.optString("country", ""),
+                cityTz = if (o.isNull("cityTz")) null else o.optString("cityTz").ifBlank { null },
+                fromGps = o.optBoolean("fromGps", true),
+                method = if (o.isNull("method")) null else o.optString("method").ifBlank { null },
+                hanafi = o.optBoolean("hanafi", false),
+                adjust = ints("adjust")?.takeIf { it.size == 6 }?.map { it.coerceIn(-30, 30) } ?: List(6) { 0 },
+                prayerAlerts = o.optBoolean("prayerAlerts", false),
+                alertPrayers = ints("alertPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4),
+                afterPrayer = o.optBoolean("afterPrayer", false),
+                afterMinutes = o.optInt("afterMinutes", 15).coerceIn(0, 60),
+                morningEvening = o.optBoolean("morningEvening", false),
+                sleep = o.optBoolean("sleep", false),
+                sleepHour = o.optInt("sleepHour", 22).coerceIn(0, 23),
+                sleepMinute = o.optInt("sleepMinute", 30).coerceIn(0, 59),
+                dhikr = o.optBoolean("dhikr", false),
+                dhikrHours = o.optInt("dhikrHours", 3).coerceIn(1, 6),
+                wird = o.optBoolean("wird", false),
+                wirdMinutes = o.optInt("wirdMinutes", 45).coerceIn(0, 120),
+            )
+        }
+
         fun encode(d: AppData): JSONObject = JSONObject().apply {
             val s = d.settings
             put("settings", JSONObject().apply {
@@ -231,6 +321,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("lastMushafPage", s.lastMushafPage)
                 put("mushafAutoDownload", s.mushafAutoDownload)
                 put("theme", s.theme.name)
+                put("salah", encodeSalah(s.salah))
                 s.goal?.let { g ->
                     put("goal", JSONObject().apply {
                         put("juz", g.juz)
@@ -293,6 +384,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
                 mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
                 theme = ThemeMode.entries.firstOrNull { it.name == s.optString("theme") } ?: ThemeMode.SYSTEM,
+                salah = decodeSalah(s.optJSONObject("salah") ?: JSONObject()),
                 goal = s.optJSONObject("goal")?.let { g ->
                     Goal(g.optInt("juz", 30).coerceIn(0, 30), g.optLong("start"), g.optLong("end"))
                 },

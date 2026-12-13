@@ -380,7 +380,7 @@ private fun AlertStrength.label() = when (this) {
 }
 
 @Composable
-private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -396,7 +396,7 @@ private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChan
 }
 
 @Composable
-private fun LinkRow(label: String, onClick: () -> Unit) {
+internal fun LinkRow(label: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.Ink, modifier = Modifier.weight(1f))
         Icon(ItqanIcons.Open, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(18.dp))
@@ -404,7 +404,7 @@ private fun LinkRow(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun InlineNote(text: String) {
+internal fun InlineNote(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(top = 6.dp))
 }
 
@@ -421,7 +421,7 @@ private fun updateErrorText(code: String): String = when {
     else -> stringResource(R.string.update_error_network)
 }
 
-private fun openUrl(context: android.content.Context, url: String) {
+internal fun openUrl(context: android.content.Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
@@ -447,6 +447,12 @@ The Madinah Mushaf (1421 H) of the King Fahd Glorious Quran Printing Complex (ht
 Fonts
 Amiri Quran, Copyright 2010-2022 The Amiri Quran Project Authors, SIL Open Font License 1.1.
 IBM Plex Sans Arabic, Copyright 2017 IBM Corp., SIL Open Font License 1.1.
+
+Adhkar
+The text of Hisn al-Muslim (Fortress of the Muslim) by Sa'id bin Ali bin Wahf al-Qahtani, with the book's own reference (takhrij) for each dhikr. The text with tashkeel is from azkar-db (github.com/osamayy/azkar-db, public domain) and the references from the book's footnotes as published in hisn_almuslim_json (github.com/rn0x/hisn_almuslim_json); both were matched and checked by tools/adhkar/build.py in the source code.
+
+Prayer times and qibla
+Prayer times are worked out on the phone by Adhan (github.com/batoulapps/adhan-java), MIT License, Copyright (c) 2016 Batoul Apps, and were checked against AlAdhan (aladhan.com) for 14 cities. The qibla is the great-circle direction to the Kaaba. City list from GeoNames (geonames.org), CC BY 4.0.
 
 Libraries
 AndroidX, Jetpack Compose and Kotlin coroutines, Apache License 2.0."""

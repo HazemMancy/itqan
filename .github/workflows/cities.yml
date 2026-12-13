@@ -1,0 +1,30 @@
+name: Prayer cities
+
+# Builds the offline city list for prayer times (see .github/scripts/cities.py) from GeoNames and publishes it on the
+# ci-screens release, to be checked and committed to app/src/main/assets/salah/cities.tsv.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/cities.yml'
+      - '.github/scripts/cities.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cities:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: GeoNames
+        run: |
+          curl -fsSL --retry 4 -o /tmp/c.zip https://download.geonames.org/export/dump/cities15000.zip
+          unzip -o /tmp/c.zip -d /tmp
+      - name: List
+        run: python3 .github/scripts/cities.py /tmp/cities15000.txt /tmp/cities.tsv | tee /tmp/cities-report.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload ci-screens /tmp/cities.tsv /tmp/cities-report.txt --clobber -R ${{ github.repository }}

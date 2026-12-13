@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0
+
+- A new Prayer tab. Prayer times for where you are, worked out on the phone with no internet: set your place once with your approximate location (asked only when you tap "Use my location") or by picking your city from a list of 13,352 cities, searchable in Arabic or English. The next prayer shows with a live countdown.
+- The calculation method follows your country (the Egyptian General Authority of Survey in Egypt, Umm al-Qura in Saudi Arabia, and the usual method elsewhere), and you can choose another of 11 methods, the Hanafi Asr, and a few minutes' adjustment per prayer to match your mosque. In Ramadan, Umm al-Qura puts Isha two hours after Maghrib, as the Saudi calendar does. Times were checked against AlAdhan for 14 cities on 4 dates in a year: within 1 to 2 minutes, except Dubai, where the Adhan library adds 3 to 4 minutes of caution to sunrise and Asr.
+- Adhkar from Hisn al-Muslim: 133 chapters and 301 adhkar, each with the book's reference. Tap a dhikr to count it (with a light vibration), long-press to copy or share it. Morning and evening adhkar, after prayer, sleep and waking are one tap away on the Prayer tab, and the evening adhkar come first after Asr.
+- A tasbih counter: after the prayer it counts 33, 33, 34 and closes with the tahlil; or count freely.
+- Qibla: the great-circle direction to the Kaaba with a compass, true north corrected for your place's magnetic declination, the compass's accuracy, how to calibrate it, and a light vibration once you face the qibla.
+- Reminders, all off until you turn them on in Prayer settings: at each prayer's time (for the prayers you pick), the adhkar after the prayer, morning and evening adhkar, adhkar before sleep, a short dhikr through the day with its reference, and today's wird after Fajr. Notifications use the phone's usual sound (no adhan). Itqan sets one alarm at a time, for the nearest reminder, re-arms it after a restart or a time zone change, and asks for exact alarms so the prayer alert comes on time.
+- A home screen widget with the Hijri date, the next prayer with its countdown and today's wird. It redraws only at the prayer times and at midnight.
+- Navigation now has five tabs: Today, Recite, Prayer, Review, Progress.
+
 ## 1.2.6
 
 - The Today screen now shows the Hijri date first, by the Umm al-Qura calendar used in Saudi Arabia (for example "Sunday, 4 Rajab 1448 AH"), with the Gregorian date under it in smaller type. It changes at midnight by itself, also while Itqan stays open, and is checked again whenever you come back to the app. The official start of Ramadan, Shawwal and Dhu al-Hijjah is announced by moon sighting and can differ by a day from the calendar.

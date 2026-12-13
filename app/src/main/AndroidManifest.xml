@@ -12,6 +12,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The built-in updater hands downloaded releases to Android's package installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Prayer times for where the reader is: the approximate (city-level) location only, asked when they tap
+         "Use my location". A city picked from the list works without it. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Prayer and adhkar reminders, all off until turned on: one alarm at a time, re-armed after a restart. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:name=".ItqanApp"
@@ -39,6 +45,35 @@
         <receiver
             android:name=".update.InstallResultReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".salah.SalahAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Re-arms the next reminder after a restart, an update, or a change of time, time zone or alarm permission. -->
+        <receiver
+            android:name=".salah.SalahRescheduleReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".widget.SalahWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/salah_widget_info" />
+        </receiver>
 
         <!-- Lets Android's installer app read a downloaded update, when Android's update screen doesn't come up. -->
         <provider

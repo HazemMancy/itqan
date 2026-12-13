@@ -1,0 +1,39 @@
+name: Prayer times check
+
+# Compares the prayer times Itqan computes (the Adhan library, as the app uses it) with AlAdhan's API, an independent
+# implementation, for cities in several countries and seasons. The report goes on the ci-screens release.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/prayer-check.yml'
+      - '.github/scripts/prayer-check.py'
+      - '.github/scripts/PrayerCheck.java'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Adhan library
+        run: |
+          curl -fsSL --retry 4 -o /tmp/adhan.jar https://repo1.maven.org/maven2/com/batoulapps/adhan/adhan/1.2.1/adhan-1.2.1.jar
+          mkdir -p /tmp/pc && javac -cp /tmp/adhan.jar -d /tmp/pc .github/scripts/PrayerCheck.java
+      - name: Compare
+        run: python3 .github/scripts/prayer-check.py /tmp/adhan.jar:/tmp/pc | tee /tmp/prayer-check.txt
+      - name: Show
+        if: always()
+        run: grep SUMMARY /tmp/prayer-check.txt | while read -r l; do echo "::notice::$l"; done
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload ci-screens /tmp/prayer-check.txt --clobber -R ${{ github.repository }}

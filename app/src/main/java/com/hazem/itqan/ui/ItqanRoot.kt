@@ -43,6 +43,7 @@ import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Plan
 import com.hazem.itqan.data.Progress
 import com.hazem.itqan.data.Quran
+import com.hazem.itqan.data.Stage
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.harakat.HarakatModel
@@ -52,10 +53,21 @@ import com.hazem.itqan.recite.ReciteMode
 import com.hazem.itqan.recite.ReciteViewModel
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.update.Updater
+import com.hazem.itqan.widget.SalahWidget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
+enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), SALAH(R.string.tab_salah), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
 
-enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, MUSHAF, MISTAKES }
+enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, MUSHAF, MISTAKES, ADHKAR, TASBIH, QIBLA, SALAH_SETTINGS, CITY }
+
+/**
+ * What a tapped notification or the widget asked to open ("salah", "adhkar:<chapter>", "tasbih", "wird"). MainActivity
+ * sets it; ItqanRoot opens it and clears it.
+ */
+object PendingOpen {
+    val target = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+}
 
 @Composable
 fun ItqanRoot() {
@@ -71,6 +83,9 @@ fun ItqanRoot() {
     // The mistake review still to go (passage ids), after the one open in Recite.
     var reviewQueue by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var reviewing by rememberSaveable { mutableStateOf(false) }
+    var adhkarId by rememberSaveable { mutableStateOf("morning") }
+    // Where the city list goes back to: Prayer settings, or the Qibla screen it was opened from.
+    var cityBack by rememberSaveable { mutableStateOf(Overlay.SALAH_SETTINGS) }
     val reciteVm: ReciteViewModel = viewModel()
 
     // A quiet update check each time the app opens, and when it comes back to the front after a few hours. A new
@@ -113,6 +128,15 @@ fun ItqanRoot() {
     val plan = remember(q) { Plan.build(q) }
     val progress = remember(q, plan, data) { Progress(q, plan, data) }
 
+    // Today's wird as the Today screen shows it, kept for the home screen widget and the reminder after Fajr.
+    val wirdPortion = remember(progress, data.goalToday) {
+        data.goalToday.mapNotNull(Passage::parse).map { progress.state(it) }.firstOrNull { it.stage != Stage.REVIEW } ?: progress.currentWird
+    }
+    val wirdText = wirdPortion?.passage?.let { stringResource(R.string.surah_name, passageTitle(q, it)) + " · " + passageRange(it) }
+    LaunchedEffect(wirdText) { withContext(Dispatchers.Default) { SalahWidget.saveWird(context, wirdText) } }
+
+    val pendingOpen by PendingOpen.target.collectAsStateWithLifecycle()
+
     fun openRecite(p: Passage, hide: Boolean, review: Boolean = false) {
         if (!review) {
             reviewing = false
@@ -124,10 +148,23 @@ fun ItqanRoot() {
         tab = Tab.RECITE
     }
 
+    LaunchedEffect(pendingOpen) {
+        val open = pendingOpen ?: return@LaunchedEffect
+        PendingOpen.target.value = null
+        when {
+            open == "salah" -> { overlay = Overlay.NONE; tab = Tab.SALAH }
+            open == "tasbih" -> { tab = Tab.SALAH; overlay = Overlay.TASBIH }
+            open == "wird" -> wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; tab = Tab.TODAY }
+            open.startsWith("adhkar:") -> { adhkarId = open.removePrefix("adhkar:"); tab = Tab.SALAH; overlay = Overlay.ADHKAR }
+        }
+    }
+
     BackHandler(enabled = overlay != Overlay.NONE || tab != Tab.TODAY) {
         when (overlay) {
             Overlay.ABOUT, Overlay.LATENCY -> overlay = Overlay.SETTINGS
-            Overlay.SETTINGS, Overlay.MUSHAF, Overlay.MISTAKES -> overlay = Overlay.NONE
+            Overlay.SETTINGS, Overlay.MUSHAF, Overlay.MISTAKES,
+            Overlay.ADHKAR, Overlay.TASBIH, Overlay.QIBLA, Overlay.SALAH_SETTINGS -> overlay = Overlay.NONE
+            Overlay.CITY -> overlay = cityBack
             Overlay.NONE -> tab = Tab.TODAY
         }
     }
@@ -169,6 +206,32 @@ fun ItqanRoot() {
             }
             return
         }
+        Overlay.ADHKAR -> {
+            SafeArea { AdhkarScreen(adhkarId, onBack = { overlay = Overlay.NONE }) }
+            return
+        }
+        Overlay.TASBIH -> {
+            SafeArea { TasbihScreen(onBack = { overlay = Overlay.NONE }) }
+            return
+        }
+        Overlay.QIBLA -> {
+            SafeArea { QiblaScreen(store, onBack = { overlay = Overlay.NONE }, onSetPlace = { cityBack = Overlay.QIBLA; overlay = Overlay.SALAH_SETTINGS }) }
+            return
+        }
+        Overlay.SALAH_SETTINGS -> {
+            SafeArea {
+                SalahSettingsScreen(
+                    store,
+                    onBack = { overlay = if (cityBack == Overlay.QIBLA) Overlay.QIBLA else Overlay.NONE; cityBack = Overlay.SALAH_SETTINGS },
+                    onCity = { overlay = Overlay.CITY },
+                )
+            }
+            return
+        }
+        Overlay.CITY -> {
+            SafeArea { CityPickerScreen(store, onBack = { overlay = Overlay.SALAH_SETTINGS }) }
+            return
+        }
         Overlay.NONE -> {}
     }
 
@@ -203,6 +266,13 @@ fun ItqanRoot() {
                     }) else null,
                 )
             }
+            Tab.SALAH -> SalahScreen(
+                store,
+                onSettings = { overlay = Overlay.SALAH_SETTINGS },
+                onAdhkar = { adhkarId = it; overlay = Overlay.ADHKAR },
+                onQibla = { overlay = Overlay.QIBLA },
+                onTasbih = { overlay = Overlay.TASBIH },
+            )
             Tab.REVIEW -> ReviewScreen(q, store, progress, onRecite = { openRecite(it, true) })
             Tab.PROGRESS -> ProgressScreen(q, progress, data.recitedDays.size, onOpen = { openRecite(it, false) })
         }
@@ -273,6 +343,7 @@ private fun SafeArea(content: @Composable () -> Unit) {
 private fun Tab.icon(): ImageVector = when (this) {
     Tab.TODAY -> ItqanIcons.Home
     Tab.RECITE -> ItqanIcons.Mic
+    Tab.SALAH -> ItqanIcons.Mosque
     Tab.REVIEW -> ItqanIcons.Review
     Tab.PROGRESS -> ItqanIcons.Chart
 }

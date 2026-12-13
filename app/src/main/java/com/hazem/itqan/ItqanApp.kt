@@ -8,6 +8,7 @@ import com.hazem.itqan.data.ThemeMode
 import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.recite.ReciteEngine
 import com.hazem.itqan.reminder.Reminder
+import com.hazem.itqan.salah.SalahAlarms
 import com.hazem.itqan.update.Updater
 
 class ItqanApp : Application() {
@@ -15,6 +16,9 @@ class ItqanApp : Application() {
         super.onCreate()
         applyTheme(Store.get(this).current.settings.theme)
         Reminder.createChannel(this)
+        SalahAlarms.createChannels(this)
+        // Re-arms the next prayer or adhkar reminder (one alarm at a time), off the main thread.
+        Thread { runCatching { SalahAlarms.schedule(this) } }.start()
         Updater.restore(this)
         // Once the model is on the phone, load it at launch so the Recite tab is ready to listen straight away.
         if (ReciteEngine.isDownloaded(this)) ReciteEngine.load(this)
