@@ -116,8 +116,8 @@ fun AfterUpdateDialog(store: Store) {
                 }) { Text(stringResource(R.string.kept_download_now), color = Palette.GreenText) }
             }
         },
-        dismissButton = if (list.isEmpty()) null else {
-            { TextButton(onClick = close) { Text(stringResource(R.string.update_later), color = Palette.Muted) } }
+        dismissButton = {
+            if (list.isNotEmpty()) TextButton(onClick = close) { Text(stringResource(R.string.update_later), color = Palette.Muted) }
         },
     )
 }

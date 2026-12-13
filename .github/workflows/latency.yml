@@ -55,7 +55,12 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Build the test APKs
-        run: ./gradlew --stacktrace -Pitqan.x86=true assembleDebug assembleDebugAndroidTest
+        run: |
+          set -o pipefail
+          ./gradlew --stacktrace -Pitqan.x86=true assembleDebug assembleDebugAndroidTest 2>&1 | tee /tmp/gradle.log || {
+            grep -E '^e: |error:|FAILED' /tmp/gradle.log | head -n 40 | while IFS= read -r l; do echo "::error title=Build::${l}"; done
+            exit 1
+          }
 
       - name: Run on an emulator
         uses: reactivecircus/android-emulator-runner@v2
