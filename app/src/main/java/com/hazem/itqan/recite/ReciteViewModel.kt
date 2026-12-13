@@ -181,11 +181,15 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private val accurateJobs = ArrayList<Job>()
     /** The accurate check running while the reader recites (one at a time), and how many words of the ayah it judged. */
     private var accurateLive: Job? = null
+    /** Whether [accurateLive] is a sampling check (which a newly flagged word may stop), not a check of a flagged word. */
+    private var accurateLiveSample = false
     private var accurateDone = 0
     /** Audio time (ms) the last live accurate check started at. */
     private var accurateAt = -1L
     /** For tests: the fast and the accurate check on or off, in place of the settings. */
     internal var testChecks: Pair<Boolean, Boolean>? = null
+    /** For the speed test on a slow emulator: how long a flagged word waits for the accurate check, in place of [flagWaitMs]. */
+    internal var testFlagWaitMs: Long? = null
     /**
      * The two tashkeel checks linked: what the accurate check last said of each word it judged (true: a haraka read
      * wrong), and the words the fast check flagged that wait for its answer, each with the fast check's finding and when
@@ -1000,23 +1004,29 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         val job = viewModelScope.launch {
             val t0 = SystemClock.elapsedRealtime()
-            val open = runCatching { AccurateModel.checkOpen(app, audio, words.subList(lead - 1, upTo), upTo == words.size, skipFirst) }.getOrNull()
+            val open = runCatching { AccurateModel.checkOpen(app, audio, words.subList(lead - 1, upTo), upTo == words.size, skipFirst, sample = harakatOn) }.getOrNull()
             val ms = SystemClock.elapsedRealtime() - t0
+            if (open == null) {
+                // Stopped for a word the fast check flagged: that word is checked now.
+                if (id == takeId && flagged.isNotEmpty()) viewModelScope.launch { checkAccurateOpen() }
+                return@launch
+            }
             LatencyLog.accurate(ms)
             noteAccurateMs(ms)
-            if (id != takeId || open == null) return@launch
+            if (id != takeId) return@launch
             _ui.update { it.copy(accurateRuns = it.accurateRuns + 1, accurateLastMs = ms) }
             if (open.doneWord < 0) return@launch
             if (ref == lastAyah) accurateDone = maxOf(accurateDone, lead + open.doneWord)
             accurateFound(ref, shift(open.wrong, lead - 1, 0), lead - 1 + (if (skipFirst) 1 else 0), lead - 1 + open.doneWord)
         }
         accurateLive = job
+        accurateLiveSample = harakatOn
         accurateJobs += job
     }
 
     /**
      * The accurate check of one word the fast check flagged ([flag]), on the audio from the word before it (a lead-in, not
-     * judged) to now, at most [ACCURATE_OPEN_MAX_MS]: a short check, so its answer comes soon after the light mark.
+     * judged) to now, at most [FLAG_AUDIO_MS]: a short check, so its answer comes soon after the light mark.
      */
     private fun checkFlag(ref: AyahRef, words: List<String>, flag: Flag, nowMs: Long) {
         flag.triedAt = nowMs
@@ -1024,7 +1034,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val lead = maxOf(1, word - 1)
         val skipFirst = lead < word
         val upTo = minOf(words.size, word + 1)
-        val from = maxOf(windowStartMs(ref, lead), nowMs - ACCURATE_OPEN_MAX_MS)
+        // The word, the one before as a lead-in, and what was said since: about two to three seconds, so the check is short.
+        val from = maxOf(windowStartMs(ref, lead), nowMs - FLAG_AUDIO_MS)
         val rate = MicReader.RATE / 1000L
         val audio = ring.slice(from * rate, ring.total) ?: return
         val id = takeId
@@ -1033,13 +1044,15 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             val t0 = SystemClock.elapsedRealtime()
             val open = runCatching { AccurateModel.checkOpen(app, audio, words.subList(lead - 1, upTo), upTo == words.size, skipFirst) }.getOrNull()
             val ms = SystemClock.elapsedRealtime() - t0
+            if (open == null) return@launch
             LatencyLog.accurate(ms)
             noteAccurateMs(ms)
-            if (id != takeId || open == null) return@launch
+            if (id != takeId) return@launch
             _ui.update { it.copy(accurateRuns = it.accurateRuns + 1, accurateLastMs = ms) }
             if (open.doneWord >= 0) accurateFound(ref, shift(open.wrong, lead - 1, 0), lead - 1 + (if (skipFirst) 1 else 0), lead - 1 + open.doneWord)
         }
         accurateLive = job
+        accurateLiveSample = false
         accurateJobs += job
     }
 
@@ -1071,7 +1084,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (added) {
             publishFlags()
-            checkAccurateOpen()
+            // A sampling check in progress would keep the flagged word waiting for its whole run: it stops, and the word goes first.
+            if (accurateLive?.isActive == true && accurateLiveSample) AccurateModel.interruptSample()
+            else checkAccurateOpen()
         }
         addHaraka(ref, show)
     }
@@ -1118,7 +1133,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      * and a half accurate checks on this phone (one may be running already), between [FLAG_MIN_MS] and [FLAG_MAX_MS].
      * On a phone where the accurate check is slow, the reader isn't kept waiting for it.
      */
-    private fun flagWaitMs(): Long =
+    private fun flagWaitMs(): Long = testFlagWaitMs ?:
         if (accurateAvgMs < 0) FLAG_FIRST_MS else (accurateAvgMs * 3 / 2 + 300).coerceIn(FLAG_MIN_MS, FLAG_MAX_MS)
 
     /**
@@ -1312,13 +1327,15 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val FLAG_MAX_MS = 4_000L
         private const val FLAG_MIN_MS = 1_500L
         private const val FLAG_FIRST_MS = 3_000L
+        /** The longest audio a check of a flagged word hears. */
+        private const val FLAG_AUDIO_MS = 3_000L
         /** How far before the engine placed the reader on a word a windowed harakat check starts. */
         private const val WINDOW_MARGIN_MS = 400L
         private const val TICK_MS = 80L
         /** New audio between two tashkeel checks while the reader recites. */
-        private const val OPEN_STEP_MS = 300L
-        /** The longest audio one of those checks hears. */
-        private const val OPEN_MAX_MS = 6_000L
+        private const val OPEN_STEP_MS = 200L
+        /** The longest audio one of those checks hears (shorter is faster, and the lead-in word is enough context). */
+        private const val OPEN_MAX_MS = 4_000L
         /** Words past the one the engine places the reader on that a check may judge (the engine lags behind the voice). */
         private const val OPEN_AHEAD_WORDS = 3
         /** After a page's last ayah, how long to wait for a late mistake there before moving on to the next page. */

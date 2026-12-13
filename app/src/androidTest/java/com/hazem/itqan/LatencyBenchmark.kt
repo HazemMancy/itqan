@@ -208,8 +208,13 @@ class LatencyBenchmark {
         AccurateModel.ensure(app)
         waitFor(30 * 60_000L, "the accurate model") { AccurateModel.state.value.let { it == AccurateModel.State.Ready || it is AccurateModel.State.Failed } }
         if (AccurateModel.ready) {
-            rounds += tashkeelRound(v, "accurate check alone", false to true)
+            // Linked, with each flagged word waiting as long as it takes for the accurate answer: how often it confirms a
+            // real mistake and clears a false one, whatever the emulator's speed (on a phone it answers far sooner).
+            v.testFlagWaitMs = 30_000L
+            rounds += tashkeelRound(v, "linked, waiting for the answer", true to true)
+            v.testFlagWaitMs = null
             rounds += tashkeelRound(v, "linked", true to true)
+            rounds += tashkeelRound(v, "accurate check alone", false to true)
             // Both checks on: a wrong word, to see whether the engine slows down beside the two models.
             v.testChecks = true to true
             val both = ArrayList<Long>()
@@ -227,6 +232,7 @@ class LatencyBenchmark {
             log("accurate model not available: ${AccurateModel.state.value}")
         }
         v.testChecks = null
+        v.testFlagWaitMs = null
         rounds.forEach(::log)
     }
 

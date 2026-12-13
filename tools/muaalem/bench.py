@@ -12,7 +12,7 @@ import onnxruntime as ort
 ap = argparse.ArgumentParser()
 ap.add_argument("--models", nargs="+", required=True)
 ap.add_argument("--audio", nargs="+", required=True)
-ap.add_argument("--windows", nargs="+", type=float, default=[3, 5, 8])
+ap.add_argument("--windows", nargs="+", type=float, default=[1.5, 2, 2.5, 3, 5])
 ap.add_argument("--threads", nargs="+", type=int, default=[2, 3, 4])
 ap.add_argument("--repeat", type=int, default=3)
 ap.add_argument("--out", default="bench.txt")
@@ -46,7 +46,7 @@ for m in a.models:
                     s.run(None, {name: x})
                     ts.append(time.time() - t0)
             ts.sort()
-            line = f"{os.path.basename(m)} ({size:.0f} MB) threads={th} window {w:.0f} s: median {ts[len(ts)//2]:.2f} s, worst {ts[-1]:.2f} s (load {load:.1f} s)"
+            line = f"{os.path.basename(m)} ({size:.0f} MB) threads={th} window {w:.1f} s: median {ts[len(ts)//2]:.2f} s, worst {ts[-1]:.2f} s (load {load:.1f} s)"
             print(line, flush=True)
             lines.append(line)
         del s

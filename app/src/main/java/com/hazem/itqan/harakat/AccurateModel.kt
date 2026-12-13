@@ -140,11 +140,18 @@ object AccurateModel {
      * past what was heard, and the last [CUT_MS] of the audio, which may end inside a letter, aren't judged yet. With
      * [skipFirst] the first word is a lead-in already judged. Null when the model isn't ready.
      */
-    suspend fun checkOpen(context: Context, audio: FloatArray, words: List<String>, lastIsAyahEnd: Boolean, skipFirst: Boolean): Harakat.Open? = withContext(worker) {
+    suspend fun checkOpen(
+        context: Context,
+        audio: FloatArray,
+        words: List<String>,
+        lastIsAyahEnd: Boolean,
+        skipFirst: Boolean,
+        sample: Boolean = false,
+    ): Harakat.Open? = withContext(worker) {
         if (!ready) return@withContext null
         val clip = if (audio.size <= OPEN_MAX_SAMPLES) audio else audio.copyOfRange(audio.size - OPEN_MAX_SAMPLES, audio.size)
         if (clip.size < 16_000 / 2) return@withContext Harakat.Open(emptyList(), -1)
-        val c = decode(context, clip)
+        val c = decode(context, clip, sample)
         val endMs = clip.size * 1000f / 16_000 - CUT_MS
         Harakat.compareOpen(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), (endMs / FRAME_MS).toInt(), lastIsAyahEnd, skipFirst, limit = 3)
     }
@@ -163,7 +170,19 @@ object AccurateModel {
         Unit
     }
 
-    private fun decode(context: Context, audio: FloatArray): HarakatModel.Ctc {
+    /** The run in progress, and whether it is a sampling check that a word waiting for an answer may stop. */
+    @Volatile private var running: OrtSession.RunOptions? = null
+    @Volatile private var runningSample = false
+
+    /**
+     * Stops a sampling check in progress (it throws, and its caller gets no answer), so that a word the fast check just
+     * flagged is checked at once instead of after it. A check of a flagged word is never stopped.
+     */
+    fun interruptSample() {
+        if (runningSample) runCatching { running?.setTerminate(true) }
+    }
+
+    private fun decode(context: Context, audio: FloatArray, sample: Boolean = false): HarakatModel.Ctc {
         val t = table ?: parse(vocabFile(context).readText())
         val s = session ?: OrtEnvironment.getEnvironment().createSession(
             modelFile(context).path,
@@ -173,11 +192,20 @@ object AccurateModel {
             },
         ).also { session = it }
         val env = OrtEnvironment.getEnvironment()
-        OnnxTensor.createTensor(env, FloatBuffer.wrap(audio), longArrayOf(audio.size.toLong())).use { input ->
-            s.run(mapOf(s.inputNames.first() to input)).use { result ->
-                @Suppress("UNCHECKED_CAST")
-                val lp = result.get(0).value as Array<FloatArray>
-                return ctc(lp, t)
+        OrtSession.RunOptions().use { options ->
+            running = options
+            runningSample = sample
+            try {
+                OnnxTensor.createTensor(env, FloatBuffer.wrap(audio), longArrayOf(audio.size.toLong())).use { input ->
+                    s.run(mapOf(s.inputNames.first() to input), options).use { result ->
+                        @Suppress("UNCHECKED_CAST")
+                        val lp = result.get(0).value as Array<FloatArray>
+                        return ctc(lp, t)
+                    }
+                }
+            } finally {
+                runningSample = false
+                running = null
             }
         }
     }
