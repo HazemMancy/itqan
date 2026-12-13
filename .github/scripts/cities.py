@@ -7,7 +7,8 @@ import re
 import sys
 
 ARAB = set("DZ BH KM DJ EG IQ JO KW LB LY MR MA OM PS QA SA SO SD SY TN AE YE".split())
-ARABIC = re.compile(r"^[ء-ي٠-٩ٱ-ۓ\s\-'ـ]+$")
+# Arabic letters only: names with Persian or Urdu letters (ی ک گ پ چ) are often another language's spelling.
+ARABIC = re.compile(r"^[ء-ي\s\-']+$")
 
 src, out = sys.argv[1], sys.argv[2]
 rows = []

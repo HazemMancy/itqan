@@ -20,6 +20,7 @@ CITIES = [
     ("Kuwait", 29.3759, 47.9774, "Asia/Kuwait", "KUWAIT", 9, "SHAFI", 0),
     ("Doha", 25.2854, 51.5310, "Asia/Qatar", "QATAR", 10, "SHAFI", 0),
     ("Istanbul", 41.0082, 28.9784, "Europe/Istanbul", "TURKEY", 13, "SHAFI", 0),
+    ("Kuala Lumpur", 3.1390, 101.6869, "Asia/Kuala_Lumpur", "SINGAPORE", 11, "SHAFI", 0),
     ("Karachi", 24.8607, 67.0011, "Asia/Karachi", "KARACHI", 1, "HANAFI", 1),
     ("London", 51.5072, -0.1276, "Europe/London", "MUSLIM_WORLD_LEAGUE", 3, "SHAFI", 0),
     ("New York", 40.7128, -74.0060, "America/New_York", "NORTH_AMERICA", 2, "SHAFI", 0),
