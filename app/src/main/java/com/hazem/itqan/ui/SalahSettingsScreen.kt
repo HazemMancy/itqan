@@ -1,0 +1,411 @@
+package com.hazem.itqan.ui
+
+import android.Manifest
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hazem.itqan.R
+import com.hazem.itqan.data.SalahSettings
+import com.hazem.itqan.data.Store
+import com.hazem.itqan.salah.Cities
+import com.hazem.itqan.salah.City
+import com.hazem.itqan.salah.Locate
+import com.hazem.itqan.salah.PrayerMethod
+import com.hazem.itqan.salah.Salah
+import com.hazem.itqan.salah.SalahAlarms
+import com.hazem.itqan.ui.theme.Palette
+import com.hazem.itqan.widget.SalahWidget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+/** Where and how prayer times are worked out, and which prayer and adhkar reminders come. All reminders start off. */
+@Composable
+fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
+    val context = LocalContext.current
+    val data by store.data.collectAsStateWithLifecycle()
+    val s = data.settings.salah
+    val arabic = isArabic()
+    val scope = rememberCoroutineScope()
+
+    fun set(transform: (SalahSettings) -> SalahSettings) {
+        store.updateSettings { it.copy(salah = transform(it.salah)) }
+        scope.launch(Dispatchers.Default) {
+            SalahAlarms.schedule(context)
+            SalahWidget.update(context)
+        }
+    }
+
+    var locating by remember { mutableStateOf(false) }
+    var locateError by remember { mutableStateOf<Int?>(null) }
+    fun locate() {
+        locating = true
+        locateError = null
+        scope.launch {
+            val loc = Locate.current(context)
+            if (loc == null) {
+                locateError = if (!Locate.enabled(context)) R.string.salah_locate_off else R.string.salah_locate_failed
+            } else {
+                val city = withContext(Dispatchers.Default) { Cities.nearest(Cities.all(context), loc.latitude, loc.longitude) }
+                val country = city?.country ?: runCatching { android.icu.util.TimeZone.getRegion(java.util.TimeZone.getDefault().id) }.getOrDefault("")
+                set {
+                    it.copy(
+                        lat = loc.latitude, lon = loc.longitude, fromGps = true, cityTz = null, country = country,
+                        place = city?.label(arabic) ?: "%.3f, %.3f".format(java.util.Locale.ROOT, loc.latitude, loc.longitude),
+                    )
+                }
+            }
+            locating = false
+        }
+    }
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.any { it }) locate() else locateError = R.string.salah_locate_denied
+    }
+
+    // A reminder switched on asks for the notification permission first (Android 13+).
+    var pendingOn by remember { mutableStateOf<((SalahSettings) -> SalahSettings)?>(null) }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        pendingOn?.let { if (granted) set(it) }
+        pendingOn = null
+    }
+    fun turnOn(transform: (SalahSettings) -> SalahSettings) {
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            pendingOn = transform
+            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else set(transform)
+    }
+    var exact by remember { mutableStateOf(SalahAlarms.canExact(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        exact = SalahAlarms.canExact(context)
+        scope.launch(Dispatchers.Default) { SalahAlarms.schedule(context) }
+    }
+    var pickMethod by remember { mutableStateOf(false) }
+    val anyReminder = s.prayerAlerts || s.afterPrayer || s.morningEvening || s.sleep || s.dhikr || s.wird
+
+    Column(Modifier.fillMaxSize().background(Palette.Cream)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
+            Text(stringResource(R.string.salah_settings), style = MaterialTheme.typography.headlineSmall)
+        }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // Place
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.salah_place), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                val lat = s.lat
+                val lon = s.lon
+                Text(
+                    if (lat == null || lon == null) stringResource(R.string.salah_place_none)
+                    else s.place + "\n" + localDigits("%.4f, %.4f".format(java.util.Locale.ROOT, lat, lon), arabic),
+                    style = MaterialTheme.typography.bodyMedium, color = if (lat == null) Palette.Muted else Palette.Ink,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PillButton(stringResource(R.string.salah_use_location), ItqanIcons.MyLocation) {
+                        if (Locate.allowed(context)) locate()
+                        else locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
+                    }
+                    TextButton(onClick = onCity) { Text(stringResource(R.string.salah_pick_city), color = Palette.GreenText) }
+                    if (locating) CircularProgressIndicator(Modifier.size(20.dp), color = Palette.GreenText, strokeWidth = 2.dp)
+                }
+                locateError?.let { InlineNote(stringResource(it)) }
+                InlineNote(stringResource(R.string.salah_location_note))
+            }
+
+            // Method
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.salah_method), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                val auto = s.method == null
+                Row(Modifier.fillMaxWidth().clickable { pickMethod = true }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(Salah.method(s).label), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            if (auto) stringResource(R.string.salah_method_auto_sub) else stringResource(R.string.salah_method_chosen_sub),
+                            style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
+                        )
+                    }
+                    Icon(ItqanIcons.Expand, contentDescription = null, tint = Palette.Muted)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.salah_asr), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(6.dp))
+                Segmented(
+                    listOf(stringResource(R.string.salah_asr_shafi), stringResource(R.string.salah_asr_hanafi)),
+                    if (s.hanafi) 1 else 0,
+                ) { i -> set { it.copy(hanafi = i == 1) } }
+                Spacer(Modifier.height(10.dp))
+                var showAdjust by rememberSaveable { mutableStateOf(s.adjust.any { it != 0 }) }
+                Row(Modifier.fillMaxWidth().clickable { showAdjust = !showAdjust }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.salah_adjust), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Icon(ItqanIcons.Expand, contentDescription = null, tint = Palette.Muted)
+                }
+                if (showAdjust) {
+                    for (i in 0..5) {
+                        Stepper(stringResource(Salah.NAMES[i]), s.adjust[i], -30, 30, signed = true) { v ->
+                            set { it.copy(adjust = it.adjust.toMutableList().also { l -> l[i] = v }) }
+                        }
+                    }
+                    InlineNote(stringResource(R.string.salah_adjust_note))
+                }
+                if (Salah.method(s) == PrayerMethod.UMM_AL_QURA) InlineNote(stringResource(R.string.salah_ramadan_note))
+            }
+
+            // Reminders
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.salah_reminders), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                val noPlace = s.lat == null
+                SwitchRow(stringResource(R.string.salah_prayer_alerts), stringResource(if (noPlace) R.string.salah_needs_place else R.string.salah_prayer_alerts_sub), s.prayerAlerts) { on ->
+                    if (on) turnOn { it.copy(prayerAlerts = true) } else set { it.copy(prayerAlerts = false) }
+                }
+                if (s.prayerAlerts) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Salah.PRAYERS.forEachIndexed { p, i ->
+                            val on = p in s.alertPrayers
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .background(if (on) Palette.Green else Palette.Line, RoundedCornerShape(50))
+                                    .clickable { set { it.copy(alertPrayers = if (on) it.alertPrayers - p else it.alertPrayers + p) } }
+                                    .padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(stringResource(Salah.NAMES[i]), style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Palette.Ink, maxLines = 1) }
+                        }
+                    }
+                }
+                SwitchRow(stringResource(R.string.salah_after_prayer), stringResource(if (noPlace) R.string.salah_needs_place else R.string.salah_after_prayer_sub), s.afterPrayer) { on ->
+                    if (on) turnOn { it.copy(afterPrayer = true) } else set { it.copy(afterPrayer = false) }
+                }
+                if (s.afterPrayer) Stepper(stringResource(R.string.salah_after_minutes), s.afterMinutes, 5, 60, step = 5) { v -> set { it.copy(afterMinutes = v) } }
+                SwitchRow(stringResource(R.string.salah_morning_evening), stringResource(if (noPlace) R.string.salah_needs_place else R.string.salah_morning_evening_sub), s.morningEvening) { on ->
+                    if (on) turnOn { it.copy(morningEvening = true) } else set { it.copy(morningEvening = false) }
+                }
+                val sleepAt = LocalTime.of(s.sleepHour, s.sleepMinute)
+                SwitchRow(
+                    stringResource(R.string.salah_sleep),
+                    stringResource(R.string.salah_sleep_sub, localDigits(sleepAt.format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a")), arabic)),
+                    s.sleep,
+                ) { on -> if (on) turnOn { it.copy(sleep = true) } else set { it.copy(sleep = false) } }
+                if (s.sleep) {
+                    TextButton(onClick = {
+                        TimePickerDialog(context, { _, h, m -> set { it.copy(sleepHour = h, sleepMinute = m) } }, s.sleepHour, s.sleepMinute, DateFormat.is24HourFormat(context)).show()
+                    }) { Text(stringResource(R.string.salah_sleep_time), color = Palette.GreenText) }
+                }
+                SwitchRow(stringResource(R.string.salah_dhikr), stringResource(R.string.salah_dhikr_sub), s.dhikr) { on ->
+                    if (on) turnOn { it.copy(dhikr = true) } else set { it.copy(dhikr = false) }
+                }
+                if (s.dhikr) Stepper(stringResource(R.string.salah_dhikr_hours), s.dhikrHours, 1, 6) { v -> set { it.copy(dhikrHours = v) } }
+                SwitchRow(stringResource(R.string.salah_wird), stringResource(if (noPlace) R.string.salah_needs_place else R.string.salah_wird_sub), s.wird) { on ->
+                    if (on) turnOn { it.copy(wird = true) } else set { it.copy(wird = false) }
+                }
+                if (s.wird) Stepper(stringResource(R.string.salah_wird_minutes), s.wirdMinutes, 10, 120, step = 5) { v -> set { it.copy(wirdMinutes = v) } }
+                if (anyReminder && !exact && Build.VERSION.SDK_INT >= 31) {
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                        Column {
+                            Text(stringResource(R.string.salah_exact_title), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.salah_exact_text), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                            TextButton(onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
+                                }
+                            }) { Text(stringResource(R.string.salah_exact_allow), color = Palette.GreenText) }
+                        }
+                    }
+                }
+                InlineNote(stringResource(R.string.salah_reminders_note))
+            }
+
+            // Home screen widget
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.widget_title), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.widget_description), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(10.dp))
+                var asked by remember { mutableStateOf(false) }
+                PillButton(stringResource(R.string.widget_add), ItqanIcons.Widgets) { asked = true; if (!SalahWidget.requestPin(context)) asked = false }
+                if (asked) InlineNote(stringResource(R.string.widget_added_note))
+            }
+
+            // Sources
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.salah_sources), style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.salah_sources_text), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+
+    if (pickMethod) {
+        val autoMethod = PrayerMethod.forCountry(s.country)
+        AlertDialog(
+            onDismissRequest = { pickMethod = false },
+            title = { Text(stringResource(R.string.salah_method)) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    item {
+                        MethodRow(stringResource(R.string.salah_method_auto, stringResource(autoMethod.label)), s.method == null) {
+                            set { it.copy(method = null) }; pickMethod = false
+                        }
+                    }
+                    items(PrayerMethod.entries) { m ->
+                        MethodRow(stringResource(m.label), s.method == m.name) { set { it.copy(method = m.name) }; pickMethod = false }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { pickMethod = false }) { Text(stringResource(R.string.close), color = Palette.Muted) } },
+        )
+    }
+}
+
+@Composable
+private fun MethodRow(label: String, on: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected = on, onClick = onClick, colors = RadioButtonDefaults.colors(selectedColor = Palette.Green))
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun Segmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Palette.Line, RoundedCornerShape(50)).padding(3.dp)) {
+        labels.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .background(if (on) Palette.Green else Color.Transparent, RoundedCornerShape(50))
+                    .clickable { if (!on) onSelect(i) }
+                    .padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) Color.White else Palette.Ink) }
+        }
+    }
+}
+
+@Composable
+private fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int = 1, signed: Boolean = false, onChange: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        TextButton(onClick = { onChange((value - step).coerceAtLeast(min)) }, enabled = value > min) { Text("−", style = MaterialTheme.typography.titleLarge, color = Palette.GreenText) }
+        Text(
+            num(value).let { if (signed && value > 0) "+$it" else it },
+            style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(40.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        TextButton(onClick = { onChange((value + step).coerceAtMost(max)) }, enabled = value < max) { Text("+", style = MaterialTheme.typography.titleLarge, color = Palette.GreenText) }
+    }
+}
+
+/** Picking the city by hand, from the offline GeoNames list, in Arabic or English. */
+@Composable
+fun CityPickerScreen(store: Store, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val arabic = isArabic()
+    var all by remember { mutableStateOf<List<City>>(emptyList()) }
+    LaunchedEffect(Unit) { all = withContext(Dispatchers.IO) { Cities.all(context) } }
+    var query by rememberSaveable { mutableStateOf("") }
+    val results = remember(all, query) { Cities.search(all, query) }
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxSize().background(Palette.Cream)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
+            Text(stringResource(R.string.salah_pick_city), style = MaterialTheme.typography.headlineSmall)
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            singleLine = true,
+            leadingIcon = { Icon(ItqanIcons.Search, contentDescription = null, tint = Palette.Muted) },
+            placeholder = { Text(stringResource(R.string.salah_city_search)) },
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Palette.Green, cursorColor = Palette.Green),
+        )
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(results, key = { "${it.name}|${it.lat}|${it.lon}" }) { c ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            store.updateSettings {
+                                it.copy(salah = it.salah.copy(lat = c.lat, lon = c.lon, place = c.label(arabic), country = c.country, cityTz = c.tz, fromGps = false))
+                            }
+                            scope.launch(Dispatchers.Default) {
+                                SalahAlarms.schedule(context)
+                                SalahWidget.update(context)
+                            }
+                            onBack()
+                        }
+                        .padding(horizontal = 24.dp, vertical = 10.dp),
+                ) {
+                    Text(c.label(arabic), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        listOf(if (arabic) c.name else c.arabic, java.util.Locale("", c.country).getDisplayCountry(java.util.Locale(if (arabic) "ar" else "en")))
+                            .filter { it.isNotBlank() }.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
+                    )
+                }
+            }
+        }
+    }
+}

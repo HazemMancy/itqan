@@ -75,3 +75,20 @@ AndroidX (AppCompat, Activity, Lifecycle, WorkManager, Core), Jetpack Compose an
 ## Icons
 
 Navigation icons are Material Design icon paths, Apache License 2.0.
+
+## Adhkar: Hisn al-Muslim
+
+`app/src/main/assets/adhkar/adhkar.json` holds the adhkar of Hisn al-Muslim (حصن المسلم) by Sa'id bin Ali bin Wahf al-Qahtani, built by `tools/adhkar/build.py`:
+
+- The text with tashkeel and the repeat counts are from azkar-db by osamayy (https://github.com/osamayy/azkar-db), whose README places it in the public domain ("بدون رخصة استخدام، يحق لك فعل ما تريد بها مجانا").
+- The reference (takhrij) of each dhikr is the book's own footnote, as published in rn0x/hisn_almuslim_json (https://github.com/rn0x/hisn_almuslim_json). That repository states no licence; only the book's citations (book, volume and page) are taken from it.
+
+The text is not changed apart from the typing fixes listed in `build.py` (each checked against the book's wording).
+
+## Adhan (prayer times)
+
+`com.batoulapps.adhan:adhan` 1.2.1, https://github.com/batoulapps/adhan-java, MIT License, Copyright (c) 2016 Batoul Apps. It works out the prayer times on the phone. The Turkey (Diyanet) and Singapore (MUIS) methods are built from their published angles and Diyanet's minute adjustments, since this version lacks them. `.github/workflows/prayer-check.yml` compares the app's times with AlAdhan (https://aladhan.com) for 14 cities on 4 dates.
+
+## GeoNames (city list)
+
+`app/src/main/assets/salah/cities.tsv` is built by `.github/scripts/cities.py` from GeoNames' `cities15000` (https://www.geonames.org), licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: only larger cities are kept, one Arabic name is picked from the alternate names, and a few Arabic names are replaced by their usual written form (listed in `cities.py`).

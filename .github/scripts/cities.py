@@ -10,6 +10,27 @@ ARAB = set("DZ BH KM DJ EG IQ JO KW LB LY MR MA OM PS QA SA SO SD SY TN AE YE".s
 # Arabic letters only: names with Persian or Urdu letters (ی ک گ پ چ) are often another language's spelling.
 ARABIC = re.compile(r"^[ء-ي\s\-']+$")
 
+# GeoNames' first Arabic name is sometimes a colloquial or old spelling; these are the usual written forms.
+FIX = {
+    ("Alexandria", "EG"): "الإسكندرية", ("Ismailia", "EG"): "الإسماعيلية", ("Luxor", "EG"): "الأقصر",
+    ("Qina", "EG"): "قنا", ("Būsh", "EG"): "بوش", ("Madīnat an Naşr", "EG"): "مدينة نصر",
+    ("6th of October City", "EG"): "السادس من أكتوبر", ("Kom Ombo", "EG"): "كوم أمبو",
+    ("Madīnat as Sādāt", "EG"): "مدينة السادات", ("Kafr al Kurdī", "EG"): "كفر الكردي",
+    ("Makkah", "SA"): "مكة المكرمة", ("Madinah", "SA"): "المدينة المنورة", ("Buraydah", "SA"): "بريدة",
+    ("Unaizah", "SA"): "عنيزة", ("Hafar Al-Batin", "SA"): "حفر الباطن", ("Qaisumah", "SA"): "القيصومة",
+    ("Istanbul", "TR"): "إسطنبول", ("Ankara", "TR"): "أنقرة",
+}
+
+if sys.argv[1] == "--fix":
+    # Applies FIX to a list built earlier: cities.py --fix in.tsv out.tsv
+    lines = open(sys.argv[2], encoding="utf-8").read().splitlines()
+    with open(sys.argv[3], "w", encoding="utf-8") as o:
+        for line in lines:
+            f = line.split("\t")
+            f[1] = FIX.get((f[0], f[2]), f[1])
+            o.write("\t".join(f) + "\n")
+    sys.exit(0)
+
 src, out = sys.argv[1], sys.argv[2]
 rows = []
 for line in open(src, encoding="utf-8"):
@@ -17,7 +38,7 @@ for line in open(src, encoding="utf-8"):
     name, alts, lat, lon, fcode, cc, pop, tz = f[1], f[3], f[4], f[5], f[7], f[8], int(f[14] or 0), f[17]
     if not (pop >= 50000 or fcode == "PPLC" or (cc in ARAB and pop >= 15000)):
         continue
-    ar = next((a.strip() for a in alts.split(",") if a.strip() and ARABIC.match(a.strip())), "")
+    ar = FIX.get((name, cc)) or next((a.strip() for a in alts.split(",") if a.strip() and ARABIC.match(a.strip())), "")
     rows.append((pop, name, ar, cc, lat, lon, tz))
 rows.sort(key=lambda r: -r[0])
 with open(out, "w", encoding="utf-8") as o:

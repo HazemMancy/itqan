@@ -1,0 +1,159 @@
+package com.hazem.itqan
+
+import com.hazem.itqan.adhkar.Adhkar
+import com.hazem.itqan.data.AppData
+import com.hazem.itqan.data.SalahSettings
+import com.hazem.itqan.data.Settings
+import com.hazem.itqan.data.Store
+import com.hazem.itqan.salah.Cities
+import com.hazem.itqan.salah.EventKind
+import com.hazem.itqan.salah.Events
+import com.hazem.itqan.salah.PrayerMethod
+import com.hazem.itqan.salah.Salah
+import java.io.File
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import kotlin.math.abs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SalahTest {
+    private val cairoZone = ZoneId.of("Africa/Cairo")
+
+    private fun hm(i: java.time.Instant, zone: ZoneId): LocalTime = i.atZone(zone).toLocalTime().withSecond(0).withNano(0)
+
+    private fun near(expected: String, actual: LocalTime, minutes: Int = 1) {
+        val e = LocalTime.parse(expected)
+        val gap = abs(Duration.between(e, actual).toMinutes())
+        assertTrue("expected $expected, got $actual", gap <= minutes || gap >= 24 * 60 - minutes)
+    }
+
+    @Test fun qiblaBearings() {
+        // Published great-circle qibla bearings: Cairo about 136.1°, London 119.0°, Jakarta 295.1°, New York 58.5°.
+        assertEquals(136.1, Salah.qibla(30.0444, 31.2357), 0.3)
+        assertEquals(119.0, Salah.qibla(51.5072, -0.1276), 0.3)
+        assertEquals(295.1, Salah.qibla(-6.2088, 106.8456), 0.3)
+        assertEquals(58.5, Salah.qibla(40.7128, -74.0060), 0.3)
+        assertEquals(1290.0, Salah.distanceKm(30.0444, 31.2357), 20.0)
+    }
+
+    @Test fun methodFollowsCountry() {
+        assertEquals(PrayerMethod.EGYPTIAN, PrayerMethod.forCountry("EG"))
+        assertEquals(PrayerMethod.UMM_AL_QURA, PrayerMethod.forCountry("sa"))
+        assertEquals(PrayerMethod.TURKEY, PrayerMethod.forCountry("TR"))
+        assertEquals(PrayerMethod.MUSLIM_WORLD_LEAGUE, PrayerMethod.forCountry("GB"))
+        assertEquals(PrayerMethod.MUSLIM_WORLD_LEAGUE, PrayerMethod.forCountry(""))
+        assertEquals(PrayerMethod.UMM_AL_QURA, Salah.method(SalahSettings(country = "EG", method = "UMM_AL_QURA")))
+        PrayerMethod.entries.forEach { it.parameters() } // every method builds
+    }
+
+    @Test fun cairoTimesMatchAlAdhan() {
+        // AlAdhan, Egyptian General Authority of Survey, Cairo, 14 Dec 2026 (prayer-check.yml): Dhuhr there is one
+        // minute earlier, Adhan adds a minute of caution.
+        val t = Salah.times(30.0444, 31.2357, LocalDate.of(2026, 12, 14), PrayerMethod.EGYPTIAN, false)
+        listOf("05:10", "06:43", "11:50", "14:38", "16:57", "18:20").forEachIndexed { i, e -> near(e, hm(t[i], cairoZone)) }
+    }
+
+    @Test fun istanbulMatchesDiyanet() {
+        val t = Salah.times(41.0082, 28.9784, LocalDate.of(2026, 12, 14), PrayerMethod.TURKEY, false)
+        listOf("06:42", "08:14", "13:04", "15:23", "17:43", "19:10").forEachIndexed { i, e -> near(e, hm(t[i], ZoneId.of("Europe/Istanbul"))) }
+    }
+
+    @Test fun londonSummerUsesTwilightAngle() {
+        // In June the sun never goes 18° down in London: AlAdhan gives Fajr 02:31 and Isha 23:27 by the angle rule.
+        val t = Salah.times(51.5072, -0.1276, LocalDate.of(2027, 6, 21), PrayerMethod.MUSLIM_WORLD_LEAGUE, false)
+        val z = ZoneId.of("Europe/London")
+        near("02:31", hm(t[Salah.FAJR], z), 2)
+        near("23:27", hm(t[Salah.ISHA], z), 2)
+    }
+
+    @Test fun ummAlQuraRamadanIsha() {
+        val d = LocalDate.of(2027, 2, 20)
+        val normal = Salah.times(21.4225, 39.8262, d, PrayerMethod.UMM_AL_QURA, false)
+        val ramadan = Salah.times(21.4225, 39.8262, d, PrayerMethod.UMM_AL_QURA, false, ramadan = true)
+        assertEquals(90, Duration.between(normal[Salah.MAGHRIB], normal[Salah.ISHA]).toMinutes())
+        assertEquals(120, Duration.between(ramadan[Salah.MAGHRIB], ramadan[Salah.ISHA]).toMinutes())
+    }
+
+    @Test fun adjustAndHanafi() {
+        val d = LocalDate.of(2026, 12, 14)
+        val base = Salah.times(30.0444, 31.2357, d, PrayerMethod.EGYPTIAN, false)
+        val moved = Salah.times(30.0444, 31.2357, d, PrayerMethod.EGYPTIAN, false, listOf(0, 0, 0, 0, 3, -2))
+        assertEquals(3, Duration.between(base[Salah.MAGHRIB], moved[Salah.MAGHRIB]).toMinutes())
+        assertEquals(-2, Duration.between(base[Salah.ISHA], moved[Salah.ISHA]).toMinutes())
+        val hanafi = Salah.times(30.0444, 31.2357, d, PrayerMethod.EGYPTIAN, true)
+        assertTrue(hanafi[Salah.ASR].isAfter(base[Salah.ASR].plusSeconds(20 * 60)))
+    }
+
+    private val cairo = SalahSettings(lat = 30.0444, lon = 31.2357, place = "القاهرة", country = "EG", cityTz = "Africa/Cairo")
+    private val noon = ZonedDateTime.of(2026, 12, 14, 12, 0, 0, 0, ZoneId.of("Africa/Cairo")).toInstant()
+
+    @Test fun nothingOnMeansNoAlarm() {
+        assertTrue(Events.upcoming(cairo, noon, widget = false, localZone = cairoZone).isEmpty())
+        assertTrue(Events.upcoming(SalahSettings(), noon, widget = false, localZone = cairoZone).isEmpty())
+    }
+
+    @Test fun remindersPerDay() {
+        val day = { s: SalahSettings, widget: Boolean ->
+            Events.upcoming(s, noon, widget, cairoZone).count { it.at.isBefore(noon.plus(Duration.ofDays(1))) }
+        }
+        assertEquals(5, day(cairo.copy(prayerAlerts = true), false))
+        assertEquals(3, day(cairo.copy(prayerAlerts = true, alertPrayers = setOf(0, 2, 4)), false))
+        val all = cairo.copy(prayerAlerts = true, afterPrayer = true, morningEvening = true, sleep = true, dhikr = true, wird = true)
+        // 5 prayers, 5 after-prayer, morning, evening, sleep, wird, and a dhikr every 3 hours from 8:00 to 22:00 (8, 11, 14, 17, 20).
+        assertEquals(19, day(all, false))
+        // The widget alone: its refresh at each of the six times and at midnight.
+        assertEquals(7, day(cairo, true))
+        // Sorted, and all in the future.
+        val list = Events.upcoming(all, noon, false, cairoZone)
+        assertTrue(list.zipWithNext().all { (a, b) -> !a.at.isAfter(b.at) })
+        assertTrue(list.all { it.at.isAfter(noon) })
+        // The first is Dhuhr's after-prayer reminder (Dhuhr 11:51 + 15) or Asr at 14:38: after-prayer 12:06 comes first.
+        assertEquals(EventKind.AFTER_PRAYER, list.first().kind)
+    }
+
+    @Test fun nextPrayer() {
+        val (p, at) = Events.nextPrayer(cairo, noon)!!
+        assertEquals(2, p) // Asr, the third of the five
+        near("14:38", hm(at, cairoZone))
+        val night = ZonedDateTime.of(2026, 12, 14, 23, 0, 0, 0, cairoZone).toInstant()
+        assertEquals(0, Events.nextPrayer(cairo, night)!!.first) // tomorrow's Fajr
+    }
+
+    @Test fun settingsRoundTrip() {
+        val s = cairo.copy(method = "UMM_AL_QURA", hanafi = true, adjust = listOf(1, 0, 2, 0, 3, 0), prayerAlerts = true,
+            alertPrayers = setOf(0, 4), sleep = true, sleepHour = 23, sleepMinute = 15, wird = true, wirdMinutes = 30)
+        val back = Store.decode(Store.encode(AppData(settings = Settings(salah = s)))).settings.salah
+        assertEquals(s, back)
+        assertEquals(SalahSettings(), Store.decode(Store.encode(AppData())).settings.salah)
+    }
+
+    @Test fun adhkarAsset() {
+        val groups = Adhkar.parse(File("src/main/assets/adhkar/adhkar.json").readText())
+        val chapters = groups.flatMap { it.chapters }
+        assertEquals(133, chapters.size)
+        assertEquals(301, chapters.sumOf { it.items.size })
+        assertTrue(chapters.all { c -> c.items.all { it.ref.isNotBlank() && it.text.isNotBlank() } })
+        assertEquals(chapters.size, chapters.map { it.id }.toSet().size)
+        listOf(Adhkar.MORNING, Adhkar.EVENING, Adhkar.SLEEP, Adhkar.WAKING, Adhkar.AFTER_PRAYER).forEach { id ->
+            assertNotNull(id, chapters.firstOrNull { it.id == id })
+        }
+        assertTrue(Adhkar.SHORT.all { (t, r) -> t.isNotBlank() && r.isNotBlank() })
+    }
+
+    @Test fun citiesAsset() {
+        val all = File("src/main/assets/salah/cities.tsv").readLines().mapNotNull(Cities::parse)
+        assertTrue(all.size > 13000)
+        assertEquals("Cairo", Cities.nearest(all, 30.05, 31.24)?.name)
+        assertEquals(null, Cities.nearest(all, 0.0, -30.0)) // mid-Atlantic
+        assertEquals("Cairo", Cities.search(all, "القاهره").first().name)
+        assertEquals("Cairo", Cities.search(all, "cairo").first().name)
+        assertEquals("Alexandria", Cities.search(all, "اسكندريه").first().name)
+        assertEquals("Makkah", Cities.search(all, "مكه").first().name)
+    }
+}

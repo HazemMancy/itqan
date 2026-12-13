@@ -10,10 +10,12 @@ public class PrayerCheck {
         String[] d = a[2].split("-");
         DateComponents date = new DateComponents(Integer.parseInt(d[0]), Integer.parseInt(d[1]), Integer.parseInt(d[2]));
         // Methods Adhan 1.2.1 lacks are built from their angles, as the app does (Salah.kt).
-        CalculationParameters p = a[3].equals("TURKEY") ? new CalculationParameters(18.0, 17.0)
+        CalculationParameters p = a[3].equals("TURKEY")
+                ? new CalculationParameters(18.0, 17.0).withMethodAdjustments(new PrayerAdjustments(0, -7, 5, 4, 7, 0))
                 : a[3].equals("SINGAPORE") ? new CalculationParameters(20.0, 18.0)
                 : CalculationMethod.valueOf(a[3]).getParameters();
         p.madhab = Madhab.valueOf(a[4]);
+        p.highLatitudeRule = HighLatitudeRule.TWILIGHT_ANGLE;
         PrayerTimes t = new PrayerTimes(c, date, p);
         SimpleDateFormat f = new SimpleDateFormat("HH:mm");
         f.setTimeZone(TimeZone.getTimeZone(a[5]));
