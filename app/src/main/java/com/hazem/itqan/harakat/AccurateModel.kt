@@ -45,8 +45,8 @@ object AccurateModel {
     const val MODEL_BYTES = 372464203L
     /** The download, in megabytes, shown before it starts. */
     const val SIZE_MB = 372
-    /** At most this much audio per check (30 s): a longer ayah is checked on its last 30 s. */
-    const val MAX_SAMPLES = 30 * 16_000
+    /** At most this much audio per check (16 s): its memory grows with the audio, and a longer stretch is checked on its last 16 s. */
+    const val MAX_SAMPLES = 16 * 16_000
 
     sealed interface State {
         data object Missing : State
@@ -189,6 +189,10 @@ object AccurateModel {
             OrtSession.SessionOptions().apply {
                 setIntraOpNumThreads(threads())
                 setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+                // Without these, onnxruntime keeps the memory of the longest audio it ever heard (well over a gigabyte
+                // after a long ayah on the test emulator) for as long as the model is loaded; now it is freed after each check.
+                setCPUArenaAllocator(false)
+                setMemoryPatternOptimization(false)
             },
         ).also { session = it }
         val env = OrtEnvironment.getEnvironment()

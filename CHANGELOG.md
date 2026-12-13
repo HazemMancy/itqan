@@ -8,7 +8,7 @@
 - The accurate check is on by default. Before its model is downloaded the first time, Itqan shows its size (372 MB) and the model's notice, and downloads only once you agree. The Recite screen shows a note with a Download button while the model isn't on the phone.
 - The "Help improve Tilawa" section is gone, and Itqan sends nothing about your recitation anywhere.
 - A cut-off download of the accurate model resumes from where it stopped (on the next try or the next launch), instead of starting over.
-- The accurate model's memory is freed when Itqan goes to the background, and loads again when you recite.
+- Much less memory for the accurate check. On the test emulator it grew to almost 2 GB after long ayahs and the app was closed by Android; it now frees its working memory after each check, hears at most the last 12 seconds once an ayah ends (the checks during the ayah heard the rest), and the model itself is freed when Itqan goes to the background.
 - Android's automatic backup now saves only Itqan's settings and progress, not the downloaded models, which are too large for it.
 - On narrow phones, the Recite title no longer breaks over two lines, and the Mushaf's Listen and Recite buttons no longer cut their labels.
 - New checks on GitHub for every change: an emulator opens every screen in Arabic and English, light, dark and landscape, takes screenshots, and measures start time and memory; the speed test now measures each tashkeel check alone and the two linked.

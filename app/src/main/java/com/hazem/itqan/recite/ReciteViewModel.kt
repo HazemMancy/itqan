@@ -920,7 +920,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         // to the ayah's end. This also lets a long ayah be checked, which didn't fit the model whole.
         val whole = maxOf(0L, startMs - HARAKAT_LEAD_MS) * rate
         if (accurateOn) {
-            val lead = if (ref == lastAyah && accurateDone >= 1) accurateDone else 1
+            var lead = if (ref == lastAyah && accurateDone >= 1) accurateDone else 1
+            // At most the last [ACCURATE_CLOSED_MAX_MS] of the ayah: the model's memory grows with the audio (a 30-second
+            // ayah took more than a gigabyte), and the checks during the ayah have heard what came before.
+            val limit = to - ACCURATE_CLOSED_MAX_MS * rate
+            while (lead < words.size - 1 && (if (lead == 1) whole else windowStartMs(ref, lead) * rate) < limit &&
+                firstSeen[WordPos(ref.surah, ref.ayah, lead)] != null) lead++
             val from = if (lead == 1) whole else windowStartMs(ref, lead) * rate
             if (lead < words.size) checkAccurate(ref, words, lead, from, to)
         }
@@ -1322,6 +1327,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         /** New audio between two live accurate checks (they also never overlap), and the longest audio one hears. */
         private const val ACCURATE_STEP_MS = 700L
         private const val ACCURATE_OPEN_MAX_MS = 5_000L
+        /** The longest audio the accurate check hears once an ayah has ended. */
+        private const val ACCURATE_CLOSED_MAX_MS = 12_000L
         /** New audio between two sampling accurate checks when the fast check runs too (it flags words at once). */
         private const val ACCURATE_SAMPLE_MS = 2_500L
         /** The most mistakes one accurate check reports (see [AccurateModel.check]). */
