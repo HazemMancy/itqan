@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.4
+
+- New optional accurate tashkeel check (in Settings, under the tashkeel check, off by default). After each ayah it listens to the ayah again with Quran Muaalem, a large open model trained on Quran recitation, and marks any haraka it finds read differently, beside the fast check that runs while you recite. It is slower and is downloaded once (372 MB); Settings shows the size and a notice before anything is downloaded, and the model can be deleted from the same place.
+- Quran Muaalem was converted to run on the phone and compressed: its weights are stored in 4 bits (in blocks of 128), which brings the download from 652 MB with 8-bit weights to 372 MB, with exactly the same output as the full model on 36 test recitations (four reciters, 1,940 phonemes, 644 vowels). On GitHub's computers it needs about 0.4 seconds per second of recitation with two threads, against 0.27 for the 8-bit model, so it is a little slower in exchange for being much smaller. Dropping layers to make it smaller still was tried and broke the output, so it was not used.
+- The model's license asks every app that uses it to show this notice, which Itqan shows before the download and in About: "This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah)."
+- Itqan now downloads its models from copies kept with the app's own source on GitHub (the recitation model and its reference from Tilawa, the tashkeel model from HisnLabs, the accurate model and the Mushaf fonts), each checked against its SHA-256, and falls back to the original sites if a copy can't be reached.
+- A notebook for Google Colab (training/distill.ipynb, with step-by-step instructions in Arabic in training/README.md) trains a much smaller model that learns from Quran Muaalem, for a future accurate check that is light enough to run while reciting.
+- This release was built and tested on GitHub. It was not tried on a phone before release; the accurate check's speed was measured on GitHub's computers, and a phone is likely two to three times slower.
+
 ## 1.2.3
 
 - Reciting goes on across pages. When the last ayah of the page is recited, the page turns by itself (or the two facing pages, in landscape) and the recitation goes on with the next page without stopping, through the end of a surah into the next one. The microphone keeps listening the whole time, so the words said while the page turns are heard too. The summary at the end counts every page of the take. A switch in Settings (Mushaf) turns this off; review rounds keep their own order.

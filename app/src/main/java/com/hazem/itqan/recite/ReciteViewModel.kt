@@ -1050,7 +1050,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val HARAKAT_LEAD_MS = 1_500L
         private const val HARAKAT_TAIL_MS = 300L
         private const val HARAKAT_WAIT_MS = 6_000L
-        private const val ACCURATE_WAIT_MS = 15_000L
+        private const val ACCURATE_WAIT_MS = 20_000L
         /** How far before the engine placed the reader on a word a windowed harakat check starts. */
         private const val WINDOW_MARGIN_MS = 400L
         private const val TICK_MS = 80L

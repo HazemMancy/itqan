@@ -26,7 +26,7 @@ import org.json.JSONObject
 
 /**
  * The optional accurate check: the phoneme level of Quran Muaalem (obadx/muaalem-model-v3_2, a Wav2Vec2-BERT model of
- * about 600 million weights, QML 1.0), converted to int8 ONNX by this repository's workflow "Muaalem model" and kept in
+ * about 600 million weights, QML 1.0), converted to ONNX with 4-bit weights by this repository's workflow "Muaalem model" and kept in
  * its prerelease. It is much bigger and slower than the fast check ([HarakatModel]), so it runs once per ayah, after the
  * ayah ends, and only when the reader turns it on and downloads it.
  *
@@ -36,13 +36,14 @@ import org.json.JSONObject
  */
 object AccurateModel {
     private const val BASE = "https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1/"
-    private const val MODEL = "muaalem-int8.onnx"
+    /** 4-bit weights in blocks of 128: 372 MB instead of 652 MB for 8-bit, with the same output on every test ayah. */
+    private const val MODEL = "muaalem-int4-b128.onnx"
     private const val VOCAB = "muaalem-vocab.json"
     /** The model file's SHA-256 and exact size, as the workflow published them. */
-    const val MODEL_SHA256 = "476899b4257a593cf1101dff7c0bf1b21cf30a85a65b2dae65eae4c02a8bf4c5"
-    const val MODEL_BYTES = 652180426L
+    const val MODEL_SHA256 = "cb3e4df578887e5f193becd0bd5793ab52daf49e233e2abb56cd0f47a09c146c"
+    const val MODEL_BYTES = 372464203L
     /** The download, in megabytes, shown before it starts. */
-    const val SIZE_MB = 622
+    const val SIZE_MB = 372
     /** At most this much audio per check (30 s): a longer ayah is checked on its last 30 s. */
     const val MAX_SAMPLES = 30 * 16_000
 
