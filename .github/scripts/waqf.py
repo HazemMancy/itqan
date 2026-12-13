@@ -1,8 +1,8 @@
 """Finds where the Mushaf's pause marks (waqf signs such as the small jeem or qalla, and the sajda sign) stand in each
 ayah, for the text Itqan copies and shares: the app's own Uthmani text (assets/quran/quran-uthmani.txt) has them taken
 out, because the recognition engine tracks words without them. A Tanzil-based Uthmani text with the marks is compared
-word by word with the app's; only where every word is the same (ignoring tatweel) are its marks kept, so the app's words
-never change. Writes app/src/main/assets/quran/waqf.txt: one line per mark, `surah|ayah|word|mark`, the mark standing
+word by word with the app's; only where both have the same number of words, nearly all spelled the same (ignoring
+tatweel), are its marks kept, by word position, so the app's words never change. Writes app/src/main/assets/quran/waqf.txt: one line per mark, `surah|ayah|word|mark`, the mark standing
 after word `word` (1-based)."""
 import json
 import sys
@@ -42,7 +42,10 @@ for su in src["data"]["surahs"]:
         if a == 1 and s not in (1, 9) and len(words) > len(mine):
             words = words[BISMILLAH:]
             after = [(i - BISMILLAH, m) for i, m in after if i > BISMILLAH]
-        if [norm(w) for w in words] == [norm(w) for w in mine]:
+        # The same words, or the same number of words with a few spelled differently (the source writes some hamza seats
+        # and small letters in another form): the marks stand after the same words.
+        alike = len(words) == len(mine) and sum(norm(x) == norm(y) for x, y in zip(words, mine)) >= 0.8 * len(mine)
+        if alike:
             same += 1
             for i, m in after:
                 out.append(f"{s}|{a}|{i}|{m}")

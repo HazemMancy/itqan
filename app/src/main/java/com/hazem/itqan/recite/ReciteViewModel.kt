@@ -173,6 +173,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     /** The harakat check of the ayah in progress, run on its words heard so far, and how many words it has covered. */
     private var partialJob: Job? = null
     private var partialDone = 0
+    /**
+     * The first word the fast check skipped while reciting (it fell more than [OPEN_MAX_MS] behind, on a busy phone, and
+     * went on nearer the reader), or 0: the check at the ayah's end goes back to it.
+     */
+    private var partialSkipped = 0
     /** Ayahs whose harakat were checked in this take, and the checks still running. */
     private val harakatChecked = HashSet<AyahRef>()
     private val harakatJobs = ArrayList<Job>()
@@ -326,6 +331,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         ayahStartMs = 0L
         partialJob = null
         partialDone = 0
+        partialSkipped = 0
         harakatChecked.clear()
         harakatJobs.clear()
         autoFinishing = false
@@ -798,6 +804,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         ayahStartMs = 0L
         partialJob = null
         partialDone = 0
+        partialSkipped = 0
         openAt = -1L
         accurateLive = null
         accurateDone = 0
@@ -878,6 +885,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         lastAyah = ref
         ayahStartMs = timeMs
         partialDone = 0
+        partialSkipped = 0
         accurateDone = 0
         accurateAt = -1L
     }
@@ -930,7 +938,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             if (lead < words.size) checkAccurate(ref, words, lead, from, to)
         }
         if (!harakatOn) return
-        val lead = if (ref == lastAyah && partialDone >= 1) partialDone else 1
+        var lead = if (ref == lastAyah && partialDone >= 1) partialDone else 1
+        // Words the checks during the ayah skipped are checked now too, when the audio from them still fits the model.
+        if (ref == lastAyah && partialSkipped in 1 until lead) {
+            val back = if (partialSkipped == 1) whole else windowStartMs(ref, partialSkipped) * rate
+            if (to - back <= HarakatModel.MAX_SAMPLES) lead = partialSkipped
+        }
         val from = if (lead == 1) whole else windowStartMs(ref, lead) * rate
         if (to - from > HarakatModel.MAX_SAMPLES) return // still too long to check
         val audio = ring.slice(from, to) ?: return
@@ -1191,8 +1204,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val cur = u.current?.takeIf { it.ayahRef == ref }?.word ?: 1
         var lead = maxOf(1, partialDone)
         if (lead >= words.size) return
-        // Never more than a few seconds of audio: if the words judged lag far behind, start nearer the reader.
-        if (nowMs - windowStartMs(ref, lead) > OPEN_MAX_MS) lead = maxOf(lead, minOf(words.size - 1, cur - 1))
+        // Never more than a few seconds of audio: if the words judged lag far behind, start nearer the reader (the words
+        // passed over are checked at the ayah's end).
+        if (nowMs - windowStartMs(ref, lead) > OPEN_MAX_MS) {
+            val near = maxOf(lead, minOf(words.size - 1, cur - 1))
+            if (near > lead && partialSkipped == 0) partialSkipped = lead
+            lead = near
+        }
         val from = maxOf(windowStartMs(ref, lead), nowMs - OPEN_MAX_MS)
         val upTo = minOf(words.size, maxOf(cur, lead) + OPEN_AHEAD_WORDS)
         val rate = MicReader.RATE / 1000L
