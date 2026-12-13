@@ -37,6 +37,21 @@ object LatencyLog {
         val harakatAvgMs: Long? = null,
         val harakatMaxMs: Long? = null,
         val harakatRuns: Int = 0,
+        /** The same for the accurate check (Quran Muaalem). */
+        val accurateAvgMs: Long? = null,
+        val accurateMaxMs: Long? = null,
+        val accurateRuns: Int = 0,
+        /**
+         * The linked check: words the fast check flagged lightly, and what became of them: confirmed by the accurate check,
+         * cleared by it, or shown on the fast check's word when the accurate check couldn't judge the word in time. Also
+         * the mistakes only the accurate check found, and the time from a light mark to the accurate check's answer.
+         */
+        val suspected: Int = 0,
+        val confirmed: Int = 0,
+        val cleared: Int = 0,
+        val fallback: Int = 0,
+        val accurateOnly: Int = 0,
+        val verdictAvgMs: Long? = null,
     )
 
     private val _stats = MutableStateFlow(Stats())
@@ -49,6 +64,29 @@ object LatencyLog {
         val n = it.harakatRuns + 1
         harakatSum += ms
         it.copy(harakatAvgMs = harakatSum / n, harakatMaxMs = maxOf(it.harakatMaxMs ?: 0, ms), harakatRuns = n)
+    }
+
+    private var accurateSum = 0L
+
+    fun accurate(ms: Long) = _stats.update {
+        val n = it.accurateRuns + 1
+        accurateSum += ms
+        it.copy(accurateAvgMs = accurateSum / n, accurateMaxMs = maxOf(it.accurateMaxMs ?: 0, ms), accurateRuns = n)
+    }
+
+    private var verdictSum = 0L
+    private var verdicts = 0
+
+    fun suspected() = _stats.update { it.copy(suspected = it.suspected + 1) }
+    fun fallback() = _stats.update { it.copy(fallback = it.fallback + 1) }
+    fun accurateOnly() = _stats.update { it.copy(accurateOnly = it.accurateOnly + 1) }
+
+    /** The accurate check answered on a word the fast check flagged [ms] earlier: [wrong] confirms it, else clears it. */
+    fun verdict(wrong: Boolean, ms: Long) = _stats.update {
+        verdictSum += ms
+        verdicts++
+        if (wrong) it.copy(confirmed = it.confirmed + 1, verdictAvgMs = verdictSum / verdicts)
+        else it.copy(cleared = it.cleared + 1, verdictAvgMs = verdictSum / verdicts)
     }
 
     fun engine(threads: Int, model: String?) = _stats.update { it.copy(threads = threads, model = model) }
@@ -78,6 +116,9 @@ object LatencyLog {
     fun clear() {
         lagSum = 0
         harakatSum = 0
+        accurateSum = 0
+        verdictSum = 0
+        verdicts = 0
         _stats.update { Stats(threads = it.threads, model = it.model) }
     }
 

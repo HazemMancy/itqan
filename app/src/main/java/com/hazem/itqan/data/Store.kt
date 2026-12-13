@@ -15,7 +15,6 @@ data class Settings(
     val reminderHour: Int = 6,
     val reminderMinute: Int = 0,
     /** Tilawa's anonymous usage counts. Off unless the user turns it on. */
-    val telemetry: Boolean = false,
     val autoUpdateCheck: Boolean = true,
     val lastUpdateCheck: Long = 0,
     val skippedVersion: String? = null,
@@ -49,8 +48,10 @@ data class Settings(
     val mushafNight: Boolean = false,
     /** Recitation: after a page's last ayah, the take goes on to the next page (and surah) by itself. */
     val reciteContinue: Boolean = true,
-    /** The optional accurate check (Quran Muaalem) after each ayah, beside the fast one. Off until the reader turns it on. */
-    val accurateCheck: Boolean = false,
+    /** The accurate check (Quran Muaalem) while reciting and after each ayah, beside the fast one. On by default. */
+    val accurateCheck: Boolean = true,
+    /** The reader read the model's notice and agreed to its download: nothing is downloaded before. */
+    val accurateAgreed: Boolean = false,
     /** The Mushaf page last open. */
     val lastMushafPage: Int = 1,
     /** Download the whole Mushaf (all page fonts) on its own; off once the reader pauses it. */
@@ -207,7 +208,6 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("reminderOn", s.reminderOn)
                 put("reminderHour", s.reminderHour)
                 put("reminderMinute", s.reminderMinute)
-                put("telemetry", s.telemetry)
                 put("autoUpdateCheck", s.autoUpdateCheck)
                 put("lastUpdateCheck", s.lastUpdateCheck)
                 putOpt("skippedVersion", s.skippedVersion)
@@ -226,7 +226,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mushafFitWidth", s.mushafFitWidth)
                 put("mushafNight", s.mushafNight)
                 put("reciteContinue", s.reciteContinue)
-                put("accurateCheck", s.accurateCheck)
+                put("accurateOn", s.accurateCheck)
+                put("accurateAgreed", s.accurateAgreed)
                 put("lastMushafPage", s.lastMushafPage)
                 put("mushafAutoDownload", s.mushafAutoDownload)
                 put("theme", s.theme.name)
@@ -269,7 +270,6 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 reminderOn = s.optBoolean("reminderOn", false),
                 reminderHour = s.optInt("reminderHour", 6),
                 reminderMinute = s.optInt("reminderMinute", 0),
-                telemetry = s.optBoolean("telemetry", false),
                 autoUpdateCheck = s.optBoolean("autoUpdateCheck", true),
                 lastUpdateCheck = s.optLong("lastUpdateCheck", 0),
                 skippedVersion = if (s.isNull("skippedVersion")) null else s.optString("skippedVersion"),
@@ -288,7 +288,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mushafFitWidth = s.optBoolean("mushafFitWidth", true),
                 mushafNight = s.optBoolean("mushafNight", false),
                 reciteContinue = s.optBoolean("reciteContinue", true),
-                accurateCheck = s.optBoolean("accurateCheck", false),
+                accurateCheck = s.optBoolean("accurateOn", true),
+                accurateAgreed = s.optBoolean("accurateAgreed", false),
                 lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
                 mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
                 theme = ThemeMode.entries.firstOrNull { it.name == s.optString("theme") } ?: ThemeMode.SYSTEM,

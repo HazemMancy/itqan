@@ -73,7 +73,7 @@ object ReciteEngine {
         }
     }
 
-    private suspend fun create(app: Context, telemetry: Boolean, assetBase: String?): Tilawa {
+    private suspend fun create(app: Context, assetBase: String?): Tilawa {
         progress.clear()
         return Tilawa.create(
             app,
@@ -81,7 +81,8 @@ object ReciteEngine {
                 tier = "auto",
                 assetBase = assetBase,
                 threads = THREADS,
-                telemetry = telemetry,
+                // Itqan sends nothing anywhere: no usage counts, no audio.
+                telemetry = false,
                 onProgress = { p ->
                     progress[p.key] = p
                     val total = progress.values.sumOf { it.total }
@@ -92,7 +93,7 @@ object ReciteEngine {
         )
     }
 
-    fun load(context: Context, telemetry: Boolean) {
+    fun load(context: Context) {
         val current = _state.value
         if (current is EngineState.Loading || current is EngineState.Ready) return
         val app = context.applicationContext
@@ -100,7 +101,7 @@ object ReciteEngine {
         progress.clear()
         scope.launch {
             try {
-                val t = runCatching { create(app, telemetry, MIRROR) }.getOrElse { create(app, telemetry, null) }
+                val t = runCatching { create(app, MIRROR) }.getOrElse { create(app, null) }
                 warmUp(t)
                 LatencyLog.engine(THREADS, listOfNotNull(t.model.tier, t.model.backend).joinToString(" · ").ifEmpty { t.model.id })
                 tilawa = t

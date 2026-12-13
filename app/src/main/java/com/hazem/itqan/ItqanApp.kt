@@ -15,7 +15,7 @@ class ItqanApp : Application() {
         Reminder.createChannel(this)
         Updater.restore(this)
         // Once the model is on the phone, load it at launch so the Recite tab is ready to listen straight away.
-        if (ReciteEngine.isDownloaded(this)) ReciteEngine.load(this, Store.get(this).current.settings.telemetry)
+        if (ReciteEngine.isDownloaded(this)) ReciteEngine.load(this)
     }
 }
 

@@ -160,7 +160,7 @@ fun ReciteScreen(
         if (now.pagesDone > 0 && p != null && p != passage && !free) onPassage(p)
     }
     LaunchedEffect(Unit) {
-        if (ReciteEngine.isDownloaded(context)) ReciteEngine.load(context, store.current.settings.telemetry)
+        if (ReciteEngine.isDownloaded(context)) ReciteEngine.load(context)
     }
     // Keep the screen on while listening, so a long recitation isn't cut off by the screen timeout.
     DisposableEffect(ui.listening) {
@@ -312,6 +312,10 @@ fun ReciteScreen(
     val tools: @Composable () -> Unit = {
         ListenBar(quran, showSurah = false, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
         if (data.settings.harakatCheck && !free) HarakatStatus(ui, busy, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        if (data.settings.accurateCheck && !free) {
+            if (busy) AccurateLive(ui, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+            else AccurateStatus(store, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        }
     }
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
         if (!free && pagesReady) {
@@ -336,6 +340,7 @@ fun ReciteScreen(
                 flashAt = lastMistake?.at,
                 flash = flash.value,
                 haraka = ui.harakaWords,
+                suspects = ui.suspects,
                 onMistakeTap = { explain = it },
             )
             val focusAyah = if (ui.passage != passage) null
@@ -475,12 +480,12 @@ fun ReciteScreen(
                     }
                     ReadyControls(quran, ui, vm, mode, ayahs.size, onStart = { withMic { vm.start() } })
                 }
-                EngineState.Idle -> EngineIntro(onDownload = { ReciteEngine.load(context, store.current.settings.telemetry) })
+                EngineState.Idle -> EngineIntro(onDownload = { ReciteEngine.load(context) })
                 is EngineState.Loading -> EngineLoading(e.fraction)
                 is EngineState.Failed -> {
                     Text(stringResource(R.string.engine_error), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, textAlign = TextAlign.Center)
                     Text(stringResource(R.string.error_detail, e.message), style = MaterialTheme.typography.bodySmall, color = MistakeRed, textAlign = TextAlign.Center)
-                    Button(onClick = { ReciteEngine.load(context, store.current.settings.telemetry) }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green)) {
+                    Button(onClick = { ReciteEngine.load(context) }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green)) {
                         Text(stringResource(R.string.retry))
                     }
                 }
@@ -582,7 +587,7 @@ private fun ModeSwitch(mode: ReciteMode, enabled: Boolean, onChange: (ReciteMode
 @Composable
 private fun Word(
     text: String, current: Boolean, recited: Boolean, mistake: Boolean, note: Boolean, cleanAyah: Boolean, style: TextStyle,
-    harakaOnly: Boolean = false, onTap: (() -> Unit)? = null,
+    harakaOnly: Boolean = false, suspect: Boolean = false, onTap: (() -> Unit)? = null,
 ) {
     val markColor = if (harakaOnly) Palette.Haraka else MistakeRed
     val color by animateColorAsState(if (mistake) markColor else if (recited) Palette.GreenText else Palette.Ink, tween(WORD_FADE_MS), label = "word")
@@ -612,7 +617,7 @@ private fun Word(
         modifier = Modifier
             .background(bg, RoundedCornerShape(8.dp))
             .drawBehind { if (flash.value > 0f) drawRoundRect(markColor.copy(alpha = 0.55f * flash.value), cornerRadius = CornerRadius(8.dp.toPx())) }
-            .then(if (mistake) Modifier.underline(markColor) else if (note) Modifier.goldDots() else Modifier)
+            .then(if (mistake) Modifier.underline(markColor) else if (suspect) Modifier.suspectDashes() else if (note) Modifier.goldDots() else Modifier)
             .then(if (mistake && onTap != null) Modifier.clickable(onClick = onTap) else Modifier)
             .padding(horizontal = 2.dp),
     )
@@ -639,6 +644,7 @@ private fun AyahWords(
                 cleanAyah = clean,
                 style = style,
                 harakaOnly = pos in haraka,
+                suspect = pos in ui.suspects,
                 onTap = onTap?.let { { it(pos) } },
             )
         }
@@ -649,6 +655,15 @@ private fun AyahWords(
 private fun Modifier.underline(color: Color) = drawBehind {
     val y = size.height - 6.dp.toPx()
     drawLine(color, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.5.dp.toPx())
+}
+
+/** A word the fast tashkeel check flagged, waiting for the accurate check to confirm or clear it: a light dashed violet line. */
+private fun Modifier.suspectDashes() = drawBehind {
+    val y = size.height - 6.dp.toPx()
+    drawLine(
+        Palette.Haraka.copy(alpha = 0.6f), Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx(),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
+    )
 }
 
 /** A tajweed note: a soft dotted gold line under the word, clearly milder than a mistake's red underline. */
@@ -1137,6 +1152,16 @@ fun SurahPicker(quran: Quran, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.GreenText) } },
     )
+}
+
+/** While listening: whether the accurate check runs in this take, how many checks ran and how long the last took. */
+@Composable
+private fun AccurateLive(ui: ReciteUi, modifier: Modifier = Modifier) {
+    if (!ui.accurateOn) return
+    val last = ui.accurateLastMs
+    val text = if (last == null) stringResource(R.string.accurate_live_wait)
+    else stringResource(R.string.accurate_live, num(ui.accurateRuns), String.format(java.util.Locale.US, "%.1f", last / 1000f))
+    Text(text, style = MaterialTheme.typography.labelSmall, color = Palette.Muted, modifier = modifier.fillMaxWidth())
 }
 
 /**

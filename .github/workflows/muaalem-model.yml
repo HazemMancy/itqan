@@ -11,6 +11,7 @@ on:
     paths:
       - '.github/workflows/muaalem-model.yml'
       - 'tools/muaalem/**'
+      - '!tools/muaalem/bench.py'
   workflow_dispatch:
 
 permissions:
