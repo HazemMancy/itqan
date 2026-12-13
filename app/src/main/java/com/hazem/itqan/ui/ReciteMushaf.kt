@@ -1,5 +1,7 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -90,6 +92,10 @@ class PageMarks(
     /** The newest mistake's word and how strongly it flashes (1 to 0). */
     val flashAt: WordPos?,
     val flash: Float,
+    /** Words whose only mistake is a haraka: violet instead of red. */
+    val haraka: Set<WordPos> = emptySet(),
+    /** Tapping a marked mistake (not a covered one) opens its explanation. */
+    val onMistakeTap: ((WordPos) -> Unit)? = null,
 )
 
 /** The pages (or two-page spreads) a passage spans, in order: each entry is a list of page numbers, right page first. */
@@ -199,13 +205,18 @@ private fun RecitePage(page: Int, marks: PageMarks, modifier: Modifier, fitWidth
 private val MistakeRed get() = Palette.Red
 private val MistakeBg get() = Palette.RedBg
 
-/** How a visible word of the passage is marked. */
-private class WordLook(val current: Boolean, val mistake: Boolean, val recited: Boolean, val note: Boolean, val flash: Boolean)
+/** How a visible word of the passage is marked. [harakaOnly]: its mistake is a haraka, not a word. */
+private class WordLook(val current: Boolean, val mistake: Boolean, val recited: Boolean, val note: Boolean, val flash: Boolean, val harakaOnly: Boolean) {
+    val mistakeColor get() = if (harakaOnly) Palette.Haraka else MistakeRed
+    val mistakeBg get() = if (harakaOnly) Palette.HarakaBg else MistakeBg
+}
 
 private fun PageMarks.look(w: MushafLayout.Word): WordLook {
     val positions = (w.first..w.last).map { WordPos(w.surah, w.ayah, it) }
+    val wordMistake = positions.any { it in mistakes && it !in haraka }
     return WordLook(
         current = listening && current != null && current in positions,
+        harakaOnly = !wordMistake && positions.any { it in haraka },
         mistake = positions.any { it in mistakes },
         recited = positions.last() in recited,
         note = positions.any { it in notes },
@@ -252,7 +263,11 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
         LaunchedEffect(focus, geo) { focus?.let { requester.bringIntoView(geo.focusRect(it, w)) } }
         Canvas(
             (if (fitWidth) Modifier.fillMaxWidth().height(with(density) { geo.height.toDp() }) else Modifier.fillMaxSize())
-                .bringIntoViewRequester(requester),
+                .bringIntoViewRequester(requester)
+                .pointerInput(geo, marks.onMistakeTap) {
+                    val tap = marks.onMistakeTap ?: return@pointerInput
+                    detectTapGestures { pos -> marks.mistakeAt(geo, pos.x, pos.y)?.let(tap) }
+                },
         ) {
             ink.typeface = face
             ink.textSize = geo.textSize
@@ -298,11 +313,11 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                 val height = row.height * 0.8f
                 val bg = when {
                     look.current -> Palette.SoftGold
-                    look.mistake -> MistakeBg
+                    look.mistake -> look.mistakeBg
                     else -> null
                 }
                 if (bg != null) drawRoundRect(bg, Offset(p.left - pad, top), Size(p.width + 2 * pad, height), radius)
-                if (look.flash) drawRoundRect(MistakeRed.copy(alpha = 0.55f * marks.flash), Offset(p.left - pad, top), Size(p.width + 2 * pad, height), radius)
+                if (look.flash) drawRoundRect(look.mistakeColor.copy(alpha = 0.55f * marks.flash), Offset(p.left - pad, top), Size(p.width + 2 * pad, height), radius)
             }
             drawIntoCanvas { c ->
                 val canvas = c.nativeCanvas
@@ -317,7 +332,7 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                                 marks.hide && word.ayah == marks.next && word.ayah !in marks.shown -> Palette.GoldText.toArgb()
                                 else -> marks.look(word).let { look ->
                                     when {
-                                        look.mistake -> MistakeRed
+                                        look.mistake -> look.mistakeColor
                                         look.recited -> Palette.Green
                                         else -> Palette.Ink
                                     }
@@ -337,7 +352,7 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                 val look = marks.look(p.word)
                 val y = row.top + row.height * 0.9f
                 if (look.mistake) {
-                    drawLine(MistakeRed, Offset(p.left, y), Offset(p.left + p.width, y), strokeWidth = 2.5.dp.toPx())
+                    drawLine(look.mistakeColor, Offset(p.left, y), Offset(p.left + p.width, y), strokeWidth = 2.5.dp.toPx())
                 } else if (look.note) {
                     drawLine(
                         Palette.Gold, Offset(p.left, y), Offset(p.left + p.width, y), strokeWidth = 2.dp.toPx(),
@@ -347,6 +362,21 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
             }
         }
     }
+}
+
+/** The mistake under (x, y) on the page, if a marked, uncovered word is there (with a little slack around it). */
+private fun PageMarks.mistakeAt(geo: PageGeometry, x: Float, y: Float): WordPos? {
+    val slack = geo.textSize * 0.15f
+    for (row in geo.rows) {
+        if (y < row.top || y > row.top + row.height) continue
+        for (p in row.words) {
+            if (x < p.left - slack || x > p.left + p.width + slack) continue
+            val w = p.word
+            if (w.marker || !inPassage(w) || covered(w)) continue
+            return (w.first..w.last).map { WordPos(w.surah, w.ayah, it) }.firstOrNull { it in mistakes }
+        }
+    }
+    return null
 }
 
 /** A line's words split into runs of one ayah each, in order. */

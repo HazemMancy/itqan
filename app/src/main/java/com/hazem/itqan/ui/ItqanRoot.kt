@@ -1,5 +1,7 @@
 package com.hazem.itqan.ui
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -70,11 +72,15 @@ fun ItqanRoot() {
     var reviewing by rememberSaveable { mutableStateOf(false) }
     val reciteVm: ReciteViewModel = viewModel()
 
-    // A quiet update check on launch, at most twice a day.
-    LaunchedEffect(Unit) {
+    // A quiet update check each time the app opens, and when it comes back to the front after a few hours. A new
+    // version shows the update popup (UpdateDialog below). Coming back after allowing installs goes on with the update.
+    var checkedThisLaunch by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        Updater.onResume(context)
         val s = store.current.settings
         val now = System.currentTimeMillis()
-        if (s.autoUpdateCheck && now - s.lastUpdateCheck > 12 * 60 * 60 * 1000L) {
+        if (s.autoUpdateCheck && (!checkedThisLaunch || now - s.lastUpdateCheck > 6 * 60 * 60 * 1000L)) {
+            checkedThisLaunch = true
             Updater.check(quiet = true, skipped = s.skippedVersion) {
                 store.updateSettings { it.copy(lastUpdateCheck = now) }
             }

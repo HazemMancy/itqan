@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.1
+
+- Update popup: Itqan now checks for a new version each time it is opened (and again when you come back to it after six hours), and shows "Update available" with the choice to update now or later.
+- The downloaded update is kept in the app's own storage. When Android asks you to allow installing apps from Itqan and you come back from Settings, the file is still there and the install continues by itself, even if Android closed the app meanwhile. A kept file is checked against its SHA-256 again before it is used.
+- The install no longer stays on "opening the install package". Android was blocking Itqan from opening its install screen from the background; the screen is now opened from the app itself. If it still doesn't appear after a few seconds, a new button installs the update with Android's own package installer instead.
+- Tashkeel mistakes are now checked during the ayah, on the words heard so far, instead of only when the ayah ends. A wrong haraka is shown about one word after it, plus the moment the on-phone model takes to check it. Word mistakes show as soon as the recognition engine is sure of them, and a left-out word shows once the next word is recited.
+- Two colours for mistakes, readable in light and dark: red for a mistake in the word, violet for a mistake in the tashkeel, with a small legend under the page while there are mistakes.
+- Tap a coloured mistake, on the Mushaf page or in the text, to see what went wrong: the word as in the Mushaf, what was heard instead when the engine gives it, or which haraka was read on which letter and the right one, with a button to listen to the ayah by your reciter (after you stop reciting, so the microphone doesn't hear it).
+- Builds 1.2.0 and older can't update to this version reliably from inside the app (that is the problem fixed here): install 1.2.1 once from the releases page, and later versions arrive through the in-app updater.
+- This release was built and tested on GitHub. It was not tried on a phone before release.
+
 ## 1.2.0
 
 - Dark mode. By default Itqan now follows the phone's own dark mode setting. A new "Appearance" choice in Settings picks System, Light or Dark, and the app switches at once.

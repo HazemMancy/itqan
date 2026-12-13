@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import com.hazem.itqan.BuildConfig
 import java.io.File
 import java.io.IOException
@@ -48,7 +49,12 @@ sealed interface UpdateState {
     data class ReadyToInstall(val release: Release, val file: File) : UpdateState
     /** Android must allow Itqan to install apps before the update can go in. */
     data class NeedsPermission(val release: Release, val file: File) : UpdateState
-    data class Installing(val release: Release) : UpdateState
+    data class Installing(val release: Release, val file: File) : UpdateState
+    /**
+     * Android's own "update this app?" screen is ready. The open screen of the app starts it (see UpdateDialog): Android
+     * may refuse to open it from the background, which left the install waiting before 1.2.1.
+     */
+    data class Confirm(val release: Release, val file: File, val intent: Intent) : UpdateState
     data class Failed(val reason: Reason, val detail: String? = null) : UpdateState
 
     enum class Reason { NETWORK, NO_APK, CHECKSUM, PACKAGE, INSTALL }
@@ -63,8 +69,11 @@ class UpdateHttpError(val status: Int) : IOException("HTTP $status")
  * accepts the update when it is signed with the same key as the installed app and has a higher versionCode.
  */
 object Updater {
-    /** The repository's releases, newest first; prereleases included, which /releases/latest leaves out. */
-    private const val LIST = "https://api.github.com/repos/%s/releases?per_page=30"
+    /**
+     * The repository's newest releases, prereleases included, which /releases/latest leaves out. Five is enough, since
+     * the newest release always comes first, and it keeps the answer small: an older data release lists 600 files.
+     */
+    private const val LIST = "https://api.github.com/repos/%s/releases?per_page=5"
     /** GitHub's release feed on github.com itself: used when the API can't be reached or limits requests. */
     private const val FEED = "https://github.com/%s/releases.atom"
 
@@ -79,13 +88,24 @@ object Updater {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
 
+    /** The downloaded, checked update, kept in the app's own files until it is installed (see [restore]). */
+    private const val PREFS = "itqan_update"
+    private fun dir(context: Context) = File(context.applicationContext.filesDir, "updates")
+
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
     val currentVersion: String get() = BuildConfig.VERSION_NAME.removeSuffix("-debug")
 
     fun reset() {
-        if (_state.value !is UpdateState.Downloading && _state.value !is UpdateState.Installing) _state.value = UpdateState.Idle
+        val st = _state.value
+        if (st !is UpdateState.Downloading && st !is UpdateState.Verifying && st !is UpdateState.Installing) _state.value = UpdateState.Idle
+    }
+
+    /** Closes the install step; the checked download stays for the next try. */
+    fun closeInstall() {
+        val st = _state.value
+        if (st is UpdateState.Installing || st is UpdateState.Confirm || st is UpdateState.ReadyToInstall) _state.value = UpdateState.Idle
     }
 
     /** Checks GitHub for a newer release. [quiet] leaves the state Idle when there is nothing new (for the launch check). */
@@ -96,6 +116,11 @@ object Updater {
             val result = runCatching { fetchLatest(BuildConfig.UPDATE_REPO) }
             onChecked()
             val release = result.getOrNull()
+            // A check never interrupts a download or an install under way.
+            val now = _state.value
+            if (now !is UpdateState.Idle && now !is UpdateState.Checking && now !is UpdateState.UpToDate &&
+                now !is UpdateState.Failed && now !is UpdateState.Available
+            ) return@launch
             _state.value = when {
                 result.isFailure -> if (quiet) UpdateState.Idle else UpdateState.Failed(UpdateState.Reason.NETWORK, errorCode(result.exceptionOrNull()))
                 release == null -> if (quiet) UpdateState.Idle else UpdateState.Failed(UpdateState.Reason.NO_APK)
@@ -105,20 +130,32 @@ object Updater {
         }
     }
 
+    /**
+     * Downloads the release's APK to the app's own files (not the cache, which Android may clear), checks it, keeps a note
+     * of it, and goes on to install it. An APK of the same version already downloaded and checked is used as it is.
+     */
     fun download(context: Context, release: Release) {
         if (job?.isActive == true) return
         val app = context.applicationContext
         _state.value = UpdateState.Downloading(release, 0f)
         job = scope.launch {
             try {
-                val dir = File(app.cacheDir, "updates").apply { mkdirs() }
+                kept(app)?.takeIf { it.first.version == release.version }?.let { (_, file) ->
+                    _state.value = UpdateState.ReadyToInstall(release, file)
+                    install(app, release, file)
+                    return@launch
+                }
+                File(app.cacheDir, "updates").deleteRecursively() // where 1.2.0 and older kept the download
+                forget(app)
+                val dir = dir(app).apply { mkdirs() }
                 dir.listFiles()?.forEach { it.delete() }
                 val file = File(dir, "itqan-${release.version}.apk")
+                val part = File(dir, file.name + ".part")
                 val digest = MessageDigest.getInstance("SHA-256")
                 open(release.apkUrl).let { conn ->
                     val total = conn.contentLengthLong.takeIf { it > 0 } ?: release.apkSize
                     conn.inputStream.use { input ->
-                        file.outputStream().use { out ->
+                        part.outputStream().use { out ->
                             val buf = ByteArray(64 * 1024)
                             var done = 0L
                             var lastShown = -1
@@ -141,8 +178,8 @@ object Updater {
                 _state.value = UpdateState.Verifying(release)
                 val actual = digest.digest().joinToString("") { "%02x".format(it) }
                 val expected = release.checksumUrl?.let { Checksums.parse(fetchText(it), release.apkName) }
-                if (expected == null || !expected.equals(actual, ignoreCase = true)) {
-                    file.delete()
+                if (expected == null || !expected.equals(actual, ignoreCase = true) || !part.renameTo(file)) {
+                    part.delete()
                     _state.value = UpdateState.Failed(UpdateState.Reason.CHECKSUM)
                     return@launch
                 }
@@ -151,6 +188,7 @@ object Updater {
                     _state.value = UpdateState.Failed(UpdateState.Reason.PACKAGE)
                     return@launch
                 }
+                keep(app, release, file, actual)
                 _state.value = UpdateState.ReadyToInstall(release, file)
                 install(app, release, file)
             } catch (e: Throwable) {
@@ -159,14 +197,94 @@ object Updater {
         }
     }
 
+    /**
+     * On launch: picks up a downloaded update. Android often closes the app while the user allows it to install apps,
+     * which used to lose the download. If the user was on that step, the install goes on by itself once it is allowed.
+     * An update that is now installed (or older than the app) is deleted.
+     */
+    fun restore(context: Context) {
+        val app = context.applicationContext
+        scope.launch {
+            val (release, file) = kept(app) ?: return@launch
+            if (!Versions.isNewer(release.version, currentVersion)) {
+                forget(app)
+                dir(app).deleteRecursively()
+                return@launch
+            }
+            if (_state.value != UpdateState.Idle && _state.value !is UpdateState.Available) return@launch
+            if (prefs(app).getBoolean("askedPermission", false)) install(app, release, file)
+        }
+    }
+
+    /** When the app comes back to the front: if the user has just allowed installs, the update goes on by itself. */
+    fun onResume(context: Context) {
+        val st = _state.value
+        if (st is UpdateState.NeedsPermission && canInstall(context)) install(context, st.release, st.file)
+    }
+
+    private fun canInstall(context: Context) =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
+
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun keep(context: Context, release: Release, file: File, sha256: String) {
+        prefs(context).edit()
+            .putString("version", release.version).putString("tag", release.tag).putString("apkName", release.apkName)
+            .putString("pageUrl", release.pageUrl).putString("file", file.name).putString("sha256", sha256)
+            .putLong("size", file.length()).putBoolean("askedPermission", false)
+            .apply()
+    }
+
+    private fun forget(context: Context) = prefs(context).edit().clear().apply()
+
+    /** The kept update and its file, checked again against its size and SHA-256; null (and forgotten) if anything is off. */
+    private fun kept(context: Context): Pair<Release, File>? {
+        val p = prefs(context)
+        val version = p.getString("version", null) ?: return null
+        val file = File(dir(context), p.getString("file", null) ?: return null)
+        val ok = file.isFile && file.length() == p.getLong("size", -1) &&
+            sha256(file).equals(p.getString("sha256", ""), ignoreCase = true)
+        if (!ok) {
+            forget(context)
+            file.delete()
+            return null
+        }
+        val release = Release(
+            version = version,
+            tag = p.getString("tag", "") ?: "",
+            notes = "",
+            apkUrl = "",
+            apkName = p.getString("apkName", file.name) ?: file.name,
+            apkSize = file.length(),
+            checksumUrl = null,
+            pageUrl = p.getString("pageUrl", "") ?: "",
+        )
+        return release to file
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                digest.update(buf, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     /** Hands the verified APK to Android's package installer, which asks the user to confirm. */
     fun install(context: Context, release: Release, file: File) {
         val app = context.applicationContext
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !app.packageManager.canRequestPackageInstalls()) {
+        if (!canInstall(app)) {
+            prefs(app).edit().putBoolean("askedPermission", true).apply()
             _state.value = UpdateState.NeedsPermission(release, file)
             return
         }
-        _state.value = UpdateState.Installing(release)
+        prefs(app).edit().putBoolean("askedPermission", false).apply()
+        _state.value = UpdateState.Installing(release, file)
         scope.launch {
             try {
                 val installer = app.packageManager.packageInstaller
@@ -194,6 +312,18 @@ object Updater {
         }
     }
 
+    /**
+     * Another way in when Android's update screen doesn't come up: hands the same checked APK to Android's package
+     * installer app, which shows its own "update this app?" screen.
+     */
+    fun installWithSystemInstaller(context: Context, file: File) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    }
+
     /** Opens the system screen where the user lets Itqan install apps. */
     fun openInstallPermissionSettings(context: Context) {
         val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
@@ -201,8 +331,11 @@ object Updater {
         context.startActivity(intent)
     }
 
-    internal fun onInstallResult(status: Int, message: String?) {
-        if (status == PackageInstaller.STATUS_SUCCESS) {
+    internal fun onInstallResult(status: Int, message: String?, confirm: Intent?) {
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            val st = _state.value
+            if (confirm != null && st is UpdateState.Installing) _state.value = UpdateState.Confirm(st.release, st.file, confirm)
+        } else if (status == PackageInstaller.STATUS_SUCCESS) {
             _state.value = UpdateState.Idle
         } else if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
             _state.value = if (status == PackageInstaller.STATUS_FAILURE_ABORTED) UpdateState.Idle

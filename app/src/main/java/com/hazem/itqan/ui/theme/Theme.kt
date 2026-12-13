@@ -40,6 +40,9 @@ object Palette {
     /** Mistakes and errors: the text, and the pale background behind a wrong word. */
     val Red get() = pick(0xFFB3261E, 0xFFF08A7E)
     val RedBg get() = pick(0xFFFBE9E7, 0xFF4A2421)
+    /** Tashkeel (haraka) mistakes: a violet kept apart from the red of word mistakes and from the gold and green. */
+    val Haraka get() = pick(0xFF7A3DB8, 0xFFC9A2F2)
+    val HarakaBg get() = pick(0xFFEFE5FA, 0xFF35264A)
 }
 
 val Plex = FontFamily(

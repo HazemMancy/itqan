@@ -132,6 +132,8 @@ fun ReciteScreen(
     var pickSurah by remember { mutableStateOf(false) }
     var micDenied by remember { mutableStateOf(false) }
     var listen by remember { mutableStateOf(false) }
+    // The mistake whose explanation is open, by its word (tapped on the page or in the text).
+    var explain by remember { mutableStateOf<WordPos?>(null) }
     val playing = playingAyah()
     val free = mode == ReciteMode.FREE
     val hide = mode == ReciteMode.HIDE
@@ -312,6 +314,8 @@ fun ReciteScreen(
                 playing = playing,
                 flashAt = lastMistake?.at,
                 flash = flash.value,
+                haraka = ui.harakaWords,
+                onMistakeTap = { explain = it },
             )
             val focusAyah = ui.current?.takeIf { passage.contains(it.surah, it.ayah) }?.ayah ?: if (ui.listening) vm.nextAyah(ui) else null
             RecitePages(
@@ -353,7 +357,7 @@ fun ReciteScreen(
                                 val ayah = runCatching { quran.ayah(ref.surah, ref.ayah) }.getOrNull()
                                 if (ayah != null) {
                                     val clean = WordPos(ref.surah, ref.ayah, ayah.words.size) in ui.recited && ref !in ui.flaggedAyahs
-                                    AyahWords(ayah, ui, clean, mistakes, style, Modifier.animateItem())
+                                    AyahWords(ayah, ui, clean, mistakes, style, Modifier.animateItem(), onTap = { explain = it })
                                 }
                             }
                         }
@@ -382,12 +386,20 @@ fun ReciteScreen(
                             label = "ayah",
                             modifier = if (heard) Modifier.background(Palette.GreenTint, RoundedCornerShape(12.dp)) else Modifier,
                         ) { visible ->
-                            if (visible) AyahWords(ayah, ui, clean, mistakes, style)
+                            if (visible) AyahWords(ayah, ui, clean, mistakes, style, onTap = { explain = it })
                             else HiddenAyah(ayah, isNext = ayah.number == next, hint = ui.hint, hintAt = ui.hintAt, style = style)
                         }
                     }
                 }
             }
+        }
+    }
+    explain?.let { at ->
+        val list = ui.mistakes.filter { it.at == at }
+        if (list.isEmpty()) {
+            explain = null
+        } else {
+            MistakeDialog(quran, at, list, ui.listening, data.settings.reciter, onDismiss = { explain = null })
         }
     }
     val feedback: @Composable () -> Unit = {
@@ -401,6 +413,8 @@ fun ReciteScreen(
                 EngineState.Ready -> {
                     val off = ui.offPassage
                     val mistake = ui.mistakes.lastOrNull()
+                    // In Hide mode the words of a covered ayah stay hidden, so the colours there aren't explained.
+                    if (ui.mistakes.isNotEmpty() && ui.summary == null && !hide) MistakeLegend(showHaraka = data.settings.harakatCheck)
                     if (!free && off != null && ui.summary == null) {
                         OffPassageCard(quran, passage, off, onRetry = { withMic { vm.retryFrom(vm.nextAyah()) } })
                     } else if (mistake != null && ui.summary == null && hide) {
@@ -517,12 +531,16 @@ private fun ModeSwitch(mode: ReciteMode, enabled: Boolean, onChange: (ReciteMode
 
 /** One word, coloured by what was heard: green once recited, red with an underline on a mistake, gold behind the current word. */
 @Composable
-private fun Word(text: String, current: Boolean, recited: Boolean, mistake: Boolean, note: Boolean, cleanAyah: Boolean, style: TextStyle) {
-    val color by animateColorAsState(if (mistake) MistakeRed else if (recited) Palette.Green else Palette.Ink, tween(WORD_FADE_MS), label = "word")
+private fun Word(
+    text: String, current: Boolean, recited: Boolean, mistake: Boolean, note: Boolean, cleanAyah: Boolean, style: TextStyle,
+    harakaOnly: Boolean = false, onTap: (() -> Unit)? = null,
+) {
+    val markColor = if (harakaOnly) Palette.Haraka else MistakeRed
+    val color by animateColorAsState(if (mistake) markColor else if (recited) Palette.Green else Palette.Ink, tween(WORD_FADE_MS), label = "word")
     val bg by animateColorAsState(
         when {
             current -> Palette.SoftGold
-            mistake -> MistakeBg
+            mistake -> if (harakaOnly) Palette.HarakaBg else MistakeBg
             cleanAyah -> Palette.GreenTint
             else -> Palette.Card.copy(alpha = 0f)
         },
@@ -544,8 +562,9 @@ private fun Word(text: String, current: Boolean, recited: Boolean, mistake: Bool
         style = style.copy(color = color),
         modifier = Modifier
             .background(bg, RoundedCornerShape(8.dp))
-            .drawBehind { if (flash.value > 0f) drawRoundRect(MistakeRed.copy(alpha = 0.55f * flash.value), cornerRadius = CornerRadius(8.dp.toPx())) }
-            .then(if (mistake) Modifier.redUnderline() else if (note) Modifier.goldDots() else Modifier)
+            .drawBehind { if (flash.value > 0f) drawRoundRect(markColor.copy(alpha = 0.55f * flash.value), cornerRadius = CornerRadius(8.dp.toPx())) }
+            .then(if (mistake) Modifier.underline(markColor) else if (note) Modifier.goldDots() else Modifier)
+            .then(if (mistake && onTap != null) Modifier.clickable(onClick = onTap) else Modifier)
             .padding(horizontal = 2.dp),
     )
 }
@@ -553,8 +572,12 @@ private fun Word(text: String, current: Boolean, recited: Boolean, mistake: Bool
 /** One ayah's words, lit up as they are recited; an ayah recited cleanly gets a soft green background. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AyahWords(ayah: Ayah, ui: ReciteUi, clean: Boolean, mistakes: Set<WordPos>, style: TextStyle, modifier: Modifier = Modifier) {
+private fun AyahWords(
+    ayah: Ayah, ui: ReciteUi, clean: Boolean, mistakes: Set<WordPos>, style: TextStyle, modifier: Modifier = Modifier,
+    onTap: ((WordPos) -> Unit)? = null,
+) {
     val notes = ui.tajweedWords
+    val haraka = ui.harakaWords
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         ayah.words.forEachIndexed { i, word ->
             val pos = WordPos(ayah.surah, ayah.number, i + 1)
@@ -566,15 +589,17 @@ private fun AyahWords(ayah: Ayah, ui: ReciteUi, clean: Boolean, mistakes: Set<Wo
                 note = pos in notes,
                 cleanAyah = clean,
                 style = style,
+                harakaOnly = pos in haraka,
+                onTap = onTap?.let { { it(pos) } },
             )
         }
         Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.Green else Palette.Gold))
     }
 }
 
-private fun Modifier.redUnderline() = drawBehind {
+private fun Modifier.underline(color: Color) = drawBehind {
     val y = size.height - 6.dp.toPx()
-    drawLine(MistakeRed, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.5.dp.toPx())
+    drawLine(color, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.5.dp.toPx())
 }
 
 /** A tajweed note: a soft dotted gold line under the word, clearly milder than a mistake's red underline. */
@@ -704,35 +729,119 @@ private fun MistakeCard(quran: Quran, m: Mistake, free: Boolean, onRetry: () -> 
     } else {
         stringResource(R.string.where_ayah, num(m.at.ayah))
     }
-    val what = when (m.errorClass) {
-        "omitted_word" -> stringResource(R.string.mistake_omitted, word)
-        "added_word" -> stringResource(R.string.mistake_added, word)
-        "skipped_passage" -> stringResource(R.string.mistake_skipped, word)
-        HARAKA -> {
-            val d = m.detail.orEmpty()
-            if (d.length == 2) stringResource(R.string.mistake_haraka, word, harakaName(d[1]), harakaName(d[0]))
-            else stringResource(R.string.mistake_haraka_short, word)
-        }
-        else -> stringResource(R.string.mistake_wrong, word)
-    }
+    val what = mistakeText(m, word)
+    val tint = mistakeColor(m)
     Column(
         Modifier
             .fillMaxWidth()
-            .background(MistakeBg, RoundedCornerShape(16.dp))
-            .border(1.dp, MistakeRed.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .background(mistakeBg(m), RoundedCornerShape(16.dp))
+            .border(1.dp, tint.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(stringResource(R.string.mistake_title, where), style = MaterialTheme.typography.titleSmall, color = MistakeRed, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(if (m.errorClass == HARAKA) R.string.mistake_title_haraka else R.string.mistake_title, where),
+            style = MaterialTheme.typography.titleSmall, color = tint, fontWeight = FontWeight.SemiBold,
+        )
         Text(what, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
         Text(stringResource(R.string.mistake_again), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
         OutlinedButton(onClick = onRetry) {
             Text(
                 if (free) stringResource(R.string.retry) else stringResource(R.string.retry_from, num(m.at.ayah)),
-                color = MistakeRed,
+                color = tint,
             )
         }
     }
+}
+
+private fun mistakeColor(m: Mistake) = if (m.errorClass == HARAKA) Palette.Haraka else MistakeRed
+private fun mistakeBg(m: Mistake) = if (m.errorClass == HARAKA) Palette.HarakaBg else MistakeBg
+
+/** A mistake said plainly, around the [word] it concerns. */
+@Composable
+private fun mistakeText(m: Mistake, word: String): String = when (m.errorClass) {
+    "omitted_word" -> stringResource(R.string.mistake_omitted, word)
+    "added_word" -> stringResource(R.string.mistake_added, word)
+    "skipped_passage" -> stringResource(R.string.mistake_skipped, word)
+    HARAKA -> {
+        val d = m.detail.orEmpty()
+        when {
+            d.length >= 3 -> stringResource(R.string.mistake_haraka_letter, word, d[2].toString(), harakaName(d[1]), harakaName(d[0]))
+            d.length == 2 -> stringResource(R.string.mistake_haraka, word, harakaName(d[1]), harakaName(d[0]))
+            else -> stringResource(R.string.mistake_haraka_short, word)
+        }
+    }
+    else -> stringResource(R.string.mistake_wrong, word)
+}
+
+/** The two mistake colours, said once under the page while there are mistakes on it. */
+@Composable
+private fun MistakeLegend(showHaraka: Boolean) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        LegendDot(MistakeRed, stringResource(R.string.legend_word))
+        if (showHaraka) LegendDot(Palette.Haraka, stringResource(R.string.legend_haraka))
+        Text(stringResource(R.string.legend_tap), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(color, RoundedCornerShape(50)))
+        Spacer(Modifier.size(5.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Palette.Ink)
+    }
+}
+
+/**
+ * What went wrong on a tapped word: each mistake on it said plainly, the word as written in the Mushaf, what was heard
+ * instead when the engine gives it, and the ayah recited by the chosen reciter to listen to (once the microphone is off,
+ * so it doesn't hear the reciter).
+ */
+@Composable
+private fun MistakeDialog(quran: Quran, at: WordPos, list: List<Mistake>, listening: Boolean, reciter: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val word = runCatching { quran.ayah(at.surah, at.ayah).words[at.word - 1] }.getOrDefault("")
+    val haraka = list.all { it.errorClass == HARAKA }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Palette.Card,
+        title = {
+            Text(
+                stringResource(if (haraka) R.string.explain_title_haraka else R.string.explain_title_word),
+                color = if (haraka) Palette.Haraka else MistakeRed,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.explain_correct), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text(word, style = QuranStyle.copy(fontSize = 28.sp, lineHeight = 52.sp, color = Palette.Green), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                for (m in list) {
+                    Text(mistakeText(m, word), style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
+                    val heard = m.detail?.takeIf { m.errorClass != HARAKA }
+                    if (heard != null) Text(stringResource(R.string.explain_heard, heard), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                }
+                Text(
+                    stringResource(if (listening) R.string.explain_listen_later else R.string.explain_listen_note, num(at.ayah)),
+                    style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok), color = Palette.Green) } },
+        dismissButton = {
+            if (!listening) {
+                TextButton(onClick = {
+                    AyahPlayer.play(context, quran, AyahPlayer.Plan(listOf(at.ayahRef), reciter, 1, 1))
+                    onDismiss()
+                }) { Text(stringResource(R.string.explain_listen), color = Palette.GoldText) }
+            }
+        },
+    )
 }
 
 /** The latest tajweed note, said gently: a hint to review, never a mistake, with no button and no retry. */
