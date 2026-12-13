@@ -179,6 +179,24 @@ class HarakatTest {
         assertTrue(Harakat.compareOpen(bismillah, first, cutoff = 1_000, lastIsAyahEnd = true, skipFirst = true).wrong.isEmpty())
     }
 
+    @Test fun onlyWordsHeardClearlyCountAsReadRight() {
+        val words = bismillah.take(3)
+        val clean = Harakat.compareOpen(bismillah, heardOf(words), cutoff = 1_000, lastIsAyahEnd = true, skipFirst = false)
+        assertEquals(setOf(0, 1, 2), clean.right)
+        // The ra read with a kasra: that word is wrong, not right.
+        val wrong = Harakat.compareOpen(bismillah, heardOf(words, mapOf(5 to (KASRA to floatArrayOf(0.1f, 0.05f, 0.85f)))), cutoff = 1_000, lastIsAyahEnd = true, skipFirst = false)
+        assertEquals(setOf(0, 1), wrong.right)
+        // Unclear (neither clearly kasra nor clearly the fatha written): neither wrong nor right.
+        val unclear = Harakat.compareOpen(bismillah, heardOf(words, mapOf(5 to (KASRA to floatArrayOf(0.42f, 0.03f, 0.55f)))), cutoff = 1_000, lastIsAyahEnd = true, skipFirst = false)
+        assertTrue(unclear.wrong.isEmpty())
+        assertEquals(setOf(0, 1), unclear.right)
+        // A letter not heard at all (dropped from the audio): the word isn't counted as right either.
+        val missing = Harakat.compareOpen(bismillah, heardOf(words).filterIndexed { k, _ -> k != 7 }, cutoff = 1_000, lastIsAyahEnd = true, skipFirst = false)
+        assertTrue(2 !in missing.right)
+        // The lead-in word is never judged, right or wrong.
+        assertTrue(0 !in Harakat.compareOpen(bismillah, heardOf(words), cutoff = 1_000, lastIsAyahEnd = true, skipFirst = true).right)
+    }
+
     @Test fun tooLittleHeardJudgesNothing() {
         val heard = heardOf(bismillah).take(3)
         assertEquals(-1, Harakat.compareOpen(bismillah, heard, cutoff = 1_000, lastIsAyahEnd = true).doneWord)

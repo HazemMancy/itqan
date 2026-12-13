@@ -966,7 +966,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             noteAccurateMs(ms)
             if (id == takeId && open != null) {
                 _ui.update { it.copy(accurateRuns = it.accurateRuns + 1, accurateLastMs = ms) }
-                if (open.doneWord >= 0) accurateFound(ref, shift(open.wrong, lead - 1, 0), lead - 1 + skip, lead - 1 + open.doneWord)
+                if (open.doneWord >= 0) accurateFound(ref, shift(open.wrong, lead - 1, 0), lead - 1 + skip, lead - 1 + open.doneWord, open.right.mapTo(HashSet()) { it + lead - 1 })
             }
         }
     }
@@ -1022,7 +1022,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             _ui.update { it.copy(accurateRuns = it.accurateRuns + 1, accurateLastMs = ms) }
             if (open.doneWord < 0) return@launch
             if (ref == lastAyah) accurateDone = maxOf(accurateDone, lead + open.doneWord)
-            accurateFound(ref, shift(open.wrong, lead - 1, 0), lead - 1 + (if (skipFirst) 1 else 0), lead - 1 + open.doneWord)
+            accurateFound(ref, shift(open.wrong, lead - 1, 0), lead - 1 + (if (skipFirst) 1 else 0), lead - 1 + open.doneWord, open.right.mapTo(HashSet()) { it + lead - 1 })
         }
         accurateLive = job
         accurateLiveSample = harakatOn
@@ -1054,7 +1054,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             noteAccurateMs(ms)
             if (id != takeId) return@launch
             _ui.update { it.copy(accurateRuns = it.accurateRuns + 1, accurateLastMs = ms) }
-            if (open.doneWord >= 0) accurateFound(ref, shift(open.wrong, lead - 1, 0), lead - 1 + (if (skipFirst) 1 else 0), lead - 1 + open.doneWord)
+            if (open.doneWord >= 0) accurateFound(ref, shift(open.wrong, lead - 1, 0), lead - 1 + (if (skipFirst) 1 else 0), lead - 1 + open.doneWord, open.right.mapTo(HashSet()) { it + lead - 1 })
         }
         accurateLive = job
         accurateLiveSample = false
@@ -1097,10 +1097,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * The accurate check judged the words [from] to [to] of [ref] (0-based) and found [wrong] among them: its findings show
-     * (confirming a word the fast check flagged), and a flagged word it heard read right is cleared.
+     * The accurate check judged the words [from] to [to] of [ref] (0-based), found [wrong] among them and heard [right] read
+     * right: its findings show (confirming a word the fast check flagged), and a flagged word it heard clearly read right
+     * is cleared. A word it didn't hear clearly gets no verdict: a flag on it waits for another check, or shows on the
+     * fast check's finding when the wait is over, and a mistake already shown stays.
      */
-    private fun accurateFound(ref: AyahRef, wrong: List<Harakat.Wrong>, from: Int, to: Int) {
+    private fun accurateFound(ref: AyahRef, wrong: List<Harakat.Wrong>, from: Int, to: Int, right: Set<Int>) {
         // It stops after a few mistakes: the words after the last one it reported weren't judged.
         val last = if (wrong.size >= ACCURATE_LIMIT) minOf(to, wrong.maxOf { it.word }) else to
         val now = SystemClock.elapsedRealtime()
@@ -1108,6 +1110,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         for (i in from..last) {
             val pos = WordPos(ref.surah, ref.ayah, i + 1)
             val bad = wrong.any { it.word == i }
+            if (!bad && i !in right) continue
             verdict[pos] = bad
             val f = flagged.remove(pos)
             if (f != null) {

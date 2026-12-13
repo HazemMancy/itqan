@@ -152,8 +152,12 @@ object Harakat {
         return heardP >= minProb && heardP - vp[vowelIndex(ev)] >= MARGIN
     }
 
-    /** What [compareOpen] found: the words read with another haraka, and the last word (0-based) fully judged, or -1. */
-    data class Open(val wrong: List<Wrong>, val doneWord: Int)
+    /**
+     * What [compareOpen] found: the words read with another haraka, the last word (0-based) fully judged (or -1), and the
+     * words heard read right: every vowelled letter heard clearly with the haraka written. A word in neither list wasn't
+     * heard well enough to say (a letter missed or unclear), which is not the same as read right.
+     */
+    data class Open(val wrong: List<Wrong>, val doneWord: Int, val right: Set<Int> = emptySet())
 
     /**
      * Like [compare], for audio that ends while the reader is still reciting: [words] may run past what was heard (the
@@ -184,7 +188,30 @@ object Harakat {
         // the word's last pronounced one, the word is done too.
         val w = ref[lastRef].word
         val wordDone = ref.subList(lastRef + 1, ref.size).none { it.word == w }
-        return Open(out, if (wordDone) w else w - 1)
+        val done = if (wordDone) w else w - 1
+        // Read right: each of the word's vowelled letters heard (before the cutoff) with the written haraka clearly likely,
+        // leaving out only the letters not judged above (a breath's clipped first sound, the ayah's last letter at a stop).
+        val heardAt = pairs.toMap()
+        val right = HashSet<Int>()
+        for (word in 0..done) {
+            if (word == 0 && skipFirst) continue
+            val letters = ref.indices.filter { ref[it].word == word && ref[it].v != null }
+            if (letters.isEmpty() || out.any { it.word == word }) continue
+            val ok = letters.all { r ->
+                (word == 0 && r == 0) ||
+                    (lastIsAyahEnd && word == lastWord && ref.subList(r + 1, ref.size).none { it.word == lastWord && it.v != null }) ||
+                    heardAt[r]?.let { agrees(ref[r], heard[it], minProb) } == true
+            }
+            if (ok) right += word
+        }
+        return Open(out, done, right)
+    }
+
+    /** The model heard the written vowel on this letter, and clearly ([minProb] likely). */
+    private fun agrees(e: Tok, got: Tok, minProb: Float): Boolean {
+        val ev = e.v ?: return true
+        val vp = got.vp ?: return got.v == ev && got.p >= minProb
+        return got.v != null && vp[vowelIndex(ev)] >= minProb
     }
 
     /**
