@@ -170,12 +170,49 @@ def edit(a, b):
     return d[len(b)]
 
 
+VOWELS = set("\u064e\u064f\u0650")
+
+
+def vowels_of(seq):
+    return "".join(c for c in seq if c in VOWELS)
+
+
+def int4_quantize(src, dst, block, keep):
+    import onnx
+    from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+    model = onnx.load(src)
+    try:
+        q = MatMulNBitsQuantizer(model, block_size=block, is_symmetric=True, accuracy_level=4, nodes_to_exclude=keep)
+    except TypeError:
+        q = MatMulNBitsQuantizer(model, block, True, nodes_to_exclude=keep)
+    q.process()
+    q.model.save_model_to_file(dst, use_external_data_format=False)
+
+
+def static_quantize(src, dst, keep, calib):
+    from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_static
+
+    class Reader(CalibrationDataReader):
+        def __init__(self):
+            self.items = iter([{"audio": x[: 16000 * 8]} for x in calib])
+
+        def get_next(self):
+            return next(self.items, None)
+
+    quantize_static(src, dst, Reader(), quant_format=QuantFormat.QDQ, op_types_to_quantize=["MatMul"],
+                    per_channel=True, activation_type=QuantType.QInt8, weight_type=QuantType.QInt8,
+                    nodes_to_exclude=keep, use_external_data_format=False,
+                    extra_options={"MatMulConstBOnly": True, "ActivationSymmetric": True})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--audio", required=True)
     ap.add_argument("--int4", action="store_true")
+    ap.add_argument("--static", action="store_true")
+    ap.add_argument("--trim", type=int, nargs="*", default=[])
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     torch.set_num_threads(os.cpu_count())
@@ -219,12 +256,14 @@ def main():
     # 2) torch fp32 reference phonemes
     refs = {}
     with torch.no_grad():
-        for name, x in audio.items():
+        for n, (name, x) in enumerate((k, v) for k, v in audio.items() if not k.startswith("calib-")):
             enc = fe(x, sampling_rate=16000, return_tensors="pt")
             lp = ref(enc["input_features"], enc.get("attention_mask"))
             refs[name] = greedy(lp, vocab, blank)
-            ours = greedy(model(torch.from_numpy(x)), vocab, blank)
             say("ref %s: %s" % (name, refs[name]))
+            if n >= 6:
+                continue
+            ours = greedy(model(torch.from_numpy(x)), vocab, blank)
             if ours != refs[name]:
                 say("  built-in front end: %s (edits %d)" % (ours, edit(ours, refs[name])))
 
@@ -259,27 +298,80 @@ def main():
 
     outs = {"int8": int8}
     if a.int4:
+        for block in (32, 64, 128):
+            path = os.path.join(a.out, "muaalem-int4-b%d.onnx" % block)
+            try:
+                int4_quantize(pre, path, block, keep)
+                outs["int4-b%d" % block] = path
+                say("int4 block %d size %.1f MB" % (block, os.path.getsize(path) / 1e6))
+            except Exception as e:
+                say("int4 block %d failed: %r" % (block, e))
+    if a.static:
+        path = os.path.join(a.out, "muaalem-int8-static.onnx")
         try:
-            from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
-            q = MatMulNBitsQuantizer(onnx.load(pre), block_size=32, is_symmetric=True, nodes_to_exclude=keep)
-            q.process()
-            int4 = os.path.join(a.out, "muaalem-int4.onnx")
-            q.model.save_model_to_file(int4, use_external_data_format=False)
-            outs["int4"] = int4
-            say("int4 size %.1f MB" % (os.path.getsize(int4) / 1e6))
+            static_quantize(pre, path, keep, [audio[k] for k in sorted(audio) if k.startswith("calib-")])
+            outs["int8-static"] = path
+            say("int8 static size %.1f MB" % (os.path.getsize(path) / 1e6))
         except Exception as e:
-            say("int4 failed: %s" % e)
+            say("int8 static failed: %r" % e)
+
+    # Fewer layers: the top encoder layers dropped (no retraining), judged in float32 first.
+    test = {k: v for k, v in audio.items() if not k.startswith("calib-")}
+    total_ref = sum(len(refs[k]) for k in test)
+    vowels_ref = sum(len(vowels_of(refs[k])) for k in test)
+    trims_ok = []
+    if a.trim:
+        layers = list(encoder.encoder.layers)
+        for drop in a.trim:
+            encoder.encoder.layers = nn.ModuleList(layers[: len(layers) - drop])
+            e = ev = 0
+            with torch.no_grad():
+                for name, x in test.items():
+                    got = greedy(model(torch.from_numpy(x)), vocab, blank)
+                    e += edit(got, refs[name])
+                    ev += edit(vowels_of(got), vowels_of(refs[name]))
+            say("drop top %d of %d layers (float32): phoneme edits %d of %d (%.2f%%), vowel edits %d of %d (%.2f%%)" %
+                (drop, len(layers), e, total_ref, 100.0 * e / total_ref, ev, vowels_ref, 100.0 * ev / vowels_ref))
+            if e <= total_ref * 0.005:
+                trims_ok.append(drop)
+        if trims_ok:
+            drop = max(trims_ok)
+            encoder.encoder.layers = nn.ModuleList(layers[: len(layers) - drop])
+            tp = os.path.join(a.out, "trim", "muaalem-trim.onnx")
+            os.makedirs(os.path.dirname(tp), exist_ok=True)
+            with torch.no_grad():
+                torch.onnx.export(model, (dummy,), tp, input_names=["audio"], output_names=["logp"],
+                                  dynamic_axes={"audio": {0: "samples"}, "logp": {0: "frames"}},
+                                  opset_version=17, do_constant_folding=True, dynamo=False)
+            for block in (32, 128):
+                path = os.path.join(a.out, "muaalem-trim%d-int4-b%d.onnx" % (drop, block))
+                try:
+                    int4_quantize(tp, path, block, keep)
+                    outs["trim%d-int4-b%d" % (drop, block)] = path
+                    say("trim %d int4 block %d size %.1f MB" % (drop, block, os.path.getsize(path) / 1e6))
+                except Exception as e:
+                    say("trim int4 failed: %r" % e)
+            path = os.path.join(a.out, "muaalem-trim%d-int8.onnx" % drop)
+            quantize_dynamic(tp, path, weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul"],
+                             nodes_to_exclude=keep, per_channel=True, extra_options={"MatMulConstBOnly": True})
+            outs["trim%d-int8" % drop] = path
+            say("trim %d int8 size %.1f MB" % (drop, os.path.getsize(path) / 1e6))
+        encoder.encoder.layers = nn.ModuleList(layers)
 
     # 4) agreement and CPU time
     import onnxruntime as ort
-    total_ref = sum(len(v) for v in refs.values())
+    rows = []
     for tag, path in [("fp32", fp32)] + list(outs.items()):
-        for threads in ([4, 2] if tag != "fp32" else [4]):
+        for threads in ((2, 4) if tag in ("int8",) else (2,)):
             so = ort.SessionOptions()
             so.intra_op_num_threads = threads
-            s = ort.InferenceSession(path, so, providers=["CPUExecutionProvider"])
-            edits, secs, dur = 0, 0.0, 0.0
-            for name, x in audio.items():
+            try:
+                s = ort.InferenceSession(path, so, providers=["CPUExecutionProvider"])
+            except Exception as e:
+                say("%s: cannot load: %r" % (tag, e))
+                break
+            edits, vedits, secs, dur = 0, 0, 0.0, 0.0
+            for name, x in test.items():
                 t = time.time()
                 lp = s.run(None, {"audio": x})[0]
                 secs += time.time() - t
@@ -287,10 +379,19 @@ def main():
                 got = greedy(torch.from_numpy(lp), vocab, blank)
                 e = edit(got, refs[name])
                 edits += e
-                if threads == 4 and e:
+                vedits += edit(vowels_of(got), vowels_of(refs[name]))
+                if threads == 2 and e and tag != "fp32":
                     say("  %s %s: %s (edits %d)" % (tag, name, got, e))
-            say("%s threads=%d: phoneme edits %d of %d (%.2f%%), %.2f s compute per 1 s audio" %
-                (tag, threads, edits, total_ref, 100.0 * edits / max(1, total_ref), secs / dur))
+            mb = os.path.getsize(path) / 1e6 if tag != "fp32" else float("nan")
+            row = "%s threads=%d: size %.0f MB, phoneme edits %d of %d (%.2f%%), vowel edits %d of %d (%.2f%%), %.2f s compute per 1 s audio" % (
+                tag, threads, mb, edits, total_ref, 100.0 * edits / max(1, total_ref), vedits, vowels_ref,
+                100.0 * vedits / max(1, vowels_ref), secs / dur)
+            say(row)
+            rows.append(row)
+            del s
+    say("SUMMARY")
+    for r in rows:
+        say(r)
 
     open(os.path.join(a.out, "report.txt"), "w", encoding="utf-8").write("\n".join(report) + "\n")
 
