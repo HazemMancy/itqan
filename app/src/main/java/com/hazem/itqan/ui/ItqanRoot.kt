@@ -99,10 +99,11 @@ fun ItqanRoot() {
     }
 
     UpdateDialog(store)
+    AfterUpdateDialog(store)
 
     val q = quran
     if (q == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Palette.Green) }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Palette.GreenText) }
         return
     }
     val plan = remember(q) { Plan.build(q) }

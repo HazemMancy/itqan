@@ -101,6 +101,7 @@ import com.hazem.itqan.mushaf.MushafDownload
 import com.hazem.itqan.mushaf.MushafFonts
 import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.recite.AyahRef
+import com.hazem.itqan.ui.theme.LocalNightPage
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.ui.theme.QuranStyle
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -173,7 +174,10 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
     val place = stringResource(R.string.mushaf_juz, num(quran.juzOf(first.surah, first.number))) + " · " +
         stringResource(R.string.mushaf_hizb, num((Mushaf.quarterOf(first.surah, first.number) + 3) / 4))
 
-    Column(Modifier.fillMaxSize().background(Palette.Cream)) {
+    val night = data.settings.mushafNight
+    // At night with the app in dark mode, the whole screen goes black around the page.
+    CompositionLocalProvider(LocalNightPage provides night) {
+    Column(Modifier.fillMaxSize().background(if (night && Palette.dark) Color.Black else Palette.Cream)) {
         if (wide) {
             // Landscape: one low row with the page's place and its actions as icons, so the page gets the height.
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -184,10 +188,11 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = ::listenPage) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.mushaf_listen_page), tint = Palette.Green) }
-                IconButton(onClick = ::recitePage) { Icon(ItqanIcons.Mic, contentDescription = stringResource(R.string.mushaf_recite_page), tint = Palette.Green) }
+                IconButton(onClick = ::listenPage) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.mushaf_listen_page), tint = Palette.GreenText) }
+                IconButton(onClick = ::recitePage) { Icon(ItqanIcons.Mic, contentDescription = stringResource(R.string.mushaf_recite_page), tint = Palette.GreenText) }
                 FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
-                TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.Green) }
+                NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
+                TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
             }
         } else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
@@ -199,7 +204,8 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                     color = Palette.Muted,
                 )
             }
-            TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.Green) }
+            NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
+            TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
         }
         MushafDownloadCard(store, Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
 
@@ -240,6 +246,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
             }
         }
     }
+    }
 
     tapped?.let { ref ->
         AlertDialog(
@@ -256,7 +263,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                         Mushaf.ayahsOn(quran, right) + if (right < Mushaf.PAGES) Mushaf.ayahsOn(quran, right + 1) else emptyList()
                     } else Mushaf.ayahsOn(quran, p)
                     onRecite(segment(on, quran.ayah(ref.surah, ref.ayah)))
-                }) { Text(stringResource(R.string.mushaf_recite_here), color = Palette.Green) }
+                }) { Text(stringResource(R.string.mushaf_recite_here), color = Palette.GreenText) }
             },
             dismissButton = {
                 TextButton(onClick = {
@@ -265,7 +272,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                     val on = Mushaf.ayahsOn(quran, Mushaf.pageOf(ref.surah, ref.ayah))
                     val from = on.indexOfFirst { it.surah == ref.surah && it.number == ref.ayah }.coerceAtLeast(0)
                     playAyahs(context, quran, store, on.drop(from).map { AyahRef(it.surah, it.number) })
-                }) { Text(stringResource(R.string.mushaf_listen_here), color = Palette.Green) }
+                }) { Text(stringResource(R.string.mushaf_listen_here), color = Palette.GreenText) }
             },
         )
     }
@@ -284,7 +291,19 @@ internal fun FitToggle(fit: Boolean, onChange: (Boolean) -> Unit) {
         Icon(
             if (fit) ItqanIcons.ZoomOut else ItqanIcons.ZoomIn,
             contentDescription = stringResource(if (fit) R.string.mushaf_fit_page else R.string.mushaf_fit_width),
-            tint = Palette.Green,
+            tint = Palette.GreenText,
+        )
+    }
+}
+
+/** Switches the Mushaf pages between the day colours and night reading (a black page with white text). */
+@Composable
+internal fun NightToggle(night: Boolean, onChange: (Boolean) -> Unit) {
+    IconButton(onClick = { onChange(!night) }) {
+        Icon(
+            ItqanIcons.Moon,
+            contentDescription = stringResource(if (night) R.string.mushaf_night_off else R.string.mushaf_night_on),
+            tint = if (night) Palette.GoldText else Palette.Muted,
         )
     }
 }
@@ -310,9 +329,9 @@ private fun ActionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = Palette.Green, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = Palette.GreenText, maxLines = 1)
     }
 }
 
@@ -325,6 +344,7 @@ private const val AYAH_TAG = "ayah"
  */
 @Composable
 private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Modifier, fitWidth: Boolean = false, onTap: (AyahRef) -> Unit) {
+    val night = LocalNightPage.current
     val context = LocalContext.current
     var attempt by remember { mutableIntStateOf(0) }
     val layout by produceState(MushafLayout.loaded()) { value = runCatching { MushafLayout.pages(context) }.getOrNull() }
@@ -337,7 +357,8 @@ private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Mod
     val download by MushafDownload.state.collectAsStateWithLifecycle()
     LaunchedEffect(download) { if (font == PageFont.Failed && MushafFonts.isCached(context, page)) attempt++ }
     Column(
-        modifier.background(Palette.Card, RoundedCornerShape(16.dp)).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
+        modifier.background(Palette.page(night) { Palette.Card }, RoundedCornerShape(16.dp))
+            .border(1.dp, if (night) NightBorder else Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Filling the width, the page is as tall as its text; until its font is ready it keeps a page's proportions.
@@ -352,7 +373,7 @@ private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Mod
             when (val f = font) {
                 is PageFont.Ready -> if (pageLayout != null) ExactPage(pageLayout, f.face, playing, fitWidth, onTap) else ReflowText(quran, page, playing, onTap)
                 PageFont.Loading -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = Palette.Green, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+                    CircularProgressIndicator(color = Palette.GreenText, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.size(10.dp))
                     Text(stringResource(R.string.mushaf_font_loading), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 }
@@ -362,15 +383,18 @@ private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Mod
                             Text(stringResource(R.string.mushaf_font_failed), style = MaterialTheme.typography.bodySmall, color = Palette.Ink)
                             MushafFonts.lastError?.let { Text(stringResource(R.string.mushaf_dl_reason, mushafErrorText(it)), style = MaterialTheme.typography.labelSmall, color = Palette.Muted) }
                         }
-                        TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.retry), color = Palette.Green) }
+                        TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.retry), color = Palette.GreenText) }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 4.dp)) { ReflowText(quran, page, playing, onTap) }
                 }
             }
         }
-        Text(num(page), style = MaterialTheme.typography.labelMedium, color = Palette.GoldText)
+        Text(num(page), style = MaterialTheme.typography.labelMedium, color = Palette.page(night) { Palette.PageLabel })
     }
 }
+
+/** The thin edge of a night page, just visible against a dark screen. */
+internal val NightBorder = Color(0xFF2B2B2B)
 
 private sealed interface PageFont {
     data object Loading : PageFont
@@ -473,6 +497,7 @@ private fun PageGeometry.ayahAt(x: Float, y: Float): AyahRef? {
 @Composable
 private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?, fitWidth: Boolean, onTap: (AyahRef) -> Unit) {
     val context = LocalContext.current
+    val night = LocalNightPage.current
     val density = LocalDensity.current
     val titles = remember { MushafFonts.titles(context) }
     BoxWithConstraints(if (fitWidth) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
@@ -492,6 +517,7 @@ private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?
                 detectTapGestures { pos -> geo.ayahAt(pos.x, pos.y)?.let(onTap) }
             },
         ) {
+            Palette.page(night) {
             ink.typeface = face
             ink.textSize = geo.textSize
             ink.color = Palette.Ink.toArgb()
@@ -509,12 +535,16 @@ private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?
                 val canvas = c.nativeCanvas
                 for (row in geo.rows) {
                     when (val line = row.line) {
-                        is MushafLayout.Line.Text -> for (p in row.words) canvas.drawText(p.word.glyph, p.left, row.baseline, ink)
+                        is MushafLayout.Line.Text -> for (p in row.words) {
+                            ink.color = (if (p.word.marker) Palette.Marker else Palette.Ink).toArgb()
+                            canvas.drawText(p.word.glyph, p.left, row.baseline, ink)
+                        }
                         is MushafLayout.Line.SurahTitle -> drawTitle(canvas, title, line.surah, geo, row)
                         MushafLayout.Line.Basmala -> drawBasmala(canvas, title, geo, row)
                         MushafLayout.Line.Empty -> Unit
                     }
                 }
+            }
             }
         }
     }
@@ -538,7 +568,7 @@ internal fun drawTitle(canvas: android.graphics.Canvas, paint: Paint, surah: Int
     val cx = geo.left + geo.width / 2f
     val cy = row.top + row.height / 2f
     paint.textSize = size
-    paint.color = Palette.Gold.toArgb()
+    paint.color = Palette.Frame.toArgb()
     drawCentered(canvas, paint, frame, cx, cy)
     paint.textSize = size * 0.67f
     paint.color = Palette.Ink.toArgb()
@@ -582,7 +612,8 @@ private fun ReflowText(quran: Quran, page: Int, playing: AyahRef?, onTap: (AyahR
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth
         val h = constraints.maxHeight
-        val layout = remember(page, w, h) { fitPage(quran, ayahs, measurer, density, w, h) }
+        val night = LocalNightPage.current
+        val layout = remember(page, w, h, night) { fitPage(quran, ayahs, measurer, density, w, h, night) }
         val playRange = playing?.let { ref -> layout.layoutInput.text.getStringAnnotations(AYAH_TAG, 0, layout.layoutInput.text.length).firstOrNull { it.item == "${ref.surah}:${ref.ayah}" } }
         val highlight = remember(layout, playRange) { playRange?.let { layout.getPathForRange(it.start, it.end) } }
         val top = ((h - layout.size.height) / 2f).coerceAtLeast(0f)
@@ -613,8 +644,9 @@ private fun fitPage(
     density: androidx.compose.ui.unit.Density,
     w: Int,
     h: Int,
+    night: Boolean,
 ): TextLayoutResult {
-    val style = QuranStyle.copy(textDirection = TextDirection.Rtl, textAlign = TextAlign.Justify)
+    val style = QuranStyle.copy(textDirection = TextDirection.Rtl, textAlign = TextAlign.Justify, color = Palette.page(night) { Palette.Ink })
     fun measure(size: Float): TextLayoutResult =
         measurer.measure(pageText(quran, ayahs, size), style.copy(fontSize = size.sp, lineHeight = (size * 1.9f).sp), constraints = Constraints(maxWidth = w.coerceAtLeast(1)), density = density)
     val key = Triple(ayahs.first().surah * 1000 + ayahs.first().number, w, h)

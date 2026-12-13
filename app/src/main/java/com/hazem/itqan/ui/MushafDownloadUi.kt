@@ -71,7 +71,7 @@ fun MushafDownloadCard(store: Store, modifier: Modifier = Modifier, showDone: Bo
         State.Complete -> if (showDone) {
             ItqanCard(modifier, padding = 14.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(20.dp))
+                    Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.size(8.dp))
                     Text(stringResource(R.string.mushaf_dl_done), style = MaterialTheme.typography.bodyMedium)
                 }
@@ -111,10 +111,10 @@ fun MushafDownloadCard(store: Store, modifier: Modifier = Modifier, showDone: Bo
 private fun DownloadBox(modifier: Modifier, text: String, fraction: Float, reason: String?, button: String, speed: String? = null, onClick: () -> Unit) {
     ItqanCard(modifier, padding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(ItqanIcons.Download, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(20.dp))
+            Icon(ItqanIcons.Download, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
             Spacer(Modifier.size(8.dp))
             Text(stringResource(R.string.mushaf_dl_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClick) { Text(button, color = Palette.Green) }
+            TextButton(onClick = onClick) { Text(button, color = Palette.GreenText) }
         }
         Text(text, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
         if (speed != null) Text(speed, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
@@ -123,7 +123,7 @@ private fun DownloadBox(modifier: Modifier, text: String, fraction: Float, reaso
         LinearProgressIndicator(
             progress = { fraction.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().height(6.dp),
-            color = Palette.Green,
+            color = Palette.GreenText,
             trackColor = Palette.Line,
         )
     }

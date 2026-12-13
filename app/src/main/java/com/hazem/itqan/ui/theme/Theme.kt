@@ -1,7 +1,9 @@
 package com.hazem.itqan.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -22,17 +24,45 @@ import com.hazem.itqan.R
 object Palette {
     @Volatile var dark = false
 
-    private fun pick(light: Long, night: Long) = Color(if (dark) night else light)
+    /**
+     * True while a Mushaf page is drawn for night reading (see [page]): a black page, white text, and the dark-mode
+     * highlight colours whatever the app's own theme.
+     */
+    @Volatile var nightPage = false
+        private set
+
+    private fun pick(light: Long, night: Long) = Color(if (dark || nightPage) night else light)
+
+    /** Runs [block] (a Mushaf page's drawing) with the night-reading colours when [night] is on. */
+    inline fun <T> page(night: Boolean, block: () -> T): T {
+        if (!night) return block()
+        val was = nightPage
+        setNightPage(true)
+        try {
+            return block()
+        } finally {
+            setNightPage(was)
+        }
+    }
+
+    @PublishedApi internal fun setNightPage(on: Boolean) {
+        nightPage = on
+    }
 
     val Green get() = pick(0xFF1E5B45, 0xFF358A68)
     val GreenDark get() = pick(0xFF153F31, 0xFF276A50)
+    /**
+     * Green for text, icons and thin marks on the page or a card. In dark mode the button green is too dim for text on a
+     * near-black background, so text takes a lighter green.
+     */
+    val GreenText get() = pick(0xFF1E5B45, 0xFF6FCB9F)
     val Gold get() = pick(0xFFC9A24A, 0xFFD2AE5C)
     /** The background of the word being recited. */
     val SoftGold get() = pick(0xFFF3DFA6, 0xFF5C4B1F)
     val GoldText get() = pick(0xFF8A6416, 0xFFE2C070)
     val Cream get() = pick(0xFFF7F1E3, 0xFF111614)
-    val Card get() = pick(0xFFFFFDF7, 0xFF1A211D)
-    val Ink get() = pick(0xFF1F2A24, 0xFFE9E4D6)
+    val Card get() = if (nightPage) Color.Black else pick(0xFFFFFDF7, 0xFF1A211D)
+    val Ink get() = if (nightPage) Color(0xFFF7F7F2) else pick(0xFF1F2A24, 0xFFE9E4D6)
     val Muted get() = pick(0xFF5D6B63, 0xFF9CAAA2)
     val Line get() = pick(0xFFEDE4CC, 0xFF2F3934)
     val NextBg get() = pick(0xFFF7EBCB, 0xFF3A321F)
@@ -43,7 +73,17 @@ object Palette {
     /** Tashkeel (haraka) mistakes: a violet kept apart from the red of word mistakes and from the gold and green. */
     val Haraka get() = pick(0xFF7A3DB8, 0xFFC9A2F2)
     val HarakaBg get() = pick(0xFFEFE5FA, 0xFF35264A)
+
+    /** The ornamented surah frame on the page: gold by day, a vivid copper at night so it stands out on black. */
+    val Frame get() = if (nightPage) Color(0xFFE8803F) else Gold
+    /** The ayah markers on the page: the ink by day, a clear green at night. */
+    val Marker get() = if (nightPage) Color(0xFF4FC79C) else Ink
+    /** The page number and the place on the page: gold by day, light grey at night. */
+    val PageLabel get() = if (nightPage) Color(0xFFB8B8B8) else GoldText
 }
+
+/** Whether the Mushaf pages are drawn for night reading: black page, white text (its own choice, apart from the theme). */
+val LocalNightPage = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 val Plex = FontFamily(
     Font(R.font.plex_arabic_regular, FontWeight.Normal),
@@ -113,9 +153,9 @@ fun ItqanTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () ->
             error = Color(0xFFA23B2A),
         )
     }
-    MaterialTheme(
-        colorScheme = colors,
-        typography = ItqanTypography,
-        content = content,
-    )
+    MaterialTheme(colorScheme = colors, typography = ItqanTypography) {
+        // Text and icons with no colour of their own take the theme's ink. Without this they would be black (Compose's
+        // default outside a Surface), which can't be read in dark mode.
+        CompositionLocalProvider(LocalContentColor provides Palette.Ink, content = content)
+    }
 }

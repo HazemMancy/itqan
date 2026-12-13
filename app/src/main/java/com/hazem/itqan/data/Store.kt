@@ -19,6 +19,8 @@ data class Settings(
     val autoUpdateCheck: Boolean = true,
     val lastUpdateCheck: Long = 0,
     val skippedVersion: String? = null,
+    /** The app version that last opened, to say after an update what was kept and what still needs downloading. */
+    val lastSeenVersion: String? = null,
     /** A short vibration the moment a mistake is caught while reciting. */
     val mistakeVibrate: Boolean = true,
     /** A soft tone the moment a mistake is caught while reciting. */
@@ -43,6 +45,8 @@ data class Settings(
     val mushafTwoPages: Boolean = true,
     /** In landscape or on a tablet: each page fills its width (scrolling down the page) instead of fitting whole. */
     val mushafFitWidth: Boolean = true,
+    /** Night reading: the Mushaf pages drawn black with white text, whatever the app's own theme. */
+    val mushafNight: Boolean = false,
     /** The Mushaf page last open. */
     val lastMushafPage: Int = 1,
     /** Download the whole Mushaf (all page fonts) on its own; off once the reader pauses it. */
@@ -135,6 +139,9 @@ class Store private constructor(private val prefs: SharedPreferences) {
         d.copy(ayahStats = stats, recitedDays = if (mistaken.isEmpty() && clean.isEmpty()) d.recitedDays else d.recitedDays + today)
     }
 
+    /** Replaces everything with [d] (a restored backup). */
+    fun replaceAll(d: AppData) = update { d }
+
     /** Takes an ayah off the mistake history. */
     fun forgetAyah(surah: Int, ayah: Int) = update { it.copy(ayahStats = it.ayahStats - "$surah:$ayah") }
 
@@ -157,6 +164,36 @@ class Store private constructor(private val prefs: SharedPreferences) {
 
         fun today(): Long = LocalDate.now().toEpochDay()
 
+        private const val BACKUP_APP = "itqan"
+        private const val BACKUP_FORMAT = 1
+
+        /** A backup file: the progress, the plan, the mistake history and the settings, as JSON. */
+        fun backup(d: AppData, appVersion: String): String = JSONObject().apply {
+            put("app", BACKUP_APP)
+            put("format", BACKUP_FORMAT)
+            put("appVersion", appVersion)
+            put("savedAt", System.currentTimeMillis())
+            put("data", encode(d))
+        }.toString(1)
+
+        /**
+         * Reads a backup file, or returns null when it isn't one. What belongs to this phone only (update checks) stays
+         * as it is now.
+         */
+        fun restore(text: String, now: AppData): AppData? = runCatching {
+            val o = JSONObject(text)
+            if (o.optString("app") != BACKUP_APP || o.optInt("format", 0) !in 1..BACKUP_FORMAT) return null
+            val d = decode(o.getJSONObject("data"))
+            d.copy(
+                settings = d.settings.copy(
+                    lastUpdateCheck = now.settings.lastUpdateCheck,
+                    skippedVersion = now.settings.skippedVersion,
+                    lastSeenVersion = now.settings.lastSeenVersion,
+                    autoUpdateCheck = now.settings.autoUpdateCheck,
+                ),
+            )
+        }.getOrNull()
+
         private const val HARAKAT_DEFAULT_ON = "harakatDefaultOn108"
 
         fun encode(d: AppData): JSONObject = JSONObject().apply {
@@ -170,6 +207,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("autoUpdateCheck", s.autoUpdateCheck)
                 put("lastUpdateCheck", s.lastUpdateCheck)
                 putOpt("skippedVersion", s.skippedVersion)
+                putOpt("lastSeenVersion", s.lastSeenVersion)
                 put("mistakeVibrate", s.mistakeVibrate)
                 put("mistakeSound", s.mistakeSound)
                 put("tajweedCheck", s.tajweedCheck)
@@ -182,6 +220,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("rangeRepeat", s.rangeRepeat)
                 put("mushafTwoPages", s.mushafTwoPages)
                 put("mushafFitWidth", s.mushafFitWidth)
+                put("mushafNight", s.mushafNight)
                 put("lastMushafPage", s.lastMushafPage)
                 put("mushafAutoDownload", s.mushafAutoDownload)
                 put("theme", s.theme.name)
@@ -228,6 +267,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 autoUpdateCheck = s.optBoolean("autoUpdateCheck", true),
                 lastUpdateCheck = s.optLong("lastUpdateCheck", 0),
                 skippedVersion = if (s.isNull("skippedVersion")) null else s.optString("skippedVersion"),
+                lastSeenVersion = if (s.isNull("lastSeenVersion")) null else s.optString("lastSeenVersion"),
                 mistakeVibrate = s.optBoolean("mistakeVibrate", true),
                 mistakeSound = s.optBoolean("mistakeSound", true),
                 tajweedCheck = s.optBoolean("tajweedCheck", false),
@@ -240,6 +280,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 rangeRepeat = s.optInt("rangeRepeat", 1).coerceIn(1, 20),
                 mushafTwoPages = s.optBoolean("mushafTwoPages", true),
                 mushafFitWidth = s.optBoolean("mushafFitWidth", true),
+                mushafNight = s.optBoolean("mushafNight", false),
                 lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
                 mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
                 theme = ThemeMode.entries.firstOrNull { it.name == s.optString("theme") } ?: ThemeMode.SYSTEM,

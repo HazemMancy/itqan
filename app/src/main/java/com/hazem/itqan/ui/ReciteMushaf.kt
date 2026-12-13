@@ -64,6 +64,7 @@ import com.hazem.itqan.mushaf.MushafFonts
 import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.recite.WordPos
+import com.hazem.itqan.ui.theme.LocalNightPage
 import com.hazem.itqan.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -174,10 +175,12 @@ fun RecitePages(passage: Passage, marks: PageMarks, twoPages: Boolean, focusAyah
 @Composable
 private fun RecitePage(page: Int, marks: PageMarks, modifier: Modifier, fitWidth: Boolean = false) {
     val context = LocalContext.current
+    val night = LocalNightPage.current
     val layout by produceState(MushafLayout.loaded()) { value = runCatching { MushafLayout.pages(context) }.getOrNull() }
     val face by produceState<Typeface?>(null, page) { value = MushafFonts.page(context, page) }
     Column(
-        modifier.background(Palette.Card, RoundedCornerShape(16.dp)).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).padding(8.dp),
+        modifier.background(Palette.page(night) { Palette.Card }, RoundedCornerShape(16.dp))
+            .border(1.dp, if (night) NightBorder else Palette.Line, RoundedCornerShape(16.dp)).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val pageLayout = layout?.getOrNull(page - 1)
@@ -194,11 +197,11 @@ private fun RecitePage(page: Int, marks: PageMarks, modifier: Modifier, fitWidth
                 MarkedPage(pageLayout, f, marks, fitWidth)
             } else {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = Palette.Green, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+                    CircularProgressIndicator(color = Palette.GreenText, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
                 }
             }
         }
-        Text(num(page), style = MaterialTheme.typography.labelMedium, color = Palette.GoldText)
+        Text(num(page), style = MaterialTheme.typography.labelMedium, color = Palette.page(night) { Palette.PageLabel })
     }
 }
 
@@ -249,6 +252,7 @@ private fun PageMarks.focusRow(geo: PageGeometry): Int? {
 @Composable
 private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks, fitWidth: Boolean) {
     val context = LocalContext.current
+    val night = LocalNightPage.current
     val density = LocalDensity.current
     val titles = remember { MushafFonts.titles(context) }
     BoxWithConstraints(if (fitWidth) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
@@ -269,6 +273,7 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                     detectTapGestures { pos -> marks.mistakeAt(geo, pos.x, pos.y)?.let(tap) }
                 },
         ) {
+            Palette.page(night) {
             ink.typeface = face
             ink.textSize = geo.textSize
             val pad = geo.textSize * 0.08f
@@ -328,12 +333,12 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                             if (marks.covered(word)) continue
                             ink.color = when {
                                 !marks.inPassage(word) -> Palette.Ink.copy(alpha = 0.3f).toArgb()
-                                word.marker -> (if (word.ayah in marks.clean) Palette.Green else Palette.Ink).toArgb()
+                                word.marker -> (if (word.ayah in marks.clean) Palette.GreenText else Palette.Marker).toArgb()
                                 marks.hide && word.ayah == marks.next && word.ayah !in marks.shown -> Palette.GoldText.toArgb()
                                 else -> marks.look(word).let { look ->
                                     when {
                                         look.mistake -> look.mistakeColor
-                                        look.recited -> Palette.Green
+                                        look.recited -> Palette.GreenText
                                         else -> Palette.Ink
                                     }
                                 }.toArgb()
@@ -359,6 +364,7 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())),
                     )
                 }
+            }
             }
         }
     }

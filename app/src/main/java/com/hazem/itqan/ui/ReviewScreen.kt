@@ -74,7 +74,7 @@ fun ReviewScreen(quran: Quran, store: Store, progress: Progress, onRecite: (Pass
             LinearProgressIndicator(
                 progress = { if (total == 0) 0f else ratedStates.size.toFloat() / total },
                 modifier = Modifier.fillMaxWidth(),
-                color = Palette.Green,
+                color = Palette.GreenText,
                 trackColor = Palette.Line,
             )
             due.forEach { s ->
@@ -139,9 +139,9 @@ private fun DueCard(quran: Quran, s: PortionState, onRecite: () -> Unit, onRate:
         }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick = onRecite, modifier = Modifier.fillMaxWidth()) {
-            Icon(ItqanIcons.Mic, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(18.dp))
+            Icon(ItqanIcons.Mic, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(18.dp))
             Spacer(Modifier.size(6.dp))
-            Text(stringResource(R.string.review_recite), color = Palette.Green)
+            Text(stringResource(R.string.review_recite), color = Palette.GreenText)
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -166,7 +166,7 @@ private fun RateButton(label: String, fg: Color, bg: Color, modifier: Modifier, 
 private fun RatedCard(quran: Quran, s: PortionState, today: Long) {
     ItqanCard(padding = 14.dp, background = Palette.GreenTint) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.Green, modifier = Modifier.size(20.dp))
+            Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
             Spacer(Modifier.size(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(passageTitle(quran, s.passage) + " · " + passageRange(s.passage), style = MaterialTheme.typography.titleSmall)
@@ -174,7 +174,7 @@ private fun RatedCard(quran: Quran, s: PortionState, today: Long) {
                 Text(
                     if (days <= 1) stringResource(R.string.next_tomorrow) else stringResource(R.string.next_in_days, num(days)),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Palette.Green,
+                    color = Palette.GreenText,
                 )
             }
         }
@@ -227,7 +227,7 @@ private fun StatTile(value: String, label: String, modifier: Modifier) {
             .padding(vertical = 14.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(value, style = MaterialTheme.typography.headlineSmall, color = Palette.Green)
+        Text(value, style = MaterialTheme.typography.headlineSmall, color = Palette.GreenText)
         Text(label, style = MaterialTheme.typography.labelSmall, color = Palette.Muted, textAlign = TextAlign.Center)
     }
 }

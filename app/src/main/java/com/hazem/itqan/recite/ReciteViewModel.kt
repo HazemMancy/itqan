@@ -169,8 +169,17 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private var session: TilawaSession? = null
     private var collector: Job? = null
     private var feeder: Job? = null
-    private var mic: MicReader? = null
+    private var mic: AudioSource? = null
     private var finishing = false
+
+    /** Test only: when set, a take reads this 16 kHz audio at real speed instead of the microphone. */
+    internal var testAudio: FloatArray? = null
+    /** Test only: changes the expected words of an ayah before its harakat check (to make a tashkeel mistake). */
+    internal var testWords: ((AyahRef, List<String>) -> List<String>)? = null
+    /** Test only: the wall-clock time of the take's audio time 0, and when the engine first placed the reader on each word. */
+    internal val testAudioStart: Long get() = audioStart
+    internal fun testFirstSeen(): Map<WordPos, Long> = HashMap(firstSeen)
+
     private var takeId = 0
 
     init {
@@ -237,6 +246,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         ring.clear()
         HarakatModel.refresh(getApplication())
         harakatOn = store.current.settings.harakatCheck && HarakatModel.ready
+        // The tashkeel model's first run is slow (loading and first-run allocations): pay for it now, not at the first word.
+        if (harakatOn) viewModelScope.launch { HarakatModel.warmUp(getApplication()) }
         lastAyah = null
         ayahStartMs = 0L
         partialJob = null
@@ -283,7 +294,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     /** Reads the microphone on a thread of its own and hands the audio to the session in order. */
     private fun openMic(s: TilawaSession, id: Int) {
         val chunks = Channel<FloatArray>(Channel.UNLIMITED)
-        val reader = MicReader(
+        val fed = testAudio
+        val reader: AudioSource = if (fed != null) PcmFeed(fed, onChunk = { samples ->
+            if (audioStart == 0L) audioStart = SystemClock.elapsedRealtime() - samples.size * 1000L / MicReader.RATE
+            chunks.trySend(samples)
+        }, onStop = { chunks.close() }) else MicReader(
             onChunk = { samples ->
                 if (audioStart == 0L) audioStart = SystemClock.elapsedRealtime() - samples.size * 1000L / MicReader.RATE
                 chunks.trySend(samples)
@@ -299,6 +314,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         )
         reader.start()
         mic = reader
+        if (harakatOn) harakatTicker(id)
         feeder = viewModelScope.launch(Dispatchers.Default) {
             try {
                 for (c in chunks) {
@@ -308,6 +324,20 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Throwable) {
                 if (id == takeId && !finishing) _ui.update { it.copy(error = e.message ?: e.javaClass.simpleName) }
+            }
+        }
+    }
+
+    /** While the take listens, checks the word being recited once it has settled (see [checkHarakatSoFar]). */
+    private fun harakatTicker(id: Int) {
+        viewModelScope.launch {
+            while (id == takeId && !finishing) {
+                delay(TICK_MS)
+                val u = _ui.value
+                if (u.phase != Phase.LISTENING || audioStart == 0L) continue
+                val word = u.current ?: continue
+                val seen = firstSeen[word] ?: continue
+                if (audioNow() - seen >= SETTLE_MS) checkHarakatSoFar(word, settled = true)
             }
         }
     }
@@ -662,18 +692,25 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val u = _ui.value
         val p = u.passage
         if (u.mode != ReciteMode.FREE && p != null && !p.contains(ref.surah, ref.ayah)) return
-        val words = q.ayah(ref.surah, ref.ayah).words
+        val words = expectedWords(q, ref)
         if (WordPos(ref.surah, ref.ayah, words.size) !in u.recited) return
         val rate = MicReader.RATE / 1000L
-        val from = maxOf(0L, startMs - HARAKAT_LEAD_MS) * rate
         val to = (endMs + HARAKAT_TAIL_MS) * rate
-        if (to - from > HarakatModel.MAX_SAMPLES) return // a long ayah: not checked yet
+        // The words the checks during the ayah already covered aren't checked again: from the last of them (as a lead-in)
+        // to the ayah's end. This also lets a long ayah be checked, which didn't fit the model whole.
+        val whole = maxOf(0L, startMs - HARAKAT_LEAD_MS) * rate
+        val lead = if (ref == lastAyah && partialDone >= 1) partialDone else 1
+        val from = if (lead == 1) whole else windowStartMs(ref, lead) * rate
+        if (to - from > HarakatModel.MAX_SAMPLES) return // still too long to check
         val audio = ring.slice(from, to) ?: return
+        val skip = if (lead > 1) 1 else 0
         val id = takeId
         val app = getApplication<Application>()
         harakatJobs += viewModelScope.launch {
-            val wrong = runCatching { HarakatModel.check(app, audio, words) }.getOrDefault(emptyList())
-            if (id == takeId) addHaraka(ref, wrong)
+            val t0 = SystemClock.elapsedRealtime()
+            val wrong = runCatching { HarakatModel.check(app, audio, words.subList(lead - 1, words.size)) }.getOrDefault(emptyList())
+            LatencyLog.harakat(SystemClock.elapsedRealtime() - t0)
+            if (id == takeId) addHaraka(ref, shift(wrong, lead - 1, skip))
         }
     }
 
@@ -681,33 +718,62 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      * Checks the harakat of the ayah in progress on the words heard so far, while the reader goes on: a word read with
      * another haraka is flagged and announced a word or so after it, not only once the ayah is over. The word being
      * recited is left out (it may be half said), and so is the last letter checked, which may still be a pause. One check
-     * runs at a time; the next starts from the word the reader has reached by then. The whole ayah is checked again at
-     * its end ([checkHarakat]), and a mistake already shown isn't announced twice.
+     * runs at a time; the next starts from the word the reader has reached by then. The words not checked yet are
+     * checked at the ayah's end ([checkHarakat]), and a mistake already shown isn't announced twice. With [settled] the
+     * word being recited is checked too: [harakatTicker] passes it once [SETTLE_MS] of audio have come after the engine
+     * placed the reader on it, so a wrong haraka doesn't wait for the next word to be recited.
      */
-    private fun checkHarakatSoFar(word: WordPos) {
+    private fun checkHarakatSoFar(word: WordPos, settled: Boolean = false) {
         if (!harakatOn || partialJob?.isActive == true) return
         val ref = word.ayahRef
         if (ref != lastAyah || ref in harakatChecked) return
-        val upTo = word.word - 1
+        val upTo = if (settled) word.word else word.word - 1
         if (upTo < PARTIAL_MIN_WORDS || upTo <= partialDone) return
         val q = quran ?: return
         val u = _ui.value
         val p = u.passage
         if (u.mode != ReciteMode.FREE && p != null && !p.contains(ref.surah, ref.ayah)) return
-        val words = q.ayah(ref.surah, ref.ayah).words
+        val words = expectedWords(q, ref)
         if (upTo >= words.size) return
+        // Only the new words are checked, with the last word already checked as a lead-in and the audio from just before
+        // it: the model then hears a second or two instead of the whole ayah so far, so each check takes a fraction of
+        // the time and leaves the processor to the recognition engine.
+        val lead = maxOf(1, partialDone)
         val rate = MicReader.RATE / 1000L
-        val from = maxOf(0L, ayahStartMs - HARAKAT_LEAD_MS) * rate
+        val from = windowStartMs(ref, lead) * rate
         val to = ring.total
         if (to - from > HarakatModel.MAX_SAMPLES) return
         val audio = ring.slice(from, to) ?: return
+        val skip = if (partialDone >= 1) 1 else 0
         partialDone = upTo
         val id = takeId
         val app = getApplication<Application>()
         partialJob = viewModelScope.launch {
-            val wrong = runCatching { HarakatModel.check(app, audio, words.take(upTo)) }.getOrDefault(emptyList())
-            if (id == takeId && _ui.value.phase == Phase.LISTENING) addHaraka(ref, wrong)
+            val t0 = SystemClock.elapsedRealtime()
+            val wrong = runCatching { HarakatModel.check(app, audio, words.subList(lead - 1, upTo)) }.getOrDefault(emptyList())
+            LatencyLog.harakat(SystemClock.elapsedRealtime() - t0)
+            if (id == takeId && _ui.value.phase == Phase.LISTENING) addHaraka(ref, shift(wrong, lead - 1, skip))
         }
+    }
+
+    /**
+     * Audio time to start a harakat check of [ref] from, when its word [lead] (1-based) is the first word checked: a
+     * little before the engine placed the reader on the word before it, or the ayah's start for its first word.
+     */
+    private fun windowStartMs(ref: AyahRef, lead: Int): Long {
+        val ayahFrom = maxOf(0L, ayahStartMs - HARAKAT_LEAD_MS)
+        if (lead <= 1) return ayahFrom
+        val before = firstSeen[WordPos(ref.surah, ref.ayah, lead - 1)] ?: return ayahFrom
+        return (before - WINDOW_MARGIN_MS).coerceAtLeast(ayahFrom)
+    }
+
+    /** Moves results of a check that started at word [offset] (0-based) back to the ayah's numbering, dropping the first [skip]. */
+    private fun shift(wrong: List<Harakat.Wrong>, offset: Int, skip: Int): List<Harakat.Wrong> =
+        wrong.filter { it.word >= skip }.map { w -> Harakat.Wrong(w.word + offset, w.expected, w.heard).also { it.letter = w.letter } }
+
+    private fun expectedWords(q: Quran, ref: AyahRef): List<String> {
+        val words = q.ayah(ref.surah, ref.ayah).words
+        return testWords?.invoke(ref, words) ?: words
     }
 
     /** Shows and announces the haraka mistakes [wrong] found in [ref] (each word once). */
@@ -787,6 +853,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val HARAKAT_WAIT_MS = 6_000L
         /** The harakat check during an ayah starts once this many of its words are fully heard. */
         private const val PARTIAL_MIN_WORDS = 2
+        /** How far before the engine placed the reader on a word a windowed harakat check starts. */
+        private const val WINDOW_MARGIN_MS = 400L
+        /** Audio after the engine placed the reader on a word before the word itself is checked for harakat. */
+        private const val SETTLE_MS = 350L
+        private const val TICK_MS = 80L
 
         private const val MAX_TAJWEED = 20
 
@@ -794,7 +865,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private val EARLY_CLASSES = setOf("wrong_word", "added_word")
         private const val EARLY_CONFIDENCE = 0.6
         /** About one model step (320 ms of audio): a suspicion that survives it is rarely dropped. */
-        private const val EARLY_HOLD_MS = 350L
+        private const val EARLY_HOLD_MS = 200L
         /** Instant mode: a suspicion this clear (the engine's confidence in what it heard) shows with no wait at all. */
         private const val INSTANT_CONFIDENCE = 0.75
 
@@ -815,6 +886,58 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
+/** Where a take's audio comes from: the microphone, or (in tests) a recording played at real speed. */
+internal interface AudioSource {
+    fun start()
+    fun halt()
+    fun stop()
+}
+
+/**
+ * Test only: hands [audio] (16 kHz mono) over in 40 ms chunks at real speed, as the microphone would, then [tailMs] of
+ * silence, so a test measures the same delays a reader would see.
+ */
+internal class PcmFeed(
+    private val audio: FloatArray,
+    private val onChunk: (FloatArray) -> Unit,
+    private val onStop: () -> Unit,
+    private val tailMs: Long = 3_000,
+) : AudioSource {
+    @Volatile private var running = true
+    private var feeder: Thread? = null
+
+    override fun start() {
+        feeder = thread(name = "itqan-test-audio") {
+            val chunk = MicReader.RATE / 25
+            val total = audio.size + (tailMs * MicReader.RATE / 1000).toInt()
+            val t0 = SystemClock.elapsedRealtime()
+            var at = 0
+            try {
+                while (running && at < total) {
+                    val due = t0 + at * 1000L / MicReader.RATE
+                    val wait = due - SystemClock.elapsedRealtime()
+                    if (wait > 0) Thread.sleep(wait)
+                    val n = minOf(chunk, total - at)
+                    onChunk(FloatArray(n) { i -> if (at + i < audio.size) audio[at + i] else 0f })
+                    at += n
+                }
+            } catch (_: InterruptedException) {
+            } finally {
+                onStop()
+            }
+        }
+    }
+
+    override fun halt() {
+        running = false
+    }
+
+    override fun stop() {
+        halt()
+        feeder?.join(1_000)
+    }
+}
+
 /**
  * The microphone at 16 kHz mono (`VOICE_RECOGNITION`, so no echo cancellation or gain control), read in 40 ms chunks on
  * a thread of its own. Reports loudness and how long it has heard only silence, so a muted or busy microphone shows.
@@ -823,12 +946,12 @@ internal class MicReader(
     private val onChunk: (FloatArray) -> Unit,
     private val onLevel: (level: Float, silentForMs: Long) -> Unit,
     private val onStop: () -> Unit,
-) {
+) : AudioSource {
     @Volatile private var running = true
     private var reader: Thread? = null
 
     @SuppressLint("MissingPermission") // The screen asks for RECORD_AUDIO before starting a take.
-    fun start() {
+    override fun start() {
         val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (min <= 0) throw IllegalStateException(ReciteViewModel.ERR_MIC)
         val record = try {
@@ -876,12 +999,12 @@ internal class MicReader(
     }
 
     /** Stops within one read, from any thread. */
-    fun halt() {
+    override fun halt() {
         running = false
     }
 
     /** Stops and waits for the last chunk to be handed over. */
-    fun stop() {
+    override fun stop() {
         halt()
         reader?.join(1_000)
     }

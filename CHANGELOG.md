@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.2
+
+- The first signed release of Itqan. It installs as its own app, "إتقان" / "Itqan", beside the preview builds, and from now on updates itself from Settings > Updates to each new signed release. The preview ("إتقان (تجريبي)") can be uninstalled once this one is installed; its progress and downloads stay with it, so the Mushaf and the models download again once in the signed app.
+- Faster tashkeel alerts. A word read with another haraka is now checked about a third of a second after it is said, instead of waiting until the next word is finished, and each check listens only to the newest words instead of the whole ayah so far, so it takes about a quarter of the time and leaves the processor to the recitation engine. On an Android emulator with real recitation (Al-Husary, Surat Al-Mulk), a tashkeel mistake now shows 0.5 to 0.9 seconds after the word, down from 1.5 to 2.9 seconds, with no false alarms on correct recitation before or after. Long ayahs, which were too long to check whole, are now checked too.
+- Word mistakes: on the same test a wrong word shows 2 to 3.7 seconds after it starts. Nearly all of that is the recognition engine making sure; the app adds a few hundredths of a second. A clear wrong word that waits for a second look now waits 0.2 seconds instead of 0.35.
+- A smaller mistake note: one line under the page with a coloured dot, the mistake, a short "retry" button and a close button, and it hides itself after six seconds. Tap the coloured word for the full explanation and the listen button.
+- Dark mode: every text and icon is readable on dark screens, including Settings, and the green used for text is lighter in dark mode.
+- Night reading for the Mushaf, on its own switch (Settings, and the moon button above the page): a black page with white text, an orange surah frame, green ayah markers and a light gray page number, whatever the app's own theme. The red and violet mistake colours stay clear on it.
+- Downloads are kept through updates: the Mushaf, the recitation model and the tashkeel model already were, and reciter audio now moves from the phone's cache (which Android may clear) to the app's own storage. An older tashkeel model file or a half-finished download is removed. After each update a short note says everything was kept, or lists what still needs downloading and its size, with a button to download it now.
+- Backup: Settings > Backup saves your progress, plan, mistake history and settings to a file you choose, and restores them from one, for a new phone or a reinstall.
+- A new speed test runs on an Android emulator on GitHub for each change to recognition, with the figures shown on the run. A phone's figures differ from an emulator's.
+- This release was built and tested on GitHub. It was not tried on a phone before release.
+
 ## 1.2.1
 
 - Update popup: Itqan now checks for a new version each time it is opened (and again when you come back to it after six hours), and shows "Update available" with the choice to update now or later.

@@ -43,7 +43,7 @@ fun LatencyScreen(onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
             Text(stringResource(R.string.latency_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = { LatencyLog.clear() }) { Text(stringResource(R.string.latency_clear), color = Palette.Green) }
+            TextButton(onClick = { LatencyLog.clear() }) { Text(stringResource(R.string.latency_clear), color = Palette.GreenText) }
         }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),

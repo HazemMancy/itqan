@@ -33,12 +33,23 @@ object LatencyLog {
         val all: List<Alert> = emptyList(),
         val threads: Int = 0,
         val model: String? = null,
+        /** How long the tashkeel model took per check, on average and at most, and how many checks ran. */
+        val harakatAvgMs: Long? = null,
+        val harakatMaxMs: Long? = null,
+        val harakatRuns: Int = 0,
     )
 
     private val _stats = MutableStateFlow(Stats())
     val stats: StateFlow<Stats> = _stats.asStateFlow()
 
     private var lagSum = 0L
+    private var harakatSum = 0L
+
+    fun harakat(ms: Long) = _stats.update {
+        val n = it.harakatRuns + 1
+        harakatSum += ms
+        it.copy(harakatAvgMs = harakatSum / n, harakatMaxMs = maxOf(it.harakatMaxMs ?: 0, ms), harakatRuns = n)
+    }
 
     fun engine(threads: Int, model: String?) = _stats.update { it.copy(threads = threads, model = model) }
 
@@ -66,6 +77,7 @@ object LatencyLog {
 
     fun clear() {
         lagSum = 0
+        harakatSum = 0
         _stats.update { Stats(threads = it.threads, model = it.model) }
     }
 

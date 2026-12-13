@@ -1,0 +1,75 @@
+name: Latency
+
+# Measures how long a word mistake and a tashkeel mistake take to show, on an Android emulator, with real recitation
+# (Al-Husary, the same audio the app plays) fed to a take at real speed. The figures appear as notes on the run.
+# An emulator runs on the CI machine's processor, so a phone's figures differ.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/latency.yml'
+      - '.github/scripts/latency.sh'
+      - 'app/src/androidTest/**'
+      - 'app/src/main/java/com/hazem/itqan/recite/**'
+      - 'app/src/main/java/com/hazem/itqan/harakat/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: latency-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  latency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Recitation audio
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          out=app/src/androidTest/assets/latency
+          mkdir -p "$out"
+          # 67:1-5 are 5242-5246 and 112:1 is 6222 in the whole-Quran numbering.
+          for pair in 67_1:5242 67_2:5243 67_3:5244 67_5:5246 112_1:6222; do
+            name=${pair%%:*}; n=${pair##*:}
+            curl -fsSL --retry 4 -o "/tmp/$name.mp3" "https://cdn.islamic.network/quran/audio/128/ar.husary/$n.mp3"
+            ffmpeg -loglevel error -y -i "/tmp/$name.mp3" -ac 1 -ar 16000 -f f32le "$out/$name.f32"
+          done
+          ls -l "$out"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build the test APKs
+        run: |
+          set -o pipefail
+          ./gradlew --stacktrace -Pitqan.x86=true assembleDebug assembleDebugAndroidTest 2>&1 | tee /tmp/gradle.log || {
+            grep -E '^e: |error:|FAILED' /tmp/gradle.log | head -n 40 | while IFS= read -r l; do echo "::error title=Build::${l}"; done
+            exit 1
+          }
+
+      - name: Run on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/latency.sh
