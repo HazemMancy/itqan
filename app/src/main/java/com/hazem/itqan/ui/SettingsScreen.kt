@@ -293,16 +293,12 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     if (on) HarakatModel.ensure(context)
                 }
                 Spacer(Modifier.height(6.dp))
-                AccurateRow(s.accurateCheck) { on ->
+                AccurateRow(s.accurateCheck, s.accurateAgreed, onAgree = { agreeAccurate(store, context) }) { on ->
                     store.updateSettings { it.copy(accurateCheck = on) }
-                    if (on) AccurateModel.ensure(context)
+                    if (on && s.accurateAgreed) AccurateModel.ensure(context)
                 }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                Spacer(Modifier.height(10.dp))
-                SwitchRow(stringResource(R.string.settings_telemetry), stringResource(R.string.settings_telemetry_sub), s.telemetry) { on ->
-                    store.updateSettings { it.copy(telemetry = on) }
-                }
             }
 
             // Updates
@@ -676,38 +672,19 @@ private fun HarakatRow(on: Boolean, onChange: (Boolean) -> Unit) {
  * asks for, and starts the download only when the reader agrees. Once on, the model's state shows as for [HarakatRow].
  */
 @Composable
-private fun AccurateRow(on: Boolean, onChange: (Boolean) -> Unit) {
+private fun AccurateRow(on: Boolean, agreed: Boolean, onAgree: () -> Unit, onChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val model by AccurateModel.state.collectAsStateWithLifecycle()
     var asking by remember { mutableStateOf(false) }
-    LaunchedEffect(on) {
+    LaunchedEffect(on, agreed) {
         AccurateModel.refresh(context)
-        if (on && AccurateModel.state.value == AccurateModel.State.Missing) AccurateModel.ensure(context)
+        // Only once the reader has seen the notice and agreed: the check is on by default, the download never is.
+        if (on && agreed && AccurateModel.state.value == AccurateModel.State.Missing) AccurateModel.ensure(context)
     }
     SwitchRow(stringResource(R.string.settings_accurate), stringResource(R.string.settings_accurate_sub), on) { want ->
-        if (want && !AccurateModel.ready) asking = true else onChange(want)
+        if (want && !agreed && !AccurateModel.ready) asking = true else onChange(want)
     }
-    if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            containerColor = Palette.Card,
-            title = { Text(stringResource(R.string.accurate_dialog_title)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.accurate_dialog_size, localDigits("${AccurateModel.SIZE_MB}", isArabic())), style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(10.dp))
-                    Text(stringResource(R.string.accurate_notice), style = MaterialTheme.typography.bodyMedium, color = Palette.Red)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    asking = false
-                    onChange(true)
-                }) { Text(stringResource(R.string.accurate_agree), color = Palette.GreenText) }
-            },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
-        )
-    }
+    if (asking) AccurateConsentDialog(onAgree = { asking = false; onAgree() }, onDismiss = { asking = false })
     val m = model
     if (on) {
         when (m) {
@@ -725,7 +702,16 @@ private fun AccurateRow(on: Boolean, onChange: (Boolean) -> Unit) {
                 TextButton(onClick = { AccurateModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.GreenText) }
             }
             AccurateModel.State.Ready -> Text(stringResource(R.string.accurate_ready), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-            AccurateModel.State.Missing -> Text(stringResource(R.string.accurate_missing), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            AccurateModel.State.Missing -> if (agreed) {
+                Text(stringResource(R.string.accurate_missing), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            } else {
+                Text(
+                    stringResource(R.string.accurate_needs_download, localDigits("${AccurateModel.SIZE_MB}", isArabic())),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Palette.GoldText,
+                )
+                TextButton(onClick = { asking = true }) { Text(stringResource(R.string.accurate_download), color = Palette.GreenText) }
+            }
         }
     }
     if (m == AccurateModel.State.Ready || (!on && m is AccurateModel.State.Downloading)) {

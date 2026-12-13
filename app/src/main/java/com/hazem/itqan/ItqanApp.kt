@@ -1,9 +1,11 @@
 package com.hazem.itqan
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import androidx.appcompat.app.AppCompatDelegate
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.data.ThemeMode
+import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.recite.ReciteEngine
 import com.hazem.itqan.reminder.Reminder
 import com.hazem.itqan.update.Updater
@@ -15,7 +17,17 @@ class ItqanApp : Application() {
         Reminder.createChannel(this)
         Updater.restore(this)
         // Once the model is on the phone, load it at launch so the Recite tab is ready to listen straight away.
-        if (ReciteEngine.isDownloaded(this)) ReciteEngine.load(this, Store.get(this).current.settings.telemetry)
+        if (ReciteEngine.isDownloaded(this)) ReciteEngine.load(this)
+    }
+
+    /**
+     * Once the app has been in the background a while, the accurate model's memory (about as much as its 372 MB file)
+     * is given back, so Android doesn't close the app for it; it loads again at the next take.
+     */
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) AccurateModel.release()
     }
 }
 

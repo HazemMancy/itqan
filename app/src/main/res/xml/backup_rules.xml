@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup (Android 11 and older): only the progress and settings, never the downloaded models and Mushaf
+     (hundreds of megabytes, far over the 25 MB a backup may hold, which would stop the whole backup). -->
+<full-backup-content>
+    <include domain="sharedpref" path="itqan.xml" />
+</full-backup-content>

@@ -27,8 +27,9 @@ import org.json.JSONObject
 /**
  * The optional accurate check: the phoneme level of Quran Muaalem (obadx/muaalem-model-v3_2, a Wav2Vec2-BERT model of
  * about 600 million weights, QML 1.0), converted to ONNX with 4-bit weights by this repository's workflow "Muaalem model" and kept in
- * its prerelease. It is much bigger and slower than the fast check ([HarakatModel]), so it runs once per ayah, after the
- * ayah ends, and only when the reader turns it on and downloads it.
+ * its prerelease. It is much bigger and slower than the fast check ([HarakatModel]): while the reader recites it checks
+ * at once each word the fast check flags (and the other words now and then), and the rest of each ayah once it ends.
+ * It is downloaded once, after the reader has seen its size and notice.
  *
  * The model takes raw 16 kHz audio and gives phoneme log-probabilities 50 times a second, in a script of Arabic letters
  * with fatha, damma and kasra after them (a doubled letter is a shadda), which [Harakat.heard] reads as it does the fast
@@ -44,8 +45,8 @@ object AccurateModel {
     const val MODEL_BYTES = 372464203L
     /** The download, in megabytes, shown before it starts. */
     const val SIZE_MB = 372
-    /** At most this much audio per check (30 s): a longer ayah is checked on its last 30 s. */
-    const val MAX_SAMPLES = 30 * 16_000
+    /** At most this much audio per check (16 s): its memory grows with the audio, and a longer stretch is checked on its last 16 s. */
+    const val MAX_SAMPLES = 16 * 16_000
 
     sealed interface State {
         data object Missing : State
@@ -73,7 +74,8 @@ object AccurateModel {
         if (job?.isActive == true || _state.value == State.Ready) return
         val m = modelFile(context)
         val v = vocabFile(context)
-        dir(context).listFiles()?.forEach { if (it.name != MODEL && it.name != VOCAB) it.delete() }
+        // A model file from another version goes; a download on its way (.part) stays, to be resumed.
+        dir(context).listFiles()?.forEach { if (it.name != MODEL && it.name != VOCAB && it.name != "$MODEL.part") it.delete() }
         _state.value = if (m.isFile && m.length() == MODEL_BYTES && v.isFile) State.Ready else State.Missing
     }
 
@@ -91,8 +93,8 @@ object AccurateModel {
                 download(BASE + MODEL, model, MODEL_BYTES, MODEL_SHA256) { _state.value = State.Downloading(it) }
                 _state.value = State.Ready
             } catch (e: Throwable) {
+                // What came of the model stays (as .part) and the next try resumes from there.
                 model.delete()
-                vocab.delete()
                 _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
             }
         }
@@ -121,16 +123,45 @@ object AccurateModel {
     private fun threads(): Int = HarakatModel.threads()
 
     /**
-     * Checks the harakat of [audio] (one ayah, 16 kHz) against its Uthmani [words]. Returns the words read with another
-     * haraka; empty when nothing clear was found or the model isn't ready.
+     * Checks the harakat of [audio] (the rest of an ayah, to its end, 16 kHz) against its Uthmani [words]: the words read
+     * with another haraka, and the last word judged (see [Harakat.Open]; -1 when nothing could be judged). With
+     * [skipFirst] the first word is a lead-in, already judged. Null when the model isn't ready.
      */
-    suspend fun check(context: Context, audio: FloatArray, words: List<String>): List<Harakat.Wrong> = withContext(worker) {
-        if (!ready) return@withContext emptyList()
+    suspend fun check(context: Context, audio: FloatArray, words: List<String>, skipFirst: Boolean): Harakat.Open? = withContext(worker) {
+        if (!ready) return@withContext null
         val clip = if (audio.size <= MAX_SAMPLES) audio else audio.copyOfRange(audio.size - MAX_SAMPLES, audio.size)
-        if (clip.size < 16_000 / 2) return@withContext emptyList()
+        if (clip.size < 16_000 / 2) return@withContext Harakat.Open(emptyList(), -1)
         val c = decode(context, clip)
-        Harakat.compare(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), limit = 3)
+        Harakat.compareOpen(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), Int.MAX_VALUE, true, skipFirst, limit = 3)
     }
+
+    /**
+     * Like [check], for the last few seconds of an ayah still being recited (see [Harakat.compareOpen]): [words] may run
+     * past what was heard, and the last [CUT_MS] of the audio, which may end inside a letter, aren't judged yet. With
+     * [skipFirst] the first word is a lead-in already judged. Null when the model isn't ready.
+     */
+    suspend fun checkOpen(
+        context: Context,
+        audio: FloatArray,
+        words: List<String>,
+        lastIsAyahEnd: Boolean,
+        skipFirst: Boolean,
+        sample: Boolean = false,
+    ): Harakat.Open? = withContext(worker) {
+        if (!ready) return@withContext null
+        val clip = if (audio.size <= OPEN_MAX_SAMPLES) audio else audio.copyOfRange(audio.size - OPEN_MAX_SAMPLES, audio.size)
+        if (clip.size < 16_000 / 2) return@withContext Harakat.Open(emptyList(), -1)
+        val c = decode(context, clip, sample)
+        val endMs = clip.size * 1000f / 16_000 - CUT_MS
+        Harakat.compareOpen(words, Harakat.heard(c.symbols, c.probs, c.frames, c.vowels), (endMs / FRAME_MS).toInt(), lastIsAyahEnd, skipFirst, limit = 3)
+    }
+
+    /** The model's output step (two 10 ms feature frames), the audio at the end of an open check not judged yet, and its longest audio. */
+    private const val FRAME_MS = 20f
+    private const val CUT_MS = 220f
+    private const val OPEN_MAX_SAMPLES = 8 * 16_000
+    /** Tries of a download (each resuming the one before) before it is shown as failed. */
+    private const val TRIES = 4
 
     /** Loads the model and runs it on a second of silence, so the first ayah isn't slowed by either. */
     suspend fun warmUp(context: Context) = withContext(worker) {
@@ -139,21 +170,46 @@ object AccurateModel {
         Unit
     }
 
-    private fun decode(context: Context, audio: FloatArray): HarakatModel.Ctc {
+    /** The run in progress, and whether it is a sampling check that a word waiting for an answer may stop. */
+    @Volatile private var running: OrtSession.RunOptions? = null
+    @Volatile private var runningSample = false
+
+    /**
+     * Stops a sampling check in progress (it throws, and its caller gets no answer), so that a word the fast check just
+     * flagged is checked at once instead of after it. A check of a flagged word is never stopped.
+     */
+    fun interruptSample() {
+        if (runningSample) runCatching { running?.setTerminate(true) }
+    }
+
+    private fun decode(context: Context, audio: FloatArray, sample: Boolean = false): HarakatModel.Ctc {
         val t = table ?: parse(vocabFile(context).readText())
         val s = session ?: OrtEnvironment.getEnvironment().createSession(
             modelFile(context).path,
             OrtSession.SessionOptions().apply {
                 setIntraOpNumThreads(threads())
                 setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+                // Without these, onnxruntime keeps the memory of the longest audio it ever heard (well over a gigabyte
+                // after a long ayah on the test emulator) for as long as the model is loaded; now it is freed after each check.
+                setCPUArenaAllocator(false)
+                setMemoryPatternOptimization(false)
             },
         ).also { session = it }
         val env = OrtEnvironment.getEnvironment()
-        OnnxTensor.createTensor(env, FloatBuffer.wrap(audio), longArrayOf(audio.size.toLong())).use { input ->
-            s.run(mapOf(s.inputNames.first() to input)).use { result ->
-                @Suppress("UNCHECKED_CAST")
-                val lp = result.get(0).value as Array<FloatArray>
-                return ctc(lp, t)
+        OrtSession.RunOptions().use { options ->
+            running = options
+            runningSample = sample
+            try {
+                OnnxTensor.createTensor(env, FloatBuffer.wrap(audio), longArrayOf(audio.size.toLong())).use { input ->
+                    s.run(mapOf(s.inputNames.first() to input), options).use { result ->
+                        @Suppress("UNCHECKED_CAST")
+                        val lp = result.get(0).value as Array<FloatArray>
+                        return ctc(lp, t)
+                    }
+                }
+            } finally {
+                runningSample = false
+                running = null
             }
         }
     }
@@ -211,26 +267,67 @@ object AccurateModel {
         return FloatArray(3) { e[it] / sum }
     }
 
+    /**
+     * Downloads [url] to [target], checked against [sha256] when given. A download cut off (a weak network, the app
+     * closed) is kept as target.part and resumed from where it stopped, by the next try or the next launch; a dropped
+     * connection is tried again a few times by itself before giving up.
+     */
     private fun download(url: String, target: File, maxBytes: Long, sha256: String?, progress: (Float) -> Unit) {
         val part = File(target.path + ".part")
-        part.delete()
-        val digest = MessageDigest.getInstance("SHA-256")
-        val conn = open(url)
+        var tries = 0
+        while (true) {
+            try {
+                fetch(url, part, maxBytes, progress)
+                break
+            } catch (e: IOException) {
+                if (++tries >= TRIES || e is Damaged) throw e
+                Thread.sleep(2_000L * tries)
+            }
+        }
+        if (sha256 != null) {
+            val digest = MessageDigest.getInstance("SHA-256")
+            part.inputStream().use { input ->
+                val buf = ByteArray(256 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    digest.update(buf, 0, n)
+                }
+            }
+            val got = digest.digest().joinToString("") { "%02x".format(it) }
+            if (got != sha256) {
+                part.delete()
+                throw IOException("the download is damaged")
+            }
+        }
+        target.delete()
+        if (!part.renameTo(target)) throw IOException("could not save the file")
+    }
+
+    private class Damaged(message: String) : IOException(message)
+
+    /** One try at [url] into [part], from its current length when it has some (an HTTP Range request). */
+    private fun fetch(url: String, part: File, maxBytes: Long, progress: (Float) -> Unit) {
+        val have = if (part.isFile) part.length() else 0L
+        if (have > maxBytes) part.delete()
+        val from = if (have in 1..maxBytes) have else 0L
+        val conn = open(url, from.takeIf { it > 0 })
         try {
-            val total = conn.contentLengthLong
-            if (total > maxBytes) throw IOException("unexpected size $total")
+            if (conn.responseCode == 416) return // nothing left to send: the file may be whole (the checksum says)
+            val resumed = conn.responseCode == 206
+            val total = if (resumed) from + conn.contentLengthLong else conn.contentLengthLong
+            if (total > maxBytes) throw Damaged("unexpected size $total")
             conn.inputStream.use { input ->
-                part.outputStream().use { out ->
+                java.io.FileOutputStream(part, resumed).use { out ->
                     val buf = ByteArray(256 * 1024)
-                    var done = 0L
+                    var done = if (resumed) from else 0L
                     var shown = -1
                     while (true) {
                         val n = input.read(buf)
                         if (n < 0) break
                         out.write(buf, 0, n)
-                        digest.update(buf, 0, n)
                         done += n
-                        if (done > maxBytes) throw IOException("too large")
+                        if (done > maxBytes) throw Damaged("too large")
                         val pct = if (total > 0) (done * 100 / total).toInt() else 0
                         if (pct != shown) {
                             shown = pct
@@ -242,18 +339,9 @@ object AccurateModel {
         } finally {
             conn.disconnect()
         }
-        if (sha256 != null) {
-            val got = digest.digest().joinToString("") { "%02x".format(it) }
-            if (got != sha256) {
-                part.delete()
-                throw IOException("the download is damaged")
-            }
-        }
-        target.delete()
-        if (!part.renameTo(target)) throw IOException("could not save the file")
     }
 
-    private fun open(url: String): HttpURLConnection {
+    private fun open(url: String, from: Long? = null): HttpURLConnection {
         var target = URL(url)
         repeat(6) {
             val conn = (target.openConnection() as HttpURLConnection).apply {
@@ -261,8 +349,10 @@ object AccurateModel {
                 readTimeout = 30_000
                 instanceFollowRedirects = false
                 setRequestProperty("User-Agent", "Itqan-Android/${BuildConfig.VERSION_NAME}")
+                if (from != null) setRequestProperty("Range", "bytes=$from-")
             }
             val code = conn.responseCode
+            if (code == 416) return conn
             if (code in 300..399) {
                 val location = conn.getHeaderField("Location") ?: throw IOException("redirect without location")
                 conn.disconnect()

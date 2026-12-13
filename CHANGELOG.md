@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.5
+
+- The two tashkeel checks now work together. The fast check listens while you recite and, when it hears a haraka read differently, marks the word lightly at once (a dashed line under it, with no alert). The accurate check (Quran Muaalem) then listens to a short stretch around that word straight away and either confirms it, and the mistake shows as usual, or clears the mark when it hears the word read right. Between those, the accurate check also listens now and then to the rest of the recitation, to catch what the fast check missed. A word the accurate check has already judged follows its answer.
+- Faster answers. The accurate check of a flagged word listens only to that word, the one before it and what came after (at most 2.5 seconds of audio), a sampling check in progress stops at once so the flagged word goes first, and the fast check pauses during that answer to leave it the processor. The fast check now listens every fifth of a second instead of every third.
+- On a phone where the accurate check is slow, the light mark doesn't wait long: after about one and a half accurate checks on that phone (between 1.5 and 4 seconds) the mistake shows on the fast check's finding alone, and is taken off again if the accurate check then hears the word read right.
+- The accurate check is on by default. Before its model is downloaded the first time, Itqan shows its size (372 MB) and the model's notice, and downloads only once you agree. The Recite screen shows a note with a Download button while the model isn't on the phone.
+- The "Help improve Tilawa" section is gone, and Itqan sends nothing about your recitation anywhere.
+- A cut-off download of the accurate model resumes from where it stopped (on the next try or the next launch), instead of starting over.
+- Much less memory for the accurate check. On the test emulator it grew to almost 2 GB after long ayahs and the app was closed by Android; it now frees its working memory after each check, hears at most the last 12 seconds once an ayah ends (the checks during the ayah heard the rest), and the model itself is freed when Itqan goes to the background.
+- Android's automatic backup now saves only Itqan's settings and progress, not the downloaded models, which are too large for it.
+- On narrow phones, the Recite title no longer breaks over two lines, and the Mushaf's Listen and Recite buttons no longer cut their labels.
+- New checks on GitHub for every change: an emulator opens every screen in Arabic and English, light, dark and landscape, takes screenshots, and measures start time and memory; the speed test now measures each tashkeel check alone and the two linked.
+- This release was built and tested on GitHub. It was not tried on a phone before release.
+
 ## 1.2.4
 
 - New optional accurate tashkeel check (in Settings, under the tashkeel check, off by default). After each ayah it listens to the ayah again with Quran Muaalem, a large open model trained on Quran recitation, and marks any haraka it finds read differently, beside the fast check that runs while you recite. It is slower and is downloaded once (372 MB); Settings shows the size and a notice before anything is downloaded, and the model can be deleted from the same place.

@@ -331,7 +331,15 @@ private fun ActionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, la
     ) {
         Icon(icon, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = Palette.GreenText, maxLines = 1)
+        // On a narrow phone the English label was cut ("Listen to the"): it may take a second line instead.
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = Palette.GreenText,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f, fill = false),
+        )
     }
 }
 

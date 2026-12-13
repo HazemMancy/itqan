@@ -105,7 +105,7 @@ fun AfterUpdateDialog(store: Store) {
                 TextButton(onClick = {
                     val s = store.current.settings
                     for (m in list) when (m.label) {
-                        R.string.kept_missing_engine -> ReciteEngine.load(context, s.telemetry)
+                        R.string.kept_missing_engine -> ReciteEngine.load(context)
                         R.string.kept_missing_harakat -> HarakatModel.ensure(context)
                         R.string.kept_missing_mushaf -> {
                             store.updateSettings { it.copy(mushafAutoDownload = true) }
