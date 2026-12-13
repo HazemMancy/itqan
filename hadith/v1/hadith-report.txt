@@ -1,0 +1,12 @@
+bukhari: 7580 hadiths (ids 1-7580), 97 sections, 9 numbers with no text in the source, 0 with no section
+muslim: 7360 hadiths (ids 7581-14940), 57 sections, 203 numbers with no text in the source, 0 with no section
+abudawud: 5272 hadiths (ids 14941-20212), 43 sections, 2 numbers with no text in the source, 0 with no section
+tirmidhi: 3924 hadiths (ids 20213-24136), 49 sections, 74 numbers with no text in the source, 0 with no section
+nasai: 5679 hadiths (ids 24137-29815), 51 sections, 86 numbers with no text in the source, 0 with no section
+ibnmajah: 4338 hadiths (ids 29816-34153), 38 sections, 5 numbers with no text in the source, 0 with no section
+malik: 1829 hadiths (ids 34154-35982), 61 sections, 29 numbers with no text in the source, 0 with no section
+nawawi: 42 hadiths (ids 35983-36024), 1 sections, 0 numbers with no text in the source, 0 with no section
+qudsi: 40 hadiths (ids 36025-36064), 1 sections, 0 numbers with no text in the source, 0 with no section
+dehlawi: 40 hadiths (ids 36065-36104), 1 sections, 0 numbers with no text in the source, 0 with no section
+similar: 33883 links, 15419 hadiths with at least one
+total: 36104 hadiths, 56786944 bytes
