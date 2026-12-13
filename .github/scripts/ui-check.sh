@@ -416,8 +416,8 @@ wait_gone() { # $1: a pattern; waits up to 90 s for it to leave the screen
 tafsir_bad=0
 if tap "Tafsir beside the pages"; then
   sleep 2; shot en-tafsir-card
-  if tap "Muyassar" && tap "Download Muyassar"; then
-    if wait_gone 'text="\(Download Muyassar\|Downloading[^"]*\|Getting it ready…\|Opening…\)"'; then
+  if tap "I'rab" && tap "Download I'rab"; then
+    if wait_gone 'text="\(Download I'"'"'rab\|Downloading[^"]*\|Getting it ready…\|Opening…\)"'; then
       sleep 2; shot en-tafsir-page; dump
       n=$(grep -o 'text="[^"]*, ayahs\? [^"]*"' /tmp/ui.xml | wc -l)
       note "tafsir page: $n ayah headers on screen: $(grep -o 'text="[^"]*, ayahs\? [^"]*"' /tmp/ui.xml | head -n 3 | tr '\n' ' ')"
@@ -425,14 +425,18 @@ if tap "Tafsir beside the pages"; then
       swipe 50 75 50 30; sleep 1; shot en-tafsir-scrolled
       swipe 15 50 85 50; sleep 2; shot en-tafsir-next-page; dump
       note "tafsir next page: $(grep -o 'text="[^"]*, ayahs\? [^"]*"' /tmp/ui.xml | head -n 2 | tr '\n' ' ')"
-    else note "WRONG: the Muyassar download didn't finish"; tafsir_bad=1; fi
+    else note "WRONG: the i'rab download didn't finish"; tafsir_bad=1; fi
   else tafsir_bad=1; fi
   if tap "Back to the Mushaf pages"; then sleep 2; shot en-tafsir-back-to-mushaf; else tafsir_bad=1; fi
   hold 50 45; sleep 3; shot en-tafsir-hold; dump
-  if grep -q 'text="Copy the tafsir"' /tmp/ui.xml; then note "holding an ayah shows its tafsir"
+  if grep -q "text=\"I'rab al-Quran (Tafsir Center)\"" /tmp/ui.xml; then note "holding an ayah shows its tafsir"
   else note "WRONG: holding an ayah shows no tafsir"; tafsir_bad=1; fi
   if tap "Next ayah"; then sleep 2; shot en-tafsir-hold-next; fi
   if tap "Al-Sa'di"; then sleep 2; shot en-tafsir-hold-saadi; fi
+  if tap "Download Al-Sa'di"; then
+    if wait_gone 'text="\(Download Al-Sa'"'"'di\|Downloading[^"]*\|Getting it ready…\|Opening…\)"'; then sleep 2; shot en-tafsir-hold-saadi-text
+    else note "WRONG: the Sa'di download didn't finish"; tafsir_bad=1; fi
+  fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
 else tafsir_bad=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
@@ -456,11 +460,10 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 quran_search ar-quran-search "قل هو الله أحد" "١١٢:١"
 # The i'rab of an ayah, held down on its page.
 hold 50 45; sleep 3; shot ar-tafsir-hold
-if tap "الإعراب" && tap "تنزيل الإعراب"; then
-  if wait_gone 'text="\(تنزيل الإعراب\|جارٍ التنزيل[^"]*\|جارٍ التجهيز…\|جارٍ الفتح…\)"'; then sleep 2; shot ar-tafsir-irab
-  else note "WRONG: the i'rab download didn't finish"; tafsir_bad=1; fi
-else tafsir_bad=1; fi
-if tap "الميسر"; then sleep 2; shot ar-tafsir-muyassar; fi
+tap "الإعراب"; sleep 2; shot ar-tafsir-irab
+if grep -q 'text="إعراب القرآن (مركز تفسير)"' /tmp/ui.xml; then note "holding an ayah shows its i'rab"; else note "WRONG: no i'rab on the held ayah"; tafsir_bad=1; fi
+if tap "ابن كثير"; then sleep 2; shot ar-tafsir-ibnkathir-card; fi
+if tap "السعدي"; then sleep 3; shot ar-tafsir-saadi; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
 if tap "التفسير بجوار الصفحات"; then sleep 3; shot ar-tafsir-page; tap "العودة إلى صفحات المصحف"; sleep 1; else tafsir_bad=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1

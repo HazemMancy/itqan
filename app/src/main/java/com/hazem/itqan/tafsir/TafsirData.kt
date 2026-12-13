@@ -44,19 +44,8 @@ data class TafsirBook(
 data class TafsirEntry(val surah: Int, val first: Int, val last: Int, val text: String, val notes: List<String>)
 
 object TafsirData {
+    /** In the order of the chips: the books asked for first, then the rest. */
     val BOOKS = listOf(
-        TafsirBook(
-            "muyassar", "التفسير الميسر", "Al-Tafsir al-Muyassar", "الميسر", "Muyassar",
-            "مجمع الملك فهد لطباعة المصحف الشريف", "King Fahd Complex", false,
-            630_485, "e49505ae856c4e8b8e38db696db95732f23de25517771ec88a1a376cae375b42",
-            2_269_184, "18e0a381b31b106a0e9def99143b93ee5349108672795ca877ab663f7d2faaa0",
-        ),
-        TafsirBook(
-            "mukhtasar", "المختصر في تفسير القرآن الكريم", "Al-Mukhtasar fi Tafsir al-Quran", "المختصر", "Mukhtasar",
-            "مركز تفسير للدراسات القرآنية", "Tafsir Center for Quranic Studies", false,
-            628_552, "1cc9ac11d85b00ffa8b387b1d327f9e29d73ca9304f16a9735407b34cea0b37b",
-            2_154_496, "dbeb14dfa315e6e582cfe53250e5d98006b668e8543f602a9bb787c8dabf7466",
-        ),
         TafsirBook(
             "saadi", "تيسير الكريم الرحمن (تفسير السعدي)", "Taysir al-Karim al-Rahman (al-Sa'di)", "السعدي", "Al-Sa'di",
             "عبد الرحمن بن ناصر السعدي", "'Abd al-Rahman al-Sa'di", false,
@@ -70,6 +59,24 @@ object TafsirData {
             27_185_152, "ccb4c120851a9e82c170429611aaa58904e11be63f4f077342ffce6f5742b60f",
         ),
         TafsirBook(
+            "irab", "إعراب القرآن (مركز تفسير)", "I'rab al-Quran (Tafsir Center)", "الإعراب", "I'rab",
+            "مركز تفسير للدراسات القرآنية", "Tafsir Center for Quranic Studies", true,
+            2_008_280, "1c881d871eb879f97bab993d4a95e3ee7253ca82016975464c29063da3541fb0",
+            17_088_512, "058f7a8721eeb5b1b56a94861c9464965ff0b54350ed2a62011638d84d15bbc8",
+        ),
+        TafsirBook(
+            "muyassar", "التفسير الميسر", "Al-Tafsir al-Muyassar", "الميسر", "Muyassar",
+            "مجمع الملك فهد لطباعة المصحف الشريف", "King Fahd Complex", false,
+            630_485, "e49505ae856c4e8b8e38db696db95732f23de25517771ec88a1a376cae375b42",
+            2_269_184, "18e0a381b31b106a0e9def99143b93ee5349108672795ca877ab663f7d2faaa0",
+        ),
+        TafsirBook(
+            "mukhtasar", "المختصر في تفسير القرآن الكريم", "Al-Mukhtasar fi Tafsir al-Quran", "المختصر", "Mukhtasar",
+            "مركز تفسير للدراسات القرآنية", "Tafsir Center for Quranic Studies", false,
+            628_552, "1cc9ac11d85b00ffa8b387b1d327f9e29d73ca9304f16a9735407b34cea0b37b",
+            2_154_496, "dbeb14dfa315e6e582cfe53250e5d98006b668e8543f602a9bb787c8dabf7466",
+        ),
+        TafsirBook(
             "baghawi", "معالم التنزيل (تفسير البغوي)", "Ma'alim al-Tanzil (al-Baghawi)", "البغوي", "Al-Baghawi",
             "الحسين بن مسعود البغوي", "Al-Husayn ibn Mas'ud al-Baghawi", false,
             3_598_121, "0938e5593c4b03605f8fb293a4198d6dfc968ef9dc4241117e3214f3dd02c95a",
@@ -80,12 +87,6 @@ object TafsirData {
             "محمد بن جرير الطبري", "Muhammad ibn Jarir al-Tabari", false,
             9_138_438, "bf3c427c02d42ad088920ac5fb3baac685901e4b98693c509dbe0c1bc8cf228f",
             45_154_304, "d682797c85151047b6f6833b0beaa1e45bc1d6b19515366913f8b0f9bc8092d2",
-        ),
-        TafsirBook(
-            "irab", "إعراب القرآن (مركز تفسير)", "I'rab al-Quran (Tafsir Center)", "الإعراب", "I'rab",
-            "مركز تفسير للدراسات القرآنية", "Tafsir Center for Quranic Studies", true,
-            2_008_280, "1c881d871eb879f97bab993d4a95e3ee7253ca82016975464c29063da3541fb0",
-            17_088_512, "058f7a8721eeb5b1b56a94861c9464965ff0b54350ed2a62011638d84d15bbc8",
         ),
     )
 
