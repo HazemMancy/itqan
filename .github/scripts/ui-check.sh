@@ -190,7 +190,7 @@ fi
 to_tabs Today
 salah_shot en-prayer
 cday=$(TZ=Africa/Cairo date +%F)
-curl -sfL -o /tmp/adhan.jar https://repo1.maven.org/maven2/com/batoulapps/adhan/adhan/1.2.1/adhan-1.2.1.jar || true
+for i in 1 2 3; do curl -sfL -o /tmp/adhan.jar https://repo1.maven.org/maven2/com/batoulapps/adhan/adhan/1.2.1/adhan-1.2.1.jar && break; sleep 5; done
 want_times=$(java -cp /tmp/adhan.jar .github/scripts/PrayerCheck.java 30.0626 31.2497 "$cday" EGYPTIAN SHAFI Africa/Cairo 2>/dev/null)
 note "Cairo $cday by Adhan: $want_times"
 dump
@@ -199,7 +199,8 @@ for t in $want_times; do
   shown=$(date -d "$t" +"%-I:%M %p")
   grep -q "text=\"$shown\"\|text=\"$t\"" /tmp/ui.xml || missing="$missing $shown"
 done
-if [ -n "$want_times" ] && [ -z "$missing" ]; then note "Prayer tab shows all six Cairo times"; else note "WRONG: Prayer tab misses:$missing"; salah_bad=1; fi
+if [ -z "$want_times" ]; then note "could not work out the reference times (the Adhan library did not download), times not compared"
+elif [ -z "$missing" ]; then note "Prayer tab shows all six Cairo times"; else note "WRONG: Prayer tab misses:$missing"; salah_bad=1; fi
 for tile in Morning Evening "After prayer" Sleep; do
   if tap "$tile"; then sleep 1; salah_shot "en-adhkar-$(echo "$tile" | tr ' A-Z' '-a-z')"; adb shell input keyevent KEYCODE_BACK; sleep 1; else note "WRONG: no $tile adhkar tile"; salah_bad=1; fi
 done

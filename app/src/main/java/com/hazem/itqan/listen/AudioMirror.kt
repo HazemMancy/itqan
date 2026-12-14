@@ -20,6 +20,17 @@ object AudioMirror {
     /** The SHA-256 of each reciter's index-v1.txt; a reciter not listed has no copy yet and plays from the original. */
     val INDEX_SHA256: Map<String, String> = mapOf(
         // AUDIO_INDEX_SHA256 (filled from the mirror's releases)
+        "ar.husary" to "c012634b06249276ffb0c1a2397242076e3d49ed3c061c92c8e05d2ccd1996d2",
+        "ar.minshawi" to "792f5736322cc64727f68b468aef2a1579788f0ba9c465aaa9f7ebc57c0a2d57",
+        "ar.alafasy" to "843cb0dc02579cfb378aa7bd669ee1c5850b0da35ac5a1c11e51963543c939eb",
+        "ar.mahermuaiqly" to "5133f20f7eebe315979aa2795d6a9eb62131b56f00f6b4ed452b7d1c5f8b6acc",
+        "ar.hudhaify" to "17e02e74641e4321ddbe4654e74b5fac1d0cc716abe0cfac511b70e61f617a59",
+        "ar.muhammadayyoub" to "37f822712876c7e6f0eafc0ef973764e67470adaac09f98c1a9bd70bb8be59ec",
+        "ar.shaatree" to "4493a39f2d07774e06720480a88a49a6f829a06760cace955d8564db09d9d757",
+        "ea.alijaber" to "795d93560d65ed269c396475d787fadb5c22bd04c532424f8133a31837ec9894",
+        "ea.yasserdossari" to "eb3286e879c8cc4d583e01d3d1c7a87225530acfdd99648b914acbb3d6acb895",
+        "ea.nasserqatami" to "c4216e041691092c8d3f23e65d24e2dfb92ffeb50c7a973e837ae2ce0667ded6",
+        "ea.saudshuraim" to "1181442729b59ec758da1b3724c4bb29fbe1947b6b3b825a954a7b74666d9826",
     )
 
     /** Where an ayah's audio sits in its surah's file. */
