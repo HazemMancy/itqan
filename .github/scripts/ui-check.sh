@@ -471,10 +471,11 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
       fi
       sleep 2; swipe 50 40 50 85; sleep 1; shot en-hadith-coloured; swipe 50 80 50 40; sleep 1; shot en-isnad
       # Bukhari 1: all six narrators are settled by Tahdhib al-Kamal, al-Humaydi first and 'Umar last.
-      if has_text "عبد الله بن الزبير بن عيسى" && has_text "سفيان بن عيينة" && has_text "عمر بن الخطاب"; then
+      if has_text "عبد الله بن الزبير بن عيسى" && has_text "سفيان بن عيينة" && { swipe 50 80 50 30; sleep 1; shot en-isnad3; has_text "عمر بن الخطاب"; }; then
         note "the chain of Bukhari 1 is settled from Tahdhib al-Kamal"
       else note "WRONG: Bukhari 1's chain is not settled"; hadith_bad=1; fi
       if has_text "Closest entry\|narrators named"; then note "WRONG: a guess is shown in the chain"; hadith_bad=1; fi
+      swipe 50 30 50 80; sleep 1
       if tap_prefix "عبد الله بن الزبير بن عيسى"; then
         sleep 2; shot en-narrator-card
         if tap "Scholars' sayings"; then
@@ -491,7 +492,6 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
           if has_text "Tahdhib al-Kamal (al-Mizzi)"; then note "the sources tab shows al-Mizzi's entry"; shot en-narrator-kamal; else note "WRONG: no al-Mizzi entry on the sources tab"; hadith_bad=1; fi
         else hadith_bad=1; fi
         if has_text "OpenITI\|CC BY"; then note "WRONG: a licence line on the narrator page"; hadith_bad=1; fi
-        if tap Card; then sleep 1; shot en-narrator-card2; fi
         adb shell input keyevent KEYCODE_BACK; sleep 1
         swipe 50 80 50 30; sleep 1; shot en-isnad2
       else note "WRONG: no narrator row to open in Bukhari 1"; hadith_bad=1; fi
