@@ -267,6 +267,7 @@ object DownloadAll {
     }
 }
 
+@Composable
 private fun mbText(mb: Int?): String = if (mb == null) "" else num(mb)
 
 @Composable
