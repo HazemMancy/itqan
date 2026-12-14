@@ -11,7 +11,13 @@ how it was made, and only confirmed links are stored:
   n  the entry's number is the hadith's number and the texts agree
   q  (al-Baji, whose edition prints no numbers) his "(ص)" paragraph quotes the hadith's text: it repeats nearly all of
      the hadith's words, and no other hadith comes close
-Links made in other ways (the number alone, or some shared words) are not stored: the hadith shows no sharh rather
+  i  between two confirmed entries, the commentator cites the start of this hadith's chain, which names no other
+     hadith between them ("قوله حدثنا عبد الله بن يوسف")
+  w  between two confirmed entries, he quotes this hadith's wording: two runs of five words found in this hadith alone
+     between them (and in at most three hadiths of the whole book)
+A narration printed under the same number as a stored entry (Muslim's edition keeps a hadith's narrations under one
+number) is shown that entry only where the entry itself cites that narration's chain or quotes its wording (table
+variant). Links made in other ways (the number alone, or some shared words) are not stored: the hadith shows no sharh rather
 than a sharh that may belong to another hadith. Each entry runs to the next entry that links anywhere, so no entry takes
 in the comment on another hadith. Each entry keeps the volume and page of the printed edition where it starts and
 ends, read from OpenITI's page marks.
@@ -211,6 +217,10 @@ def units(paras, how):
                 break
         if how == "sad":  # al-Baji's comment can go on past a chapter title, up to the next quoted text
             own = nxt
+        elif len(words(rx.sub("", paras[i][1], count=1))) < 3:
+            # The edition prints the number alone, before the chapter title it then explains: the comment on this
+            # number is what follows, up to the next number.
+            own = nxt
         res.append({"num": n if how != "sad" else None, "start": i, "own": own, "next": nxt})
     return res
 
@@ -334,6 +344,170 @@ def link(us, paras, rows, how, bonus, report):
     return links
 
 
+# Between two confirmed entries, a hadith the edition gives no number of (or whose number entry was not confirmed) is
+# linked only where the commentator's own words show which hadith he is explaining: he cites the start of its chain
+# ("قوله حدثنا عبد الله بن يوسف") and that names one hadith only between the two entries, or he quotes its wording (two
+# five-word runs found in that hadith alone between the two entries, and in at most three hadiths of the whole book).
+VERBS = {"حدثنا", "حدثني", "اخبرنا", "اخبرني", "ثنا", "انبانا", "وحدثنا", "وحدثني", "واخبرنا", "واخبرني", "وثنا"}
+NAME_STOP = {"قال", "قالا", "قالوا", "عن", "سمعت", "يقول", "ان", "انه", "يعني", "هو", "وهو", "ح", "في", "زاد", "كذا",
+             "ثم", "قلت", "حديث", "الحديث", "اي", "به", "بهذا", "نحوه", "مثله", "بفتح", "بضم", "بكسر", "وقال", "وفي"} | VERBS
+JOIN = {"بن", "ابن", "ابي", "ابو", "ام", "عبد", "بنت"}
+OPENS = ("(", "قوله", "حدثنا", "حدثني", "أخبرنا", "أخبرني", "وحدثنا", "ثنا", "باب", "[")
+RARE = 3  # a five-word run counts as a quotation when at most this many hadiths of the book have it
+
+
+def name_after(ws, k):
+    """The name after the verb at ws[k]: up to a stop word or a second name joined by "و"."""
+    out = []
+    for w in ws[k + 1:k + 9]:
+        if w in NAME_STOP:
+            break
+        if out and w.startswith("و") and len(w) > 2 and out[-1] not in JOIN:
+            break
+        out.append(w)
+    while out and out[-1] in JOIN:
+        out.pop()
+    return out
+
+
+def row_name(text):
+    """The first narrator of a hadith of our pack: the name after its first "حدثنا"."""
+    ws = normalize(text).split()
+    for k, w in enumerate(ws[:6]):
+        if w in VERBS:
+            return name_after(ws, k)
+    return []
+
+
+def cited_names(text):
+    """Chains the commentator explains: "قوله حدثنا X", "(حدثنا X" or a paragraph that opens with "حدثنا X"."""
+    ws = normalize(text).split()
+    return [n for k, w in enumerate(ws) if w in VERBS and (k == 0 or ws[k - 1] in ("قوله", "قال", "الله"))
+            for n in [name_after(ws, k)] if n]
+
+
+def same_name(a, b):
+    """One name is the start of the other ("عبد الله بن محمد" of "عبد الله بن محمد المسندي"); a single word only
+    against a single word."""
+    s, l = (a, b) if len(a) <= len(b) else (b, a)
+    return l[:len(s)] == s and (len(s) >= 2 or len(l) == 1)
+
+
+def shingles(ws, n=5):
+    return {" ".join(ws[i:i + n]) for i in range(len(ws) - n + 1)}
+
+
+class Evidence:
+    """What a paragraph of the commentary shows about which hadith it explains."""
+
+    def __init__(self, rows):
+        self.names = [row_name(t) for _, _, t in rows]
+        self.sh = [shingles(normalize(t).split()) for _, _, t in rows]
+        # The runs of each hadith's opening: its chain and the first half of its words (not the author's closing remarks).
+        self.early = []
+        for _, _, t in rows:
+            ws = normalize(t).split()
+            self.early.append(shingles(ws[:max(40, len(ws) // 2)]))
+        self.df = collections.Counter(x for s in self.sh for x in s)
+
+    def of(self, text, window, early=False):
+        """{row: "i" (its chain cited) and/or "w" (its wording quoted)} for rows in window that alone fit. With early,
+        the wording must come from the hadith's opening."""
+        ev = collections.defaultdict(set)
+        for n in cited_names(text):
+            hits = [j for j in window if self.names[j] and same_name(n, self.names[j])]
+            if len(hits) == 1:
+                ev[hits[0]].add("i")
+        cnt = collections.Counter()
+        for x in shingles(normalize(text).split()):
+            if self.df.get(x, 0) <= RARE:
+                hits = [j for j in window if x in self.sh[j]]
+                if early and len(hits) == 1 and x not in self.early[hits[0]]:
+                    continue
+                if len(hits) == 1:
+                    cnt[hits[0]] += 1
+        for j, c in cnt.items():
+            if c >= 2:
+                ev[j].add("w")
+        return ev
+
+
+def fill(paras, us, rows, links, ev, report):
+    """Adds entries for hadiths between two confirmed entries that the commentator's own words point to (see above):
+    returns the new list of entries and links. A link found this way is stored with how "i" (chain) or "w" (wording)."""
+    base = lambda s: int(re.match(r"(\d+)", s).group(1)) if s and re.match(r"(\d+)", s) else None
+    conf = sorted((i, j) for i, (j, h) in links.items() if h in "nq")
+    cbase = {base(rows[j][1]) for _, j in conf}
+    starts = {u["start"]: i for i, u in enumerate(us)}
+    heads = [p for p, x in enumerate(paras) if x[0] == "h"]
+    found = {}  # paragraph -> (row, how)
+    for (i1, j1), (i2, j2) in zip(conf, conf[1:]):
+        missing = {j for j in range(j1 + 1, j2) if base(rows[j][1]) not in cbase}
+        if not missing:
+            continue
+        window = list(range(j1, j2 + 1))
+        assign = []
+        for p in range(us[i1]["own"], us[i2]["start"]):
+            if paras[p][0] != "p":
+                continue
+            e = ev.of(paras[p][1], window)
+            if len(e) == 1:
+                (j, h), = e.items()
+                # Where his comment on the hadith starts: the paragraph opens a comment (a number, a quotation in
+                # brackets, "قوله", the chain, or it follows a chapter title) and its opening words already quote or
+                # cite this hadith's opening (its chain or the first half of its words). A later paragraph that quotes
+                # it (its end, the author's closing remark, al-Mundhiri's takhrij) keeps the order but starts nothing.
+                t = paras[p][1]
+                opens = paras[p - 1][0] == "h" or t.startswith(OPENS) or bool(MARKS["bracket"].match(t)) \
+                    or bool(MARKS["dash"].match(t))
+                head = ev.of(" ".join(normalize(t).split()[:40]), window, early=True)
+                assign.append((p, j, h, opens and list(head) == [j]))
+        keep = [assign[k] for k in rising([j * 1_000_000 + n for n, (_, j, _, _) in enumerate(assign)])]
+        first = {}
+        for p, j, h, starts_here in keep:
+            if j in first:
+                first[j][1].update(h)
+            elif starts_here:
+                first[j] = (p, set(h))
+        bounds = sorted(p for p, _ in first.values()) + [us[i2]["start"]]
+        for j, (p, h) in first.items():
+            if j not in missing:
+                continue
+            # The comment from here to the next such start must share its rare words with this hadith most of all.
+            end = bounds[bounds.index(p) + 1]
+            seg = set(words(" ".join(paras[x][1] for x in range(p, end))[:4000]))
+            score = {k: len(seg & set(words(rows[k][2]))) for k in window}
+            if max(score.values()) == score[j] and sorted(score.values())[-2:] != [score[j]] * 2:
+                found[p] = (j, "".join(sorted(h)))
+    new_us, new_links = [], {}
+    for i, u in enumerate(us):
+        if u["start"] in found:
+            continue
+        new_links_i = links.get(i)
+        new_us.append((u["start"], dict(u), new_links_i))
+    for p, (j, h) in found.items():
+        if p in starts:  # an entry of the edition the number alone could not confirm
+            u = dict(us[starts[p]])
+        else:
+            nxt = min([x["start"] for x in us if x["start"] > p] + [len(paras)])
+            own = next((x for x in heads if p < x < nxt), nxt)
+            u = {"num": base(rows[j][1]), "start": p, "own": own, "next": nxt, "added": True}
+        new_us.append((p, u, (j, h)))
+    new_us.sort(key=lambda x: x[0])
+    for n, (_, u, l) in enumerate(new_us):
+        if l is not None:
+            new_links[n] = l
+    # The next entry and the end of each one's own text now count the added entries.
+    for n, (_, u, _) in enumerate(new_us):
+        nxt = new_us[n + 1][0] if n + 1 < len(new_us) else len(paras)
+        u["next"] = nxt
+        u["own"] = min(u["own"], nxt)
+    c = collections.Counter(h for _, h in found.values())
+    report.append("found from the commentator's own words between confirmed entries: %d (chain %d, wording %d, both %d)" % (
+        len(found), c["i"], c["w"], c["iw"]))
+    return [u for _, u, _ in new_us], new_links
+
+
 def render(ps):
     """Paragraphs to stored text: a heading line starts with "## ", paragraphs are separated by one newline."""
     return "\n".join(("## " + t) if k == "h" else t for k, t, _, _ in ps)
@@ -351,6 +525,8 @@ def main(key, src, hadith_db, out_db, report_path):
     rows = con.execute(q, (book,)).fetchall()
     report = ["%s: %d paragraphs" % (key, len(paras))]
     links = link(us, paras, rows, how, bonus, report)
+    ev = Evidence(rows)
+    us, links = fill(paras, us, rows, links, ev, report)
     if os.path.exists(out_db):
         os.remove(out_db)
     out = sqlite3.connect(out_db)
@@ -358,8 +534,10 @@ def main(key, src, hadith_db, out_db, report_path):
         CREATE TABLE entry(hadith INTEGER PRIMARY KEY, how TEXT NOT NULL, num TEXT NOT NULL, first_page TEXT NOT NULL,
                            last_page TEXT NOT NULL, lead TEXT NOT NULL, body TEXT NOT NULL);
         CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE variant(hadith INTEGER PRIMARY KEY, entry INTEGER NOT NULL, how TEXT NOT NULL);
     """)
     linked = sorted(links)
+    stored = {}
 
     def lead_start(n):  # the chapter text before linked entry n starts where the entry before it ends its own text
         i = linked[n]
@@ -377,11 +555,36 @@ def main(key, src, hadith_db, out_db, report_path):
         first = body[0]
         body = [[first[0], rx.sub("", first[1], count=1), first[2], first[3]]] + body[1:]
         j, h = links[i]
-        if h not in ("n", "q"):
+        if h not in ("n", "q", "i", "w", "iw"):
             continue
-        num = str(u["num"]) if u["num"] is not None else ""
+        num = str(u["num"]) if u["num"] is not None and not u.get("added") else ""
         out.execute("INSERT INTO entry VALUES (?, ?, ?, ?, ?, ?, ?)", (
             rows[j][0], h, num, body[0][2], body[-1][3], render(lead), render(body)))
+        stored[j] = body
+    # Another narration printed under the same number in the edition (Muslim's numbering keeps a hadith's narrations
+    # together) shares that entry only where the entry itself cites that narration's chain or quotes its wording, as
+    # the Evidence above defines it among the narrations of that number.
+    base = lambda s: int(re.match(r"(\d+)", s).group(1)) if s and re.match(r"(\d+)", s) else None
+    group = collections.defaultdict(list)
+    for j, r in enumerate(rows):
+        group[base(r[1])].append(j)
+    variants = collections.Counter()
+    for j, body in stored.items():
+        same = group.get(base(rows[j][1]), [])
+        if len(same) < 2:
+            continue
+        seen = {}
+        for para in body:
+            for k, h in ev.of(para[1], same).items() if para[0] == "p" else ():
+                seen.setdefault(k, set()).update(h)
+        for k, h in seen.items():
+            if k != j and k not in stored:
+                cur = out.execute("SELECT 1 FROM variant WHERE hadith = ?", (rows[k][0],)).fetchone()
+                if cur is None:
+                    out.execute("INSERT INTO variant VALUES (?, ?, ?)", (rows[k][0], rows[j][0], "".join(sorted(h))))
+                    variants["".join(sorted(h))] += 1
+    report.append("narrations of the same number sharing an entry that cites or quotes them: %d %s" % (
+        sum(variants.values()), dict(variants)))
     for k in ("source", "commit"):
         out.execute("INSERT INTO meta VALUES (?, ?)", (k, os.environ.get("SHARH_" + k.upper(), "")))
     out.commit()

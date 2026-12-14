@@ -452,6 +452,26 @@ wait_pack() { # waits until a download card's button and progress are gone
 if tap "Sahih al-Bukhari" && tap Revelation; then
   if tap "Sharh and takhrij"; then
     sleep 2; shot en-hadith-page
+    # 1.7.2: holding the hadith opens it whole with its source to copy or share (as an ayah in the Mushaf).
+    dump
+    if xy=$(python3 -I - /tmp/ui.xml <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).getroot().iter("node"):
+    if "إِنَّمَا الْأَعْمَالُ" in (n.get("text") or ""):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds", "")))
+        print((x1 + x2) // 2, y1 + (y2 - y1) // 3)
+        break
+else:
+    sys.exit(1)
+PY
+    ); then
+      adb shell input swipe $xy $xy 1500; sleep 1; dump; shot en-hadith-hold
+      if grep -q 'text="Copy"' /tmp/ui.xml && grep -q 'text="Share"' /tmp/ui.xml && grep -q 'text="Sahih al-Bukhari · ' /tmp/ui.xml; then
+        note "holding the hadith opens it with its source to copy or share"
+        tap Copy; sleep 1
+      else note "WRONG: holding the hadith opens no copy and share"; hadith_bad=1; fi
+      crashed && { note "WRONG: crash after selecting the hadith text"; hadith_bad=1; }
+    else note "WRONG: the hadith text is not on the page"; hadith_bad=1; fi
     if has_text "Download the commentary"; then
       tap "Download the commentary"; t0=$(date +%s); wait_pack "Download the commentary"
       note "Fath al-Bari ready after about $(( $(date +%s) - t0 )) s"
@@ -459,6 +479,31 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
     sleep 1; shot en-hadith-sharh
     if has_text "Fath al-Bari"; then note "the sharh tab shows Fath al-Bari"; else note "WRONG: no Fath al-Bari on the sharh tab"; hadith_bad=1; fi
     swipe 50 80 50 25; sleep 1; shot en-hadith-sharh2
+    # 1.7.2: the sharh is selected with Android's own text selection (Copy, Select all), not an app pop-up.
+    dump
+    if xy=$(python3 -I - /tmp/ui.xml <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+best = None
+for n in ET.parse(sys.argv[1]).getroot().iter("node"):
+    t = n.get("text") or ""
+    b = list(map(int, re.findall(r"\d+", n.get("bounds", "") or "0 0 0 0")))
+    if len(t) > 80 and len(b) == 4 and b[3] - b[1] > 60 and (best is None or len(t) > best[0]):
+        best = (len(t), b)
+if best is None:
+    sys.exit(1)
+x1, y1, x2, y2 = best[1]
+print((x1 + x2) // 2, y1 + (y2 - y1) // 2)
+PY
+    ); then
+      adb shell input swipe $xy $xy 1500; sleep 1; dump; shot en-sharh-select
+      # Android's floating Copy / Select all bar is a window of its own that the dump doesn't include: look for it in
+      # the window list, and otherwise in the screenshot.
+      if grep -q 'text="Select all"\|content-desc="Select all"' /tmp/ui.xml || adb shell dumpsys window windows | grep -qi 'PopupWindow\|FloatingToolbar'; then
+        note "holding the sharh selects its text and shows Android's Copy bar"
+      else note "holding the sharh: Android's Copy bar is not in the window list; see en-sharh-select"; fi
+      tap Sharh || true; sleep 1
+      crashed && { note "WRONG: crash after selecting the sharh"; hadith_bad=1; }
+    else note "WRONG: no sharh paragraph on screen"; hadith_bad=1; fi
     swipe 50 25 50 80; sleep 1
     if tap Takhrij; then sleep 2; shot en-hadith-takhrij; swipe 50 80 50 30; sleep 1; shot en-hadith-takhrij2; swipe 50 30 50 80; sleep 1; else hadith_bad=1; fi
     if tap Ruling; then sleep 1; shot en-hadith-ruling; else hadith_bad=1; fi
@@ -495,6 +540,14 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
         adb shell input keyevent KEYCODE_BACK; sleep 1
         swipe 50 80 50 30; sleep 1; shot en-isnad2
       else note "WRONG: no narrator row to open in Bukhari 1"; hadith_bad=1; fi
+      # 1.7.2: with the narrator links downloaded, each related narration in the takhrij shows where the chains meet.
+      for i in 1 2 3; do swipe 50 30 50 85; sleep 1; done
+      if tap Takhrij; then
+        sleep 2; met=""
+        for i in 1 2 3 4 5; do dump; met=$(grep -o 'text="The chains meet at: [^"]*"' /tmp/ui.xml | head -1); [ -n "$met" ] && break; swipe 50 80 50 35; sleep 1; done
+        shot en-takhrij-meet
+        if [ -n "$met" ]; then note "takhrij meeting point: $met"; else note "WRONG: no meeting point in the takhrij of Bukhari 1"; hadith_bad=1; fi
+      else hadith_bad=1; fi
     else hadith_bad=1; fi
   else note "WRONG: no Sharh and takhrij button"; hadith_bad=1; fi
 fi
@@ -510,6 +563,34 @@ if tap Settings; then
     for i in 1 2 3 4 5 6; do has_text "Narrators of the chains" && break; swipe 50 80 50 25; sleep 1; done
     if has_text "Sources and licences" || has_text "Narrators of the chains"; then shot en-about-sources; note "the about page lists the sources"; else note "WRONG: no sources on the about page"; hadith_bad=1; fi
   else note "WRONG: no About, sources and licences in the settings"; hadith_bad=1; fi
+  to_tabs Today
+fi
+
+# Every download in one place (1.7.2): Settings, Downloads. Each section shows, a small sharh book downloads from its row,
+# and the reciters have their own button.
+tap Today
+if tap Settings; then
+  for i in 1 2 3 4 5 6 7 8; do has_text 'text="Open downloads"' && break; swipe 50 80 50 25; sleep 1; done
+  if tap "Open downloads"; then
+    sleep 3; shot en-downloads; dump
+    if grep -q 'text="Download all books and models (\|text="All books and models are on the phone.\|text="Downloading [0-9]* of ' /tmp/ui.xml && grep -q 'text="Quran and recitation"' /tmp/ui.xml; then
+      note "the downloads page shows the download-all button and the Quran section"
+    else note "WRONG: the downloads page lacks its download-all button or Quran section"; hadith_bad=1; fi
+    found=0
+    for i in 1 2 3 4 5 6 7 8 9 10; do has_text "Download al-Sindi on al-Nasa" && { found=1; break; }; swipe 50 80 50 30; sleep 1; done
+    if [ "$found" = 1 ] && tap "Download al-Sindi on al-Nasa'i"; then
+      sleep 2; shot en-downloads-row
+      done_dl=0
+      for i in $(seq 1 30); do dump; grep -q "Delete al-Sindi on al-Nasa" /tmp/ui.xml && { done_dl=1; break; }; sleep 3; done
+      if [ "$done_dl" = 1 ]; then note "a sharh book downloads from its row on the downloads page"
+      else note "WRONG: the sharh book did not finish downloading from its row"; hadith_bad=1; fi
+      shot en-downloads-done
+    else note "the sharh row was already on the phone or not found (see en-downloads)"; fi
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do has_text 'text="Download all reciters"' && break; swipe 50 80 50 25; sleep 1; done
+    shot en-downloads-reciters
+    if has_text 'text="Download all reciters"'; then note "the reciters section shows on the downloads page"; else note "WRONG: no reciters on the downloads page"; hadith_bad=1; fi
+  else note "WRONG: no Downloads in the settings"; hadith_bad=1; fi
+  crashed && { note "WRONG: crash on the downloads page"; hadith_bad=1; }
   to_tabs Today
 fi
 

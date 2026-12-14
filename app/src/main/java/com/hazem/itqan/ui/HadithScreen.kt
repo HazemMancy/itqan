@@ -1,5 +1,8 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -663,11 +666,22 @@ internal fun HadithCard(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(text, style = TextStyle(fontFamily = Mushaf, fontSize = 21.sp, lineHeight = 42.sp, color = Palette.Ink, textAlign = TextAlign.Start))
         val grades = remember(h.id) { HadithGrades.of(h.grades) }
+        // Holding the hadith opens it whole with its source to copy or share, as holding an ayah does in the Mushaf;
+        // a tap on a narrator's name still opens that narrator.
+        var hold by remember(h.id) { mutableStateOf(false) }
+        Text(
+            text, style = TextStyle(fontFamily = Mushaf, fontSize = 21.sp, lineHeight = 42.sp, color = Palette.Ink, textAlign = TextAlign.Start),
+            modifier = Modifier.pointerInput(h.id) { detectTapGestures(onLongPress = { hold = true }) },
+        )
+        if (hold) {
+            CopyShareDialog(
+                (if (arabic) book.nameAr else book.nameEn) + " · " + localDigits(number, arabic), share, R.string.hadith_copied,
+            ) { hold = false }
+        }
         if (grades.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            HadithGradeRows(grades, arabic)
+            SelectionContainer { HadithGradeRows(grades, arabic) }
         }
         Spacer(Modifier.height(8.dp))
         androidx.compose.foundation.layout.FlowRow(

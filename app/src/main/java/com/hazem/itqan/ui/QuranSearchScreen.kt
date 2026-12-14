@@ -1,5 +1,6 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,7 +71,7 @@ internal fun QuranSearchContent(quran: Quran, query: String, onQuery: (String) -
             Spacer(Modifier.width(4.dp))
             Box(Modifier.weight(1f)) { SearchField(query, onQuery, onSubmit = null, focus = focus, hint = R.string.quran_search_hint) }
         }
-        LazyColumn(
+        SelectionContainer { LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -91,7 +92,7 @@ internal fun QuranSearchContent(quran: Quran, query: String, onQuery: (String) -
                     items(r.hits, key = { it.surah * 1000 + it.ayah }) { h -> QuranHitCard(quran, h, arabic) { onPick(AyahRef(h.surah, h.ayah)) } }
                 }
             }
-        }
+        } }
     }
 }
 

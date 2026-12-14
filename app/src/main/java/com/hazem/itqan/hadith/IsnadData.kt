@@ -31,17 +31,17 @@ data class KamalEntry(val id: Int, val num: Int, val name: String, val syms: Lis
 object IsnadData {
     val PACK = SinglePack(
         folder = "isnad",
-        name = "isnad-v1.db",
+        name = "isnad-v2.db",
         mirrors = listOf(
-            "https://github.com/HazemMancy/itqan/releases/download/isnad-v1/isnad-v1.db.gz",
-            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/isnad/v1/isnad-v1.db.gz",
+            "https://github.com/HazemMancy/itqan/releases/download/isnad-v2/isnad-v2.db.gz",
+            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/isnad/v2/isnad-v2.db.gz",
         ),
-        gzBytes = 7_040_168L,
-        gzSha256 = "5b5fbe7b06af4d48e573e87e8c7fc3645ba6dc50c1deb466713a1551198336dc",
-        bytes = 29_204_480L,
-        sha256 = "c2cbcd8bcce1edd86ffcdc4efda186ff6e428eb4b555994882520b205a38ca55",
-        downloadMb = 7,
-        diskMb = 29,
+        gzBytes = 7_566_112L,
+        gzSha256 = "5948218464ff303297ad4a74577896ba0fe67df3a7ed287dfb925fdc543863d1",
+        bytes = 31_240_192L,
+        sha256 = "191eb292826f56623cf20915ef1a48614287a759541546422d272d5758698b6d",
+        downloadMb = 8,
+        diskMb = 31,
     )
 
     /** The settled names of [hadithId]'s chain, in order. Empty while the pack isn't on the phone. Off the main thread. */

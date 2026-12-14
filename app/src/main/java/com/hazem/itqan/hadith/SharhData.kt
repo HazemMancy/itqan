@@ -5,7 +5,7 @@ import com.hazem.itqan.data.SinglePack
 
 /**
  * One commentary (sharh) on one of the hadith books: an optional download of its own, built by the workflow
- * "Sharh and narrator packs" and kept in our repository (the prerelease "sharh-v3" and the branch "resources").
+ * "Sharh and narrator packs" and kept in our repository (the prerelease "sharh-v4" and the branch "resources").
  * [bookKey] is the hadith book it explains.
  */
 class SharhBook(
@@ -22,7 +22,8 @@ class SharhBook(
  * The commentary on one hadith: [lead] is what the commentator wrote before it (chapter headings, notes on the chapter),
  * [body] his words on it, both as paragraphs one to a line, headings starting "## ". Only confirmed links are in the
  * pack: [how] is "n" where the edition's own number and the hadith's wording agree, "q" where al-Baji quotes the hadith
- * word for word. [firstPage] and [lastPage] are "volume/page" in the printed edition.
+ * word for word, and, between two such entries, "i" where the commentator cites the start of this hadith's chain and
+ * "w" where he quotes its wording (in this hadith alone between the two). [firstPage] and [lastPage] are "volume/page" in the printed edition.
  */
 data class SharhEntry(
     val hadith: Int,
@@ -34,16 +35,20 @@ data class SharhEntry(
     val body: String,
 )
 
-/** What the sharh tab shows for a hadith: the commentator's own entry on it. */
-data class SharhFound(val book: SharhBook, val entry: SharhEntry)
+/**
+ * What the sharh tab shows for a hadith: the commentator's own entry on it. [variant] is true where the hadith is
+ * another narration printed under the entry's number in the edition and the entry itself cites its chain or quotes its
+ * wording (so the entry is shared, not the narration's own).
+ */
+data class SharhFound(val book: SharhBook, val entry: SharhEntry, val variant: Boolean = false)
 
 object SharhData {
     private fun pack(key: String, gzBytes: Long, gzSha: String, bytes: Long, sha: String, downloadMb: Int, diskMb: Int) = SinglePack(
         folder = "sharh-$key",
-        name = "sharh-$key-v3.db",
+        name = "sharh-$key-v4.db",
         mirrors = listOf(
-            "https://github.com/HazemMancy/itqan/releases/download/sharh-v3/sharh-$key-v3.db.gz",
-            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/sharh/v3/sharh-$key-v3.db.gz",
+            "https://github.com/HazemMancy/itqan/releases/download/sharh-v4/sharh-$key-v4.db.gz",
+            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/sharh/v4/sharh-$key-v4.db.gz",
         ),
         gzBytes = gzBytes, gzSha256 = gzSha, bytes = bytes, sha256 = sha, downloadMb = downloadMb, diskMb = diskMb,
     )
@@ -51,38 +56,38 @@ object SharhData {
     val BOOKS: List<SharhBook> = listOf(
         SharhBook(
             "fath", "bukhari", "فتح الباري", "Fath al-Bari", "ابن حجر العسقلاني", "Ibn Hajar al-'Asqalani",
-            pack("fath", 6_848_252L, "f6f920728d3678736f17a907848a51d44be865c81c734505ff15f7fc428c73fb",
-                29_593_600L, "49035d15bf1a88acfa8a158aba60d10d7f825607789ec1491cffc7017796e4a0", 7, 30),
+            pack("fath", 6_994_257L, "b6833897b0aa4a8a7304eb872eee58c8b3465fb8956825726107c09c1b6d015c",
+                30_224_384L, "97e146cddb1df5c12787941ae3344625ef715b242f43c7e7ca4a6aaf7000b89c", 7, 31),
         ),
         SharhBook(
             "nawawi", "muslim", "المنهاج شرح صحيح مسلم", "al-Minhaj (on Muslim)", "النووي", "al-Nawawi",
-            pack("nawawi", 1_682_687L, "a24aaa6e27e8b0cbf274be9ac1036fc22edb98e6e66e578e80e39714887a5ec4",
-                7_450_624L, "6f112fdd4d6ff8e190b2ae13372cc8701bc116c34e717d98a538a6093aadab4e", 2, 8),
+            pack("nawawi", 1_716_904L, "ec823a73db9d754ec0c8ec103395318de0a5bc42b7cb597ec5edd32f70957597",
+                7_589_888L, "e2013761e0ae3f28208d44ade5ad5fdbebf15fabbc50f09e0615ea38724a1147", 2, 8),
         ),
         SharhBook(
             "awn", "abudawud", "عون المعبود", "'Awn al-Ma'bud", "شمس الحق العظيم آبادي", "al-'Azimabadi",
-            pack("awn", 2_931_311L, "1592318292d0a82e1404b31d8bd00eaf271b3265ac6dbe068b6be6b7081707f6",
-                13_156_352L, "3b174330eb0b674011edff7705dd87d7b8f5eb1e8f2d9b6771c41da100af1cc7", 3, 14),
+            pack("awn", 3_137_360L, "dab391a57f3ae6cb58a30932c6133ebe89d91a121bcb43d5456db2ef33a8b640",
+                14_028_800L, "1ba7c0bf132c3162d52b032e4972bce317c2adb71d3a50c8d51526ca046fcb89", 3, 15),
         ),
         SharhBook(
             "tuhfa", "tirmidhi", "تحفة الأحوذي", "Tuhfat al-Ahwadhi", "المباركفوري", "al-Mubarakfuri",
-            pack("tuhfa", 3_121_494L, "9bed144881e9a6b6d7508ba651eab0125183ece9b489be9d1cc9d2e377396dc4",
-                13_713_408L, "4cb722bfe869a4c9ce8238c03f68dac45df2315721de5c189356786e6737242a", 3, 14),
+            pack("tuhfa", 3_171_559L, "38aefdd682ef0309a1f42845f549bf5b407e336456e04f54ac2bee17dc80d105",
+                14_049_280L, "80392ca2efb2c335dabd1a348a350bdea275252d5e0535be5cf22eef72033b35", 3, 15),
         ),
         SharhBook(
             "sindinasai", "nasai", "حاشية السندي على النسائي", "al-Sindi on al-Nasa'i", "نور الدين السندي", "Nur al-Din al-Sindi",
-            pack("sindinasai", 420_746L, "42c71d11b9ceb4acc9911991144bab5db5137948b0bd4226f992af4322ec82a8",
-                1_699_840L, "271a0af42e03c9117e93f6697f6e8ad98b829f653c285390f1f2ed67c878e0a8", 1, 2),
+            pack("sindinasai", 422_170L, "e8c36a38e0b3663b9a860f64fe05d823d5506c110e77ff27ec961d06618727d7",
+                1_712_128L, "da040b56480a81824cba0fc69f515ac0eae0bc9f96197cba9921fb9129725f92", 1, 2),
         ),
         SharhBook(
             "sindimajah", "ibnmajah", "حاشية السندي على ابن ماجه", "al-Sindi on Ibn Majah", "نور الدين السندي", "Nur al-Din al-Sindi",
-            pack("sindimajah", 1_118_175L, "57319ff6829f449395247228bcf7ff523020e5e35493e11f4aa73fcbdfa321ff",
-                5_550_080L, "19db3dfde896bc5d7c6698b83d6ab5434f8608a83cb481740f13efd47f11cf06", 1, 6),
+            pack("sindimajah", 1_143_244L, "ccd3456aae7f633c7d66b21ff161c35f3c1ed249048eccb140c7b61a1c0b26c1",
+                5_378_048L, "f707c9b1cf7d1c14362a0227c39e2a52892cf823eeeb3230c0b0ce82d532fdfc", 1, 6),
         ),
         SharhBook(
             "baji", "malik", "المنتقى شرح الموطأ", "al-Muntaqa (on the Muwatta)", "أبو الوليد الباجي", "Abu al-Walid al-Baji",
-            pack("baji", 1_654_854L, "d17e24eff4a319bd505c56075974d17ce86d7cad6e1ebbfca01c8c77984d9f73",
-                7_741_440L, "9f1285e55ac13e79f033b77a073888afa4524741ed391a11ccb1755dcb536710", 2, 8),
+            pack("baji", 2_284_317L, "a528c1e8948f02719d1a606ade7c818ece477a1a98f4e3fe3e2c4635f21a4b0b",
+                10_694_656L, "b04f132dd676ced50b3fe02582ee4f280d23960dbdce69b3024aaa5e3cd5f5cc", 2, 11),
         ),
     )
 
@@ -101,6 +106,12 @@ object SharhData {
         val db = book.pack.database(context) ?: return null
         db.rawQuery("SELECT $COLUMNS FROM entry WHERE hadith = ?", arrayOf(hadithId.toString())).use { c ->
             if (c.moveToNext()) return SharhFound(book, read(c))
+        }
+        db.rawQuery(
+            "SELECT ${COLUMNS.split(", ").joinToString(", ") { "e.$it" }} FROM variant v JOIN entry e ON e.hadith = v.entry WHERE v.hadith = ?",
+            arrayOf(hadithId.toString()),
+        ).use { c ->
+            if (c.moveToNext()) return SharhFound(book, read(c), variant = true)
         }
         return null
     }

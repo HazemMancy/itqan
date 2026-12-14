@@ -1,5 +1,7 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -261,7 +263,7 @@ internal fun TafsirPage(quran: Quran, page: Int, bookId: String, modifier: Modif
         }
     }
     val list = rememberLazyListState()
-    LazyColumn(
+    SelectionContainer { LazyColumn(
         modifier.fillMaxSize(),
         state = list,
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 24.dp),
@@ -282,7 +284,7 @@ internal fun TafsirPage(quran: Quran, page: Int, bookId: String, modifier: Modif
             item(key = "$key-h") { Box(Modifier.widthIn(max = 720.dp)) { EntryHeader(quran, s.entry, marks) } }
             entryItems(key, s)
         }
-    }
+    } }
 }
 
 @Composable
@@ -358,7 +360,7 @@ internal fun AyahTafsirScreen(quran: Quran, store: Store, ref: AyahRef, onRef: (
                 Icon(ItqanIcons.ChevronEnd, contentDescription = stringResource(R.string.tafsir_next), tint = if (next != null) Palette.GreenText else Palette.Line)
             }
         }
-        LazyColumn(
+        SelectionContainer { LazyColumn(
             Modifier.fillMaxSize(),
             state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
@@ -388,8 +390,10 @@ internal fun AyahTafsirScreen(quran: Quran, store: Store, ref: AyahRef, onRef: (
                 }
             }
             item(key = "books") {
-                TafsirBookChips(bookId, Modifier.fillMaxWidth().padding(vertical = 4.dp)) { id ->
-                    store.updateSettings { it.copy(tafsirBook = id) }
+                DisableSelection {
+                    TafsirBookChips(bookId, Modifier.fillMaxWidth().padding(vertical = 4.dp)) { id ->
+                        store.updateSettings { it.copy(tafsirBook = id) }
+                    }
                 }
             }
             val s = shown
@@ -424,7 +428,7 @@ internal fun AyahTafsirScreen(quran: Quran, store: Store, ref: AyahRef, onRef: (
                     }
                 }
             }
-        }
+        } }
     }
 }
 

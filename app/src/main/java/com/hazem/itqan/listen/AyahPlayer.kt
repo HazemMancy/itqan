@@ -230,7 +230,7 @@ object AyahPlayer {
         return root
     }
 
-    private suspend fun file(context: Context, quran: Quran, reciter: String, ref: AyahRef): File = withContext(Dispatchers.IO) {
+    internal suspend fun file(context: Context, quran: Quran, reciter: String, ref: AyahRef): File = withContext(Dispatchers.IO) {
         val dir = File(audioRoot(context), reciter).apply { mkdirs() }
         val n = globalNumber(quran, ref)
         val f = File(dir, "$n.mp3")

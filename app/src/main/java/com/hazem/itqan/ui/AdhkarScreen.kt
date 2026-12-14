@@ -1,5 +1,7 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -175,19 +177,30 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit) {
     }
 
     menuFor?.let { d ->
-        val text = dhikrShareText(d, c?.title)
-        AlertDialog(
-            onDismissRequest = { menuFor = null },
-            title = { Text(c?.title ?: "") },
-            text = { Text(text, style = MaterialTheme.typography.bodyMedium) },
-            confirmButton = {
-                TextButton(onClick = { shareText(context, text); menuFor = null }) { Text(stringResource(R.string.ayah_share), color = Palette.GreenText) }
-            },
-            dismissButton = {
-                TextButton(onClick = { copyText(context, text); menuFor = null }) { Text(stringResource(R.string.ayah_copy), color = Palette.GreenText) }
-            },
-        )
+        CopyShareDialog(c?.title ?: "", dhikrShareText(d, c?.title), R.string.dhikr_copied) { menuFor = null }
     }
+}
+
+/** What holding a whole text opens, as holding an ayah does in the Mushaf: the text with its source, to copy or share. */
+@Composable
+fun CopyShareDialog(title: String, text: String, copied: Int, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Text(
+                text, style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.heightIn(max = 380.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { shareText(context, text); onDismiss() }) { Text(stringResource(R.string.ayah_share), color = Palette.GreenText) }
+        },
+        dismissButton = {
+            TextButton(onClick = { copyText(context, text, copied); onDismiss() }) { Text(stringResource(R.string.ayah_copy), color = Palette.GreenText) }
+        },
+    )
 }
 
 fun dhikrShareText(d: Dhikr, chapter: String?): String = buildString {

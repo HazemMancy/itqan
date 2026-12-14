@@ -1,5 +1,6 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.text.selection.SelectionContainer
 import com.hazem.itqan.applyTheme
 import com.hazem.itqan.data.ThemeMode
 import android.Manifest
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -84,7 +86,7 @@ private const val FACEBOOK = "https://www.facebook.com/share/1d8VQej3cJ/"
 private const val REPO_URL = "https://github.com/HazemMancy/itqan"
 
 @Composable
-fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit, onLatency: () -> Unit = {}) {
+fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit, onLatency: () -> Unit = {}, onDownloads: () -> Unit = {}) {
     val context = LocalContext.current
     val s = data.settings
     val arabic = isArabic()
@@ -301,9 +303,20 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
 
-            HadithDataCard()
-            ExtraPacksCard()
-            TafsirSettingsCard()
+            // Every download in one place (1.7.2): books, models, the Mushaf pages and the reciters.
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.downloads_title), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.downloads_card_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onDownloads).padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(ItqanIcons.Download, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.downloads_open), style = MaterialTheme.typography.bodyLarge, color = Palette.GreenText, modifier = Modifier.weight(1f))
+                    Icon(ItqanIcons.ChevronEnd, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
+                }
+            }
 
             // Updates
             ItqanCard(padding = 16.dp) {
@@ -489,7 +502,7 @@ fun AboutScreen(onBack: () -> Unit) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
             Text(stringResource(R.string.about_title), style = MaterialTheme.typography.headlineSmall)
         }
-        Column(
+        SelectionContainer { Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -528,7 +541,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-        }
+        } }
     }
 }
 

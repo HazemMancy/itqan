@@ -4,6 +4,7 @@ import com.hazem.itqan.hadith.ChainName
 import com.hazem.itqan.hadith.HadithText
 import com.hazem.itqan.hadith.IsnadData
 import com.hazem.itqan.hadith.NarratorText
+import com.hazem.itqan.hadith.Takhrij
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,7 +39,7 @@ class NarratorTest {
 
     private fun name(pos: Int, at: Int, len: Int, lead: Boolean = false) = ChainName(pos, at, len, lead, pos, "", null)
 
-    /** The words of Bukhari 1's chain as the narrator-links pack stores them (isnad-v1: at, len of each settled name). */
+    /** The words of Bukhari 1's chain as the narrator-links pack stores them (isnad-v2: at, len of each settled name). */
     @Test
     fun placesTheSettledNamesInTheText() {
         val links = listOf(name(0, 1, 5), name(1, 8, 1), name(2, 11, 4), name(3, 17, 4), name(4, 23, 4), name(5, 29, 3))
@@ -61,5 +62,18 @@ class NarratorTest {
     @Test
     fun skipsANameOutsideTheText() {
         assertTrue(IsnadData.spans("حدثنا مالك", listOf(name(0, 5, 2))).isEmpty())
+    }
+
+    private fun at(pos: Int, kamal: Int) = ChainName(pos, 0, 1, false, kamal, "", null)
+
+    @Test
+    fun chainsMeetAtTheFirstSettledNarratorBothShare() {
+        // mine: sheikh 10, then 20 (al-Zuhri), 30, companion 40; theirs: another sheikh 11, then 20, 31, 40.
+        val mine = listOf(at(0, 10), at(1, 20), at(2, 30), at(3, 40))
+        val theirs = listOf(at(0, 11), at(1, 20), at(2, 31), at(3, 40))
+        assertEquals(20, Takhrij.meet(mine, theirs)?.kamal)
+        assertEquals(40, Takhrij.meet(mine, listOf(at(0, 12), at(3, 40)))?.kamal)
+        assertEquals(null, Takhrij.meet(mine, listOf(at(0, 99))))
+        assertEquals(null, Takhrij.meet(emptyList(), theirs))
     }
 }
