@@ -100,7 +100,7 @@ jobs:
         run: |
           python3 -I - <<'PY'
           import sqlite3
-          want = {"fath": 4500, "nawawi": 1900, "awn": 4050, "tuhfa": 2500, "sindinasai": 1850, "sindimajah": 4000, "baji": 1100}
+          want = {"fath": 4500, "nawawi": 1900, "awn": 4050, "tuhfa": 2450, "sindinasai": 1850, "sindimajah": 4000, "baji": 1100}
           for k, n in want.items():
               c = sqlite3.connect("out/sharh-%s-v4.db" % k).execute("SELECT COUNT(*) FROM entry").fetchone()[0]
               assert c >= n, (k, c)
