@@ -1,0 +1,13 @@
+Unchanged copies of the King Fahd Glorious Quran Printing Complex (KFGQPC) Mushaf data that Itqan's riwayat Mushafs are
+built from. The Complex publishes them for developers at https://qurancomplex.gov.sa/techquran/dev/ ; these copies come
+from two public GitHub mirrors of that page:
+
+qpc-fonts/      github.com/nuqayah/qpc-fonts, commit 8a4f39d563ea69c994416a1692827e38156c548d, folder text-mushafs/:
+                for each riwaya the Word file with every page and line of the printed Mushaf, the text as JSON, and the font.
+developer-data/ github.com/ibnhazm/KFGQPC, commit 25f2f8886d6ad0b47190f252d9d7fb1e296f3231: for each riwaya the
+                data file (sura, aya, page, first and last line, text) and its font.
+
+Riwayat: Warsh and Qalun 'an Nafi', al-Bazzi and Qunbul 'an Ibn Kathir, al-Duri and al-Susi 'an Abi 'Amr,
+Shu'ba 'an 'Asim, Hafs 'an 'Asim.
+Check made before use: for all eight, the page and line where every aya starts in the Word file equals the
+developer data (0 differences).
