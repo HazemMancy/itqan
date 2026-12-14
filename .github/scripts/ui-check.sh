@@ -540,6 +540,14 @@ PY
         adb shell input keyevent KEYCODE_BACK; sleep 1
         swipe 50 80 50 30; sleep 1; shot en-isnad2
       else note "WRONG: no narrator row to open in Bukhari 1"; hadith_bad=1; fi
+      # 1.7.2: with the narrator links downloaded, each related narration in the takhrij shows where the chains meet.
+      for i in 1 2 3; do swipe 50 30 50 85; sleep 1; done
+      if tap Takhrij; then
+        sleep 2; met=""
+        for i in 1 2 3 4 5; do dump; met=$(grep -o 'text="The chains meet at: [^"]*"' /tmp/ui.xml | head -1); [ -n "$met" ] && break; swipe 50 80 50 35; sleep 1; done
+        shot en-takhrij-meet
+        if [ -n "$met" ]; then note "takhrij meeting point: $met"; else note "WRONG: no meeting point in the takhrij of Bukhari 1"; hadith_bad=1; fi
+      else hadith_bad=1; fi
     else hadith_bad=1; fi
   else note "WRONG: no Sharh and takhrij button"; hadith_bad=1; fi
 fi
