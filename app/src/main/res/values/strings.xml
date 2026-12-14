@@ -171,7 +171,7 @@
     <string name="settings_developer">المطوّر</string>
     <string name="developer_name" translatable="false">Hazem ElMancy</string>
     <string name="developer_role">تطوير وتصميم إتقان</string>
-    <string name="settings_about">عن التطبيق والتراخيص</string>
+    <string name="settings_about">عن التطبيق، والمصادر والتراخيص</string>
     <string name="ok">حسنًا</string>
     <string name="cancel">إلغاء</string>
     <string name="save">حفظ</string>
@@ -497,8 +497,6 @@
     <string name="salah_exact_text">اسمح لإتقان بالمنبّهات الدقيقة ليصل تنبيه الصلاة في وقته تماماً.</string>
     <string name="salah_exact_allow">السماح</string>
     <string name="salah_reminders_note">منبّه واحد فقط يعمل في كل مرة حتى أقرب تنبيه، فلا يستهلك البطارية.</string>
-    <string name="salah_sources">المصادر</string>
-    <string name="salah_sources_text">المواقيت: مكتبة Adhan (رخصة MIT) تحسب على الهاتف بدون إنترنت، وقورنت بموقع AlAdhan لـ 14 مدينة. المدن: GeoNames (CC BY 4.0). القبلة: اتجاه الدائرة العظمى إلى الكعبة.</string>
     <string name="widget_title">إتقان: الصلاة والورد</string>
     <string name="widget_add">إضافة إلى الشاشة الرئيسية</string>
     <string name="widget_added_note">وافق على الإضافة في النافذة التي تظهر. إن لم تظهر، اضغط مطولاً على الشاشة الرئيسية واختر الأدوات (Widgets).</string>
@@ -542,7 +540,6 @@
     <string name="adhkar_after_prayer">بعد الصلاة</string>
     <string name="adhkar_sleep">أذكار النوم</string>
     <string name="adhkar_waking">الاستيقاظ</string>
-    <string name="adhkar_source_note">النصوص من كتاب حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني، مع تخريج كل ذكر كما في الكتاب.</string>
     <string name="adhkar_restart">من البداية</string>
     <string name="adhkar_done_of">%1$s من %2$s</string>
     <string name="adhkar_tap_hint">اضغط على الذكر للعد، واضغط مطولاً للنسخ أو المشاركة</string>
@@ -579,9 +576,7 @@
     <string name="hadith_books_malik">موطأ الإمام مالك</string>
     <string name="hadith_books_forty">الأربعون النووية، والأربعون القدسية، والأربعون للدهلوي</string>
     <string name="hadith_size">التنزيل %1$s ميجابايت، وتشغل %2$s ميجابايت على الهاتف.</string>
-    <string name="hadith_source">النصوص من مشروع Hadith API (fawazahmed0) وهو ملكية عامة (Unlicense)، ونسخة منها محفوظة في مستودع إتقان. وأحكام العلماء على أحاديث السنن والموطأ منسوبة إلى أصحابها: الألباني، وشعيب الأرناؤوط، وبشار عواد معروف، وسليم الهلالي، وزبير علي زئي.</string>
     <string name="hadith_grade_by">حكم %1$s: %2$s</string>
-    <string name="hadith_source_short">النصوص من مشروع Hadith API، ملكية عامة.</string>
     <string name="hadith_download">تنزيل كتب الحديث</string>
     <string name="hadith_downloading">جارٍ التنزيل… %1$s٪</string>
     <string name="hadith_unpacking">جارٍ التجهيز…</string>
@@ -617,13 +612,11 @@
     <string name="hadith_more_title">مسند أحمد وسنن الدارمي</string>
     <string name="hadith_more_intro">مسند الإمام أحمد (طبعة مؤسسة الرسالة) وسنن الدارمي (طبعة دار التأصيل، ومعه رقم طبعة دار البشائر). النصوص بلا تشكيل كما في مصدرها، وبلا أحكام على الأحاديث.</string>
     <string name="hadith_more_download">تنزيل الكتابين</string>
-    <string name="hadith_more_source">النصوص من مشروع OpenITI (رخصة CC BY-NC-SA 4.0)، ونسخة منها محفوظة في مستودع إتقان.</string>
     <string name="hadith_bashair">البشائر %1$s</string>
     <string name="rijal_title">تراجم الرواة</string>
     <string name="rijal_subtitle">تقريب التهذيب لابن حجر العسقلاني</string>
     <string name="rijal_intro">تقريب التهذيب للحافظ ابن حجر (تحقيق محمد عوامة): ترجمة موجزة لرواة الكتب الستة، فيها حكمه على الراوي وطبقته ووفاته ورموز من روى له.</string>
     <string name="rijal_download">تنزيل تراجم الرواة</string>
-    <string name="rijal_source">النص من مشروع OpenITI (رخصة CC BY-NC-SA 4.0)، ونسخة منه محفوظة في مستودع إتقان.</string>
     <string name="rijal_search_hint">ابحث باسم الراوي</string>
     <string name="rijal_search_help">اكتب اسم الراوي أو بعضه، مثل: سفيان بن عيينة، أو حجاج بن منهال. تظهر أولًا الأسماء التي تبدأ بما كتبته.</string>
     <string name="rijal_results">النتائج: %1$s</string>
@@ -639,11 +632,7 @@
     <string name="rijal_see">ابحث عن: %1$s</string>
     <string name="rijal_copied">نُسخت الترجمة</string>
     <string name="isnad_title">رواة الإسناد</string>
-    <string name="isnad_note">اقتراح آلي: يقرأ التطبيق أسماء الإسناد ويبحث عنها في تقريب التهذيب بحسب الاسم وكتب الرواية والطبقة. قد يخطئ في تعيين الراوي، خاصة مع الأسماء المفردة مثل «سفيان»، فتحقق قبل الاعتماد عليه.</string>
-    <string name="isnad_likely">أقرب ترجمة</string>
-    <string name="isnad_maybe">يحتمل أحد هؤلاء</string>
-    <string name="isnad_many">%1$s راويًا بهذا الاسم، اضغط للبحث</string>
-    <string name="isnad_none">لم يتعرف التطبيق على أسماء الإسناد في هذا الحديث.</string>
+    <string name="isnad_none">لم يثبت من تهذيب الكمال تعيين أحد من رجال هذا الإسناد.</string>
     <string name="pack_delete">حذف %1$s</string>
     <string name="pack_delete_confirm">يُحذف من الهاتف، ويمكنك تنزيله مرة أخرى من قسم الحديث.</string>
     <string name="quran_search">بحث في القرآن</string>
@@ -661,8 +650,7 @@
     <string name="tafsir_unpacking">جارٍ التجهيز…</string>
     <string name="tafsir_failed">تعذّر التنزيل. تأكد من الاتصال وحاول مرة أخرى، وسيكمل من حيث توقف.</string>
     <string name="tafsir_retry">إعادة المحاولة</string>
-    <string name="tafsir_source">النصوص من قاعدة بيانات مركز تفسير للدراسات القرآنية (tafsir.net) برخصة CC BY 4.0، ونسخة منها محفوظة في مستودع إتقان.</string>
-    <string name="tafsir_irab_note">إعراب كل كلمة في الآية، من إعداد مركز تفسير للدراسات القرآنية.</string>
+    <string name="tafsir_irab_note">إعراب كل كلمة في الآية.</string>
     <string name="tafsir_ayah">%1$s، الآية %2$s</string>
     <string name="tafsir_ayahs">%1$s، الآيات %2$s–%3$s</string>
     <string name="tafsir_together">يفسّر الكتاب الآيات %1$s–%2$s معًا.</string>
@@ -703,16 +691,13 @@
     <string name="sharh_none_for_book">لم أجد بعدُ شرحًا مفتوح المصدر موثوقًا لهذا الكتاب يمكن ربطه حديثًا حديثًا. الشروح الموجودة: البخاري ومسلم وأبو داود والترمذي والنسائي وابن ماجه والموطأ.</string>
     <string name="sharh_intro">%1$s: شرح هذا الكتاب حديثًا حديثًا، يُحمَّل مرة واحدة ثم يعمل دون إنترنت.</string>
     <string name="sharh_download">تحميل الشرح</string>
-    <string name="sharh_source">النص من مشروع OpenITI (رخصة CC BY-NC-SA 4.0)، ونسخة منه محفوظة في مستودع إتقان. ربط الشرح بالحديث آلي بالرقم واللفظ.</string>
-    <string name="sharh_not_found">لم أجد في هذا الشرح كلامًا على هذا الحديث.</string>
-    <string name="sharh_nearest">لم يُفرد الشارح هذا الحديث بكلام، فيُعرض أقرب شرح قبله (وكثيرًا ما يشرح الأحاديث المتتالية معًا).</string>
-    <string name="sharh_approximate">ربط تقريبي: رُبط هذا الشرح بالحديث باللفظ أو بالرقم وحده، فقد يكون الشرح لحديث مجاور. راجع نص الحديث المذكور في أول الشرح.</string>
+    <string name="sharh_not_found">ليس في هذا الشرح كلام مربوط بهذا الحديث ربطًا مؤكدًا.</string>
     <string name="sharh_copied">نُسخ الشرح</string>
     <string name="sharh_lead_show">ما قبله في الشرح (الباب والتمهيد)</string>
     <string name="sharh_lead_hide">إخفاء ما قبله</string>
     <string name="sharh_more">عرض الباقي</string>
     <string name="sharh_less">عرض أقل</string>
-    <string name="takhrij_note">تخريج آلي: مواضع الحديث في الكتب الأخرى التي في التطبيق بتشابه اللفظ، مقسمة بحسب الصحابي في آخر الإسناد. ليس تخريجًا من عالم، فتحقق قبل الاعتماد عليه.</string>
+    <string name="takhrij_note">مواضع الحديث في الكتب الأخرى التي في التطبيق بتشابه اللفظ، مقسمة بحسب الصحابي في آخر الإسناد حين يثبت تعيينه من تهذيب الكمال. ليس تخريجًا من عالم.</string>
     <string name="takhrij_none">لم أجد هذا الحديث بلفظ قريب في الكتب الأخرى التي في التطبيق.</string>
     <string name="takhrij_same">المتابعات</string>
     <string name="takhrij_same_sub">عن الصحابي نفسه من طرق أخرى (بحسب قراءة التطبيق للإسناد).</string>
@@ -722,7 +707,6 @@
     <string name="takhrij_score">تشابه %1$s٪</string>
     <string name="ruling_sahih_book">لا ينقل المصدر حكمًا لكل حديث من الصحيحين.</string>
     <string name="ruling_none">لا يوجد حكم على هذا الحديث في المصادر التي في التطبيق.</string>
-    <string name="ruling_note">الأحكام كما نقلها المصدر منسوبةً إلى قائليها.</string>
     <string name="notes_hadith_hint">اكتب ملاحظتك على هذا الحديث…</string>
     <string name="notes_narrator_hint">اكتب ملاحظتك على هذا الراوي…</string>
     <string name="notes_saved_here">تُحفظ على هاتفك تلقائيًا، وتدخل في ملف النسخة الاحتياطية.</string>
@@ -747,5 +731,14 @@
     <string name="rijal_more_title">تهذيب التهذيب والكاشف</string>
     <string name="rijal_more_intro">تهذيب التهذيب لابن حجر (شيوخ الراوي وتلاميذه وأقوال الأئمة فيه، مع الجزء والصفحة) والكاشف للذهبي، مربوطين برواة التقريب.</string>
     <string name="rijal_more_download">تحميل التهذيب والكاشف</string>
-    <string name="rijal_more_source">النصوص من مشروع OpenITI (رخصة CC BY-NC-SA 4.0)، ونسخة منها محفوظة في مستودع إتقان. ربط الترجمة بالراوي آلي بالاسم والترتيب، والكاشف في هذه النسخة بلا أرقام صفحات.</string>
+    <string name="about_sources">المصادر والتراخيص</string>
+    <string name="about_sources_intro">مصادر نصوص التطبيق وبياناته ونماذجه كلها هنا، مع رخصة كل منها. ونسخة من كل ملف يحمّله التطبيق محفوظة في مستودع إتقان على GitHub، ومنه يُحمَّل.</string>
+    <string name="about_notices_show">عرض نصوص التراخيص الأصلية (بالإنجليزية)</string>
+    <string name="about_notices_hide">إخفاء نصوص التراخيص</string>
+    <string name="isnad_some">من لم يثبت تعيينه من رجال الإسناد لا يُذكر هنا، ولا يُلوَّن في النص.</string>
+    <string name="isnad_pack_title">رجال الأسانيد</string>
+    <string name="isnad_pack_intro">تهذيب الكمال للمزي: يعيّن رجال الأسانيد في الكتب التسعة حين يثبت ذلك من الكتاب، فتُلوَّن أسماؤهم في النص ويفتح كل اسم ترجمته.</string>
+    <string name="isnad_pack_download">تحميل رجال الأسانيد</string>
+    <string name="kamal_name">تهذيب الكمال للمزي</string>
+    <string name="kamal_open_taqrib">حكم ابن حجر وأقوال الأئمة فيه</string>
 </resources>

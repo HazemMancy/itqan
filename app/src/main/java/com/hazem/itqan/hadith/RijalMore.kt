@@ -17,17 +17,17 @@ data class RijalEntry(val book: String, val num: String, val firstPage: String, 
 object RijalMore {
     val PACK = SinglePack(
         folder = "rijal-more",
-        name = "rijal-more-v1.db",
+        name = "rijal-more-v2.db",
         mirrors = listOf(
-            "https://github.com/HazemMancy/itqan/releases/download/rijal-more-v1/rijal-more-v1.db.gz",
-            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/rijal/more-v1/rijal-more-v1.db.gz",
+            "https://github.com/HazemMancy/itqan/releases/download/rijal-more-v2/rijal-more-v2.db.gz",
+            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/rijal/more-v2/rijal-more-v2.db.gz",
         ),
-        gzBytes = 2_930_659L,
-        gzSha256 = "55ec01f074a68ef8456c82bdfd56d72457f6452e7cd57c419c3fb93c7fb82357",
-        bytes = 13_877_248L,
-        sha256 = "e3ddfd0bb5ae5d7d58c24ddbb2833baae784ab35f24a7ec320a2ef37ee5210fc",
+        gzBytes = 2_426_848L,
+        gzSha256 = "62a17178fe7ce0e3294e8381400fd7d47a4388dc34eb964cc61df23f316160cd",
+        bytes = 11_653_120L,
+        sha256 = "ecfff1b775dd19578449856ef50b52be96418af71a4959c475ffadda7e693791",
         downloadMb = 3,
-        diskMb = 14,
+        diskMb = 12,
     )
 
     /** The narrator's entries (Tahdhib first, then al-Kashif). Empty while the pack isn't on the phone. Off the main thread. */

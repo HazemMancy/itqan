@@ -5,7 +5,7 @@ import java.text.Normalizer
 /** Searching and quoting hadith text. */
 object HadithText {
     /** Tashkeel, Quranic marks and tatweel: what a search without tashkeel ignores. */
-    private fun isMark(c: Char): Boolean =
+    internal fun isMark(c: Char): Boolean =
         c in 'ؐ'..'ؚ' || c in 'ً'..'ٟ' || c == 'ٰ' || c in 'ۖ'..'ۭ' || c == 'ـ'
 
     /** One spelling for letters often written more than one way: alef with hamza or madda, alef maqsura, ta marbuta, hamza seats. */

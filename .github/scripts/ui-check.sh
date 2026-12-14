@@ -444,26 +444,6 @@ swipe 50 25 50 80; sleep 1
 # A hadith's own page (1.7.0): the narrators coloured in the text, then its five tabs. The sharh of al-Bukhari (Fath
 # al-Bari, 8 MB) downloads from its card; the narrators tab opens a narrator's page with its own tabs, where Tahdhib
 # al-Tahdhib and al-Kashif download.
-# Taps the first node with text after the first node whose text is $1 (the entry under a label).
-tap_after() {
-  dump
-  local xy
-  xy=$(python3 - "$1" <<'PY'
-import re, sys
-import xml.etree.ElementTree as ET
-seen = False
-for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
-    t = n.get("text") or ""
-    if not seen:
-        seen = t == sys.argv[1]; continue
-    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
-    if t and m:
-        x1, y1, x2, y2 = map(int, m.groups()); print((x1 + x2) // 2, (y1 + y2) // 2); sys.exit(0)
-sys.exit(1)
-PY
-) || { note "nothing found after: $1"; return 1; }
-  adb shell input tap $xy; sleep 2
-}
 wait_pack() { # waits until a download card's button and progress are gone
   local i
   for i in $(seq 1 60); do sleep 3; dump; grep -q "text=\"$1\"\|text=\"Downloading\|text=\"Getting it ready" /tmp/ui.xml || return 0; done
@@ -484,9 +464,18 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
     if tap Ruling; then sleep 1; shot en-hadith-ruling; else hadith_bad=1; fi
     if tap Notes; then sleep 1; shot en-hadith-notes; else hadith_bad=1; fi
     if tap Narrators; then
-      sleep 2; swipe 50 80 50 45; sleep 1; shot en-isnad
-      if has_text "Closest entry"; then note "the chain of Bukhari 1 is matched to the Taqrib"; else note "WRONG: no narrator matched in Bukhari 1"; hadith_bad=1; fi
-      if tap_after "Closest entry"; then
+      sleep 2; shot en-isnad-pack
+      if has_text "Download narrators of the chains"; then
+        tap "Download narrators of the chains"; t0=$(date +%s); wait_pack "Download narrators of the chains"
+        note "narrators of the chains ready after about $(( $(date +%s) - t0 )) s"
+      fi
+      sleep 2; shot en-isnad
+      # Bukhari 1: all six narrators are settled by Tahdhib al-Kamal, al-Humaydi first and 'Umar last.
+      if has_text "عبد الله بن الزبير بن عيسى" && has_text "سفيان بن عيينة" && has_text "عمر بن الخطاب"; then
+        note "the chain of Bukhari 1 is settled from Tahdhib al-Kamal"
+      else note "WRONG: Bukhari 1's chain is not settled"; hadith_bad=1; fi
+      if has_text "Closest entry\|narrators named"; then note "WRONG: a guess is shown in the chain"; hadith_bad=1; fi
+      if tap_prefix "عبد الله بن الزبير بن عيسى"; then
         sleep 2; shot en-narrator-card
         if tap "Scholars' sayings"; then
           sleep 1; shot en-narrator-sayings
@@ -496,7 +485,12 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
           swipe 50 80 50 25; sleep 1; shot en-narrator-sayings3
           swipe 50 25 50 85; sleep 1; swipe 50 25 50 85; sleep 1
         else hadith_bad=1; fi
-        if tap Sources; then sleep 1; shot en-narrator-sources; else hadith_bad=1; fi
+        if tap Sources; then
+          sleep 1; shot en-narrator-sources
+          for i in 1 2 3; do has_text "Tahdhib al-Kamal (al-Mizzi)" && break; swipe 50 80 50 30; sleep 1; done
+          if has_text "Tahdhib al-Kamal (al-Mizzi)"; then note "the sources tab shows al-Mizzi's entry"; shot en-narrator-kamal; else note "WRONG: no al-Mizzi entry on the sources tab"; hadith_bad=1; fi
+        else hadith_bad=1; fi
+        if has_text "OpenITI\|CC BY"; then note "WRONG: a licence line on the narrator page"; hadith_bad=1; fi
         if tap Card; then sleep 1; shot en-narrator-card2; fi
         adb shell input keyevent KEYCODE_BACK; sleep 1
         swipe 50 80 50 30; sleep 1; shot en-isnad2
@@ -506,6 +500,17 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
 fi
 crashed && { note "WRONG: crash on the hadith page"; hadith_bad=1; }
 to_tabs Today
+
+# One page for every source and licence (1.7.1): Settings, About, sources and licences.
+if tap Settings; then
+  for i in 1 2 3 4 5 6 7 8; do has_text "About, sources and licences" && break; swipe 50 80 50 25; sleep 1; done
+  if tap "About, sources and licences"; then
+    sleep 1; shot en-about
+    for i in 1 2 3 4 5 6; do has_text "Narrators of the chains" && break; swipe 50 80 50 25; sleep 1; done
+    if has_text "Sources and licences" || has_text "Narrators of the chains"; then shot en-about-sources; note "the about page lists the sources"; else note "WRONG: no sources on the about page"; hadith_bad=1; fi
+  else note "WRONG: no About, sources and licences in the settings"; hadith_bad=1; fi
+  to_tabs Today
+fi
 
 # Quran search, opened the same way; tapping a result opens its Mushaf page with the ayah marked.
 quran_search() { # $1: shot name; $2: query; $3: the result to tap, for example 2:255 (optional)

@@ -164,7 +164,7 @@
     <string name="settings_auto_updates">Check for updates automatically</string>
     <string name="settings_developer">Developer</string>
     <string name="developer_role">Designed and developed Itqan</string>
-    <string name="settings_about">About and licenses</string>
+    <string name="settings_about">About, sources and licences</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
@@ -487,8 +487,6 @@
     <string name="salah_exact_text">Allow Itqan to set exact alarms so the prayer alert comes right on time.</string>
     <string name="salah_exact_allow">Allow</string>
     <string name="salah_reminders_note">Only one alarm is set at a time, for the nearest reminder, so it costs almost no battery.</string>
-    <string name="salah_sources">Sources</string>
-    <string name="salah_sources_text">Times: the Adhan library (MIT licence) works them out on the phone, offline, checked against AlAdhan for 14 cities. Cities: GeoNames (CC BY 4.0). Qibla: the great-circle direction to the Kaaba.</string>
     <string name="widget_title">Itqan: prayer and wird</string>
     <string name="widget_add">Add to home screen</string>
     <string name="widget_added_note">Confirm in the window that opens. If none opens, long-press the home screen and choose Widgets.</string>
@@ -531,7 +529,6 @@
     <string name="adhkar_after_prayer">After prayer</string>
     <string name="adhkar_sleep">Sleep</string>
     <string name="adhkar_waking">Waking up</string>
-    <string name="adhkar_source_note">The texts are from Hisn al-Muslim by Sa\'id bin Ali bin Wahf al-Qahtani, each with the book\'s reference.</string>
     <string name="adhkar_restart">Start over</string>
     <string name="adhkar_done_of">%1$s of %2$s</string>
     <string name="adhkar_tap_hint">Tap a dhikr to count it; long-press to copy or share</string>
@@ -568,9 +565,7 @@
     <string name="hadith_books_malik">Muwatta Malik</string>
     <string name="hadith_books_forty">The forty of an-Nawawi, the forty qudsi hadiths and the forty of ad-Dehlawi</string>
     <string name="hadith_size">%1$s MB to download, %2$s MB on the phone.</string>
-    <string name="hadith_source">Texts from the Hadith API project by fawazahmed0, public domain (Unlicense), with a copy kept in Itqan\'s repository. The rulings on the hadiths of the Sunans and the Muwatta are each given with the scholar who made them: al-Albani, Shu\'ayb al-Arna\'ut, Bashar \'Awwad Ma\'ruf, Salim al-Hilali and Zubair \'Ali Za\'i.</string>
     <string name="hadith_grade_by">%1$s: %2$s</string>
-    <string name="hadith_source_short">Texts from the Hadith API project, public domain.</string>
     <string name="hadith_download">Download the hadith books</string>
     <string name="hadith_downloading">Downloading… %1$s%%</string>
     <string name="hadith_unpacking">Getting ready…</string>
@@ -606,13 +601,11 @@
     <string name="hadith_more_title">Musnad Ahmad and Sunan ad-Darimi</string>
     <string name="hadith_more_intro">Imam Ahmad\'s Musnad (Mu\'assasat al-Risala edition) and Sunan ad-Darimi (Dar al-Ta\'sil edition, with the Dar al-Bashair number). Arabic text without tashkeel, as in the source, and without rulings.</string>
     <string name="hadith_more_download">Download both books</string>
-    <string name="hadith_more_source">Texts from the OpenITI corpus (CC BY-NC-SA 4.0); a copy is kept in the Itqan repository.</string>
     <string name="hadith_bashair">Bashair %1$s</string>
     <string name="rijal_title">Narrators</string>
     <string name="rijal_subtitle">Taqrib al-Tahdhib by Ibn Hajar al-\'Asqalani</string>
     <string name="rijal_intro">Ibn Hajar\'s Taqrib al-Tahdhib (ed. Muhammad \'Awwama): a short entry for each narrator of the six books, with his verdict on the narrator, generation, death and the books that narrate from him.</string>
     <string name="rijal_download">Download the narrators</string>
-    <string name="rijal_source">Text from the OpenITI corpus (CC BY-NC-SA 4.0); a copy is kept in the Itqan repository.</string>
     <string name="rijal_search_hint">Search by narrator\'s name</string>
     <string name="rijal_search_help">Type a narrator\'s name or part of it in Arabic. Names that begin with what you typed come first.</string>
     <string name="rijal_results">Results: %1$s</string>
@@ -628,11 +621,7 @@
     <string name="rijal_see">Search for: %1$s</string>
     <string name="rijal_copied">Entry copied</string>
     <string name="isnad_title">Narrators in the chain</string>
-    <string name="isnad_note">An automatic suggestion: the app reads the names in the chain and looks them up in Taqrib al-Tahdhib by name, books and generation. It can pick the wrong narrator, above all for a single name such as Sufyan, so check before relying on it.</string>
-    <string name="isnad_likely">Closest entry</string>
-    <string name="isnad_maybe">One of these</string>
-    <string name="isnad_many">%1$s narrators with this name, tap to search</string>
-    <string name="isnad_none">The app could not read the names in this chain.</string>
+    <string name="isnad_none">Tahdhib al-Kamal settles none of the narrators of this chain.</string>
     <string name="pack_delete">Delete %1$s</string>
     <string name="pack_delete_confirm">It is removed from the phone; you can download it again from the Hadith tab.</string>
     <string name="quran_search">Search the Quran</string>
@@ -650,8 +639,7 @@
     <string name="tafsir_unpacking">Getting it ready…</string>
     <string name="tafsir_failed">The download didn\'t finish. Check the connection and try again; it carries on where it stopped.</string>
     <string name="tafsir_retry">Try again</string>
-    <string name="tafsir_source">The texts are from the Tafsir Center for Quranic Studies\' database (tafsir.net), CC BY 4.0, with a copy kept in Itqan\'s repository.</string>
-    <string name="tafsir_irab_note">The grammar (i\'rab) of every word of the ayah, prepared by the Tafsir Center for Quranic Studies.</string>
+    <string name="tafsir_irab_note">The grammatical analysis of every word of the ayah.</string>
     <string name="tafsir_ayah">%1$s, ayah %2$s</string>
     <string name="tafsir_ayahs">%1$s, ayahs %2$s–%3$s</string>
     <string name="tafsir_together">The book explains ayahs %1$s–%2$s together.</string>
@@ -684,16 +672,13 @@
     <string name="sharh_none_for_book">No open, trustworthy commentary that can be linked hadith by hadith was found for this book yet. Commentaries in the app: al-Bukhari, Muslim, Abu Dawud, al-Tirmidhi, al-Nasa\'i, Ibn Majah and the Muwatta.</string>
     <string name="sharh_intro">%1$s: this book explained hadith by hadith; download once, then it works offline.</string>
     <string name="sharh_download">Download the commentary</string>
-    <string name="sharh_source">Text from the OpenITI corpus (CC BY-NC-SA 4.0); a copy is kept in the Itqan repository. The app links the commentary to each hadith by number and wording.</string>
-    <string name="sharh_not_found">This commentary has nothing on this hadith.</string>
-    <string name="sharh_nearest">The commentator has no separate words on this hadith, so the nearest commentary before it is shown (he often explains hadiths that follow each other together).</string>
-    <string name="sharh_approximate">Approximate link: matched by wording or number alone, so it may belong to a neighbouring hadith. Check the hadith quoted at the start of the commentary.</string>
+    <string name="sharh_not_found">This commentary has nothing linked to this hadith for certain.</string>
     <string name="sharh_copied">Commentary copied</string>
     <string name="sharh_lead_show">What comes before it (chapter and introduction)</string>
     <string name="sharh_lead_hide">Hide what comes before</string>
     <string name="sharh_more">Show the rest</string>
     <string name="sharh_less">Show less</string>
-    <string name="takhrij_note">Automatic takhrij: where this hadith appears in the other books in the app, by similar wording, split by the companion at the end of the chain. Not a scholar\'s takhrij, so check before relying on it.</string>
+    <string name="takhrij_note">Places of this hadith in the app\'s other books with similar wording, split by the companion at the end of the chain where Tahdhib al-Kamal settles who he is. Not a scholar\'s takhrij.</string>
     <string name="takhrij_none">This hadith wasn\'t found with close wording in the other books in the app.</string>
     <string name="takhrij_same">Mutaba\'at</string>
     <string name="takhrij_same_sub">From the same companion by other routes (as the app reads the chain).</string>
@@ -703,7 +688,6 @@
     <string name="takhrij_score">%1$s%% similar</string>
     <string name="ruling_sahih_book">The source gives no ruling for each hadith of the two Sahihs.</string>
     <string name="ruling_none">No ruling on this hadith in the sources in the app.</string>
-    <string name="ruling_note">Rulings as the source gives them, each named as its scholar\'s.</string>
     <string name="notes_hadith_hint">Write your note on this hadith…</string>
     <string name="notes_narrator_hint">Write your note on this narrator…</string>
     <string name="notes_saved_here">Saved on your phone as you type, and included in the backup file.</string>
@@ -728,5 +712,14 @@
     <string name="rijal_more_title">Tahdhib al-Tahdhib and al-Kashif</string>
     <string name="rijal_more_intro">Ibn Hajar\'s Tahdhib al-Tahdhib (a narrator\'s teachers, students and the imams\' sayings on him, with volume and page) and al-Dhahabi\'s al-Kashif, linked to the Taqrib\'s narrators.</string>
     <string name="rijal_more_download">Download Tahdhib and al-Kashif</string>
-    <string name="rijal_more_source">Texts from the OpenITI corpus (CC BY-NC-SA 4.0); a copy is kept in the Itqan repository. The app links each entry to a narrator by name and order; this copy of al-Kashif has no page numbers.</string>
+    <string name="about_sources">Sources and licences</string>
+    <string name="about_sources_intro">Every source of the app\'s texts, data and models is here, with its licence. A copy of every file the app downloads is kept in Itqan\'s GitHub repository, and the app downloads it from there.</string>
+    <string name="about_notices_show">Show the full licence notices</string>
+    <string name="about_notices_hide">Hide the licence notices</string>
+    <string name="isnad_some">Narrators of the chain that the book doesn\'t settle are not listed here, and stay plain in the text.</string>
+    <string name="isnad_pack_title">Narrators of the chains</string>
+    <string name="isnad_pack_intro">Al-Mizzi\'s Tahdhib al-Kamal: settles the narrators of the chains of the nine books where the book shows who they are, so their names are coloured in the text and each opens his entry.</string>
+    <string name="isnad_pack_download">Download narrators of the chains</string>
+    <string name="kamal_name">Tahdhib al-Kamal (al-Mizzi)</string>
+    <string name="kamal_open_taqrib">Ibn Hajar\'s verdict and the critics\' sayings</string>
 </resources>

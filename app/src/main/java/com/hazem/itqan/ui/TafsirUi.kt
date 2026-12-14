@@ -161,8 +161,6 @@ internal fun TafsirDownloadCard(book: TafsirBook, state: TafsirData.State?, modi
                 TafsirData.ensure(context, book.id)
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.tafsir_source), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
     }
 }
 
@@ -283,13 +281,6 @@ internal fun TafsirPage(quran: Quran, page: Int, bookId: String, modifier: Modif
             val key = "${s.entry.surah}:${s.entry.first}"
             item(key = "$key-h") { Box(Modifier.widthIn(max = 720.dp)) { EntryHeader(quran, s.entry, marks) } }
             entryItems(key, s)
-        }
-        item(key = "source") {
-            Text(
-                stringResource(R.string.tafsir_source),
-                style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            )
         }
     }
 }
@@ -430,9 +421,6 @@ internal fun AyahTafsirScreen(quran: Quran, store: Store, ref: AyahRef, onRef: (
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.tafsir_copy), color = Palette.GreenText)
                         }
-                    }
-                    item(key = "source") {
-                        Text(stringResource(R.string.tafsir_source), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }

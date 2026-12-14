@@ -81,11 +81,11 @@ import kotlinx.coroutines.withContext
  * The hadith tab. Its pages are kept on a small stack of strings so that Back walks back through them and they survive
  * rotation: "home", "book:<id>", "section:<book>:<num>:<hadith id to show first, or 0>", "search", "bookmarks",
  * "similar:<hadith id>", one hadith with its sharh, takhrij, ruling, narrators and notes "hadith:<id>" (HadithDetail.kt),
- * and the narrator pages (NarratorScreen.kt) "narrators", "narrator:<id>", "isnad:<hadith id>".
+ * and the narrator pages (NarratorScreen.kt) "narrators", "narrator:<id>", "isnad:<hadith id>", and al-Mizzi's entry "kamal:<id>".
  */
 
 /** Where a hadith card's links lead: its page of sharh and takhrij, a narrator, the chain page. */
-internal class HadithNav(val details: (Int) -> Unit, val narrator: (Int) -> Unit, val isnad: (Int) -> Unit)
+internal class HadithNav(val details: (Int) -> Unit, val narrator: (Int) -> Unit, val isnad: (Int) -> Unit, val kamal: (Int) -> Unit)
 
 internal val LocalHadithNav = androidx.compose.runtime.staticCompositionLocalOf<HadithNav?> { null }
 
@@ -102,7 +102,10 @@ fun HadithScreen() {
     LaunchedEffect(Unit) {
         HadithPrefs.load(context)
         HadithData.refresh(context)
-        withContext(Dispatchers.IO) { com.hazem.itqan.hadith.RijalData.PACK.refresh(context) }
+        withContext(Dispatchers.IO) {
+            com.hazem.itqan.hadith.RijalData.PACK.refresh(context)
+            com.hazem.itqan.hadith.IsnadData.PACK.refresh(context)
+        }
     }
     val state by HadithData.state.collectAsState()
     if (state != HadithData.State.Ready) {
@@ -132,7 +135,7 @@ fun HadithScreen() {
     }
     val page = stack.last()
     val parts = page.split(':')
-    val nav = remember { HadithNav(details = { push("hadith:$it") }, narrator = { push("narrator:$it") }, isnad = { push("isnad:$it") }) }
+    val nav = remember { HadithNav(details = { push("hadith:$it") }, narrator = { push("narrator:$it") }, isnad = { push("isnad:$it") }, kamal = { push("kamal:$it") }) }
     androidx.compose.runtime.CompositionLocalProvider(LocalHadithNav provides nav) {
     when (parts[0]) {
         "hadith" -> HadithDetailPage(
@@ -152,7 +155,12 @@ fun HadithScreen() {
         "similar" -> HadithSimilarPage(parts[1].toInt(), onBack = pop, onOpen = { h -> push("section:${h.book}:${h.section}:${h.id}") }, onIsnad = { push("isnad:$it") })
         "narrators" -> NarratorSearchPage(narratorQuery, { narratorQuery = it }, onBack = pop, onOpen = { push("narrator:$it") })
         "narrator" -> NarratorPage(parts[1].toInt(), onBack = pop, onSearch = { narratorQuery = it; push("narrators") })
-        "isnad" -> IsnadPage(parts[1].toInt(), onBack = pop, onOpen = { push("narrator:$it") }, onSearch = { narratorQuery = it; push("narrators") })
+        "isnad" -> IsnadPage(parts[1].toInt(), onBack = pop, onOpen = { link ->
+            val n = link.narrator
+            if (n != null && com.hazem.itqan.hadith.RijalData.PACK.state.value == com.hazem.itqan.data.SinglePack.State.Ready) push("narrator:$n")
+            else push("kamal:${link.kamal}")
+        })
+        "kamal" -> KamalPage(parts[1].toInt(), onBack = pop, onNarrator = { push("narrator:$it") })
         else -> HadithHome(
             query, { query = it },
             onSearch = { push("search") },
@@ -206,9 +214,6 @@ private fun HadithDownload(state: HadithData.State) {
                     else -> PillButton(stringResource(R.string.hadith_download), ItqanIcons.Download) { HadithData.ensure(context) }
                 }
             }
-        }
-        item {
-            Text(stringResource(R.string.hadith_source), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp))
         }
     }
 }
@@ -354,9 +359,6 @@ private fun HadithHome(
             }
         }
         if (moreState != com.hazem.itqan.data.SinglePack.State.Ready) item { MorePackCard() }
-        item {
-            Text(stringResource(R.string.hadith_source_short), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
-        }
     }
 }
 

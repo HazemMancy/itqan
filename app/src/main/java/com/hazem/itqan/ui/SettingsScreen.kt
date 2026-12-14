@@ -459,10 +459,13 @@ Hadith
 The hadith texts with tashkeel and their book and chapter numbering are from the Hadith API by fawazahmed0 (github.com/fawazahmed0/hadith-api), released into the public domain under the Unlicense, built into one file by .github/scripts/hadith.py in the source code and kept in this app's own GitHub repository. Arabic chapter titles from the chapter headings of the same books (AhmedBaset/hadith-json). The "similar texts" links are worked out by that script from shared wording; they are not a scholar's takhrij. The rulings shown on the hadiths come from the same source, each with the scholar who made it (al-Albani, Shu'ayb al-Arna'ut, Bashar 'Awwad Ma'ruf, Salim al-Hilali, Zubair 'Ali Za'i); the source also credits four editors of printed editions with rulings that are almost all al-Albani's, and those are not shown. The hadith section takes ideas, not data, from Jami' al-Kutub al-Tis'a.
 
 Musnad Ahmad, Sunan al-Darimi and Taqrib al-Tahdhib
-Musnad Ahmad (Mu'assasat al-Risala edition, ed. Shu'ayb al-Arna'ut and others), Sunan al-Darimi (Dar al-Ta'sil edition, with the Dar al-Bashair numbers) and Ibn Hajar's Taqrib al-Tahdhib (ed. Muhammad 'Awwama) are from the OpenITI corpus (github.com/OpenITI), licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Itqan changed the format only, by .github/scripts/hadith_more.py and rijal.py in the source code: page marks removed, one SQLite file per pack, search indexes, links to similar texts, and Ibn Hajar's verdict, generation, death and book symbols picked out of each entry; the wording is not changed. The two packs are shared under the same licence, and copies are kept in this app's own GitHub repository. Matching the names of a chain to the Taqrib is the app's own suggestion.
+Musnad Ahmad (Mu'assasat al-Risala edition, ed. Shu'ayb al-Arna'ut and others), Sunan al-Darimi (Dar al-Ta'sil edition, with the Dar al-Bashair numbers) and Ibn Hajar's Taqrib al-Tahdhib (ed. Muhammad 'Awwama) are from the OpenITI corpus (github.com/OpenITI), licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Itqan changed the format only, by .github/scripts/hadith_more.py and rijal.py in the source code: page marks removed, one SQLite file per pack, search indexes, links to similar texts, and Ibn Hajar's verdict, generation, death and book symbols picked out of each entry; the wording is not changed. The two packs are shared under the same licence, and copies are kept in this app's own GitHub repository.
+
+Narrators of the chains
+Al-Mizzi's Tahdhib al-Kamal fi Asma' al-Rijal (ed. Bashar 'Awwad Ma'ruf) is from the OpenITI corpus (github.com/OpenITI, 0742Mizzi.TahdhibKamal), licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). .github/scripts/isnad.py in the source code reads each chain and keeps a narrator only where al-Mizzi lists him and the narrator next to him as each other's teacher or student (with the book's symbol for the six books) and no other narrator of that name fits; the rest of the chain is left plain. The pack holds the entries it uses, unchanged, and is shared under the same licence; a copy is kept in this app's own GitHub repository.
 
 Sharh, Tahdhib al-Tahdhib and al-Kashif
-The commentaries Fath al-Bari (Ibn Hajar, on al-Bukhari), al-Minhaj (al-Nawawi, on Muslim), 'Awn al-Ma'bud (al-'Azimabadi, on Abu Dawud), Tuhfat al-Ahwadhi (al-Mubarakfuri, on al-Tirmidhi), al-Sindi's notes on al-Nasa'i and on Ibn Majah, and al-Muntaqa (al-Baji, on the Muwatta), with Ibn Hajar's Tahdhib al-Tahdhib and al-Dhahabi's al-Kashif, are from the OpenITI corpus (github.com/OpenITI), licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Itqan changed the format only, by .github/scripts/sharh.py and rijal_more.py in the source code: page marks removed, the text cut at each hadith or narrator and linked to it by number and wording (marked approximate where the number or the wording alone was used); the wording is not changed. The packs are shared under the same licence, and copies are kept in this app's own GitHub repository. The takhrij tab (mutaba'at and shawahid) and the narrator card's kunya and lineage are the app's own reading, not a scholar's.
+The commentaries Fath al-Bari (Ibn Hajar, on al-Bukhari), al-Minhaj (al-Nawawi, on Muslim), 'Awn al-Ma'bud (al-'Azimabadi, on Abu Dawud), Tuhfat al-Ahwadhi (al-Mubarakfuri, on al-Tirmidhi), al-Sindi's notes on al-Nasa'i and on Ibn Majah, and al-Muntaqa (al-Baji, on the Muwatta), with Ibn Hajar's Tahdhib al-Tahdhib and al-Dhahabi's al-Kashif, are from the OpenITI corpus (github.com/OpenITI), licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Itqan changed the format only, by .github/scripts/sharh.py and rijal_more.py in the source code: page marks removed, the text cut at each hadith or narrator and and kept only where its link is confirmed: the edition's own number and the wording agree (al-Baji: the hadith quoted word for word), or a narrator's name, order and book symbols agree with the Taqrib; the wording is not changed. The packs are shared under the same licence, and copies are kept in this app's own GitHub repository. The takhrij tab lists texts with the same wording, split by the companion where al-Mizzi's book settles who he is; it is not a scholar's takhrij.
 
 Tafsir and i'rab
 Al-Tafsir al-Muyassar, al-Mukhtasar fi Tafsir al-Quran, al-Sa'di, Ibn Kathir, al-Baghawi, al-Tabari and the i'rab of the Quran are from the database of the Tafsir Center for Quranic Studies (https://tafsir.net), dataset tafsircenter/tafsir-mcp-data, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Itqan changed the format only: each book is one file, the HTML is turned into plain text and the editors' footnotes are kept apart, by .github/scripts/tafsir.py in the source code; copies are kept in this app's own GitHub repository.
@@ -479,6 +482,8 @@ AndroidX, Jetpack Compose and Kotlin coroutines, Apache License 2.0."""
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val arabic = isArabic()
+    var notices by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
@@ -490,9 +495,22 @@ fun AboutScreen(onBack: () -> Unit) {
         ) {
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = Palette.GreenText)
-                Text(stringResource(R.string.settings_version, localDigits(Updater.currentVersion, isArabic())), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Text(stringResource(R.string.settings_version, localDigits(Updater.currentVersion, arabic)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium)
+            }
+            Text(stringResource(R.string.about_sources), style = MaterialTheme.typography.titleMedium, color = Palette.Ink, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(stringResource(R.string.about_sources_intro), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp))
+            SOURCES.forEach { src ->
+                ItqanCard(padding = 16.dp) {
+                    Text(if (arabic) src.titleAr else src.titleEn, style = MaterialTheme.typography.titleSmall, color = Palette.GreenText)
+                    Spacer(Modifier.height(6.dp))
+                    Text(if (arabic) src.bodyAr else src.bodyEn, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
+                    src.url?.let { url ->
+                        Spacer(Modifier.height(4.dp))
+                        LinkRow(url.removePrefix("https://")) { openUrl(context, url) }
+                    }
+                }
             }
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.accurate_notice_title), style = MaterialTheme.typography.titleSmall)
@@ -501,12 +519,13 @@ fun AboutScreen(onBack: () -> Unit) {
             }
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.about_credits), style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(8.dp))
-                // Licence notices stay in English, the language they are written in.
-                Text(CREDITS, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Ltr), color = Palette.Ink)
-                Spacer(Modifier.height(8.dp))
-                LinkRow("tanzil.net") { openUrl(context, "https://tanzil.net") }
-                LinkRow("tilawa.dev") { openUrl(context, "https://tilawa.dev") }
+                TextButton(onClick = { notices = !notices }) {
+                    Text(stringResource(if (notices) R.string.about_notices_hide else R.string.about_notices_show), color = Palette.GreenText)
+                }
+                if (notices) {
+                    // Licence notices stay in English, the language they are written in.
+                    Text(CREDITS, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Ltr), color = Palette.Ink)
+                }
             }
             Spacer(Modifier.height(16.dp))
         }
