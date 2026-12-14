@@ -1,0 +1,15 @@
+Unchanged copies of OpenITI texts that Itqan's narrator data is built from (gzip -9n of each file; SHA256SUMS-original.txt
+holds the checksums of the files before compression, SHA256SUMS.txt of the .gz files).
+
+OpenITI/0750AH commit ba5be3fa48bd0787c636982937df1a3da102b5af
+  data/0742Mizzi/0742Mizzi.TahdhibKamal/0742Mizzi.TahdhibKamal.Shamela0003722-ara1.mARkdown
+    Tahdhib al-Kamal fi Asma' al-Rijal, al-Mizzi (d. 742), ed. Bashar 'Awwad Ma'ruf (source of isnad-v2)
+  data/0742Mizzi/0742Mizzi.TuhfatAshraf/0742Mizzi.TuhfatAshraf.Shamela0011385-ara1
+    Tuhfat al-Ashraf bi-Ma'rifat al-Atraf, al-Mizzi, ed. 'Abd al-Samad Sharaf al-Din, 2nd ed. 1403/1983
+  data/0742Mizzi/0742Mizzi.TuhfatAshraf/0742Mizzi.TuhfatAshraf.JK009256BK1-ara1
+    Tuhfat al-Ashraf, second digital version (Jami' al-Kutub), kept to check the first against
+
+OpenITI/0875AH commit 84bcccb29e25e83b29d8a662c20a088d0d278a43
+  data/0852IbnHajarCasqalani/0852IbnHajarCasqalani.IthafMahara/0852IbnHajarCasqalani.IthafMahara.Shamela0026324-ara1
+    Ithaf al-Mahara bi-l-Fawa'id al-Mubtakara min Atraf al-'Ashara, Ibn Hajar al-'Asqalani (d. 852),
+    Markaz Khidmat al-Sunna wa-l-Sira, ed. Zuhayr al-Nasir

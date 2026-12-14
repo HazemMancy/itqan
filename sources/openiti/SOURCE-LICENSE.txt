@@ -1,0 +1,4 @@
+These texts are from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International licence (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+They are kept here unchanged (only gzip-compressed) under the same licence, so that Itqan does not depend on
+another site. See SOURCES.txt for the repositories, commits and editions.
