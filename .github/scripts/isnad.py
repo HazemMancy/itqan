@@ -23,6 +23,7 @@ Taqrib's and both give the same book symbols. Entries with no such match keep al
 The database:
   meta(k, v)
   kamal(id, num, name, syms, narrator, text)   id: the entry's place in the book (from 0); narrator: Taqrib id or NULL
+  chain(hadith, names)                         how many names were read in the hadith's chain
   link(hadith, pos, at, len, lead, kamal)      pos: the name's place in the chain (from 0); at/len: its words in the
                                                hadith's text, counted as HadithText.words counts them; lead 1 when
                                                the first word carries "و" ("وعفان") that isn't part of the name
@@ -779,7 +780,7 @@ def main(kamal_md, hadith_db, more_db, rijal_db, out_db, report_path, workers="4
     for path, cond in ((hadith_db, "book <= 7"), (more_db, "book IN (11, 12)")):
         rows += sqlite3.connect(path).execute("SELECT id, book, text FROM hadith WHERE %s ORDER BY id" % cond).fetchall()
     chunks = [rows[i:i + 500] for i in range(0, len(rows), 500)]
-    links, names = [], collections.Counter()
+    links, names, lengths = [], collections.Counter(), []
     done = collections.Counter()
     book_of = {r[0]: r[1] for r in rows}
     with multiprocessing.get_context("fork").Pool(int(workers)) as pool:
@@ -787,6 +788,7 @@ def main(kamal_md, hadith_db, more_db, rijal_db, out_db, report_path, workers="4
             for t in part:
                 if t[1] == -1:
                     names[book_of[t[0]]] += t[2]
+                    lengths.append((t[0], t[2]))
                 else:
                     links.append(t)
                     done[book_of[t[0]]] += 1
@@ -810,12 +812,14 @@ def main(kamal_md, hadith_db, more_db, rijal_db, out_db, report_path, workers="4
         CREATE TABLE link(hadith INTEGER NOT NULL, pos INTEGER NOT NULL, at INTEGER NOT NULL, len INTEGER NOT NULL,
                           lead INTEGER NOT NULL, kamal INTEGER NOT NULL, PRIMARY KEY(hadith, pos)) WITHOUT ROWID;
         CREATE INDEX link_kamal ON link(kamal);
+        CREATE TABLE chain(hadith INTEGER PRIMARY KEY, names INTEGER NOT NULL);
     """)
     for i in used:
         e = allx[i]
         db.execute("INSERT INTO kamal VALUES (?, ?, ?, ?, ?, ?)",
                    (i, e["num"], proper_name(e["name"]).strip(" ،,."), " ".join(e["syms"]), tmap.get(i), e["text"]))
     db.executemany("INSERT INTO link VALUES (?, ?, ?, ?, ?, ?)", links)
+    db.executemany("INSERT INTO chain VALUES (?, ?)", lengths)
     for k in ("source", "commit"):
         db.execute("INSERT INTO meta VALUES (?, ?)", (k, os.environ.get("ISNAD_" + k.upper(), "")))
     db.execute("INSERT INTO meta VALUES ('schema', '1')")
