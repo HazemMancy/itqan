@@ -213,14 +213,21 @@ class Store private constructor(private val prefs: SharedPreferences) {
         private const val BACKUP_APP = "itqan"
         private const val BACKUP_FORMAT = 1
 
-        /** A backup file: the progress, the plan, the mistake history and the settings, as JSON. */
-        fun backup(d: AppData, appVersion: String): String = JSONObject().apply {
+        /**
+         * A backup file: the progress, the plan, the mistake history and the settings, as JSON; [hadith] adds the hadith
+         * bookmarks and the reader's notes (kept apart, so a file from an older version restores without them).
+         */
+        fun backup(d: AppData, appVersion: String, hadith: JSONObject? = null): String = JSONObject().apply {
             put("app", BACKUP_APP)
             put("format", BACKUP_FORMAT)
             put("appVersion", appVersion)
             put("savedAt", System.currentTimeMillis())
             put("data", encode(d))
+            if (hadith != null) put("hadith", hadith)
         }.toString(1)
+
+        /** The hadith bookmarks and notes in a backup file, or null when it has none (an older file, or not a backup). */
+        fun hadithPart(text: String): JSONObject? = runCatching { JSONObject(text).optJSONObject("hadith") }.getOrNull()
 
         /**
          * Reads a backup file, or returns null when it isn't one. What belongs to this phone only (update checks) stays

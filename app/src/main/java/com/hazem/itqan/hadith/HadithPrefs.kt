@@ -4,13 +4,18 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
 
 /** Where the reader stopped in a book. */
 data class LastRead(val book: Int, val section: Int, val id: Int)
 
-/** The reader's hadith bookmarks (newest first) and where they last read; kept on the phone apart from the hadith data. */
+/**
+ * The reader's hadith bookmarks (newest first), where they last read, and their own notes on hadiths and narrators;
+ * kept on the phone apart from the hadith data, and saved in the backup file.
+ */
 object HadithPrefs {
     private const val FILE = "hadith"
+    private const val NOTES = "hadith_notes"
     private val _bookmarks = MutableStateFlow<List<Int>>(emptyList())
     val bookmarks: StateFlow<List<Int>> = _bookmarks.asStateFlow()
     private val _lastRead = MutableStateFlow<LastRead?>(null)
@@ -39,5 +44,35 @@ object HadithPrefs {
         _lastRead.value = at
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
             .putString("last", "${at.book},${at.section},${at.id}").apply()
+    }
+
+    /** The reader's note on a hadith ("h<id>") or a narrator ("n<id>"), "" when none. */
+    fun note(context: Context, key: String): String =
+        context.applicationContext.getSharedPreferences(NOTES, Context.MODE_PRIVATE).getString(key, "").orEmpty()
+
+    fun setNote(context: Context, key: String, text: String) {
+        val e = context.applicationContext.getSharedPreferences(NOTES, Context.MODE_PRIVATE).edit()
+        if (text.isBlank()) e.remove(key) else e.putString(key, text)
+        e.apply()
+    }
+
+    /** Bookmarks and notes, for the backup file. */
+    fun export(context: Context): JSONObject {
+        load(context)
+        val notes = JSONObject()
+        context.applicationContext.getSharedPreferences(NOTES, Context.MODE_PRIVATE).all.forEach { (k, v) -> if (v is String) notes.put(k, v) }
+        return JSONObject().put("bookmarks", _bookmarks.value.joinToString(",")).put("notes", notes)
+    }
+
+    /** Puts back what [export] saved (from a backup file), replacing the bookmarks and notes on the phone. */
+    fun import(context: Context, o: JSONObject?) {
+        if (o == null) return
+        val app = context.applicationContext
+        val marks = o.optString("bookmarks", "").split(',').mapNotNull { it.toIntOrNull() }
+        _bookmarks.value = marks
+        app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("bookmarks", marks.joinToString(",")).apply()
+        val e = app.getSharedPreferences(NOTES, Context.MODE_PRIVATE).edit().clear()
+        o.optJSONObject("notes")?.let { n -> n.keys().forEach { k -> n.optString(k).takeIf { it.isNotBlank() }?.let { e.putString(k, it) } } }
+        e.apply()
     }
 }

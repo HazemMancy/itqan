@@ -80,8 +80,14 @@ import kotlinx.coroutines.withContext
 /*
  * The hadith tab. Its pages are kept on a small stack of strings so that Back walks back through them and they survive
  * rotation: "home", "book:<id>", "section:<book>:<num>:<hadith id to show first, or 0>", "search", "bookmarks",
- * "similar:<hadith id>", and the narrator pages (NarratorScreen.kt) "narrators", "narrator:<id>", "isnad:<hadith id>".
+ * "similar:<hadith id>", one hadith with its sharh, takhrij, ruling, narrators and notes "hadith:<id>" (HadithDetail.kt),
+ * and the narrator pages (NarratorScreen.kt) "narrators", "narrator:<id>", "isnad:<hadith id>".
  */
+
+/** Where a hadith card's links lead: its page of sharh and takhrij, a narrator, the chain page. */
+internal class HadithNav(val details: (Int) -> Unit, val narrator: (Int) -> Unit, val isnad: (Int) -> Unit)
+
+internal val LocalHadithNav = androidx.compose.runtime.staticCompositionLocalOf<HadithNav?> { null }
 
 /** A search to open in the hadith tab (from a link into the app: "hadith-search:<query, URL-encoded>"). */
 object HadithOpen {
@@ -96,6 +102,7 @@ fun HadithScreen() {
     LaunchedEffect(Unit) {
         HadithPrefs.load(context)
         HadithData.refresh(context)
+        withContext(Dispatchers.IO) { com.hazem.itqan.hadith.RijalData.PACK.refresh(context) }
     }
     val state by HadithData.state.collectAsState()
     if (state != HadithData.State.Ready) {
@@ -125,7 +132,14 @@ fun HadithScreen() {
     }
     val page = stack.last()
     val parts = page.split(':')
+    val nav = remember { HadithNav(details = { push("hadith:$it") }, narrator = { push("narrator:$it") }, isnad = { push("isnad:$it") }) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalHadithNav provides nav) {
     when (parts[0]) {
+        "hadith" -> HadithDetailPage(
+            parts[1].toInt(), onBack = pop,
+            onOpenInBook = { h -> push("section:${h.book}:${h.section}:${h.id}") },
+            onSearch = { narratorQuery = it; push("narrators") },
+        )
         "book" -> HadithBookPage(parts[1].toInt(), onBack = pop, onSection = { push("section:${parts[1]}:$it:0") })
         "section" -> HadithSectionPage(parts[1].toInt(), parts[2].toInt(), parts[3].toInt(), onBack = pop, onSimilar = { push("similar:$it") }, onIsnad = { push("isnad:$it") })
         "search" -> HadithSearchPage(
@@ -147,6 +161,7 @@ fun HadithScreen() {
             onContinue = { push("section:${it.book}:${it.section}:${it.id}") },
             onNarrators = { push("narrators") },
         )
+    }
     }
 }
 
@@ -199,7 +214,7 @@ private fun HadithDownload(state: HadithData.State) {
 }
 
 @Composable
-private fun HadithTitle(title: String, subtitle: String?, onBack: (() -> Unit)?) {
+internal fun HadithTitle(title: String, subtitle: String?, onBack: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
@@ -406,9 +421,9 @@ internal fun Loading() {
 }
 
 /** What a list of hadith cards needs besides the hadiths: their books, section names and how many similar texts each has. */
-private class CardInfo(val books: Map<Int, HadithBook>, val sections: Map<Pair<Int, Int>, HadithSection>, val similar: Map<Int, Int>)
+internal class CardInfo(val books: Map<Int, HadithBook>, val sections: Map<Pair<Int, Int>, HadithSection>, val similar: Map<Int, Int>)
 
-private suspend fun cardInfo(context: android.content.Context, hadiths: List<Hadith>): CardInfo = withContext(Dispatchers.IO) {
+internal suspend fun cardInfo(context: android.content.Context, hadiths: List<Hadith>): CardInfo = withContext(Dispatchers.IO) {
     val books = HadithData.books(context).associateBy { it.id }
     val sections = hadiths.map { it.book }.distinct().flatMap { HadithData.sections(context, it) }.associateBy { it.book to it.num }
     CardInfo(books, sections, HadithData.similarCounts(context, hadiths.map { it.id }))
@@ -523,7 +538,7 @@ private fun HadithSearchPage(
 }
 
 @Composable
-private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .background(if (selected) Palette.Green else Palette.Card, RoundedCornerShape(50))
@@ -598,8 +613,9 @@ private fun HadithSimilarPage(id: Int, onBack: () -> Unit, onOpen: (Hadith) -> U
  * One hadith: its number (and book, where the list mixes books), the text with its tashkeel in the Mushaf font, and
  * bookmark, copy, share, the texts in other books with the same wording, and (outside its own section) its place in the book.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun HadithCard(
+internal fun HadithCard(
     h: Hadith,
     info: CardInfo,
     showBook: Boolean,
@@ -608,6 +624,8 @@ private fun HadithCard(
     onOpen: ((Hadith) -> Unit)?,
     focused: Boolean = false,
     onIsnad: ((Int) -> Unit)? = null,
+    /** On the hadith's own page: no button to open that page again. */
+    inDetails: Boolean = false,
 ) {
     val context = LocalContext.current
     val arabic = isArabic()
@@ -617,13 +635,8 @@ private fun HadithCard(
     val marked = h.id in bookmarks
     val number = HadithText.citedNumber(h, book.key)
     val other = HadithText.otherNumber(h, book.key)
-    val text: AnnotatedString = remember(h.id, highlight) {
-        val ranges = highlight?.takeIf { it.isNotBlank() }?.let { HadithText.highlights(h.text, it) }.orEmpty()
-        buildAnnotatedString {
-            append(h.text)
-            ranges.forEach { addStyle(SpanStyle(background = Palette.Gold.copy(alpha = 0.38f)), it.first, it.last + 1) }
-        }
-    }
+    val nav = LocalHadithNav.current
+    val text: AnnotatedString = rememberHadithText(h, book.key, highlight, nav)
     val share = remember(h.id) { HadithText.shareText(h, book, section?.nameAr) }
     ItqanCard(background = if (focused) Palette.NextBg else Palette.Card, padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -655,13 +668,22 @@ private fun HadithCard(
             HadithGradeRows(grades, arabic)
         }
         Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.Center,
+        ) {
             IconButton(onClick = { copyText(context, share, R.string.hadith_copied) }) { Icon(ItqanIcons.Copy, contentDescription = stringResource(R.string.ayah_copy), tint = Palette.GreenText) }
             IconButton(onClick = { shareText(context, share) }) { Icon(ItqanIcons.Share, contentDescription = stringResource(R.string.ayah_share), tint = Palette.GreenText) }
-            if (onIsnad != null) {
+            if (onIsnad != null && (inDetails || nav == null)) {
                 IconButton(onClick = { onIsnad(h.id) }) { Icon(ItqanIcons.People, contentDescription = stringResource(R.string.isnad_title), tint = Palette.GreenText) }
             }
-            Spacer(Modifier.weight(1f))
+            if (!inDetails && nav != null) {
+                TextButton(onClick = { nav.details(h.id) }) {
+                    Icon(ItqanIcons.Tafsir, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.hadith_details), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
+            }
             val similar = info.similar[h.id] ?: 0
             if (onSimilar != null && similar > 0) {
                 TextButton(onClick = { onSimilar(h.id) }) {
@@ -681,7 +703,7 @@ private fun HadithCard(
 
 /** Each scholar's ruling on its own line, named as his: "حكم الألباني: صحيح". */
 @Composable
-private fun HadithGradeRows(grades: List<HadithGrades.Grade>, arabic: Boolean) {
+internal fun HadithGradeRows(grades: List<HadithGrades.Grade>, arabic: Boolean) {
     Column(
         Modifier.fillMaxWidth().background(Palette.Cream, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),

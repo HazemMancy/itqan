@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +51,10 @@ import com.hazem.itqan.hadith.Hadith
 import com.hazem.itqan.hadith.HadithData
 import com.hazem.itqan.hadith.IsnadLink
 import com.hazem.itqan.hadith.Narrator
+import com.hazem.itqan.hadith.NarratorProfile
 import com.hazem.itqan.hadith.RijalData
+import com.hazem.itqan.hadith.RijalEntry
+import com.hazem.itqan.hadith.RijalMore
 import com.hazem.itqan.ui.theme.Mushaf
 import com.hazem.itqan.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
@@ -158,7 +162,7 @@ internal fun MorePackCard() {
 }
 
 @Composable
-private fun RijalPackCard() {
+internal fun RijalPackCard() {
     PackCard(
         RijalData.PACK, stringResource(R.string.rijal_title), stringResource(R.string.rijal_intro),
         stringResource(R.string.rijal_download), stringResource(R.string.rijal_source),
@@ -168,7 +172,7 @@ private fun RijalPackCard() {
 /** A narrator in a list: name, Ibn Hajar's verdict, generation and books. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NarratorRow(n: Narrator, onOpen: (Int) -> Unit, background: Color = Palette.Card) {
+internal fun NarratorRow(n: Narrator, onOpen: (Int) -> Unit, background: Color = Palette.Card) {
     val arabic = isArabic()
     Column(
         Modifier
@@ -246,12 +250,23 @@ internal fun NarratorSearchPage(query: String, onQuery: (String) -> Unit, onBack
     }
 }
 
+private enum class NarratorTab(val label: Int) {
+    CARD(R.string.ntab_card), SAYINGS(R.string.ntab_sayings), SOURCES(R.string.ntab_sources), NOTES(R.string.tab_notes)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Unit) {
     val context = LocalContext.current
     val arabic = isArabic()
     val n by produceState<Narrator?>(null, id) { value = withContext(Dispatchers.IO) { RijalData.narrator(context, id) } }
+    val moreState by RijalMore.PACK.state.collectAsState()
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { RijalMore.PACK.refresh(context) } }
+    val moreReady = moreState == SinglePack.State.Ready
+    val more by produceState<List<RijalEntry>>(emptyList(), id, moreReady) {
+        value = if (moreReady) withContext(Dispatchers.IO) { RijalMore.entries(context, id) } else emptyList()
+    }
+    var tab by rememberSaveable(id) { mutableStateOf(0) }
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         Row(Modifier.padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
@@ -266,74 +281,196 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
             Loading()
             return@Column
         }
+        val parts = remember(e.id) { NarratorProfile.parts(e.name) }
+        val tahdhib = more.firstOrNull { it.book == "tahdhib" }
+        val kashif = more.firstOrNull { it.book == "kashif" }
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                val share = remember(e.id) { e.text + "\n[" + "تقريب التهذيب" + (if (e.num.isNotBlank()) "، رقم " + localDigits(e.num, true) else "") + "]" }
+            item(key = "head") {
                 ItqanCard(padding = 16.dp) {
-                    Text(e.name.ifBlank { e.text }, style = MaterialTheme.typography.titleLarge, color = Palette.Ink)
+                    Text(NarratorProfile.words(e.name).joinToString(" ").ifBlank { e.text }, style = MaterialTheme.typography.titleLarge, color = Palette.Ink)
                     Spacer(Modifier.height(8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (e.num.isNotBlank()) Chip(stringResource(R.string.rijal_num, localDigits(e.num, arabic)), Palette.GreenText, Palette.GreenTint)
-                        if (e.xref) Chip(stringResource(R.string.rijal_xref), Palette.Muted, Palette.Cream)
+                        if (e.rank.isNotBlank()) {
+                            val (fg, bg) = levelColors(e.level)
+                            Chip(e.rank.take(40), fg, bg)
+                        }
                         tabaqaLabel(e.tabaqa, arabic)?.let { Chip(it, Palette.Muted, Palette.Cream) }
+                        if (e.xref) Chip(stringResource(R.string.rijal_xref), Palette.Muted, Palette.Cream)
                     }
-                    if (e.rank.isNotBlank()) {
-                        Spacer(Modifier.height(12.dp))
-                        Fact(stringResource(R.string.rijal_verdict)) {
+                    if (e.xref) {
+                        val target = e.text.substringAfter(" هو ", "").trim().split(' ').take(4).joinToString(" ")
+                        if (target.isNotBlank()) {
+                            TextButton(onClick = { onSearch(target) }) {
+                                Text(stringResource(R.string.rijal_see, target), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+            }
+            item(key = "tabs") { PillTabs(NarratorTab.entries.map { stringResource(it.label) }, tab) { tab = it } }
+            when (NarratorTab.entries[tab]) {
+                NarratorTab.CARD -> item(key = "card") {
+                    ItqanCard(padding = 16.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (parts.nasab.isNotBlank()) Fact(stringResource(R.string.ncard_nasab)) { Value(parts.nasab) }
+                            if (parts.kunya.isNotBlank()) Fact(stringResource(R.string.ncard_kunya)) { Value(parts.kunya) }
+                            if (parts.nisbas.isNotEmpty()) Fact(stringResource(R.string.ncard_nisba)) { Value(parts.nisbas.joinToString("، ")) }
+                            tabaqaLabel(e.tabaqa, arabic)?.let { t -> Fact(stringResource(R.string.ncard_tabaqa)) { Value(t) } }
+                            if (e.rank.isNotBlank()) Fact(stringResource(R.string.rijal_verdict)) {
+                                val (fg, bg) = levelColors(e.level)
+                                Box(Modifier.background(bg, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                    Text(e.rank, style = MaterialTheme.typography.titleSmall, color = fg)
+                                }
+                            }
+                            if (e.died.isNotBlank()) Fact(stringResource(R.string.rijal_died)) { Value(e.died) }
+                            if (e.books.isNotEmpty()) Fact(stringResource(R.string.rijal_books)) {
+                                e.books.forEach { s ->
+                                    val name = SYMBOLS[s]?.let { if (arabic) it.first else it.second }
+                                    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Chip(s, Palette.GoldText, Palette.NextBg)
+                                        if (name != null) {
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(name, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
+                                        }
+                                    }
+                                }
+                            }
+                            Text(stringResource(R.string.ncard_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                        }
+                    }
+                }
+                NarratorTab.SAYINGS -> {
+                    if (e.rank.isNotBlank()) item(key = "taqrib") {
+                        SourceCard(stringResource(R.string.ns_taqrib), stringResource(R.string.rijal_taqrib_name), null) {
                             val (fg, bg) = levelColors(e.level)
                             Box(Modifier.background(bg, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp)) {
                                 Text(e.rank, style = MaterialTheme.typography.titleSmall, color = fg)
                             }
                         }
                     }
-                    if (e.died.isNotBlank()) {
-                        Spacer(Modifier.height(10.dp))
-                        Fact(stringResource(R.string.rijal_died)) { Text(e.died, style = MaterialTheme.typography.bodyLarge, color = Palette.Ink) }
-                    }
-                    if (e.books.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        Fact(stringResource(R.string.rijal_books)) {
-                            e.books.forEach { s ->
-                                val name = SYMBOLS[s]?.let { if (arabic) it.first else it.second }
-                                Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Chip(s, Palette.GoldText, Palette.NextBg)
-                                    if (name != null) {
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(name, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
-                                    }
-                                }
-                            }
+                    if (!moreReady) item(key = "morepack") { RijalMorePackCard() }
+                    else if (tahdhib == null && kashif == null) item(key = "nomore") { Note(stringResource(R.string.ns_none)) }
+                    if (kashif != null) item(key = "kashif") {
+                        SourceCard(stringResource(R.string.ns_kashif), stringResource(R.string.rijal_kashif_name), kashif.text + "\n[" + "الكاشف للذهبي" + "]") {
+                            Emphasised(kashif.text)
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Text(stringResource(R.string.rijal_full_text), style = MaterialTheme.typography.labelLarge, color = Palette.Muted)
-                    Spacer(Modifier.height(4.dp))
-                    Text(e.text, style = TextStyle(fontFamily = Mushaf, fontSize = 20.sp, lineHeight = 38.sp, color = Palette.Ink))
-                    Spacer(Modifier.height(6.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { copyText(context, share, R.string.rijal_copied) }) { Icon(ItqanIcons.Copy, contentDescription = stringResource(R.string.ayah_copy), tint = Palette.GreenText) }
-                        IconButton(onClick = { shareText(context, share) }) { Icon(ItqanIcons.Share, contentDescription = stringResource(R.string.ayah_share), tint = Palette.GreenText) }
-                        Spacer(Modifier.weight(1f))
-                        if (e.xref) {
-                            val target = e.text.substringAfter(" هو ", "").trim().split(' ').take(4).joinToString(" ")
-                            if (target.isNotBlank()) {
-                                TextButton(onClick = { onSearch(target) }) {
-                                    Text(stringResource(R.string.rijal_see, target), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
+                    if (tahdhib != null) item(key = "tahdhib") {
+                        val t = remember(tahdhib.text) { NarratorProfile.tahdhib(tahdhib.text) }
+                        SourceCard(stringResource(R.string.ns_tahdhib), stringResource(R.string.rijal_tahdhib_name), tahdhib.text + "\n[" + "تهذيب التهذيب لابن حجر" + "]") {
+                            Emphasised(t.sayings.ifBlank { tahdhib.text })
+                            if (t.teachers.isNotBlank()) Expandable(stringResource(R.string.ns_teachers), t.teachers)
+                            if (t.students.isNotBlank()) Expandable(stringResource(R.string.ns_students), t.students)
                         }
                     }
                 }
+                NarratorTab.SOURCES -> {
+                    item(key = "s-taqrib") {
+                        val text = e.text + "\n[" + "تقريب التهذيب" + (if (e.num.isNotBlank()) "، رقم " + localDigits(e.num, true) else "") + "]"
+                        SourceCard(
+                            stringResource(R.string.rijal_taqrib_name),
+                            listOfNotNull(e.num.takeIf { it.isNotBlank() }?.let { stringResource(R.string.rijal_num, localDigits(it, arabic)) }, e.section.takeIf { it.isNotBlank() }).joinToString(" · "),
+                            text,
+                        ) { Text(e.text, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink)) }
+                    }
+                    if (!moreReady) item(key = "morepack2") { RijalMorePackCard() }
+                    if (tahdhib != null) item(key = "s-tahdhib") {
+                        val where = listOfNotNull(
+                            tahdhib.num.takeIf { it.isNotBlank() }?.let { stringResource(R.string.ns_num, localDigits(it, arabic)) },
+                            com.hazem.itqan.hadith.SharhData.pages(tahdhib.firstPage, tahdhib.lastPage, arabic).takeIf { it.isNotBlank() },
+                        ).joinToString(" · ")
+                        val cite = "تهذيب التهذيب لابن حجر" + (if (tahdhib.num.isNotBlank()) "، رقم " + localDigits(tahdhib.num, true) else "") +
+                            com.hazem.itqan.hadith.SharhData.pages(tahdhib.firstPage, tahdhib.lastPage, true).let { if (it.isBlank()) "" else "، $it" }
+                        SourceCard(stringResource(R.string.rijal_tahdhib_name), where, tahdhib.text + "\n[" + cite + "]") { Expandable(null, tahdhib.text, 400) }
+                    }
+                    if (kashif != null) item(key = "s-kashif") {
+                        SourceCard(
+                            stringResource(R.string.rijal_kashif_name),
+                            kashif.num.takeIf { it.isNotBlank() }?.let { stringResource(R.string.ns_num, localDigits(it, arabic)) } ?: "",
+                            kashif.text + "\n[" + "الكاشف للذهبي" + (if (kashif.num.isNotBlank()) "، رقم " + localDigits(kashif.num, true) else "") + "]",
+                        ) { Text(kashif.text, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink)) }
+                    }
+                    item(key = "s-note") { Text(stringResource(R.string.rijal_more_source), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp)) }
+                }
+                NarratorTab.NOTES -> item(key = "notes") { NoteEditor("n${e.id}", R.string.notes_narrator_hint) }
             }
-            if (e.section.isNotBlank()) {
-                item { Text(e.section, style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp)) }
-            }
-            item { Text(stringResource(R.string.rijal_levels_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp)) }
+            item(key = "levels") { Text(stringResource(R.string.rijal_levels_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp)) }
         }
+    }
+}
+
+@Composable
+private fun Value(text: String) {
+    Text(text, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 32.sp, color = Palette.Ink))
+}
+
+@Composable
+internal fun RijalMorePackCard() {
+    PackCard(
+        RijalMore.PACK, stringResource(R.string.rijal_more_title), stringResource(R.string.rijal_more_intro),
+        stringResource(R.string.rijal_more_download), stringResource(R.string.rijal_more_source),
+    )
+}
+
+/** One source on a narrator: its name, where in it, a copy button when there's text to copy, and what it says. */
+@Composable
+private fun SourceCard(title: String, where: String?, copy: String?, content: @Composable ColumnScope.() -> Unit) {
+    val context = LocalContext.current
+    ItqanCard(padding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = Palette.GreenText)
+                if (!where.isNullOrBlank()) Text(where, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
+            if (copy != null) {
+                IconButton(onClick = { copyText(context, copy, R.string.rijal_copied) }) { Icon(ItqanIcons.Copy, contentDescription = stringResource(R.string.ayah_copy), tint = Palette.GreenText) }
+                IconButton(onClick = { shareText(context, copy) }) { Icon(ItqanIcons.Share, contentDescription = stringResource(R.string.ayah_share), tint = Palette.GreenText) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
+/** A text with the critics' names in bold gold, so their sayings are easy to find. */
+@Composable
+private fun Emphasised(text: String) {
+    val gold = Palette.GoldText
+    val shown = remember(text, gold) {
+        androidx.compose.ui.text.buildAnnotatedString {
+            append(text)
+            NarratorProfile.critics(text).forEach {
+                addStyle(androidx.compose.ui.text.SpanStyle(color = gold, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), it.first, it.last + 1)
+            }
+        }
+    }
+    Text(shown, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink))
+}
+
+/** A long text that opens on its first lines ([title] as a button when given). */
+@Composable
+private fun Expandable(title: String?, text: String, keep: Int = 0) {
+    var open by rememberSaveable(text) { mutableStateOf(false) }
+    if (title != null) {
+        TextButton(onClick = { open = !open }) {
+            Text(title, color = Palette.GoldText, style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.width(4.dp))
+            Icon(ItqanIcons.Expand, contentDescription = null, tint = Palette.GoldText, modifier = Modifier.size(18.dp))
+        }
+        if (open) Text(text, style = TextStyle(fontFamily = Mushaf, fontSize = 18.sp, lineHeight = 34.sp, color = Palette.Ink))
+        return
+    }
+    val long = text.length > keep + 100
+    Text(
+        if (open || !long) text else text.take(keep).substringBeforeLast(' ') + " …",
+        style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink),
+    )
+    if (long) TextButton(onClick = { open = !open }) {
+        Text(stringResource(if (open) R.string.sharh_less else R.string.sharh_more), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -400,30 +537,34 @@ internal fun IsnadPage(hadithId: Int, onBack: () -> Unit, onOpen: (Int) -> Unit,
             }
             if (d.second.isEmpty()) item { Note(stringResource(R.string.isnad_none)) }
             d.second.forEachIndexed { i, link ->
-                item(key = "link$i") {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(26.dp).background(Palette.GreenTint, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-                                Text(num(i + 1), style = MaterialTheme.typography.labelMedium, color = Palette.GreenText)
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Text(link.name, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, color = Palette.Ink), modifier = Modifier.weight(1f))
-                        }
-                        when {
-                            link.sure -> {
-                                Text(stringResource(R.string.isnad_likely), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                                NarratorRow(link.candidates[0], onOpen)
-                            }
-                            link.total <= 4 -> {
-                                Text(stringResource(R.string.isnad_maybe), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                                link.candidates.forEach { NarratorRow(it, onOpen) }
-                            }
-                            else -> TextButton(onClick = { onSearch(link.name) }) {
-                                Text(stringResource(R.string.isnad_many, num(link.total)), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
-                    }
-                }
+                item(key = "link$i") { IsnadLinkRow(i, link, onOpen, onSearch) }
+            }
+        }
+    }
+}
+
+/** One name of a chain: its number, the name as the text has it, and the Taqrib entries that may be him. */
+@Composable
+internal fun IsnadLinkRow(i: Int, link: IsnadLink, onOpen: (Int) -> Unit, onSearch: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(26.dp).background(Palette.GreenTint, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                Text(num(i + 1), style = MaterialTheme.typography.labelMedium, color = Palette.GreenText)
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(link.name, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, color = Palette.Ink), modifier = Modifier.weight(1f))
+        }
+        when {
+            link.sure -> {
+                Text(stringResource(R.string.isnad_likely), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                NarratorRow(link.candidates[0], onOpen)
+            }
+            link.total <= 4 -> {
+                Text(stringResource(R.string.isnad_maybe), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                link.candidates.forEach { NarratorRow(it, onOpen) }
+            }
+            else -> TextButton(onClick = { onSearch(link.name) }) {
+                Text(stringResource(R.string.isnad_many, num(link.total)), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -432,8 +573,11 @@ internal fun IsnadPage(hadithId: Int, onBack: () -> Unit, onOpen: (Int) -> Unit,
 /** In the settings: the second hadith pack and the narrator pack, each on the phone or not, and deleting it. */
 @Composable
 internal fun ExtraPacksCard() {
+    val arabic = isArabic()
     PackSettingsRow(HadithData.MORE, stringResource(R.string.hadith_more_title))
     PackSettingsRow(RijalData.PACK, stringResource(R.string.rijal_title))
+    PackSettingsRow(RijalMore.PACK, stringResource(R.string.rijal_more_title))
+    com.hazem.itqan.hadith.SharhData.BOOKS.forEach { b -> PackSettingsRow(b.pack, if (arabic) b.nameAr else b.nameEn) }
 }
 
 @Composable

@@ -36,8 +36,10 @@ data class Reciter(val id: String, val nameAr: String, val nameEn: String, val e
 /**
  * Listen and repeat: plays a range of ayahs in a chosen recitation, each ayah [Plan.ayahRepeat] times and the whole
  * range [Plan.rangeRepeat] times. Each ayah's file (about 100 KB) is downloaded the first time it is played and kept in
- * the app's cache, so repeats and replays work without the network. Audio: cdn.islamic.network (alquran.cloud), the
- * open CDN its authors offer for apps; a few reciters it lacks come from EveryAyah (everyayah.com), one file per ayah too.
+ * the app's storage, so repeats and replays work without the network. Audio comes first from our own copy in the Itqan
+ * repository (one file per surah per reciter, the prereleases "audio-v1-<reciter>", read one ayah at a time with a range
+ * request and checked against the reciter's index), and only when that fails from where it was copied:
+ * cdn.islamic.network (alquran.cloud) or, for a few reciters, EveryAyah (everyayah.com).
  */
 object AyahPlayer {
     val RECITERS: List<Reciter> = listOf(
@@ -234,6 +236,15 @@ object AyahPlayer {
         val f = File(dir, "$n.mp3")
         if (f.isFile && f.length() > 1_000) return@withContext f
         var last: Throwable? = null
+        try {
+            val slice = AudioMirror.slice(dir, reciter, ref)
+            if (slice != null) {
+                AudioMirror.download(reciter, ref.surah, slice, f)
+                return@withContext f
+            }
+        } catch (e: Throwable) {
+            last = e
+        }
         val r = RECITERS.firstOrNull { it.id == reciter }
         val urls = if (r != null && r.everyAyah.isNotEmpty()) {
             // EveryAyah names a file by surah and ayah, three digits each.
