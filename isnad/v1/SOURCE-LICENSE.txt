@@ -1,0 +1,8 @@
+Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+This pack is shared under the same licence. File (see SOURCES.txt for the commit):
+  0742Mizzi.TahdhibKamal (Tahdhib al-Kamal fi Asma' al-Rijal, al-Mizzi, ed. Bashar 'Awwad Ma'ruf)
+Changes: page and manuscript marks and footnote numbers removed; cut into entries; the names of the chains of
+hadith-v1 and hadith-more-v1 linked to an entry only where the entries' own lists of teachers and students
+settle it (see .github/scripts/isnad.py); entries matched to the Taqrib of rijal-v1 where names and book
+symbols agree. Only the entries named in at least one chain are kept.
