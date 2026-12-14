@@ -493,6 +493,7 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
           sleep 1; shot en-narrator-sayings2
           if has_text "al-Kashif" || has_text "Tahdhib al-Tahdhib"; then note "the sayings tab shows al-Kashif or Tahdhib"; else note "WRONG: no Kashif or Tahdhib on the sayings tab"; hadith_bad=1; fi
           swipe 50 80 50 25; sleep 1; shot en-narrator-sayings3
+          swipe 50 25 50 85; sleep 1; swipe 50 25 50 85; sleep 1
         else hadith_bad=1; fi
         if tap Sources; then sleep 1; shot en-narrator-sources; else hadith_bad=1; fi
         if tap Card; then sleep 1; shot en-narrator-card2; fi
