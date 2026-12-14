@@ -60,9 +60,8 @@ import com.hazem.itqan.hadith.HadithData
 import com.hazem.itqan.hadith.HadithGrades
 import com.hazem.itqan.hadith.HadithPrefs
 import com.hazem.itqan.hadith.HadithText
-import com.hazem.itqan.hadith.IsnadLink
-import com.hazem.itqan.hadith.NarratorSpans
-import com.hazem.itqan.hadith.NarratorText
+import com.hazem.itqan.hadith.ChainName
+import com.hazem.itqan.hadith.IsnadData
 import com.hazem.itqan.hadith.RijalData
 import com.hazem.itqan.hadith.SharhData
 import com.hazem.itqan.hadith.SharhFound
@@ -81,30 +80,25 @@ import kotlinx.coroutines.withContext
  */
 
 /**
- * The hadith's text with the names of its chain coloured (two colours, one after the other) and tappable: a name the app
- * placed with confidence opens his entry, another opens the chain page. The highlighted search words stay highlighted.
+ * The hadith's text with the names of its chain coloured (two colours, one after the other) and tappable. Only names
+ * whose narrator al-Mizzi's Tahdhib al-Kamal settles are coloured ([IsnadData]); a tap opens his entry. Every other name
+ * stays plain. The highlighted search words stay highlighted.
  */
 @Composable
-internal fun rememberHadithText(h: Hadith, bookKey: String, highlight: String?, nav: HadithNav?): AnnotatedString {
+internal fun rememberHadithText(h: Hadith, @Suppress("UNUSED_PARAMETER") bookKey: String, highlight: String?, nav: HadithNav?): AnnotatedString {
     val context = LocalContext.current
+    val isnad by IsnadData.PACK.state.collectAsState()
     val rijal by RijalData.PACK.state.collectAsState()
-    val ready = rijal == SinglePack.State.Ready
-    val links by produceState<List<Pair<IntRange, IsnadLink?>>>(emptyList(), h.id, ready, nav != null) {
-        if (nav == null) return@produceState
-        value = withContext(Dispatchers.Default) {
-            if (ready) {
-                val chain = withContext(Dispatchers.IO) { RijalData.chain(context, h, bookKey) }
-                chain.zip(NarratorSpans.find(h.text, chain.map { it.name })).mapNotNull { (l, r) -> r?.let { it to l } }
-            } else {
-                val names = NarratorText.isnad(h.text).map { it.joinToString(" ") }
-                NarratorSpans.find(h.text, names).filterNotNull().map { it to null }
-            }
-        }
+    val ready = isnad == SinglePack.State.Ready
+    val rijalReady = rijal == SinglePack.State.Ready
+    val links by produceState<List<Pair<IntRange, ChainName>>>(emptyList(), h.id, ready, nav != null) {
+        if (nav == null || !ready) { value = emptyList(); return@produceState }
+        value = withContext(Dispatchers.IO) { IsnadData.spans(h.text, IsnadData.chain(context, h.id)) }
     }
     val first = Palette.GreenText
     val second = Palette.GoldText
     val mark = Palette.Gold.copy(alpha = 0.38f)
-    return remember(h.id, highlight, links, first, second) {
+    return remember(h.id, highlight, links, first, second, rijalReady) {
         val ranges = highlight?.takeIf { it.isNotBlank() }?.let { HadithText.highlights(h.text, it) }.orEmpty()
         buildAnnotatedString {
             append(h.text)
@@ -112,14 +106,18 @@ internal fun rememberHadithText(h: Hadith, bookKey: String, highlight: String?, 
             if (nav != null) links.forEachIndexed { i, (r, link) ->
                 val style = TextLinkStyles(SpanStyle(color = if (i % 2 == 0) first else second, fontWeight = FontWeight.Bold))
                 addLink(
-                    LinkAnnotation.Clickable("narrator$i", style) {
-                        if (link != null && link.sure) nav.narrator(link.candidates[0].id) else nav.isnad(h.id)
-                    },
+                    LinkAnnotation.Clickable("narrator$i", style) { nav.open(link, rijalReady) },
                     r.first, r.last + 1,
                 )
             }
         }
     }
+}
+
+/** Opens a settled name: his Taqrib entry (with al-Mizzi's beside it) when the two books are matched, else al-Mizzi's. */
+internal fun HadithNav.open(link: ChainName, rijalReady: Boolean) {
+    val n = link.narrator
+    if (n != null && rijalReady) narrator(n) else kamal(link.kamal)
 }
 
 private enum class DetailTab(val label: Int) {
@@ -177,7 +175,7 @@ internal fun HadithDetailPage(id: Int, onBack: () -> Unit, onOpenInBook: (Hadith
                 DetailTab.SHARH -> sharhItems(d.h, d.book)
                 DetailTab.TAKHRIJ -> takhrijItems(d.h)
                 DetailTab.RULING -> item(key = "ruling") { RulingTab(d.h, d.book) }
-                DetailTab.NARRATORS -> item(key = "narrators") { NarratorsTab(d.h, d.book, onSearch) }
+                DetailTab.NARRATORS -> item(key = "narrators") { NarratorsTab(d.h) }
                 DetailTab.NOTES -> item(key = "notes") { NoteEditor("h${d.h.id}", R.string.notes_hadith_hint) }
             }
         }
@@ -215,7 +213,7 @@ private fun SharhTab(h: Hadith, sharh: com.hazem.itqan.hadith.SharhBook) {
     if (!ready) {
         PackCard(
             sharh.pack, title, stringResource(R.string.sharh_intro, if (arabic) sharh.nameAr else sharh.nameEn),
-            stringResource(R.string.sharh_download), stringResource(R.string.sharh_source),
+            stringResource(R.string.sharh_download),
         )
         return
     }
@@ -239,8 +237,6 @@ private fun SharhTab(h: Hadith, sharh: com.hazem.itqan.hadith.SharhBook) {
     var showLead by rememberSaveable(e.hadith) { mutableStateOf(false) }
     var all by rememberSaveable(e.hadith) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (!f.own) InfoNote(stringResource(R.string.sharh_nearest))
-        if (e.approximate) InfoNote(stringResource(R.string.sharh_approximate), ItqanIcons.Link)
         ItqanCard(padding = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(ItqanIcons.Tafsir, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
@@ -269,7 +265,6 @@ private fun SharhTab(h: Hadith, sharh: com.hazem.itqan.hadith.SharhBook) {
                 }
             }
         }
-        Text(stringResource(R.string.sharh_source), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -305,9 +300,10 @@ private fun LazyListScope.takhrijItems(h: Hadith) {
 @Composable
 private fun TakhrijTab(h: Hadith) {
     val context = LocalContext.current
-    val data by produceState<Pair<Takhrij.Split, Map<Int, HadithBook>>?>(null, h.id) {
+    val isnad by IsnadData.PACK.state.collectAsState()
+    val data by produceState<Pair<Takhrij.Split, Map<Int, HadithBook>>?>(null, h.id, isnad) {
         value = withContext(Dispatchers.IO) {
-            Takhrij.split(h, HadithData.similar(context, h.id)) to HadithData.books(context).associateBy { it.id }
+            Takhrij.split(context, h, HadithData.similar(context, h.id)) to HadithData.books(context).associateBy { it.id }
         }
     }
     val d = data
@@ -318,6 +314,7 @@ private fun TakhrijTab(h: Hadith) {
     val (split, books) = d
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         InfoNote(stringResource(R.string.takhrij_note), ItqanIcons.Link)
+        if (isnad != SinglePack.State.Ready) IsnadPackCard()
         if (split.same.isEmpty() && split.other.isEmpty() && split.unknown.isEmpty()) {
             Note(stringResource(R.string.takhrij_none))
             return@Column
@@ -368,30 +365,32 @@ private fun RulingTab(h: Hadith, book: HadithBook) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (grades.isNotEmpty()) HadithGradeRows(grades, arabic)
         else Note(stringResource(if (book.key == "bukhari" || book.key == "muslim") R.string.ruling_sahih_book else R.string.ruling_none))
-        Text(stringResource(R.string.ruling_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 
 @Composable
-private fun NarratorsTab(h: Hadith, book: HadithBook, onSearch: (String) -> Unit) {
+private fun NarratorsTab(h: Hadith) {
     val context = LocalContext.current
     val nav = LocalHadithNav.current
-    val state by RijalData.PACK.state.collectAsState()
-    val ready = state == SinglePack.State.Ready
-    if (!ready) {
-        RijalPackCard()
+    val state by IsnadData.PACK.state.collectAsState()
+    val rijal by RijalData.PACK.state.collectAsState()
+    if (state != SinglePack.State.Ready) {
+        IsnadPackCard()
         return
     }
-    val chain by produceState<List<IsnadLink>?>(null, h.id) {
-        value = withContext(Dispatchers.IO) { RijalData.chain(context, h, book.key) }
+    val rijalReady = rijal == SinglePack.State.Ready
+    val chain by produceState<Pair<List<ChainName>, Int>?>(null, h.id) {
+        value = withContext(Dispatchers.IO) { IsnadData.chain(context, h.id) to IsnadData.names(context, h.id) }
     }
     val c = chain
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        InfoNote(stringResource(R.string.isnad_note), ItqanIcons.People)
         when {
             c == null -> Loading()
-            c.isEmpty() -> Note(stringResource(R.string.isnad_none))
-            else -> c.forEachIndexed { i, link -> IsnadLinkRow(i, link, onOpen = { nav?.narrator(it) }, onSearch = onSearch) }
+            c.first.isEmpty() -> Note(stringResource(R.string.isnad_none))
+            else -> {
+                c.first.forEachIndexed { i, link -> ChainNameRow(i, link) { nav?.open(link, rijalReady) } }
+                if (c.first.size < c.second) Note(stringResource(R.string.isnad_some))
+            }
         }
     }
 }

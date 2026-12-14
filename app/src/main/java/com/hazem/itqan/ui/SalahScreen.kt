@@ -213,7 +213,6 @@ fun SalahScreen(store: Store, onSettings: () -> Unit, onAdhkar: (String) -> Unit
                     }
                 }
             }
-            Text(stringResource(R.string.adhkar_source_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             Spacer(Modifier.height(12.dp))
         }
     }

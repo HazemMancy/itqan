@@ -1,0 +1,100 @@
+package com.hazem.itqan.ui
+
+/*
+ * Every source of the app's texts, data and models, with its licence, in one place: the page "About, sources and
+ * licences". No other screen names a source or a licence. The English licence notices (CREDITS) follow the list there.
+ */
+
+internal class SourceItem(val titleAr: String, val bodyAr: String, val titleEn: String, val bodyEn: String, val url: String? = null)
+
+internal val SOURCES: List<SourceItem> = listOf(
+    SourceItem(
+        "نص القرآن الكريم",
+        "نص المصحف بالرسم العثماني من موقع Tanzil، منقول كما هو دون تغيير بشرط الموقع.",
+        "Quran text",
+        "The Uthmani text from Tanzil, reproduced verbatim as Tanzil asks.",
+        "https://tanzil.net",
+    ),
+    SourceItem(
+        "صفحات المصحف",
+        "مصحف المدينة النبوية (١٤٢١هـ) لمجمع الملك فهد لطباعة المصحف الشريف: خطوط الصفحات (QCF v2) وخط أسماء السور، حقوقها للمجمع، ومتاحة للاستعمال في البرامج مجانًا. ترتيب الأسطر من مكتبة القرآن الموحدة (QUL).",
+        "Mushaf pages",
+        "The Madinah Mushaf (1421 H) of the King Fahd Complex: its page fonts (QCF v2) and surah-title font, © KFGQPC, free to use in software. Line layout from the Quranic Universal Library (QUL).",
+        "https://qurancomplex.gov.sa",
+    ),
+    SourceItem(
+        "متابعة التلاوة",
+        "مكتبة Tilawa مفتوحة المصدر (رخصة MIT) ونماذجها (رخصة CC BY 4.0)، وتعمل على الهاتف بمكتبة ONNX Runtime من مايكروسوفت (رخصة MIT).",
+        "Recitation recognition",
+        "The open-source Tilawa library (MIT) and its models (CC BY 4.0), run on the phone by Microsoft's ONNX Runtime (MIT).",
+        "https://github.com/yazinsai/tilawa",
+    ),
+    SourceItem(
+        "فحص التشكيل",
+        "نموذج HisnLabs Tajweed v2 (رخصة Apache 2.0). والفحص الدقيق بنموذج «المعلم القرآني» (Quran Muaalem) لـ obadx برخصة Quran Muaalem License 1.0، بعد ضغطه لإتقان، ونص الإشعار الذي تطلبه رخصته تحت هذه القائمة.",
+        "Harakat check",
+        "HisnLabs Tajweed v2 (Apache 2.0). The accurate check uses Quran Muaalem by obadx under the Quran Muaalem License 1.0, compressed for Itqan; the notice its licence asks for is below this list.",
+        "https://github.com/obadx/quran-muaalem",
+    ),
+    SourceItem(
+        "التلاوات المسموعة",
+        "تسجيلات القراء آيةً آية كما نشرها Islamic Network (alquran.cloud) وموقع EveryAyah، وهي متاحة مجانًا مع ذكر المصدر، وحقوقها لأصحابها. تُشغَّل دون تغيير.",
+        "Recitations",
+        "Recordings per ayah as published by the Islamic Network (alquran.cloud) and EveryAyah, free to use with credit; their copyright stays with the reciters. Played unchanged.",
+        "https://alquran.cloud",
+    ),
+    SourceItem(
+        "التفسير والإعراب",
+        "التفسير الميسر، والمختصر في تفسير القرآن، وتفسير السعدي، وابن كثير، والبغوي، والطبري، وإعراب القرآن: من قاعدة بيانات مركز تفسير للدراسات القرآنية، برخصة CC BY 4.0. غيّر إتقان الصيغة فقط، والنص كما هو.",
+        "Tafsir and i'rab",
+        "Al-Muyassar, al-Mukhtasar, al-Sa'di, Ibn Kathir, al-Baghawi, al-Tabari and the i'rab of the Quran, from the Tafsir Center for Quranic Studies database, CC BY 4.0. Itqan changed the format only.",
+        "https://tafsir.net",
+    ),
+    SourceItem(
+        "نصوص الحديث",
+        "الكتب التسعة إلا أحمد والدارمي، والأربعينات: من مشروع Hadith API (fawazahmed0)، وهو ملكية عامة (Unlicense)، وعناوين الأبواب من hadith-json. وأحكام العلماء منسوبة إلى قائليها كما في المصدر: الألباني، وشعيب الأرناؤوط، وبشار عواد معروف، وسليم الهلالي، وزبير علي زئي.",
+        "Hadith texts",
+        "Seven of the nine books and the forties, from the Hadith API by fawazahmed0 (public domain, Unlicense); chapter titles from hadith-json. Rulings are shown with the scholar who made them, as in the source.",
+        "https://github.com/fawazahmed0/hadith-api",
+    ),
+    SourceItem(
+        "مسند أحمد وسنن الدارمي وتقريب التهذيب",
+        "مسند الإمام أحمد (طبعة مؤسسة الرسالة)، وسنن الدارمي (طبعة دار التأصيل مع ترقيم دار البشائر)، وتقريب التهذيب لابن حجر (تحقيق محمد عوامة): من مشروع OpenITI برخصة CC BY-NC-SA 4.0، وتُشارك بالرخصة نفسها. غيّر إتقان الصيغة فقط، والنص كما هو.",
+        "Musnad Ahmad, Sunan al-Darimi and Taqrib al-Tahdhib",
+        "From the OpenITI corpus, CC BY-NC-SA 4.0, shared under the same licence. Itqan changed the format only.",
+        "https://github.com/OpenITI",
+    ),
+    SourceItem(
+        "رجال الإسناد",
+        "تهذيب الكمال في أسماء الرجال للمزي (تحقيق بشار عواد معروف): من مشروع OpenITI برخصة CC BY-NC-SA 4.0. يُلوَّن اسم الراوي في الإسناد ويُفتح بالضغط فقط إذا ثبت تعيينه من الكتاب: أن يذكر المزي الراويَين المتجاورين في الإسناد كلًّا منهما في شيوخ الآخر أو تلاميذه، برمز الكتاب الذي فيه الحديث في الكتب الستة، وألا يحتمل الاسمَ راوٍ غيره. وما لم يثبت تعيينه يبقى بلا تلوين، ولا يخمّن التطبيق.",
+        "Narrators of the chains",
+        "Al-Mizzi's Tahdhib al-Kamal (ed. Bashar 'Awwad Ma'ruf), from the OpenITI corpus, CC BY-NC-SA 4.0. A name in a chain is coloured and opens only when the book settles who he is: al-Mizzi lists him and the narrator next to him in the chain as each other's teacher or student (with the book's symbol for the six books), and no other narrator of that name fits. Every other name stays plain; the app does not guess.",
+        "https://github.com/OpenITI",
+    ),
+    SourceItem(
+        "الشروح وتهذيب التهذيب والكاشف",
+        "فتح الباري لابن حجر، والمنهاج للنووي، وعون المعبود للعظيم آبادي، وتحفة الأحوذي للمباركفوري، وحاشيتا السندي على النسائي وابن ماجه، والمنتقى للباجي، وتهذيب التهذيب لابن حجر، والكاشف للذهبي: من مشروع OpenITI برخصة CC BY-NC-SA 4.0، وتُشارك بالرخصة نفسها. لا يُعرض الشرح تحت حديث إلا إذا اتفق رقم الحديث في الطبعة ولفظه، أو نقل الباجي لفظ الحديث بنصه، ولا تُربط ترجمة براوٍ إلا إذا اتفق الاسم والترتيب ورموز الكتب.",
+        "Sharh, Tahdhib al-Tahdhib and al-Kashif",
+        "Seven commentaries, Ibn Hajar's Tahdhib al-Tahdhib and al-Dhahabi's al-Kashif, from the OpenITI corpus, CC BY-NC-SA 4.0, shared under the same licence. A commentary is shown under a hadith only where the edition's number and the wording agree (or al-Baji quotes it word for word); an entry is matched to a narrator only where the name, the order and the book symbols agree.",
+        "https://github.com/OpenITI",
+    ),
+    SourceItem(
+        "الأذكار",
+        "كتاب حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني، مع تخريج كل ذكر كما في الكتاب. النص المشكول من azkar-db (ملكية عامة) والتخريج من hisn_almuslim_json.",
+        "Adhkar",
+        "Hisn al-Muslim by Sa'id bin Ali bin Wahf al-Qahtani, with the book's own reference for each dhikr. Text from azkar-db (public domain), references from hisn_almuslim_json.",
+    ),
+    SourceItem(
+        "مواقيت الصلاة والقبلة",
+        "تُحسب المواقيت على الهاتف دون إنترنت بمكتبة Adhan (رخصة MIT)، وقورنت بموقع AlAdhan لأربع عشرة مدينة. قائمة المدن من GeoNames (رخصة CC BY 4.0). القبلة: اتجاه الدائرة العظمى إلى الكعبة.",
+        "Prayer times and qibla",
+        "Worked out on the phone by Adhan (MIT), checked against AlAdhan for 14 cities. City list from GeoNames (CC BY 4.0). The qibla is the great-circle direction to the Kaaba.",
+        "https://github.com/batoulapps/adhan-java",
+    ),
+    SourceItem(
+        "الخطوط والمكتبات",
+        "خط Amiri Quran وخط IBM Plex Sans Arabic (رخصة SIL Open Font License 1.1)، ومكتبات AndroidX وJetpack Compose وKotlin (رخصة Apache 2.0).",
+        "Fonts and libraries",
+        "Amiri Quran and IBM Plex Sans Arabic (SIL Open Font License 1.1); AndroidX, Jetpack Compose and Kotlin (Apache 2.0).",
+    ),
+)

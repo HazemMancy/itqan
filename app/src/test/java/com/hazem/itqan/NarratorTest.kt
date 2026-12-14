@@ -1,5 +1,8 @@
 package com.hazem.itqan
 
+import com.hazem.itqan.hadith.ChainName
+import com.hazem.itqan.hadith.HadithText
+import com.hazem.itqan.hadith.IsnadData
 import com.hazem.itqan.hadith.NarratorText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,34 +32,34 @@ class NarratorTest {
         assertFalse(NarratorText.startsWith("إبراهيم بن محمد بن طلحة التيمي", listOf("محمد", "بن", "ابراهيم")))
     }
 
-    @Test
-    fun followsTakesTheWordsInOrderWithOthersBetween() {
-        assertTrue(NarratorText.follows("يحيى بن سعيد بن قيس الأنصاري المدني", listOf("يحيي", "بن", "سعيد", "الانصاري")))
-        assertTrue(NarratorText.follows("سفيان بن عيينة", listOf("سفي")))
-        assertFalse(NarratorText.follows("يحيى بن سعيد العطار الشامي", listOf("يحيي", "بن", "سعيد", "الانصاري")))
-        assertFalse(NarratorText.follows("عبد الله بن الزبير بن عيسى الحميدي", listOf("الحميدي", "عبد", "الله")))
-        assertFalse(NarratorText.follows("محمد بن إبراهيم التيمي", listOf("التيمي", "محمد")))
-    }
+    private val bukhari1 = "حَدَّثَنَا الْحُمَيْدِيُّ عَبْدُ اللَّهِ بْنُ الزُّبَيْرِ، قَالَ: حَدَّثَنَا سُفْيَانُ، قَالَ: حَدَّثَنَا يَحْيَى بْنُ سَعِيدٍ الأَنْصَارِيُّ، " +
+        "قَالَ: أَخْبَرَنِي مُحَمَّدُ بْنُ إِبْرَاهِيمَ التَّيْمِيُّ، أَنَّهُ سَمِعَ عَلْقَمَةَ بْنَ وَقَّاصٍ اللَّيْثِيَّ، يَقُولُ: سَمِعْتُ عُمَرَ بْنَ الْخَطَّابِ " +
+        "رَضِيَ اللَّهُ عَنْهُ عَلَى الْمِنْبَرِ، قَالَ: سَمِعْتُ رَسُولَ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ يَقُولُ"
 
+    private fun name(pos: Int, at: Int, len: Int, lead: Boolean = false) = ChainName(pos, at, len, lead, pos, "", null)
+
+    /** The words of Bukhari 1's chain as the narrator-links pack stores them (isnad-v1: at, len of each settled name). */
     @Test
-    fun readsTheNamesOfAChain() {
-        val text = "حَدَّثَنَا الْحُمَيْدِيُّ عَبْدُ اللَّهِ بْنُ الزُّبَيْرِ، قَالَ: حَدَّثَنَا سُفْيَانُ، قَالَ: حَدَّثَنَا يَحْيَى بْنُ سَعِيدٍ الأَنْصَارِيُّ، " +
-            "قَالَ: أَخْبَرَنِي مُحَمَّدُ بْنُ إِبْرَاهِيمَ التَّيْمِيُّ، أَنَّهُ سَمِعَ عَلْقَمَةَ بْنَ وَقَّاصٍ اللَّيْثِيَّ، يَقُولُ: سَمِعْتُ عُمَرَ بْنَ الْخَطَّابِ " +
-            "رَضِيَ اللَّهُ عَنْهُ عَلَى الْمِنْبَرِ، قَالَ: سَمِعْتُ رَسُولَ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ يَقُولُ"
+    fun placesTheSettledNamesInTheText() {
+        val links = listOf(name(0, 1, 5), name(1, 8, 1), name(2, 11, 4), name(3, 17, 4), name(4, 23, 4), name(5, 29, 3))
+        val spans = IsnadData.spans(bukhari1, links)
+        assertEquals(6, spans.size)
+        val words = spans.map { (r, _) -> HadithText.normalize(bukhari1.substring(r.first, r.last + 1)) }
         assertEquals(
-            listOf(
-                "الحميدي عبد الله بن الزبير", "سفيان", "يحيي بن سعيد الانصاري", "محمد بن ابراهيم التيمي",
-                "علقمه بن وقاص الليثي", "عمر بن الخطاب",
-            ),
-            NarratorText.isnad(text).map { it.joinToString(" ") },
+            listOf("الحميدي عبد الله بن الزبير", "سفيان", "يحيي بن سعيد الانصاري", "محمد بن ابراهيم التيمي", "علقمه بن وقاص الليثي", "عمر بن الخطاب"),
+            words,
         )
     }
 
     @Test
-    fun booksBySymbol() {
-        assertTrue(NarratorText.narratesIn(listOf("ع"), "خ"))
-        assertTrue(NarratorText.narratesIn(listOf("4"), "ت"))
-        assertFalse(NarratorText.narratesIn(listOf("4"), "خ"))
-        assertTrue(NarratorText.narratesIn(listOf("خ", "م"), "م"))
+    fun leavesOutTheAndOfALeadingWord() {
+        val text = "قَالَ أَخْبَرَنَا يُونُسُ، وَمَعْمَرٌ، عَنِ الزُّهْرِيِّ"
+        val (r, _) = IsnadData.spans(text, listOf(name(0, 3, 1, lead = true))).single()
+        assertEquals("مَعْمَرٌ", text.substring(r.first, r.last + 1))
+    }
+
+    @Test
+    fun skipsANameOutsideTheText() {
+        assertTrue(IsnadData.spans("حدثنا مالك", listOf(name(0, 5, 2))).isEmpty())
     }
 }

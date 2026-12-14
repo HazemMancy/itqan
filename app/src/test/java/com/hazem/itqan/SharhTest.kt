@@ -1,50 +1,19 @@
 package com.hazem.itqan
 
-import com.hazem.itqan.hadith.Hadith
 import com.hazem.itqan.hadith.HadithText
 import com.hazem.itqan.hadith.NarratorProfile
-import com.hazem.itqan.hadith.NarratorSpans
-import com.hazem.itqan.hadith.NarratorText
 import com.hazem.itqan.hadith.SharhData
-import com.hazem.itqan.hadith.SimilarHadith
-import com.hazem.itqan.hadith.Takhrij
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SharhTest {
-    private val bukhari8 = "حَدَّثَنَا عُبَيْدُ اللَّهِ بْنُ مُوسَى، قَالَ أَخْبَرَنَا حَنْظَلَةُ بْنُ أَبِي سُفْيَانَ، عَنْ عِكْرِمَةَ بْنِ خَالِدٍ، " +
-        "عَنِ ابْنِ عُمَرَ ـ رضى الله عنهما ـ قَالَ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم \" بُنِيَ الإِسْلاَمُ عَلَى خَمْسٍ"
-
-    private fun h(id: Int, text: String) = Hadith(id, 1, 1, id.toString(), "", text, emptyList())
-
     @Test
     fun wordsKeepTheirPlaceInTheTextWithTashkeel() {
         val w = HadithText.words("حَدَّثَنَا عُبَيْدُ اللَّهِ")
         assertEquals(listOf("حدثنا", "عبيد", "الله"), w.map { it.norm })
         assertEquals("عُبَيْدُ", "حَدَّثَنَا عُبَيْدُ اللَّهِ".substring(w[1].start, w[1].end))
-    }
-
-    @Test
-    fun eachNameOfTheChainIsFoundInTheText() {
-        val names = NarratorText.isnad(bukhari8).map { it.joinToString(" ") }
-        assertEquals(listOf("عبيد الله بن موسي", "حنظله بن ابي سفيان", "عكرمه بن خالد", "ابن عمر"), names)
-        val spans = NarratorSpans.find(bukhari8, names)
-        assertEquals(listOf("عُبَيْدُ اللَّهِ بْنُ مُوسَى", "حَنْظَلَةُ بْنُ أَبِي سُفْيَانَ", "عِكْرِمَةَ بْنِ خَالِدٍ", "ابْنِ عُمَرَ"),
-            spans.map { r -> bukhari8.substring(r!!.first, r.last + 1) })
-        assertNull(NarratorSpans.find(bukhari8, listOf("سفيان بن عيينه"))[0])
-    }
-
-    @Test
-    fun takhrijSplitsBySameOrOtherCompanion() {
-        val other = h(2, "حدثنا قتيبة حدثنا الليث عن نافع عن ابن عمر قال قال رسول الله صلى الله عليه وسلم بني الإسلام")
-        val third = h(3, "حدثنا مسدد حدثنا يحيى عن أبي هريرة قال قال رسول الله صلى الله عليه وسلم بني الإسلام")
-        assertEquals("عمر", Takhrij.companion(bukhari8))
-        val s = Takhrij.split(h(1, bukhari8), listOf(SimilarHadith(other, 80), SimilarHadith(third, 60)))
-        assertEquals(listOf(2), s.same.map { it.hadith.id })
-        assertEquals(listOf(3), s.other.map { it.hadith.id })
-        assertEquals("ابو هريره", Takhrij.companion("عن أبي هريرة قال قال رسول الله"))
     }
 
     @Test

@@ -298,12 +298,6 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                 if (asked) InlineNote(stringResource(R.string.widget_added_note))
             }
 
-            // Sources
-            ItqanCard(padding = 16.dp) {
-                Text(stringResource(R.string.salah_sources), style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.salah_sources_text), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-            }
             Spacer(Modifier.height(16.dp))
         }
     }

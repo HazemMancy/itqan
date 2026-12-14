@@ -49,7 +49,9 @@ import com.hazem.itqan.R
 import com.hazem.itqan.data.SinglePack
 import com.hazem.itqan.hadith.Hadith
 import com.hazem.itqan.hadith.HadithData
-import com.hazem.itqan.hadith.IsnadLink
+import com.hazem.itqan.hadith.ChainName
+import com.hazem.itqan.hadith.IsnadData
+import com.hazem.itqan.hadith.KamalEntry
 import com.hazem.itqan.hadith.Narrator
 import com.hazem.itqan.hadith.NarratorProfile
 import com.hazem.itqan.hadith.RijalData
@@ -118,7 +120,7 @@ private fun tabaqaLabel(t: Int, arabic: Boolean): String? =
 
 /** A download card for one optional pack: what it holds, its size, and the button or the progress. */
 @Composable
-internal fun PackCard(pack: SinglePack, title: String, intro: String, button: String, source: String?) {
+internal fun PackCard(pack: SinglePack, title: String, intro: String, button: String) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { pack.refresh(context) } }
     val state by pack.state.collectAsState()
@@ -146,10 +148,6 @@ internal fun PackCard(pack: SinglePack, title: String, intro: String, button: St
             }
             else -> PillButton(button, ItqanIcons.Download) { pack.ensure(context) }
         }
-        if (source != null) {
-            Spacer(Modifier.height(10.dp))
-            Text(source, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-        }
     }
 }
 
@@ -157,7 +155,7 @@ internal fun PackCard(pack: SinglePack, title: String, intro: String, button: St
 internal fun MorePackCard() {
     PackCard(
         HadithData.MORE, stringResource(R.string.hadith_more_title), stringResource(R.string.hadith_more_intro),
-        stringResource(R.string.hadith_more_download), stringResource(R.string.hadith_more_source),
+        stringResource(R.string.hadith_more_download),
     )
 }
 
@@ -165,7 +163,7 @@ internal fun MorePackCard() {
 internal fun RijalPackCard() {
     PackCard(
         RijalData.PACK, stringResource(R.string.rijal_title), stringResource(R.string.rijal_intro),
-        stringResource(R.string.rijal_download), stringResource(R.string.rijal_source),
+        stringResource(R.string.rijal_download),
     )
 }
 
@@ -232,7 +230,6 @@ internal fun NarratorSearchPage(query: String, onQuery: (String) -> Unit, onBack
                 query.isBlank() -> {
                     item { Note(stringResource(R.string.rijal_search_help)) }
                     item { Text(stringResource(R.string.rijal_levels_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp)) }
-                    item { Text(stringResource(R.string.rijal_source), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp)) }
                 }
                 r == null -> item { Loading() }
                 r.second == 0 -> item { Note(stringResource(R.string.rijal_no_results)) }
@@ -265,6 +262,10 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
     val moreReady = moreState == SinglePack.State.Ready
     val more by produceState<List<RijalEntry>>(emptyList(), id, moreReady) {
         value = if (moreReady) withContext(Dispatchers.IO) { RijalMore.entries(context, id) } else emptyList()
+    }
+    val isnadState by IsnadData.PACK.state.collectAsState()
+    val kamal by produceState<KamalEntry?>(null, id, isnadState) {
+        value = if (isnadState == SinglePack.State.Ready) withContext(Dispatchers.IO) { IsnadData.forNarrator(context, id) } else null
     }
     var tab by rememberSaveable(id) { mutableStateOf(0) }
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
@@ -387,6 +388,7 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                             com.hazem.itqan.hadith.SharhData.pages(tahdhib.firstPage, tahdhib.lastPage, true).let { if (it.isBlank()) "" else "، $it" }
                         SourceCard(stringResource(R.string.rijal_tahdhib_name), where, tahdhib.text + "\n[" + cite + "]") { Expandable(null, tahdhib.text, 400) }
                     }
+                    kamal?.let { k -> item(key = "s-kamal") { KamalCard(k, arabic) } }
                     if (kashif != null) item(key = "s-kashif") {
                         SourceCard(
                             stringResource(R.string.rijal_kashif_name),
@@ -394,7 +396,6 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                             kashif.text + "\n[" + "الكاشف للذهبي" + (if (kashif.num.isNotBlank()) "، رقم " + localDigits(kashif.num, true) else "") + "]",
                         ) { Text(kashif.text, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink)) }
                     }
-                    item(key = "s-note") { Text(stringResource(R.string.rijal_more_source), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp)) }
                 }
                 NarratorTab.NOTES -> item(key = "notes") { NoteEditor("n${e.id}", R.string.notes_narrator_hint) }
             }
@@ -412,7 +413,7 @@ private fun Value(text: String) {
 internal fun RijalMorePackCard() {
     PackCard(
         RijalMore.PACK, stringResource(R.string.rijal_more_title), stringResource(R.string.rijal_more_intro),
-        stringResource(R.string.rijal_more_download), stringResource(R.string.rijal_more_source),
+        stringResource(R.string.rijal_more_download),
     )
 }
 
@@ -483,18 +484,17 @@ private fun Fact(label: String, content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** A hadith's chain: each name read from it, with the Taqrib entries that may be him. A suggestion, said so on the page. */
+/** A hadith's chain: the names whose narrator al-Mizzi's Tahdhib al-Kamal settles, in order. No guesses. */
 @Composable
-internal fun IsnadPage(hadithId: Int, onBack: () -> Unit, onOpen: (Int) -> Unit, onSearch: (String) -> Unit) {
+internal fun IsnadPage(hadithId: Int, onBack: () -> Unit, onOpen: (ChainName) -> Unit) {
     val context = LocalContext.current
-    val state by RijalData.PACK.state.collectAsState()
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { RijalData.PACK.refresh(context) } }
+    val state by IsnadData.PACK.state.collectAsState()
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { IsnadData.PACK.refresh(context) } }
     val ready = state == SinglePack.State.Ready
-    val data by produceState<Pair<Hadith?, List<IsnadLink>>?>(null, hadithId, ready) {
+    val data by produceState<Triple<Hadith?, List<ChainName>, Int>?>(null, hadithId, ready) {
         value = withContext(Dispatchers.IO) {
             val h = HadithData.hadith(context, hadithId)
-            val key = h?.let { HadithData.book(context, it.book)?.key } ?: ""
-            h to (if (ready && h != null) RijalData.chain(context, h, key) else emptyList())
+            if (ready) Triple(h, IsnadData.chain(context, hadithId), IsnadData.names(context, hadithId)) else Triple(h, emptyList(), 0)
         }
     }
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
@@ -525,49 +525,113 @@ internal fun IsnadPage(hadithId: Int, onBack: () -> Unit, onOpen: (Int) -> Unit,
                 }
             }
             if (!ready) {
-                item { RijalPackCard() }
+                item { IsnadPackCard() }
                 return@LazyColumn
-            }
-            item {
-                Row(Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.Top) {
-                    Icon(ItqanIcons.People, contentDescription = null, tint = Palette.GoldText, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.isnad_note), style = MaterialTheme.typography.bodySmall, color = Palette.Ink)
-                }
             }
             if (d.second.isEmpty()) item { Note(stringResource(R.string.isnad_none)) }
             d.second.forEachIndexed { i, link ->
-                item(key = "link$i") { IsnadLinkRow(i, link, onOpen, onSearch) }
+                item(key = "link$i") { ChainNameRow(i, link) { onOpen(link) } }
+            }
+            if (d.second.isNotEmpty() && d.second.size < d.third) item { Note(stringResource(R.string.isnad_some)) }
+        }
+    }
+}
+
+/** One settled name of a chain: its place and al-Mizzi's heading for him; a tap opens his entry. */
+@Composable
+internal fun ChainNameRow(i: Int, link: ChainName, onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Palette.Card, RoundedCornerShape(16.dp)).clickable(onClick = onOpen)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(26.dp).background(Palette.GreenTint, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+            Text(num(i + 1), style = MaterialTheme.typography.labelMedium, color = Palette.GreenText)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            link.name, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 32.sp, color = Palette.Ink),
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        Icon(ItqanIcons.ChevronEnd, contentDescription = null, tint = Palette.Muted)
+    }
+}
+
+@Composable
+internal fun IsnadPackCard() {
+    PackCard(
+        IsnadData.PACK, stringResource(R.string.isnad_pack_title), stringResource(R.string.isnad_pack_intro),
+        stringResource(R.string.isnad_pack_download),
+    )
+}
+
+/** A narrator's entry in al-Mizzi's Tahdhib al-Kamal ("kamal:<id>"), with a way to Ibn Hajar's entries on him. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun KamalPage(id: Int, onBack: () -> Unit, onNarrator: (Int) -> Unit) {
+    val context = LocalContext.current
+    val arabic = isArabic()
+    val rijal by RijalData.PACK.state.collectAsState()
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { RijalData.PACK.refresh(context) } }
+    val e by produceState<KamalEntry?>(null, id) { value = withContext(Dispatchers.IO) { IsnadData.entry(context, id) } }
+    Column(Modifier.fillMaxSize().background(Palette.Cream)) {
+        Row(Modifier.padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.rijal_title), style = MaterialTheme.typography.headlineSmall, color = Palette.Ink, modifier = Modifier.weight(1f))
+        }
+        val k = e
+        if (k == null) {
+            Loading()
+            return@Column
+        }
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "head") {
+                ItqanCard(padding = 16.dp) {
+                    Text(k.name, style = MaterialTheme.typography.titleLarge, color = Palette.Ink)
+                    if (k.syms.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Fact(stringResource(R.string.rijal_books)) {
+                            k.syms.forEach { s ->
+                                val name = SYMBOLS[s]?.let { if (arabic) it.first else it.second }
+                                Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Chip(s, Palette.GoldText, Palette.NextBg)
+                                    if (name != null) {
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(name, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            item(key = "kamal") { KamalCard(k, arabic) }
+            val n = k.narrator
+            if (n != null) item(key = "taqrib") {
+                if (rijal == SinglePack.State.Ready) {
+                    PillButton(stringResource(R.string.kamal_open_taqrib), ItqanIcons.People) { onNarrator(n) }
+                } else {
+                    RijalPackCard()
+                }
             }
         }
     }
 }
 
-/** One name of a chain: its number, the name as the text has it, and the Taqrib entries that may be him. */
+/** al-Mizzi's entry, with copy and share and its number in the edition. */
 @Composable
-internal fun IsnadLinkRow(i: Int, link: IsnadLink, onOpen: (Int) -> Unit, onSearch: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(26.dp).background(Palette.GreenTint, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-                Text(num(i + 1), style = MaterialTheme.typography.labelMedium, color = Palette.GreenText)
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(link.name, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, color = Palette.Ink), modifier = Modifier.weight(1f))
-        }
-        when {
-            link.sure -> {
-                Text(stringResource(R.string.isnad_likely), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                NarratorRow(link.candidates[0], onOpen)
-            }
-            link.total <= 4 -> {
-                Text(stringResource(R.string.isnad_maybe), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                link.candidates.forEach { NarratorRow(it, onOpen) }
-            }
-            else -> TextButton(onClick = { onSearch(link.name) }) {
-                Text(stringResource(R.string.isnad_many, num(link.total)), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    }
+internal fun KamalCard(k: KamalEntry, arabic: Boolean) {
+    val cite = "تهذيب الكمال للمزي" + (if (k.num > 0) "، رقم " + localDigits(k.num.toString(), true) else "")
+    SourceCard(
+        stringResource(R.string.kamal_name),
+        if (k.num > 0) stringResource(R.string.ns_num, localDigits(k.num.toString(), arabic)) else null,
+        k.text + "\n[" + cite + "]",
+    ) { Expandable(null, k.text, 600) }
 }
 
 /** In the settings: the second hadith pack and the narrator pack, each on the phone or not, and deleting it. */
@@ -577,6 +641,7 @@ internal fun ExtraPacksCard() {
     PackSettingsRow(HadithData.MORE, stringResource(R.string.hadith_more_title))
     PackSettingsRow(RijalData.PACK, stringResource(R.string.rijal_title))
     PackSettingsRow(RijalMore.PACK, stringResource(R.string.rijal_more_title))
+    PackSettingsRow(IsnadData.PACK, stringResource(R.string.isnad_pack_title))
     com.hazem.itqan.hadith.SharhData.BOOKS.forEach { b -> PackSettingsRow(b.pack, if (arabic) b.nameAr else b.nameEn) }
 }
 

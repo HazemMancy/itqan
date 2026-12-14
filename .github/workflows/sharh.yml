@@ -2,17 +2,18 @@ name: Sharh and narrator packs
 
 # Builds the optional downloads for the hadith page's sharh tab and the narrator card, and keeps two copies of each in
 # this repository (a prerelease and the branch "resources"):
-#   sharh-v1        one pack per commentary, linked hadith by hadith to hadith-v1 (see .github/scripts/sharh.py):
+#   sharh-v3        one pack per commentary, linked hadith by hadith to hadith-v1, confirmed links only (see
+#                   .github/scripts/sharh.py):
 #                   fath (Bukhari), nawawi (Muslim), awn (Abu Dawud), tuhfa (al-Tirmidhi), sindinasai (al-Nasa'i),
 #                   sindimajah (Ibn Majah), baji (the Muwatta)
-#   rijal-more-v1   Tahdhib al-Tahdhib and al-Kashif, linked to the Taqrib entries of rijal-v1 (.github/scripts/rijal_more.py)
+#   rijal-more-v2   Tahdhib al-Tahdhib and al-Kashif, matched to the Taqrib entries of rijal-v1 (.github/scripts/rijal_more.py)
 # Source: the OpenITI corpus (https://github.com/OpenITI), CC BY-NC-SA 4.0, read at pinned commits.
-# A published v1 file is never replaced: the run stops if one is already published with other bytes.
+# A published file is never replaced: the run stops if one is already published with other bytes.
 
 on:
   workflow_dispatch:
   push:
-    branches: [build-sharh]
+    branches: [build-sharh3]
 
 permissions:
   contents: write
@@ -65,11 +66,11 @@ jobs:
           for k in fath nawawi awn tuhfa sindinasai sindimajah baji; do
             read -r _ repo file < <(grep "^$k " src/SOURCES.txt)
             SHARH_SOURCE="$file" SHARH_COMMIT="$repo" python3 -I .github/scripts/sharh.py "$k" "src/$k" src/hadith-v1.db \
-              "out/sharh-$k-v1.db" "out/sharh-$k-report.txt"
+              "out/sharh-$k-v3.db" "out/sharh-$k-report.txt"
           done
           read -r _ r1 f1 < <(grep "^tahdhib " src/SOURCES.txt); read -r _ r2 f2 < <(grep "^kashif " src/SOURCES.txt)
           SHARH_SOURCE="$f1 $f2" SHARH_COMMIT="$r1 $r2" python3 -I .github/scripts/rijal_more.py src/tahdhib src/kashif \
-            src/rijal-v1.db out/rijal-more-v1.db out/rijal-more-report.txt
+            src/rijal-v1.db out/rijal-more-v2.db out/rijal-more-report.txt
           for f in out/*.db; do gzip -9 -n -c "$f" > "$f.gz"; done
           cat > out/SOURCE-LICENSE.txt <<'TXT'
           Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
@@ -83,8 +84,10 @@ jobs:
             0474IbnKhalafBaji.MuntaqaSharhMuwatta (al-Muntaqa, al-Baji)
             0852IbnHajarCasqalani.TahdhibTahdhib (Tahdhib al-Tahdhib, Ibn Hajar)
             0748Dhahabi.Kashif (al-Kashif, al-Dhahabi)
-          Changes: page and manuscript marks and footnote numbers removed; cut into entries; each entry linked
-          automatically to a hadith of hadith-v1 or a narrator of rijal-v1 (the reports give the counts).
+          Changes: page and manuscript marks and footnote numbers removed; cut into entries; an entry is kept only
+          where its link to a hadith of hadith-v1 is confirmed (the edition's own number and the text agree and no other hadith shares clearly more of its words, or for
+          al-Baji the hadith quoted word for word), or where its narrator is matched to the Taqrib of rijal-v1 by
+          the shared order of the books, the name and the book symbols (the reports give the counts).
           TXT
           cp src/SOURCES.txt out/
           ( cd out && sha256sum *.db.gz *.db > SHA256SUMS.txt && cat SHA256SUMS.txt && stat -c '%n %s' *.db.gz *.db | tee SIZES.txt )
@@ -94,13 +97,13 @@ jobs:
         run: |
           python3 -I - <<'PY'
           import sqlite3
-          want = {"fath": 4500, "nawawi": 1900, "awn": 4000, "tuhfa": 2200, "sindinasai": 2000, "sindimajah": 2200, "baji": 1300}
+          want = {"fath": 4300, "nawawi": 1850, "awn": 4000, "tuhfa": 2200, "sindinasai": 1800, "sindimajah": 2200, "baji": 900}
           for k, n in want.items():
-              c = sqlite3.connect("out/sharh-%s-v1.db" % k).execute("SELECT COUNT(*) FROM entry").fetchone()[0]
+              c = sqlite3.connect("out/sharh-%s-v3.db" % k).execute("SELECT COUNT(*) FROM entry").fetchone()[0]
               assert c >= n, (k, c)
               print(k, c)
-          r = sqlite3.connect("out/rijal-more-v1.db")
-          for b, n in (("tahdhib", 8000), ("kashif", 6000)):
+          r = sqlite3.connect("out/rijal-more-v2.db")
+          for b, n in (("tahdhib", 6000), ("kashif", 5500)):
               c = r.execute("SELECT COUNT(*) FROM entry WHERE book = ?", (b,)).fetchone()[0]
               assert c >= n, (b, c)
               print(b, c)
@@ -132,17 +135,17 @@ jobs:
             for name in "$@"; do cp "out/$name" "res/$dir/"; done
             cp out/SHA256SUMS.txt out/SIZES.txt out/SOURCE-LICENSE.txt out/SOURCES.txt "res/$dir/"
           }
-          publish sharh-v1 sharh/v1 "Sharh packs v1" $(cd out && ls sharh-*-v1.db.gz)
-          publish rijal-more-v1 rijal/more-v1 "Tahdhib al-Tahdhib and al-Kashif v1" rijal-more-v1.db.gz
+          publish sharh-v3 sharh/v3 "Sharh packs v3" $(cd out && ls sharh-*-v3.db.gz)
+          publish rijal-more-v2 rijal/more-v2 "Tahdhib al-Tahdhib and al-Kashif v2" rijal-more-v2.db.gz
           cd res
-          git add sharh/v1 rijal/more-v1
+          git add sharh/v3 rijal/more-v2
           if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
-          git commit -q -m "Sharh packs and Tahdhib al-Tahdhib / al-Kashif v1 from OpenITI"
+          git commit -q -m "Sharh packs v3 and Tahdhib al-Tahdhib / al-Kashif v2 from OpenITI: confirmed links only"
           git push -q origin HEAD:resources
 
       - name: Check every copy downloads and matches
         run: |
-          for p in $(cd out && ls sharh-*-v1.db.gz | sed 's#^#sharh-v1:sharh/v1:#') rijal-more-v1:rijal/more-v1:rijal-more-v1.db.gz; do
+          for p in $(cd out && ls sharh-*-v3.db.gz | sed 's#^#sharh-v3:sharh/v3:#') rijal-more-v2:rijal/more-v2:rijal-more-v2.db.gz; do
             IFS=: read -r tag dir name <<< "$p"
             want=$(grep " $name\$" out/SHA256SUMS.txt | cut -d' ' -f1)
             for url in "https://github.com/${{ github.repository }}/releases/download/$tag/$name" \
