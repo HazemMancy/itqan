@@ -113,17 +113,31 @@ object NarratorProfile {
         "يحيى بن سعيد", "شعبة", "ابن مهدي", "بن مهدي", "الأزدي", "البزار", "الطحاوي", "ابن عيينة", "ابن المبارك", "الدوري", "الحميدي",
     )
 
-    /** Where the critics' names stand in [text], for emphasis (longest names first, never overlapping). */
-    fun critics(text: String): List<IntRange> {
+    /** Words that come before a critic's name written "بن …" (the texts often drop the alif of ابن); after any other
+     *  word, "بن سعد" is part of someone's name (إبراهيم بن سعد), not the critic. */
+    private val BEFORE_BIN = setOf(
+        "قال", "وقال", "عن", "وعن", "ذكره", "وذكره", "وثقه", "ووثقه", "ضعفه", "وضعفه", "قاله", "وقاله", "حكى", "وحكى",
+        "نقل", "ونقل", "عند", "وعند", "وكذا", "كذا", "وكان", "وزعم", "زعم", "وسئل", "سئل", "وسأل", "سأل", "وذكر", "ذكر",
+    )
+
+    /**
+     * Where the critics' names stand in [text], for emphasis (longest names first, never overlapping). A critic whose
+     * name is part of [own] (the narrator the text is about, such as al-Humaydi's own entry) is left plain.
+     */
+    fun critics(text: String, own: String = ""): List<IntRange> {
         val taken = BooleanArray(text.length)
         val out = ArrayList<IntRange>()
+        val ownWords = own.split(' ').filter { it.isNotBlank() }.toSet()
         for (name in CRITICS.sortedByDescending { it.length }) {
+            val nameWords = name.split(' ')
+            if (nameWords.size == 1 && name in ownWords) continue
             var i = text.indexOf(name)
             while (i >= 0) {
                 val end = i + name.length
                 val before = i == 0 || !text[i - 1].isLetter() || (text[i - 1] == 'و' && (i < 2 || !text[i - 2].isLetter()))
                 val boundary = before && (end == text.length || !text[end].isLetter())
-                if (boundary && (i until end).none { taken[it] }) {
+                val binOk = !name.startsWith("بن ") || previousWord(text, i) in BEFORE_BIN
+                if (boundary && binOk && (i until end).none { taken[it] }) {
                     (i until end).forEach { taken[it] = true }
                     out.add(i until end)
                 }
@@ -131,5 +145,13 @@ object NarratorProfile {
             }
         }
         return out.sortedBy { it.first }
+    }
+
+    private fun previousWord(text: String, at: Int): String {
+        var e = at
+        while (e > 0 && !text[e - 1].isLetter()) e--
+        var b = e
+        while (b > 0 && text[b - 1].isLetter()) b--
+        return text.substring(b, e)
     }
 }

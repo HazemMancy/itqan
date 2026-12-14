@@ -72,6 +72,15 @@ class SharhTest {
     }
 
     @Test
+    fun criticsSkipNamesInsideOtherNamesAndTheNarratorHimself() {
+        val k = "عبد الله بن الزبير أبو بكر الحميدي سمع مسلما الزنجي وإبراهيم بن سعد وعنه البخاري وقال بن سعد ثقة"
+        val own = "عبد الله بن الزبير بن عيسى القرشي الأسدي الحميدي المكي أبو بكر"
+        val c = NarratorProfile.critics(k, own).map { k.substring(it.first, it.last + 1) }
+        assertEquals(listOf("البخاري", "بن سعد"), c)
+        assertTrue(NarratorProfile.critics(k, own).last().first > k.indexOf("وقال"))
+    }
+
+    @Test
     fun citationPages() {
         assertEquals("ج ١ ص ٢٠-٢١", SharhData.pages("1/20", "1/21", true))
         assertEquals("vol. 3 p. 439", SharhData.pages("3/439", "3/439", false))

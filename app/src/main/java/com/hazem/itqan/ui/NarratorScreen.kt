@@ -356,13 +356,13 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                     else if (tahdhib == null && kashif == null) item(key = "nomore") { Note(stringResource(R.string.ns_none)) }
                     if (kashif != null) item(key = "kashif") {
                         SourceCard(stringResource(R.string.ns_kashif), stringResource(R.string.rijal_kashif_name), kashif.text + "\n[" + "الكاشف للذهبي" + "]") {
-                            Emphasised(kashif.text)
+                            Emphasised(kashif.text, e.name)
                         }
                     }
                     if (tahdhib != null) item(key = "tahdhib") {
                         val t = remember(tahdhib.text) { NarratorProfile.tahdhib(tahdhib.text) }
                         SourceCard(stringResource(R.string.ns_tahdhib), stringResource(R.string.rijal_tahdhib_name), tahdhib.text + "\n[" + "تهذيب التهذيب لابن حجر" + "]") {
-                            Emphasised(t.sayings.ifBlank { tahdhib.text })
+                            Emphasised(t.sayings.ifBlank { tahdhib.text }, e.name)
                             if (t.teachers.isNotBlank()) Expandable(stringResource(R.string.ns_teachers), t.teachers)
                             if (t.students.isNotBlank()) Expandable(stringResource(R.string.ns_students), t.students)
                         }
@@ -438,12 +438,12 @@ private fun SourceCard(title: String, where: String?, copy: String?, content: @C
 
 /** A text with the critics' names in bold gold, so their sayings are easy to find. */
 @Composable
-private fun Emphasised(text: String) {
+private fun Emphasised(text: String, own: String = "") {
     val gold = Palette.GoldText
-    val shown = remember(text, gold) {
+    val shown = remember(text, own, gold) {
         androidx.compose.ui.text.buildAnnotatedString {
             append(text)
-            NarratorProfile.critics(text).forEach {
+            NarratorProfile.critics(text, own).forEach {
                 addStyle(androidx.compose.ui.text.SpanStyle(color = gold, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), it.first, it.last + 1)
             }
         }
