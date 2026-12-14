@@ -10,6 +10,6 @@ These packs are shared under the same licence. Files (see SOURCES.txt for the co
   0852IbnHajarCasqalani.TahdhibTahdhib (Tahdhib al-Tahdhib, Ibn Hajar)
   0748Dhahabi.Kashif (al-Kashif, al-Dhahabi)
 Changes: page and manuscript marks and footnote numbers removed; cut into entries; an entry is kept only
-where its link to a hadith of hadith-v1 is confirmed (the edition's own number and the text agree, or for
+where its link to a hadith of hadith-v1 is confirmed (the edition's own number and the text agree and no other hadith shares clearly more of its words, or for
 al-Baji the hadith quoted word for word), or where its narrator is matched to the Taqrib of rijal-v1 by
 the shared order of the books, the name and the book symbols (the reports give the counts).
