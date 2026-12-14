@@ -623,7 +623,7 @@
     <string name="rijal_xref">Cross-reference</string>
     <string name="rijal_verdict">Ibn Hajar\'s verdict</string>
     <string name="rijal_died">Death</string>
-    <string name="rijal_books">Narrated from in</string>
+    <string name="rijal_books">His hadiths are in</string>
     <string name="rijal_full_text">The entry</string>
     <string name="rijal_see">Search for: %1$s</string>
     <string name="rijal_copied">Entry copied</string>

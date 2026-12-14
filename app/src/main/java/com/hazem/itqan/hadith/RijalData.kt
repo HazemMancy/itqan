@@ -90,19 +90,14 @@ object RijalData {
         val out = ArrayList<IsnadLink>()
         var prev = 99
         names.forEachIndexed { i, words ->
-            val match = NarratorText.match(words) ?: return@forEachIndexed
             val last = i == names.lastIndex
-            val scored = byMatch(context, match)
-                .filter { NarratorText.startsWith(it.name, words) }
-                .map { n ->
-                    var s = 0
-                    if (symbol != null && NarratorText.narratesIn(n.books, symbol)) s += 2
-                    if (n.xref) s -= 1
-                    if (last && (n.level == 1 || (n.tabaqa == 0 && n.rank.isEmpty()))) s += 2
-                    if (n.tabaqa > 0 && prev != 99 && n.tabaqa > prev) s -= 3
-                    n to s
-                }
-                .sortedWith(compareBy({ -it.second }, { it.first.id }))
+            var scored = candidates(context, words, symbol, last, prev, null)
+            // "الحميدي عبد الله بن الزبير": a nisba before the name only finds the cross-reference, so look up the
+            // name without it too, preferring entries that carry the nisba.
+            if (scored.all { it.first.xref } && words.size >= 3 && words[0].startsWith("ال")) {
+                val again = candidates(context, words.drop(1), symbol, last, prev, words[0])
+                if (again.isNotEmpty()) scored = again
+            }
             if (scored.isEmpty()) return@forEachIndexed
             val top = scored.first().second
             val best = scored.filter { it.second == top }.map { it.first }
@@ -111,6 +106,26 @@ object RijalData {
             out.add(IsnadLink(words.joinToString(" "), best.take(4), best.size, sure))
         }
         return out
+    }
+
+    private fun candidates(
+        context: Context, words: List<String>, symbol: String?, last: Boolean, prev: Int, nisba: String?,
+    ): List<Pair<Narrator, Int>> {
+        val match = NarratorText.match(words) ?: return emptyList()
+        val tag = nisba?.let { NarratorText.normalize(it).removePrefix("ال") }
+        return byMatch(context, match)
+            .filter { NarratorText.follows(it.name, words) }
+            .map { n ->
+                var s = 0
+                if (NarratorText.startsWith(n.name, words)) s += 1
+                if (tag != null && NarratorText.normalize(n.name).contains(tag)) s += 1
+                if (symbol != null && NarratorText.narratesIn(n.books, symbol)) s += 2
+                if (n.xref) s -= 4
+                if (last && (n.level == 1 || (n.tabaqa == 0 && n.rank.isEmpty()))) s += 2
+                if (n.tabaqa > 0 && prev != 99 && n.tabaqa > prev) s -= 3
+                n to s
+            }
+            .sortedWith(compareBy({ -it.second }, { it.first.id }))
     }
 }
 
@@ -146,6 +161,26 @@ object NarratorText {
         for (i in want.indices) {
             if (i == want.lastIndex) { if (!have[i].startsWith(want[i])) return false }
             else if (have[i] != want[i]) return false
+        }
+        return true
+    }
+
+    /**
+     * Whether [name] has [words] in order: the first word first, the others later in the name with anything between
+     * them ("يحيى بن سعيد الأنصاري" is "يحيى بن سعيد بن قيس الأنصاري"), ignoring "ال"; the last may be the start of a word.
+     */
+    fun follows(name: String, words: List<String>): Boolean {
+        val want = normalize(words.joinToString(" ")).split(' ').filter { it.isNotEmpty() }.map(::bare)
+        val have = normalize(name).split(' ').filter { it.isNotEmpty() }.map(::bare)
+        if (want.isEmpty() || have.isEmpty()) return false
+        if (want.size == 1) return have[0].startsWith(want[0])
+        if (have[0] != want[0]) return false
+        var j = 1
+        for (k in 1 until want.size) {
+            val lastWord = k == want.lastIndex
+            while (j < have.size && !(if (lastWord) have[j].startsWith(want[k]) else have[j] == want[k])) j++
+            if (j >= have.size) return false
+            j++
         }
         return true
     }

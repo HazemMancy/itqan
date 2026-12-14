@@ -405,12 +405,15 @@ if tap "Download both books"; then
     if [ -n "$first" ] && tap "$first"; then sleep 2; shot en-hadith-ahmad-section; fi
     adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
   else hadith_bad=1; fi
+  for i in 1 2 3 4 5; do dump; grep -q 'text="Sunan ad-Darimi"' /tmp/ui.xml && break; swipe 50 80 50 40; sleep 1; done
   if tap "Sunan ad-Darimi"; then shot en-hadith-darimi; adb shell input keyevent KEYCODE_BACK; sleep 1; else hadith_bad=1; fi
 else
   note "WRONG: no download button for Musnad Ahmad and al-Darimi"; hadith_bad=1
 fi
 hadith_search en-hadith-search-ahmad "الأعمال بالنية"
-dump; grep -q 'Musnad Ahmad' /tmp/ui.xml && note "the search finds Musnad Ahmad" || note "WRONG: the search doesn't show Musnad Ahmad"
+# Results come in the order of the books, so Musnad Ahmad's are further down.
+for i in $(seq 1 12); do dump; grep -q 'Musnad Ahmad' /tmp/ui.xml && break; swipe 50 80 50 25; sleep 1; done
+if grep -q 'Musnad Ahmad' /tmp/ui.xml; then note "the search finds Musnad Ahmad"; shot en-hadith-search-ahmad-found; else note "WRONG: the search doesn't show Musnad Ahmad"; hadith_bad=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 narrator_search() { # $1: shot name; $2: query

@@ -30,6 +30,15 @@ class NarratorTest {
     }
 
     @Test
+    fun followsTakesTheWordsInOrderWithOthersBetween() {
+        assertTrue(NarratorText.follows("يحيى بن سعيد بن قيس الأنصاري المدني", listOf("يحيي", "بن", "سعيد", "الانصاري")))
+        assertTrue(NarratorText.follows("سفيان بن عيينة", listOf("سفي")))
+        assertFalse(NarratorText.follows("يحيى بن سعيد العطار الشامي", listOf("يحيي", "بن", "سعيد", "الانصاري")))
+        assertFalse(NarratorText.follows("عبد الله بن الزبير بن عيسى الحميدي", listOf("الحميدي", "عبد", "الله")))
+        assertFalse(NarratorText.follows("محمد بن إبراهيم التيمي", listOf("التيمي", "محمد")))
+    }
+
+    @Test
     fun readsTheNamesOfAChain() {
         val text = "حَدَّثَنَا الْحُمَيْدِيُّ عَبْدُ اللَّهِ بْنُ الزُّبَيْرِ، قَالَ: حَدَّثَنَا سُفْيَانُ، قَالَ: حَدَّثَنَا يَحْيَى بْنُ سَعِيدٍ الأَنْصَارِيُّ، " +
             "قَالَ: أَخْبَرَنِي مُحَمَّدُ بْنُ إِبْرَاهِيمَ التَّيْمِيُّ، أَنَّهُ سَمِعَ عَلْقَمَةَ بْنَ وَقَّاصٍ اللَّيْثِيَّ، يَقُولُ: سَمِعْتُ عُمَرَ بْنَ الْخَطَّابِ " +
