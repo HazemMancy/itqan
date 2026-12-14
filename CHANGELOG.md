@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.2
+
+- Narrators of the chains: a wider and safer reading of al-Mizzi's Tahdhib al-Kamal (both his teacher and student lists, and the chain's own "يعني" and "هو"). Confirmed names per book went from 58.5–73.8% to 74.6–86.1% (about 80% of all chain names in the nine books). A name is still coloured only when one narrator in al-Mizzi is the student of the man after him and the teacher of the man before him in that chain; every other name stays plain.
+- Sharh: 21,295 hadiths now have their commentary, up from 17,755. Besides the number and the quoted text, an entry is linked when the commentator, at the opening of his comment, cites the hadith's first narrator or quotes wording found in that hadith alone, and only between two entries already confirmed. Muslim's narrations that share one number share an entry only when that entry quotes them, and the page says so. No nearest-entry fallback.
+- Takhrij: each related narration shows where its chain meets this hadith's chain (the first confirmed narrator both share), for about 79% of them.
+- Copy: hold a whole hadith, dhikr or dua to copy or share it with its source, as you hold an ayah in the Mushaf. Every other reading text (sharh, takhrij, rulings, narrators, tafsir, search results, About) can be selected with Android's own long press and copied.
+- New packs (narrator links 8 MB, each sharh 0.4–7 MB) replace the old ones on their next download; copies are kept in Itqan's repository.
+
+## 1.7.1
+
+- All source and licence notes moved to one page: Settings, About, sources and licences.
+- Narrator names are coloured only when Tahdhib al-Kamal settles them; no counts or guesses. Sharh is shown only for hadiths whose number and text match.
+
 ## 1.7.0
 
 - Each hadith now has its own page, opened by "Sharh and takhrij" under it, with five tabs: the sharh, the takhrij, the ruling, the narrators of the chain, and your own notes. The narrators' names in the text are coloured (green and gold, one after the other) and can be tapped: a name the app matched with confidence opens his entry, another opens the chain page.
