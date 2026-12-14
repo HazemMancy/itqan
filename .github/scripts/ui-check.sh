@@ -464,12 +464,12 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
     if tap Ruling; then sleep 1; shot en-hadith-ruling; else hadith_bad=1; fi
     if tap Notes; then sleep 1; shot en-hadith-notes; else hadith_bad=1; fi
     if tap Narrators; then
-      sleep 2; shot en-isnad-pack
+      sleep 2; swipe 50 80 50 40; sleep 1; shot en-isnad-pack
       if has_text "Download narrators of the chains"; then
         tap "Download narrators of the chains"; t0=$(date +%s); wait_pack "Download narrators of the chains"
         note "narrators of the chains ready after about $(( $(date +%s) - t0 )) s"
       fi
-      sleep 2; shot en-isnad
+      sleep 2; swipe 50 40 50 85; sleep 1; shot en-hadith-coloured; swipe 50 80 50 40; sleep 1; shot en-isnad
       # Bukhari 1: all six narrators are settled by Tahdhib al-Kamal, al-Humaydi first and 'Umar last.
       if has_text "عبد الله بن الزبير بن عيسى" && has_text "سفيان بن عيينة" && has_text "عمر بن الخطاب"; then
         note "the chain of Bukhari 1 is settled from Tahdhib al-Kamal"
@@ -502,6 +502,7 @@ crashed && { note "WRONG: crash on the hadith page"; hadith_bad=1; }
 to_tabs Today
 
 # One page for every source and licence (1.7.1): Settings, About, sources and licences.
+tap Today
 if tap Settings; then
   for i in 1 2 3 4 5 6 7 8; do has_text "About, sources and licences" && break; swipe 50 80 50 25; sleep 1; done
   if tap "About, sources and licences"; then
