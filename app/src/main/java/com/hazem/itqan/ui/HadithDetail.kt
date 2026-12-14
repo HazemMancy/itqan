@@ -248,6 +248,10 @@ private fun SharhTab(h: Hadith, sharh: com.hazem.itqan.hadith.SharhBook) {
                 IconButton(onClick = { copyText(context, share, R.string.sharh_copied) }) { Icon(ItqanIcons.Copy, contentDescription = stringResource(R.string.ayah_copy), tint = Palette.GreenText) }
                 IconButton(onClick = { shareText(context, share) }) { Icon(ItqanIcons.Share, contentDescription = stringResource(R.string.ayah_share), tint = Palette.GreenText) }
             }
+            if (f.variant) {
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.sharh_variant), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText)
+            }
             if (lead.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 TextButton(onClick = { showLead = !showLead }) {
@@ -319,14 +323,14 @@ private fun TakhrijTab(h: Hadith) {
             Note(stringResource(R.string.takhrij_none))
             return@Column
         }
-        TakhrijGroup(stringResource(R.string.takhrij_same), stringResource(R.string.takhrij_same_sub), split.same, books)
-        TakhrijGroup(stringResource(R.string.takhrij_other), stringResource(R.string.takhrij_other_sub), split.other, books)
-        TakhrijGroup(stringResource(R.string.takhrij_unknown), null, split.unknown, books)
+        TakhrijGroup(stringResource(R.string.takhrij_same), stringResource(R.string.takhrij_same_sub), split.same, books, h)
+        TakhrijGroup(stringResource(R.string.takhrij_other), stringResource(R.string.takhrij_other_sub), split.other, books, h)
+        TakhrijGroup(stringResource(R.string.takhrij_unknown), null, split.unknown, books, h)
     }
 }
 
 @Composable
-private fun TakhrijGroup(title: String, sub: String?, list: List<SimilarHadith>, books: Map<Int, HadithBook>) {
+private fun TakhrijGroup(title: String, sub: String?, list: List<Takhrij.Related>, books: Map<Int, HadithBook>, h: Hadith) {
     if (list.isEmpty()) return
     val arabic = isArabic()
     val nav = LocalHadithNav.current
@@ -337,8 +341,12 @@ private fun TakhrijGroup(title: String, sub: String?, list: List<SimilarHadith>,
             Chip(num(list.size), Palette.GreenText, Palette.GreenTint)
         }
         if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-        list.forEach { s ->
+        list.forEach { r ->
+            val s = r.similar
             val b = books[s.hadith.book] ?: return@forEach
+            val meet = r.meet?.let { m ->
+                IsnadData.spans(h.text, listOf(m)).firstOrNull()?.let { (range, _) -> h.text.substring(range.first, range.last + 1) }
+            }
             Column(
                 Modifier.fillMaxWidth().background(Palette.Card, RoundedCornerShape(16.dp))
                     .clickable(enabled = nav != null) { nav?.details(s.hadith.id) }
@@ -350,6 +358,10 @@ private fun TakhrijGroup(title: String, sub: String?, list: List<SimilarHadith>,
                         style = MaterialTheme.typography.labelLarge, color = Palette.GreenText, modifier = Modifier.weight(1f),
                     )
                     Text(stringResource(R.string.takhrij_score, num(s.score)), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
+                }
+                if (meet != null) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(stringResource(R.string.takhrij_meet, meet), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(s.hadith.text, style = TextStyle(fontFamily = Mushaf, fontSize = 18.sp, lineHeight = 34.sp, color = Palette.Ink), maxLines = 3, overflow = TextOverflow.Ellipsis)

@@ -5,7 +5,7 @@ import com.hazem.itqan.data.SinglePack
 
 /**
  * One commentary (sharh) on one of the hadith books: an optional download of its own, built by the workflow
- * "Sharh and narrator packs" and kept in our repository (the prerelease "sharh-v3" and the branch "resources").
+ * "Sharh and narrator packs" and kept in our repository (the prerelease "sharh-v4" and the branch "resources").
  * [bookKey] is the hadith book it explains.
  */
 class SharhBook(
@@ -22,7 +22,8 @@ class SharhBook(
  * The commentary on one hadith: [lead] is what the commentator wrote before it (chapter headings, notes on the chapter),
  * [body] his words on it, both as paragraphs one to a line, headings starting "## ". Only confirmed links are in the
  * pack: [how] is "n" where the edition's own number and the hadith's wording agree, "q" where al-Baji quotes the hadith
- * word for word. [firstPage] and [lastPage] are "volume/page" in the printed edition.
+ * word for word, and, between two such entries, "i" where the commentator cites the start of this hadith's chain and
+ * "w" where he quotes its wording (in this hadith alone between the two). [firstPage] and [lastPage] are "volume/page" in the printed edition.
  */
 data class SharhEntry(
     val hadith: Int,
@@ -34,16 +35,20 @@ data class SharhEntry(
     val body: String,
 )
 
-/** What the sharh tab shows for a hadith: the commentator's own entry on it. */
-data class SharhFound(val book: SharhBook, val entry: SharhEntry)
+/**
+ * What the sharh tab shows for a hadith: the commentator's own entry on it. [variant] is true where the hadith is
+ * another narration printed under the entry's number in the edition and the entry itself cites its chain or quotes its
+ * wording (so the entry is shared, not the narration's own).
+ */
+data class SharhFound(val book: SharhBook, val entry: SharhEntry, val variant: Boolean = false)
 
 object SharhData {
     private fun pack(key: String, gzBytes: Long, gzSha: String, bytes: Long, sha: String, downloadMb: Int, diskMb: Int) = SinglePack(
         folder = "sharh-$key",
-        name = "sharh-$key-v3.db",
+        name = "sharh-$key-v4.db",
         mirrors = listOf(
-            "https://github.com/HazemMancy/itqan/releases/download/sharh-v3/sharh-$key-v3.db.gz",
-            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/sharh/v3/sharh-$key-v3.db.gz",
+            "https://github.com/HazemMancy/itqan/releases/download/sharh-v4/sharh-$key-v4.db.gz",
+            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/sharh/v4/sharh-$key-v4.db.gz",
         ),
         gzBytes = gzBytes, gzSha256 = gzSha, bytes = bytes, sha256 = sha, downloadMb = downloadMb, diskMb = diskMb,
     )
@@ -101,6 +106,12 @@ object SharhData {
         val db = book.pack.database(context) ?: return null
         db.rawQuery("SELECT $COLUMNS FROM entry WHERE hadith = ?", arrayOf(hadithId.toString())).use { c ->
             if (c.moveToNext()) return SharhFound(book, read(c))
+        }
+        db.rawQuery(
+            "SELECT ${COLUMNS.split(", ").joinToString(", ") { "e.$it" }} FROM variant v JOIN entry e ON e.hadith = v.entry WHERE v.hadith = ?",
+            arrayOf(hadithId.toString()),
+        ).use { c ->
+            if (c.moveToNext()) return SharhFound(book, read(c), variant = true)
         }
         return null
     }

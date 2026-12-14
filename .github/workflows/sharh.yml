@@ -2,18 +2,19 @@ name: Sharh and narrator packs
 
 # Builds the optional downloads for the hadith page's sharh tab and the narrator card, and keeps two copies of each in
 # this repository (a prerelease and the branch "resources"):
-#   sharh-v3        one pack per commentary, linked hadith by hadith to hadith-v1, confirmed links only (see
+#   sharh-v4        one pack per commentary, linked hadith by hadith to hadith-v1, confirmed links only (see
 #                   .github/scripts/sharh.py):
 #                   fath (Bukhari), nawawi (Muslim), awn (Abu Dawud), tuhfa (al-Tirmidhi), sindinasai (al-Nasa'i),
 #                   sindimajah (Ibn Majah), baji (the Muwatta)
-#   rijal-more-v2   Tahdhib al-Tahdhib and al-Kashif, matched to the Taqrib entries of rijal-v1 (.github/scripts/rijal_more.py)
+#   rijal-more-v2   Tahdhib al-Tahdhib and al-Kashif, matched to the Taqrib entries of rijal-v1 (.github/scripts/rijal_more.py):
+#                   rebuilt and checked here, published by the v3 run and left as it is
 # Source: the OpenITI corpus (https://github.com/OpenITI), CC BY-NC-SA 4.0, read at pinned commits.
 # A published file is never replaced: the run stops if one is already published with other bytes.
 
 on:
   workflow_dispatch:
   push:
-    branches: [build-sharh3]
+    branches: [build-sharh4]
 
 permissions:
   contents: write
@@ -66,7 +67,7 @@ jobs:
           for k in fath nawawi awn tuhfa sindinasai sindimajah baji; do
             read -r _ repo file < <(grep "^$k " src/SOURCES.txt)
             SHARH_SOURCE="$file" SHARH_COMMIT="$repo" python3 -I .github/scripts/sharh.py "$k" "src/$k" src/hadith-v1.db \
-              "out/sharh-$k-v3.db" "out/sharh-$k-report.txt"
+              "out/sharh-$k-v4.db" "out/sharh-$k-report.txt"
           done
           read -r _ r1 f1 < <(grep "^tahdhib " src/SOURCES.txt); read -r _ r2 f2 < <(grep "^kashif " src/SOURCES.txt)
           SHARH_SOURCE="$f1 $f2" SHARH_COMMIT="$r1 $r2" python3 -I .github/scripts/rijal_more.py src/tahdhib src/kashif \
@@ -86,7 +87,9 @@ jobs:
             0748Dhahabi.Kashif (al-Kashif, al-Dhahabi)
           Changes: page and manuscript marks and footnote numbers removed; cut into entries; an entry is kept only
           where its link to a hadith of hadith-v1 is confirmed (the edition's own number and the text agree and no other hadith shares clearly more of its words, or for
-          al-Baji the hadith quoted word for word), or where its narrator is matched to the Taqrib of rijal-v1 by
+          al-Baji the hadith quoted word for word, or, between two such entries, the commentator cites the start of the
+          hadith's chain or quotes its opening words, found in that hadith alone between the two; another narration printed
+          under the same number shares an entry that cites or quotes it), or where its narrator is matched to the Taqrib of rijal-v1 by
           the shared order of the books, the name and the book symbols (the reports give the counts).
           TXT
           cp src/SOURCES.txt out/
@@ -97,9 +100,9 @@ jobs:
         run: |
           python3 -I - <<'PY'
           import sqlite3
-          want = {"fath": 4300, "nawawi": 1850, "awn": 4000, "tuhfa": 2200, "sindinasai": 1800, "sindimajah": 2200, "baji": 900}
+          want = {"fath": 4500, "nawawi": 1900, "awn": 4050, "tuhfa": 2500, "sindinasai": 1850, "sindimajah": 4000, "baji": 1100}
           for k, n in want.items():
-              c = sqlite3.connect("out/sharh-%s-v3.db" % k).execute("SELECT COUNT(*) FROM entry").fetchone()[0]
+              c = sqlite3.connect("out/sharh-%s-v4.db" % k).execute("SELECT COUNT(*) FROM entry").fetchone()[0]
               assert c >= n, (k, c)
               print(k, c)
           r = sqlite3.connect("out/rijal-more-v2.db")
@@ -135,17 +138,16 @@ jobs:
             for name in "$@"; do cp "out/$name" "res/$dir/"; done
             cp out/SHA256SUMS.txt out/SIZES.txt out/SOURCE-LICENSE.txt out/SOURCES.txt "res/$dir/"
           }
-          publish sharh-v3 sharh/v3 "Sharh packs v3" $(cd out && ls sharh-*-v3.db.gz)
-          publish rijal-more-v2 rijal/more-v2 "Tahdhib al-Tahdhib and al-Kashif v2" rijal-more-v2.db.gz
+          publish sharh-v4 sharh/v4 "Sharh packs v4" $(cd out && ls sharh-*-v4.db.gz)
           cd res
-          git add sharh/v3 rijal/more-v2
+          git add sharh/v4
           if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
-          git commit -q -m "Sharh packs v3 and Tahdhib al-Tahdhib / al-Kashif v2 from OpenITI: confirmed links only"
+          git commit -q -m "Sharh packs v4 from OpenITI: confirmed links, now also by the commentator's own citation of the chain or quotation"
           git push -q origin HEAD:resources
 
       - name: Check every copy downloads and matches
         run: |
-          for p in $(cd out && ls sharh-*-v3.db.gz | sed 's#^#sharh-v3:sharh/v3:#') rijal-more-v2:rijal/more-v2:rijal-more-v2.db.gz; do
+          for p in $(cd out && ls sharh-*-v4.db.gz | sed 's#^#sharh-v4:sharh/v4:#'); do
             IFS=: read -r tag dir name <<< "$p"
             want=$(grep " $name\$" out/SHA256SUMS.txt | cut -d' ' -f1)
             for url in "https://github.com/${{ github.repository }}/releases/download/$tag/$name" \
