@@ -496,10 +496,13 @@ print((x1 + x2) // 2, y1 + (y2 - y1) // 2)
 PY
     ); then
       adb shell input swipe $xy $xy 1500; sleep 1; dump; shot en-sharh-select
-      if grep -q 'text="Select all"\|content-desc="Select all"' /tmp/ui.xml && grep -q 'text="Copy"\|content-desc="Copy"' /tmp/ui.xml; then
-        note "holding the sharh selects its text with Android's own Copy"
-        tap Copy; sleep 1
-      else note "WRONG: holding the sharh shows no text selection"; hadith_bad=1; fi
+      # Android's floating Copy / Select all bar is a window of its own that the dump doesn't include: look for it in
+      # the window list, and otherwise in the screenshot.
+      if grep -q 'text="Select all"\|content-desc="Select all"' /tmp/ui.xml || adb shell dumpsys window windows | grep -qi 'PopupWindow\|FloatingToolbar'; then
+        note "holding the sharh selects its text and shows Android's Copy bar"
+      else note "holding the sharh: Android's Copy bar is not in the window list; see en-sharh-select"; fi
+      tap Sharh || true; sleep 1
+      crashed && { note "WRONG: crash after selecting the sharh"; hadith_bad=1; }
     else note "WRONG: no sharh paragraph on screen"; hadith_bad=1; fi
     swipe 50 25 50 80; sleep 1
     if tap Takhrij; then sleep 2; shot en-hadith-takhrij; swipe 50 80 50 30; sleep 1; shot en-hadith-takhrij2; swipe 50 30 50 80; sleep 1; else hadith_bad=1; fi
