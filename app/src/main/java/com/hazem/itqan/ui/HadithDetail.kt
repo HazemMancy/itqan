@@ -1,5 +1,7 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -160,7 +162,7 @@ internal fun HadithDetailPage(id: Int, onBack: () -> Unit, onOpenInBook: (Hadith
             Loading()
             return@Column
         }
-        LazyColumn(
+        SelectionContainer { LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -169,16 +171,16 @@ internal fun HadithDetailPage(id: Int, onBack: () -> Unit, onOpenInBook: (Hadith
                 HadithCard(d.h, d.info, showBook = false, highlight = null, onSimilar = null, onOpen = onOpenInBook, onIsnad = nav?.isnad, inDetails = true)
             }
             item(key = "tabs") {
-                PillTabs(DetailTab.entries.map { stringResource(it.label) }, tab) { tab = it }
+                DisableSelection { PillTabs(DetailTab.entries.map { stringResource(it.label) }, tab) { tab = it } }
             }
             when (DetailTab.entries[tab]) {
                 DetailTab.SHARH -> sharhItems(d.h, d.book)
                 DetailTab.TAKHRIJ -> takhrijItems(d.h)
                 DetailTab.RULING -> item(key = "ruling") { RulingTab(d.h, d.book) }
                 DetailTab.NARRATORS -> item(key = "narrators") { NarratorsTab(d.h) }
-                DetailTab.NOTES -> item(key = "notes") { NoteEditor("h${d.h.id}", R.string.notes_hadith_hint) }
+                DetailTab.NOTES -> item(key = "notes") { DisableSelection { NoteEditor("h${d.h.id}", R.string.notes_hadith_hint) } }
             }
-        }
+        } }
     }
 }
 

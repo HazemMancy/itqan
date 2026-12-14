@@ -1,5 +1,6 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -663,11 +664,15 @@ internal fun HadithCard(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(text, style = TextStyle(fontFamily = Mushaf, fontSize = 21.sp, lineHeight = 42.sp, color = Palette.Ink, textAlign = TextAlign.Start))
         val grades = remember(h.id) { HadithGrades.of(h.grades) }
-        if (grades.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            HadithGradeRows(grades, arabic)
+        SelectionContainer {
+            Column {
+                Text(text, style = TextStyle(fontFamily = Mushaf, fontSize = 21.sp, lineHeight = 42.sp, color = Palette.Ink, textAlign = TextAlign.Start))
+                if (grades.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    HadithGradeRows(grades, arabic)
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         androidx.compose.foundation.layout.FlowRow(

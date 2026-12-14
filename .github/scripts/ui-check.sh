@@ -452,6 +452,26 @@ wait_pack() { # waits until a download card's button and progress are gone
 if tap "Sahih al-Bukhari" && tap Revelation; then
   if tap "Sharh and takhrij"; then
     sleep 2; shot en-hadith-page
+    # 1.7.2: press and hold the hadith text to select it with Android's own Copy, with no pop-up from the app.
+    dump
+    if xy=$(python3 -I - /tmp/ui.xml <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).getroot().iter("node"):
+    if "إِنَّمَا الْأَعْمَالُ" in (n.get("text") or ""):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds", "")))
+        print((x1 + x2) // 2, y1 + (y2 - y1) // 3)
+        break
+else:
+    sys.exit(1)
+PY
+    ); then
+      adb shell input swipe $xy $xy 1500; sleep 1; dump; shot en-hadith-select
+      if grep -q 'text="Copy"\|content-desc="Copy"' /tmp/ui.xml; then
+        note "holding the hadith text selects it and shows Android's Copy"
+        tap Copy; sleep 1
+      else note "WRONG: holding the hadith text shows no Copy"; hadith_bad=1; fi
+      crashed && { note "WRONG: crash after selecting the hadith text"; hadith_bad=1; }
+    else note "WRONG: the hadith text is not on the page"; hadith_bad=1; fi
     if has_text "Download the commentary"; then
       tap "Download the commentary"; t0=$(date +%s); wait_pack "Download the commentary"
       note "Fath al-Bari ready after about $(( $(date +%s) - t0 )) s"

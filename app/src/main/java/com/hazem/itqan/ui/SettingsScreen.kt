@@ -1,5 +1,6 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.text.selection.SelectionContainer
 import com.hazem.itqan.applyTheme
 import com.hazem.itqan.data.ThemeMode
 import android.Manifest
@@ -489,7 +490,7 @@ fun AboutScreen(onBack: () -> Unit) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
             Text(stringResource(R.string.about_title), style = MaterialTheme.typography.headlineSmall)
         }
-        Column(
+        SelectionContainer { Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -528,7 +529,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-        }
+        } }
     }
 }
 

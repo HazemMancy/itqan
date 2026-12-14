@@ -1,5 +1,7 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -285,7 +287,7 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
         val parts = remember(e.id) { NarratorProfile.parts(e.name) }
         val tahdhib = more.firstOrNull { it.book == "tahdhib" }
         val kashif = more.firstOrNull { it.book == "kashif" }
-        LazyColumn(
+        SelectionContainer { LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -312,7 +314,7 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                     }
                 }
             }
-            item(key = "tabs") { PillTabs(NarratorTab.entries.map { stringResource(it.label) }, tab) { tab = it } }
+            item(key = "tabs") { DisableSelection { PillTabs(NarratorTab.entries.map { stringResource(it.label) }, tab) { tab = it } } }
             when (NarratorTab.entries[tab]) {
                 NarratorTab.CARD -> item(key = "card") {
                     ItqanCard(padding = 16.dp) {
@@ -397,10 +399,10 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                         ) { Text(kashif.text, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink)) }
                     }
                 }
-                NarratorTab.NOTES -> item(key = "notes") { NoteEditor("n${e.id}", R.string.notes_narrator_hint) }
+                NarratorTab.NOTES -> item(key = "notes") { DisableSelection { NoteEditor("n${e.id}", R.string.notes_narrator_hint) } }
             }
             item(key = "levels") { Text(stringResource(R.string.rijal_levels_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp)) }
-        }
+        } }
     }
 }
 
@@ -503,7 +505,7 @@ internal fun IsnadPage(hadithId: Int, onBack: () -> Unit, onOpen: (ChainName) ->
             Spacer(Modifier.width(4.dp))
             Text(stringResource(R.string.isnad_title), style = MaterialTheme.typography.headlineSmall, color = Palette.Ink, modifier = Modifier.weight(1f))
         }
-        LazyColumn(
+        SelectionContainer { LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -533,7 +535,7 @@ internal fun IsnadPage(hadithId: Int, onBack: () -> Unit, onOpen: (ChainName) ->
                 item(key = "link$i") { ChainNameRow(i, link) { onOpen(link) } }
             }
             if (d.second.isNotEmpty() && d.second.size < d.third) item { Note(stringResource(R.string.isnad_some)) }
-        }
+        } }
     }
 }
 
@@ -585,7 +587,7 @@ internal fun KamalPage(id: Int, onBack: () -> Unit, onNarrator: (Int) -> Unit) {
             Loading()
             return@Column
         }
-        LazyColumn(
+        SelectionContainer { LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -619,7 +621,7 @@ internal fun KamalPage(id: Int, onBack: () -> Unit, onNarrator: (Int) -> Unit) {
                     RijalPackCard()
                 }
             }
-        }
+        } }
     }
 }
 
