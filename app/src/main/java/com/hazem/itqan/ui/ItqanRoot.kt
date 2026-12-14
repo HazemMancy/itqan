@@ -59,7 +59,7 @@ import kotlinx.coroutines.withContext
 
 enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), SALAH(R.string.tab_salah), HADITH(R.string.tab_hadith), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
 
-enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, MUSHAF, MISTAKES, ADHKAR, TASBIH, QIBLA, SALAH_SETTINGS, CITY }
+enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, DOWNLOADS, MUSHAF, MISTAKES, ADHKAR, TASBIH, QIBLA, SALAH_SETTINGS, CITY }
 
 /**
  * What a tapped notification or the widget asked to open ("salah", "adhkar:<chapter>", "tasbih", "wird"). MainActivity
@@ -181,7 +181,7 @@ fun ItqanRoot() {
 
     BackHandler(enabled = overlay != Overlay.NONE || tab != Tab.TODAY) {
         when (overlay) {
-            Overlay.ABOUT, Overlay.LATENCY -> overlay = Overlay.SETTINGS
+            Overlay.ABOUT, Overlay.LATENCY, Overlay.DOWNLOADS -> overlay = Overlay.SETTINGS
             Overlay.SETTINGS, Overlay.MUSHAF, Overlay.MISTAKES,
             Overlay.ADHKAR, Overlay.TASBIH, Overlay.QIBLA, Overlay.SALAH_SETTINGS -> overlay = Overlay.NONE
             Overlay.CITY -> overlay = cityBack
@@ -192,7 +192,7 @@ fun ItqanRoot() {
     when (overlay) {
         Overlay.SETTINGS -> {
             SafeArea {
-                SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT }, onLatency = { overlay = Overlay.LATENCY })
+                SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT }, onLatency = { overlay = Overlay.LATENCY }, onDownloads = { overlay = Overlay.DOWNLOADS })
             }
             return
         }
@@ -205,6 +205,12 @@ fun ItqanRoot() {
         Overlay.ABOUT -> {
             SafeArea {
                 AboutScreen(onBack = { overlay = Overlay.SETTINGS })
+            }
+            return
+        }
+        Overlay.DOWNLOADS -> {
+            SafeArea {
+                DownloadsScreen(q, store, onBack = { overlay = Overlay.SETTINGS })
             }
             return
         }

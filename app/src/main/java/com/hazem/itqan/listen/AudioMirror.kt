@@ -100,8 +100,38 @@ object AudioMirror {
         }
     }
 
+    /**
+     * Downloads a whole surah from our copy and splits it into its ayahs' files ([target] names each ayah's file), each
+     * checked against the index. Ayahs already on the phone are kept as they are.
+     */
+    fun downloadSurah(dir: File, reciter: String, surah: Int, target: (Int) -> File) {
+        val idx = index(dir, reciter) ?: throw IOException("no copy of this reciter")
+        val lengths = idx.lengths[surah - 1]
+        val total = lengths.sum()
+        val part = File(dir, "surah-%03d.part".format(java.util.Locale.US, surah))
+        try {
+            fetch(URL("$BASE$reciter/%03d.mp3".format(java.util.Locale.US, surah)), part, null, max = total)
+            if (part.length() != total) throw IOException("surah file has the wrong length")
+            java.io.DataInputStream(part.inputStream().buffered(256 * 1024)).use { input ->
+                for (i in lengths.indices) {
+                    val bytes = ByteArray(lengths[i].toInt())
+                    input.readFully(bytes)
+                    val f = target(i + 1)
+                    if (f.isFile && f.length() > 1_000) continue
+                    val md = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                    if (md != idx.hashes[surah - 1][i]) throw IOException("audio doesn't match our index")
+                    val p = File(f.path + ".part")
+                    p.writeBytes(bytes)
+                    if (!p.renameTo(f)) { p.delete(); throw IOException("can't keep the audio") }
+                }
+            }
+        } finally {
+            part.delete()
+        }
+    }
+
     /** GET [url] into [out] (following https redirects, sending the range again on each), only [range] when given. */
-    private fun fetch(url: URL, out: File, range: LongRange?) {
+    private fun fetch(url: URL, out: File, range: LongRange?, max: Long = 8L shl 20) {
         var u = url
         repeat(6) {
             val conn = (u.openConnection() as HttpURLConnection).apply {
@@ -121,7 +151,7 @@ object AudioMirror {
                 }
                 if (range != null && code != 206) throw IOException("no range support (HTTP $code)")
                 if (range == null && code !in 200..299) throw IOException("HTTP $code")
-                val limit = range?.let { it.last - it.first + 1 } ?: (8L shl 20)
+                val limit = range?.let { it.last - it.first + 1 } ?: max
                 conn.inputStream.use { input ->
                     out.outputStream().use { o ->
                         val buf = ByteArray(16 * 1024)

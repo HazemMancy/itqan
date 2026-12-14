@@ -566,6 +566,34 @@ if tap Settings; then
   to_tabs Today
 fi
 
+# Every download in one place (1.7.2): Settings, Downloads. Each section shows, a small sharh book downloads from its row,
+# and the reciters have their own button.
+tap Today
+if tap Settings; then
+  for i in 1 2 3 4 5 6 7 8; do has_text 'text="Open downloads"' && break; swipe 50 80 50 25; sleep 1; done
+  if tap "Open downloads"; then
+    sleep 3; shot en-downloads; dump
+    if grep -q 'text="Download all books and models (\|text="All books and models are on the phone.\|text="Downloading [0-9]* of ' /tmp/ui.xml && grep -q 'text="Quran and recitation"' /tmp/ui.xml; then
+      note "the downloads page shows the download-all button and the Quran section"
+    else note "WRONG: the downloads page lacks its download-all button or Quran section"; hadith_bad=1; fi
+    found=0
+    for i in 1 2 3 4 5 6 7 8 9 10; do has_text "Download al-Sindi on al-Nasa" && { found=1; break; }; swipe 50 80 50 30; sleep 1; done
+    if [ "$found" = 1 ] && tap "Download al-Sindi on al-Nasa'i"; then
+      sleep 2; shot en-downloads-row
+      done_dl=0
+      for i in $(seq 1 30); do dump; grep -q "Delete al-Sindi on al-Nasa" /tmp/ui.xml && { done_dl=1; break; }; sleep 3; done
+      if [ "$done_dl" = 1 ]; then note "a sharh book downloads from its row on the downloads page"
+      else note "WRONG: the sharh book did not finish downloading from its row"; hadith_bad=1; fi
+      shot en-downloads-done
+    else note "the sharh row was already on the phone or not found (see en-downloads)"; fi
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do has_text 'text="Download all reciters"' && break; swipe 50 80 50 25; sleep 1; done
+    shot en-downloads-reciters
+    if has_text 'text="Download all reciters"'; then note "the reciters section shows on the downloads page"; else note "WRONG: no reciters on the downloads page"; hadith_bad=1; fi
+  else note "WRONG: no Downloads in the settings"; hadith_bad=1; fi
+  crashed && { note "WRONG: crash on the downloads page"; hadith_bad=1; }
+  to_tabs Today
+fi
+
 # Quran search, opened the same way; tapping a result opens its Mushaf page with the ayah marked.
 quran_search() { # $1: shot name; $2: query; $3: the result to tap, for example 2:255 (optional)
   adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open "quran-search:$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$2")" >/dev/null
