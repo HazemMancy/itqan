@@ -461,8 +461,14 @@ The hadith texts with tashkeel and their book and chapter numbering are from the
 Musnad Ahmad, Sunan al-Darimi and Taqrib al-Tahdhib
 Musnad Ahmad (Mu'assasat al-Risala edition, ed. Shu'ayb al-Arna'ut and others), Sunan al-Darimi (Dar al-Ta'sil edition, with the Dar al-Bashair numbers) and Ibn Hajar's Taqrib al-Tahdhib (ed. Muhammad 'Awwama) are from the OpenITI corpus (github.com/OpenITI), licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Itqan changed the format only, by .github/scripts/hadith_more.py and rijal.py in the source code: page marks removed, one SQLite file per pack, search indexes, links to similar texts, and Ibn Hajar's verdict, generation, death and book symbols picked out of each entry; the wording is not changed. The two packs are shared under the same licence, and copies are kept in this app's own GitHub repository. Matching the names of a chain to the Taqrib is the app's own suggestion.
 
+Sharh, Tahdhib al-Tahdhib and al-Kashif
+The commentaries Fath al-Bari (Ibn Hajar, on al-Bukhari), al-Minhaj (al-Nawawi, on Muslim), 'Awn al-Ma'bud (al-'Azimabadi, on Abu Dawud), Tuhfat al-Ahwadhi (al-Mubarakfuri, on al-Tirmidhi), al-Sindi's notes on al-Nasa'i and on Ibn Majah, and al-Muntaqa (al-Baji, on the Muwatta), with Ibn Hajar's Tahdhib al-Tahdhib and al-Dhahabi's al-Kashif, are from the OpenITI corpus (github.com/OpenITI), licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Itqan changed the format only, by .github/scripts/sharh.py and rijal_more.py in the source code: page marks removed, the text cut at each hadith or narrator and linked to it by number and wording (marked approximate where the number or the wording alone was used); the wording is not changed. The packs are shared under the same licence, and copies are kept in this app's own GitHub repository. The takhrij tab (mutaba'at and shawahid) and the narrator card's kunya and lineage are the app's own reading, not a scholar's.
+
 Tafsir and i'rab
 Al-Tafsir al-Muyassar, al-Mukhtasar fi Tafsir al-Quran, al-Sa'di, Ibn Kathir, al-Baghawi, al-Tabari and the i'rab of the Quran are from the database of the Tafsir Center for Quranic Studies (https://tafsir.net), dataset tafsircenter/tafsir-mcp-data, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Itqan changed the format only: each book is one file, the HTML is turned into plain text and the editors' footnotes are kept apart, by .github/scripts/tafsir.py in the source code; copies are kept in this app's own GitHub repository.
+
+Recitations
+Listen and repeat plays recordings by their reciters, as published per ayah by the Islamic Network audio CDN (cdn.islamic.network, alquran.cloud) and, for Ali Jaber, Yasser Al-Dosari, Nasser Al-Qatami and Saud Al-Shuraim, by EveryAyah (everyayah.com). The publishers describe the recordings as free to use with credit; their copyright stays with the reciters. Copies are kept, unchanged, in this app's own GitHub repository, and the app downloads from there first. Itqan is free and plays them without changes.
 
 Prayer times and qibla
 Prayer times are worked out on the phone by Adhan (github.com/batoulapps/adhan-java), MIT License, Copyright (c) 2016 Batoul Apps, and were checked against AlAdhan (aladhan.com) for 14 cities. The qibla is the great-circle direction to the Kaaba. City list from GeoNames (geonames.org), CC BY 4.0.
@@ -747,10 +753,11 @@ private fun BackupCard(store: Store) {
     val context = LocalContext.current
     var note by remember { mutableStateOf<Int?>(null) }
     var pending by remember { mutableStateOf<com.hazem.itqan.data.AppData?>(null) }
+    var pendingHadith by remember { mutableStateOf<org.json.JSONObject?>(null) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         note = runCatching {
-            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.backup(store.current, com.hazem.itqan.BuildConfig.VERSION_NAME).toByteArray()) }
+            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.backup(store.current, com.hazem.itqan.BuildConfig.VERSION_NAME, com.hazem.itqan.hadith.HadithPrefs.export(context)).toByteArray()) }
             R.string.backup_saved
         }.getOrDefault(R.string.backup_save_failed)
     }
@@ -763,7 +770,10 @@ private fun BackupCard(store: Store) {
             }
         }.getOrNull()
         val d = text?.let { Store.restore(it, store.current) }
-        if (d == null) note = R.string.backup_not_valid else pending = d
+        if (d == null) note = R.string.backup_not_valid else {
+            pending = d
+            pendingHadith = text?.let { Store.hadithPart(it) }
+        }
     }
     ItqanCard(padding = 16.dp) {
         Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleSmall)
@@ -789,6 +799,7 @@ private fun BackupCard(store: Store) {
             confirmButton = {
                 TextButton(onClick = {
                     store.replaceAll(d)
+                    com.hazem.itqan.hadith.HadithPrefs.import(context, pendingHadith)
                     pending = null
                     note = R.string.backup_restored
                 }) { Text(stringResource(R.string.backup_replace), color = Palette.GreenText) }

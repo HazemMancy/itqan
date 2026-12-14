@@ -63,13 +63,28 @@ Two optional downloads are built by `.github/workflows/hadith-more.yml` from the
 
 Changes: `.github/scripts/hadith_more.py` and `.github/scripts/rijal.py` remove page and manuscript marks, split the texts into hadiths and entries, add search indexes and links to similar texts, and pick Ibn Hajar's verdict, generation, death and book symbols out of each entry; the wording is not changed. The packs `hadith-more-v1` and `rijal-v1` are shared under the same licence, kept in this repository's releases of those names and on the `resources` branch, and the app checks each against its size and SHA-256. They are used without charge; Itqan has no ads or payments.
 
+## Sharh, Tahdhib al-Tahdhib and al-Kashif: OpenITI
+
+Two more kinds of optional download are built by `.github/workflows/sharh.yml` from the OpenITI corpus (https://github.com/OpenITI), licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (https://creativecommons.org/licenses/by-nc-sa/4.0/), read at pinned commits:
+
+- `0852IbnHajarCasqalani.FathBari.Shamela0001673-ara1` (repository 0875AH, commit 84bcccb29e25e83b29d8a662c20a088d0d278a43): Fath al-Bari by Ibn Hajar al-'Asqalani, on Sahih al-Bukhari.
+- `0676Nawawi.MinhajFiSharhMuslim.Shamela0001711-ara1` (repository 0700AH, commit 392e5507e87835ec4ecde5bb7845010074dea245): al-Minhaj by al-Nawawi, on Sahih Muslim.
+- `1329MuhammadAshrafCazimabadi.CawnMacbud.Shamela0005760-ara1` (repository 1350AH, commit fd015b10610f2dfc0c4d8faf14d0a17e54f1f972): 'Awn al-Ma'bud by al-'Azimabadi, on Sunan Abi Dawud.
+- `1353IbnCabdRahimMubarakfuri.TuhfatAhwadhi.Shamela0021662-ara1` (repository 1375AH, commit e31bfbd7eb7f1e4b8c7e7279719b2ce4fa19ede8): Tuhfat al-Ahwadhi by al-Mubarakfuri, on Jami' al-Tirmidhi.
+- `1138IbnCabdHadiNurDinSindi.HashiyaCalaNasai.Shamela0000522-ara1` and `1138IbnCabdHadiNurDinSindi.HashiyaCalaIbnMajah.Shamela0009810-ara1` (repository 1150AH, commit 5405cc44f3e6d6abc352f1cf195d43fc2121bf71): al-Sindi's notes on Sunan al-Nasa'i and on Sunan Ibn Majah.
+- `0474IbnKhalafBaji.MuntaqaSharhMuwatta.Shamela0006684-ara1` (repository 0475AH, commit 261c51d1e97ba6c02a35d6aeea88e91e9349f8c6): al-Muntaqa by Abu al-Walid al-Baji, on the Muwatta.
+- `0852IbnHajarCasqalani.TahdhibTahdhib.Shamela0003310-ara2` (repository 0875AH, commit 84bcccb29e25e83b29d8a662c20a088d0d278a43): Tahdhib al-Tahdhib by Ibn Hajar al-'Asqalani.
+- `0748Dhahabi.Kashif.Shamela0002171-ara1` (repository 0750AH, commit ba5be3fa48bd0787c636982937df1a3da102b5af): al-Kashif by al-Dhahabi.
+
+Changes: `.github/scripts/sharh.py` and `.github/scripts/rijal_more.py` remove page and manuscript marks, cut each commentary at its hadiths and link each part to a hadith of the first pack by number and wording (recording how: by both, or by one alone, which the app shows as approximate), and link the entries of Tahdhib al-Tahdhib and al-Kashif to the Taqrib's narrators by name and order; the wording is not changed. The packs `sharh-<book>-v1` and `rijal-more-v1` are shared under the same licence, kept in this repository's releases `sharh-v1` and `rijal-more-v1` and on the `resources` branch, and the app checks each against its size and SHA-256. They are used without charge; Itqan has no ads or payments.
+
 ## Mushaf quarters: fawazahmed0/quran-api
 
 `app/src/main/java/com/hazem/itqan/data/Mushaf.kt` lists the first ayah of each of the 240 quarters (rub') of the Mushaf, generated from `info.json` of fawazahmed0/quran-api (https://github.com/fawazahmed0/quran-api), released into the public domain under the Unlicense.
 
-## Recitation audio: Islamic Network CDN
+## Recitation audio: Islamic Network CDN and EveryAyah
 
-Listen and repeat streams one recording per ayah from the Islamic Network audio CDN (`cdn.islamic.network`, run by the alquran.cloud project, which offers it as an open CDN for apps to use). The audio is not bundled with the app; each ayah downloads the first time it plays and is kept in the app's cache. The recitations belong to their reciters and publishers; Itqan is free and plays them without changes.
+Listen and repeat plays one recording per ayah, published by the Islamic Network audio CDN (`cdn.islamic.network`, run by the alquran.cloud project, which offers it as an open CDN for apps to use) and, for four reciters, by EveryAyah (`everyayah.com`). The Islamic Network project describes its audio as free to use, asks for attribution, and notes that the copyright stays with the reciters. `.github/workflows/audio-mirror.yml` copies every ayah of the 14 reciters, unchanged, into this repository's prereleases `audio-v1-<reciter>` (each surah's ayah files joined end to end, with `index-v1.txt` giving each ayah's length and SHA-256), and the app downloads each ayah from there first, falling back to the original only if that fails. The audio is not bundled with the app; each ayah downloads the first time it plays and is kept on the phone. The recitations belong to their reciters and publishers; Itqan is free and plays them without changes.
 
 ## ONNX Runtime
 

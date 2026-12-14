@@ -42,6 +42,36 @@ object HadithText {
         return out.toString()
     }
 
+    /** One word of a text as [normalize] writes it, and where it stands in the text ([start] until [end]). */
+    data class Word(val norm: String, val start: Int, val end: Int)
+
+    /** The words of [text] as [normalize] reads them, each with its place in [text] (tashkeel included). */
+    fun words(text: String): List<Word> {
+        val out = ArrayList<Word>()
+        val cur = StringBuilder()
+        var start = -1
+        var end = -1
+        fun flush() {
+            if (cur.isNotEmpty()) out.add(Word(cur.toString(), start, end))
+            cur.clear()
+            start = -1
+        }
+        for (i in text.indices) {
+            val c = text[i]
+            if (isMark(c)) { if (start >= 0) end = i + 1; continue }
+            val f = fold(c)
+            if (isLetter(f)) {
+                if (start < 0) start = i
+                cur.append(f)
+                end = i + 1
+            } else {
+                flush()
+            }
+        }
+        flush()
+        return out
+    }
+
     /** Whether [s] has any tashkeel (fatha, damma, kasra, sukun, shadda, tanween...). */
     fun hasTashkeel(s: String): Boolean = s.any { it in 'ً'..'ْ' }
 

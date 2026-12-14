@@ -1,0 +1,103 @@
+name: Reciter audio mirror
+
+# Keeps this repository's own copy of every reciter's per-ayah audio, one prerelease per reciter
+# ("audio-v1-<reciter id>"): each surah's ayah files joined end to end (001.mp3 ... 114.mp3) and index-v1.txt with each
+# ayah's length and SHA-256. The app reads one ayah with a byte range and checks it against the index it ships with,
+# so a published reciter is never replaced: a run skips a reciter whose release is already there.
+#
+# Sources (read once, here): the Islamic Network audio CDN (cdn.islamic.network, alquran.cloud), which its authors
+# describe as recordings shared freely, and EveryAyah (everyayah.com) for the reciters the CDN lacks. Copyright stays
+# with each reciter; the app is free and names both sources and every reciter.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mirror-audio]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: audio-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - { id: ar.husary, src: cdn }
+          - { id: ar.minshawi, src: cdn }
+          - { id: ar.alafasy, src: cdn }
+          - { id: ar.abdulbasitmurattal, src: cdn }
+          - { id: ar.mahermuaiqly, src: cdn }
+          - { id: ar.abdurrahmaansudais, src: cdn }
+          - { id: ar.hudhaify, src: cdn }
+          - { id: ar.muhammadayyoub, src: cdn }
+          - { id: ar.abdullahbasfar, src: cdn }
+          - { id: ar.shaatree, src: cdn }
+          - { id: ea.alijaber, src: Ali_Jaber_64kbps }
+          - { id: ea.yasserdossari, src: Yasser_Ad-Dussary_128kbps }
+          - { id: ea.nasserqatami, src: Nasser_Alqatami_128kbps }
+          - { id: ea.saudshuraim, src: Saood_ash-Shuraym_128kbps }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ID: ${{ matrix.id }}
+      SRC: ${{ matrix.src }}
+      TAG: audio-v1-${{ matrix.id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip a reciter already copied
+        id: have
+        run: |
+          if gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq '.assets | length' > n.txt 2>/dev/null && [ "$(cat n.txt)" = 115 ]; then
+            echo "done=1" >> "$GITHUB_OUTPUT"; echo "$TAG is already published"
+          fi
+
+      - name: Download every ayah
+        if: steps.have.outputs.done != '1'
+        run: |
+          mkdir -p in
+          python3 -I - > list.txt <<'PY'
+          import os
+          exec(open(".github/scripts/audio_mirror.py").read().split("def main")[0])
+          n = 0
+          for s, c in enumerate(COUNTS, 1):
+              for a in range(1, c + 1):
+                  n += 1
+                  print(n, "%03d%03d" % (s, a))
+          PY
+          get() {
+            n=$1; name=$2; out="in/$name.mp3"
+            [ -s "$out" ] && return 0
+            if [ "$SRC" = cdn ]; then
+              for br in 128 64; do
+                curl -fsS --retry 6 --retry-all-errors --max-time 120 -o "$out" "https://cdn.islamic.network/quran/audio/$br/$ID/$n.mp3" && return 0
+              done
+            else
+              curl -fsS --retry 6 --retry-all-errors --max-time 120 -o "$out" "https://everyayah.com/data/$SRC/$name.mp3" && return 0
+            fi
+            rm -f "$out"; echo "failed $name" >&2; return 1
+          }
+          export -f get
+          xargs -P 12 -n 2 bash -c 'get "$0" "$1"' < list.txt || true
+          # A second pass for anything the first one missed.
+          xargs -P 4 -n 2 bash -c 'get "$0" "$1"' < list.txt
+          ls in | wc -l; du -sh in
+
+      - name: Join and publish
+        if: steps.have.outputs.done != '1'
+        run: |
+          python3 -I .github/scripts/audio_mirror.py in out
+          ls out | wc -l; du -sh out
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" --prerelease --target "${{ github.sha }}" --title "Audio: $ID" \
+            --notes "This app's own copy of the per-ayah recitation $ID (from ${SRC/cdn/cdn.islamic.network}), each surah's ayah files joined end to end; index-v1.txt gives each ayah's length and SHA-256. Copyright stays with the reciter." \
+            out/index-v1.txt
+          for f in out/*.mp3; do gh release upload "$TAG" "$f" --clobber || gh release upload "$TAG" "$f" --clobber; done
+          gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq '.assets | length'
