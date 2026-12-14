@@ -7,15 +7,17 @@ Usage: rijal_more.py tahdhib.md kashif.md rijal-v1.db OUT.db REPORT.txt
   Hajar's additions after "قلت". The Taqrib is Ibn Hajar's own summary of it, in the same order.
   al-Kashif by al-Dhahabi: a short entry for each narrator of the six books, with al-Dhahabi's verdict, in al-Mizzi's
   order too.
-Both are cut into entries and linked to the Taqrib by one pass that keeps the order of both books: an entry may only
-go to a Taqrib narrator whose name starts with the same word and shares most of its first words (names are compared
-without "بن" and footnote numbers). Entries that link to no narrator are counted in the report and left out.
+Both are cut into entries and matched to the Taqrib in the order the three books share (isnad.ordered_match): an entry
+goes to a Taqrib narrator only when their names agree and both give the same book symbols (Ibn Hajar's in quotes
+before the name in the Tahdhib, al-Dhahabi's after the entry in al-Kashif). Entries with no such match are counted in
+the report and left out.
 Each entry keeps the volume and page of the printed edition where it starts.
 """
 import bisect, collections, os, re, sqlite3, sys, unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hadith import normalize  # noqa: E402
+import isnad  # noqa: E402
 
 PAGE = re.compile(r"PageV(\d+)P(\d+)")
 
@@ -58,7 +60,8 @@ def paragraphs(path):
     return [o for o in out if o[1]]
 
 
-TAHDHIB_START = re.compile(r'^(?:\d+\s*_?\s*)?"([^"]{1,60})"\s*')
+TAHDHIB_START = re.compile(r'^(?:\d+\s*(?:ms\d+\s*)?[_–-]?\s*)?"([^"]{1,60})"\s*')
+SYMWORDS = set("خ م د ت س ق ع 4 خت بخ عخ ر ي مق مد صد خد قد ف ل كد تم سي عس كن فق ص تمييز".split())
 
 
 def tahdhib_entries(paras):
@@ -75,22 +78,31 @@ def tahdhib_entries(paras):
             num = re.match(r"^(\d+)", t)
             if num:
                 last = int(num.group(1))
+            syms = []
             if m:
                 q = m.group(1)
                 name = re.split(r"[-–]", q)[-1].strip()
+                if re.search(r"[-–]", q):
+                    syms = re.split(r"[-–]", q)[0].split()
                 rest = t[m.end():]
             else:
                 name, rest = "", t[bare.end():]
-            out.append([name + " " + rest, rest, p0, p1, name, num.group(1) if num else ""])
+                if re.match(r"^\d+\s+_?\s*تمييز", t):
+                    syms = ["تمييز"]
+                ws = rest.split()
+                while ws and ws[0] in SYMWORDS:  # "ت عبد الرحيم بن هارون": the symbols without quotes
+                    syms.append(ws.pop(0))
+                rest = " ".join(ws)
+            out.append([name + " " + rest, rest, p0, p1, name, num.group(1) if num else "", syms])
         elif out and k == "p" and not re.match(r"^\d+\)", t):
             out[-1][1] += " " + t
             out[-1][3] = p1
     res = []
-    for head, text, p0, p1, name, num in out:
+    for head, text, p0, p1, name, num, syms in out:
         text = (name + " " + text).strip()
         # Ibn Hajar's own additions start with "قلت": on a line of their own.
         text = re.sub(r"\s+(قلت\s*:)", r"\n\1", text)
-        res.append((head, text, p0, p1, num))
+        res.append((head, text, p0, p1, num, syms))
     return res
 
 
@@ -108,7 +120,19 @@ def kashif_entries(paras):
             out[-1][0] = (out[-1][0] + " " + t).strip()
             out[-1][2] = p1
     # This copy of al-Kashif has no page marks (all "0/0"): its entries are cited by their number in the edition.
-    return [(t, t, "", "", n) for t, p0, p1, n in out if t]
+    return [(t, t, "", "", n, kashif_symbols(t)) for t, p0, p1, n in out if t]
+
+
+KASHIF_SYMS = set("خ م د ت س ق ع 4 خت بخ عخ مق مد قد تم سي كن ق ف فق صد خد".split())
+
+
+def kashif_symbols(t):
+    """al-Dhahabi ends each entry with the symbols of the books that narrate from the narrator: "... ثقة خ م د ت س"."""
+    ws = re.sub(r"[^\u0621-\u064A0-9 ]", " ", t).split()
+    out = []
+    while ws and ws[-1] in KASHIF_SYMS:
+        out.append(ws.pop())
+    return out[::-1]
 
 
 STOP = {"عن", "روي", "سمع", "وعنه", "حدث", "قال", "من", "هو", "يقال", "صحابي", "له", "ثقه", "تقدم", "ياتي"}
@@ -134,71 +158,22 @@ def name_words(t, n=6):
     return ws[:n]
 
 
+def short(t):
+    """The name at the head of an entry: before "عن"/"روى عن"/"وعنه" and before the first full stop."""
+    return re.split(r"\s(?:عن|روى|وعنه)\s", t, maxsplit=1)[0]
+
+
 def chain(items, rows, report, label):
-    """Links items (head, ...) to Taqrib rows in order: {item index: row index}."""
-    first = collections.defaultdict(list)
-    rw = []
-    for j, r in enumerate(rows):
-        ws = name_words(r[1])
-        rw.append(ws)
-        if ws:
-            first[ws[0]].append(j)
-    n, m = len(items), len(rows)
-    pairs = []
-    for i, it in enumerate(items):
-        ws = name_words(it[0])
-        if not ws:
-            continue
-        expect = i * m / max(n, 1)
-        for j in first.get(ws[0], ()):
-            if abs(j - expect) > 2500:
-                continue
-            a, b = ws, rw[j]
-            if len(a) > 1 and len(b) > 1 and a[1] not in b[:5]:
-                continue
-            k = min(len(a), 3)
-            s = sum(1 for x in a[:k] if x in b) / max(k, 1)
-            if s >= 0.66:
-                pairs.append((i, j, s + 0.1 * sum(1 for x in a[3:] if x in b)))
-    tree = [(0.0, -1)] * (m + 1)
-
-    def best(j):
-        r = (0.0, -1)
-        while j > 0:
-            if tree[j][0] > r[0]:
-                r = tree[j]
-            j -= j & -j
-        return r
-
-    def put(j, v):
-        j += 1
-        while j <= m:
-            if v[0] > tree[j][0]:
-                tree[j] = v
-            j += j & -j
-
-    nodes, by = [], collections.defaultdict(list)
-    for p in pairs:
-        by[p[0]].append(p)
-    for i in sorted(by):
-        made = []
-        for _, j, s in by[i]:
-            t, prev = best(j)
-            made.append((t + s, prev, i, j))
-        for x in made:
-            nodes.append(x)
-            put(x[3], (x[0], len(nodes) - 1))
-    links, end = {}, best(m)[1] if nodes else -1
-    while end != -1:
-        _, prev, i, j = nodes[end]
-        links[i] = j
-        end = prev
-    report.append("%s: %d entries, %d linked to a Taqrib narrator" % (label, n, len(links)))
+    """Links items (head, text, first page, last page, num, symbols) to Taqrib rows (id, name, books): {item: row}."""
+    A = [(isnad.short_name(short(it[0])), isnad.expand(it[5])) for it in items]
+    B = [(isnad.short_name(r[1]), isnad.expand(r[2].split())) for r in rows]
+    links, anchors = isnad.ordered_match(A, B)
+    report.append("%s: %d entries, %d matched to a Taqrib narrator (%d fixed by unique names)" % (label, len(items), len(links), anchors))
     return links
 
 
 def main(tahdhib, kashif, rijal_db, out_db, report_path):
-    rows = sqlite3.connect(rijal_db).execute("SELECT id, name FROM narrator ORDER BY id").fetchall()
+    rows = sqlite3.connect(rijal_db).execute("SELECT id, name, books FROM narrator WHERE xref = 0 ORDER BY id").fetchall()
     report = ["taqrib narrators: %d" % len(rows)]
     te = tahdhib_entries(paragraphs(tahdhib))
     ke = kashif_entries(paragraphs(kashif))
@@ -214,7 +189,7 @@ def main(tahdhib, kashif, rijal_db, out_db, report_path):
     """)
     for book, items, links in (("tahdhib", te, tl), ("kashif", ke, kl)):
         for i, j in links.items():
-            _, text, p0, p1, num = items[i]
+            _, text, p0, p1, num, _ = items[i]
             out.execute("INSERT OR REPLACE INTO entry VALUES (?, ?, ?, ?, ?, ?)", (rows[j][0], book, num, p0, p1, text))
     for k in ("source", "commit"):
         out.execute("INSERT INTO meta VALUES (?, ?)", (k, os.environ.get("SHARH_" + k.upper(), "")))

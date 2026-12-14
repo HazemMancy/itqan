@@ -656,13 +656,15 @@ SIX = set("خ م د ت س ق".split())
 
 
 def expand(s):
+    """The six books a list of symbols names ("ع" all six, "4" the four Sunan); when it names none of them, the symbols
+    of the other books as they are ("بخ", "تمييز"), so that two lists agree only when they name the same books."""
     s = set(s)
     out = s & SIX
     if "ع" in s:
         out |= SIX
     if "4" in s:
         out |= set("د ت س ق".split())
-    return out
+    return frozenset(out or s)
 
 
 def short_name(name):
@@ -689,31 +691,26 @@ def agree(a, b):
     return len(sa & sb) / max(1, min(len(sa), len(sb)))
 
 
-def taqrib_map(allx, rows):
-    """{entry index: Taqrib id}. The books keep one order: entries whose names are unique keys in both, with the same
-    symbols, fix the walk (the longest run that keeps the order of both); the entries between are paired in order by
-    their names. A pair is kept only when its names agree and both books give the same symbols."""
-    Ks = [i for i, e in enumerate(allx) if e["syms"]]
-    kw = [short_name(allx[i]["name"]) for i in Ks]
-    tw = [short_name(r[1]) for r in rows]
-    ksy = [expand(allx[i]["syms"]) for i in Ks]
-    tsy = [expand(r[2].split()) for r in rows]
-
+def ordered_match(A, B):
+    """Two lists of narrators in the same order, each item (name words, set of six-book symbols): {a index: b index}.
+    Names that are unique keys in both lists, with the same symbols, fix the walk (the longest run that keeps the order of
+    both); the items between are paired in order by their names. A pair is kept only when its names agree and both
+    lists give the same symbols, or when it fills the one place left between two kept pairs."""
     def key(w):
         g = lineage(w)
         if len(g) >= 3:
             return tuple(g[:5])
         return tuple(w[:3]) if len(w) >= 3 else None
 
-    kk, tk = collections.defaultdict(list), collections.defaultdict(list)
-    for a, w in enumerate(kw):
+    ka, kb = collections.defaultdict(list), collections.defaultdict(list)
+    for a, (w, _) in enumerate(A):
         if key(w):
-            kk[key(w)].append(a)
-    for b, w in enumerate(tw):
+            ka[key(w)].append(a)
+    for b, (w, _) in enumerate(B):
         if key(w):
-            tk[key(w)].append(b)
-    anchors = sorted((la[0], tk[k][0]) for k, la in kk.items()
-                     if len(la) == 1 and len(tk.get(k, [])) == 1 and ksy[la[0]] == tsy[tk[k][0]])
+            kb[key(w)].append(b)
+    anchors = sorted((la[0], kb[k][0]) for k, la in ka.items()
+                     if len(la) == 1 and len(kb.get(k, [])) == 1 and A[la[0]][1] == B[kb[k][0]][1])
     tails, idx, prev = [], [], [None] * len(anchors)
     for n, (a, b) in enumerate(anchors):
         p = bisect.bisect_left(tails, b)
@@ -730,28 +727,44 @@ def taqrib_map(allx, rows):
         n = prev[n]
     seq.reverse()
     pairs = dict(seq)
-    bounds = [(-1, -1)] + seq + [(len(Ks), len(rows))]
+    bounds = [(-1, -1)] + seq + [(len(A), len(B))]
     for (a0, b0), (a1, b1) in zip(bounds, bounds[1:]):
-        A, B = list(range(a0 + 1, a1)), list(range(b0 + 1, b1))
-        if not A or not B or len(A) * len(B) > 400000:
+        xs, ys = list(range(a0 + 1, a1)), list(range(b0 + 1, b1))
+        if not xs or not ys or len(xs) * len(ys) > 400000:
             continue
-        D = [[0.0] * (len(B) + 1) for _ in range(len(A) + 1)]
-        for x in range(1, len(A) + 1):
-            for y in range(1, len(B) + 1):
-                s = agree(kw[A[x - 1]], tw[B[y - 1]])
-                m = D[x - 1][y - 1] + ((s + (0.5 if ksy[A[x - 1]] == tsy[B[y - 1]] else 0)) if s >= 0.34 else -1)
+        D = [[0.0] * (len(ys) + 1) for _ in range(len(xs) + 1)]
+        for x in range(1, len(xs) + 1):
+            for y in range(1, len(ys) + 1):
+                a, b = A[xs[x - 1]], B[ys[y - 1]]
+                s = agree(a[0], b[0])
+                m = D[x - 1][y - 1] + ((s + (0.5 if a[1] == b[1] else 0)) if s >= 0.34 else -1)
                 D[x][y] = max(D[x - 1][y], D[x][y - 1], m)
-        x, y = len(A), len(B)
+        x, y = len(xs), len(ys)
         while x > 0 and y > 0:
             if D[x][y] == D[x - 1][y]:
                 x -= 1
             elif D[x][y] == D[x][y - 1]:
                 y -= 1
             else:
-                pairs[A[x - 1]] = B[y - 1]
+                pairs[xs[x - 1]] = ys[y - 1]
                 x -= 1
                 y -= 1
-    return {Ks[a]: rows[b][0] for a, b in pairs.items() if ksy[a] == tsy[b] and agree(kw[a], tw[b]) >= 0.6}, len(seq)
+    kept = {a: b for a, b in pairs.items() if A[a][1] == B[b][1] and agree(A[a][0], B[b][0]) >= 0.6}
+    # An entry that stands between two kept pairs, in the one place left between them in both books, with names that
+    # agree, is the same narrator even where the two books differ on a symbol.
+    for a, b in pairs.items():
+        if a not in kept and kept.get(a - 1) == b - 1 and kept.get(a + 1) == b + 1 and agree(A[a][0], B[b][0]) >= 0.6:
+            kept[a] = b
+    return kept, len(seq)
+
+
+def taqrib_map(allx, rows):
+    """{entry index: Taqrib id}: al-Mizzi's entries and the Taqrib's, matched in order (see ordered_match)."""
+    Ks = [i for i, e in enumerate(allx) if e["syms"]]
+    A = [(short_name(allx[i]["name"]), expand(allx[i]["syms"])) for i in Ks]
+    B = [(short_name(r[1]), expand(r[2].split())) for r in rows]
+    m, anchors = ordered_match(A, B)
+    return {Ks[a]: rows[b][0] for a, b in m.items()}, anchors
 
 
 def main(kamal_md, hadith_db, more_db, rijal_db, out_db, report_path, workers="4"):

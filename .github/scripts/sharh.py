@@ -7,12 +7,14 @@ The commentary is cut into entries: at its own hadith numbers where the edition 
 al-Baji's al-Muntaqa, which prints none, at each quoted text of the Muwatta "(ص)". Each entry is then linked to one
 hadith of our pack by a single pass that keeps the order of both books (a weighted longest rising chain): an entry may
 only go to a hadith whose text shares enough rare words with it, and a matching number counts extra. The link records
-how it was made:
+how it was made, and only confirmed links are stored:
   n  the entry's number is the hadith's number and the texts agree
-  a  the number is the hadith's number but the texts share too few words to confirm it; shown as approximate
-  t  linked by the text alone (the numbering differs or the edition prints none); shown in the app as approximate
-An entry that links to nothing is kept as the continuation of the entry before it, so no text is dropped. Each entry
-keeps the volume and page of the printed edition where it starts and ends, read from OpenITI's page marks.
+  q  (al-Baji, whose edition prints no numbers) his "(ص)" paragraph quotes the hadith's text: it repeats nearly all of
+     the hadith's words, and no other hadith comes close
+Links made in other ways (the number alone, or some shared words) are not stored: the hadith shows no sharh rather
+than a sharh that may belong to another hadith. Each entry runs to the next entry that links anywhere, so no entry takes
+in the comment on another hadith. Each entry keeps the volume and page of the printed edition where it starts and
+ends, read from OpenITI's page marks.
 """
 import bisect, collections, math, os, re, sqlite3, sys, unicodedata
 
@@ -236,6 +238,7 @@ def link(us, paras, rows, how, bonus, report):
             by_num[b].append(j)
     pairs = []  # (entry, row, score, how)
     sims = {}
+    tws = {}
     for i, u in enumerate(us):
         # al-Baji quotes the Muwatta's text in his "(ص)" paragraph: that alone is compared. Elsewhere the comment's start,
         # where it quotes or retells its hadith.
@@ -244,6 +247,7 @@ def link(us, paras, rows, how, bonus, report):
         else:
             own_text = " ".join(paras[x][1] for x in range(u["start"], u["own"]))
         tw = set(words(own_text[:2500]))
+        tws[i] = tw
         total = sum(idf.get(w, 0) for w in tw) or 1.0
         cand = collections.Counter()
         for w in tw:
@@ -303,14 +307,22 @@ def link(us, paras, rows, how, bonus, report):
         _, prev, i, j, h = nodes[end]
         links[i] = (j, h)
         end = prev
+    if how == "sad":  # al-Baji: confirmed only where he quotes the hadith nearly word for word
+        for i, (j, h) in list(links.items()):
+            s = sims[(i, j)]
+            cover = len(tws[i] & hw[j]) / max(1, len(hw[j]))
+            other = max((v for (a, k), v in sims.items() if a == i and k != j), default=0.0)
+            if s >= 0.9 and cover >= 0.85 and s - other >= 0.2:
+                links[i] = (j, "q")
     c = collections.Counter(h for _, h in links.values())
     top = collections.defaultdict(float)
     for (i, j), s in sims.items():
         top[i] = max(top[i], s)
     doubt = sum(1 for i, (j, _) in links.items() if top[i] > sims[(i, j)] + 0.25)
     report.append("links where another hadith shares clearly more words: %d" % doubt)
-    report.append("entries %d, linked %d (number and text %d, number only %d, text only %d), hadiths %d, with a comment %d" % (
-        len(us), len(links), c["n"], c["a"], c["t"], n_rows, len({j for j, _ in links.values()})))
+    report.append("entries %d, linked %d (number and text %d, quoted word for word %d; not stored: number only %d, text only %d), "
+                  "hadiths %d, with a confirmed comment %d" % (
+        len(us), len(links), c["n"], c["q"], c["a"], c["t"], n_rows, len({j for j, h in links.values() if h in "nq"})))
     return links
 
 
@@ -357,6 +369,8 @@ def main(key, src, hadith_db, out_db, report_path):
         first = body[0]
         body = [[first[0], rx.sub("", first[1], count=1), first[2], first[3]]] + body[1:]
         j, h = links[i]
+        if h not in ("n", "q"):
+            continue
         num = str(u["num"]) if u["num"] is not None else ""
         out.execute("INSERT INTO entry VALUES (?, ?, ?, ?, ?, ?, ?)", (
             rows[j][0], h, num, body[0][2], body[-1][3], render(lead), render(body)))
