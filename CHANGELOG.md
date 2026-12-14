@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0
+
+- Narrator biographies: Taqrib al-Tahdhib by Ibn Hajar al-'Asqalani (ed. Muhammad 'Awwama), 8,522 narrators of the six books with 3,217 cross-references, as an optional download of 1 MB (5 MB on the phone). Search by name, with or without tashkeel, "ابن" or "بن", with or without "ال" ("حجاج بن منهال" finds حجاج بن المنهال). Each entry shows Ibn Hajar's verdict in his words (coloured only to help the eye), the narrator's generation, his death, the books that narrate from him with Ibn Hajar's symbols spelled out (خ البخاري، م مسلم، ع الستة…), and the full entry to copy or share with its number in the Taqrib.
+- "Narrators in the chain": a button on every hadith reads the names in its chain and shows, for each, the closest Taqrib entry, or the few it could be, or how many share the name. It goes by the name, the books each narrator is in, and the generations going down the chain. The page says plainly that it is a suggestion made by the app, to be checked.
+- Musnad Ahmad (Mu'assasat al-Risala edition, as you chose, 27,490 hadiths in its companion musnads) and Sunan al-Darimi (Dar al-Ta'sil edition, 3,530 hadiths, each also with its number in the Dar al-Bashair edition) in the Hadith tab, as a second optional download of 8 MB (27 MB on the phone). Their texts have no tashkeel and no rulings, as in the source. They are in the search, and "Similar texts" links them with the other books both ways (48,545 links).
+- The texts of these three books are from the OpenITI corpus, CC BY-NC-SA 4.0, credited in About; copies are kept in Itqan's repository. Each pack can be deleted on its own in Settings.
+- Fix: a book's chapter list showed the app's internal numbers beside each chapter for every book after al-Bukhari (Muslim's "Belief" read 7584–8019). It now shows the hadith numbers as cited (Muslim's Belief: 8–222).
+
 ## 1.5.0
 
 - Tafsir and i'rab, in seven books: al-Tafsir al-Muyassar, al-Mukhtasar, al-Sa'di, Ibn Kathir, al-Baghawi, al-Tabari, and the i'rab of the Quran by the Tafsir Center for Quranic Studies. Each book is an optional download of its own (from 0.6 MB for al-Muyassar to 9 MB for al-Tabari), made once, after which it works offline. Downloads resume if cut off and are checked before use.

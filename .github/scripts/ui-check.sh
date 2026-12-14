@@ -387,6 +387,69 @@ hadith_search en-hadith-search-prefix "صلاة الج"
 hadith_search en-hadith-search-many "قال"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
+# Musnad Ahmad and al-Darimi (a second download on the hadith home page), the narrators (Taqrib al-Tahdhib) and a
+# hadith's chain matched to them.
+to_tabs Today
+tap Hadith; sleep 1
+for i in 1 2 3 4 5; do dump; grep -q 'text="Download both books"' /tmp/ui.xml && break; swipe 50 80 50 25; sleep 1; done
+shot en-hadith-more-card
+if tap "Download both books"; then
+  t0=$(date +%s)
+  for i in $(seq 1 60); do sleep 3; dump; grep -q 'text="Download both books"\|text="Downloading\|text="Getting it ready' /tmp/ui.xml || break; done
+  for i in 1 2 3 4 5; do dump; grep -q 'text="Musnad Ahmad"' /tmp/ui.xml && break; swipe 50 80 50 25; sleep 1; done
+  if grep -q 'text="Musnad Ahmad"' /tmp/ui.xml; then note "Musnad Ahmad and al-Darimi ready after about $(( $(date +%s) - t0 )) s"; else note "WRONG: Musnad Ahmad not listed"; hadith_bad=1; fi
+  shot en-hadith-home-more
+  if tap "Musnad Ahmad"; then
+    shot en-hadith-ahmad
+    dump; first=$(grep -o 'text="مسند [^"]*"' /tmp/ui.xml | head -n 1 | sed 's/text="//;s/"$//')
+    if [ -n "$first" ] && tap "$first"; then sleep 2; shot en-hadith-ahmad-section; fi
+    adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+  else hadith_bad=1; fi
+  for i in 1 2 3 4 5; do dump; grep -q 'text="Sunan ad-Darimi"' /tmp/ui.xml && break; swipe 50 80 50 40; sleep 1; done
+  if tap "Sunan ad-Darimi"; then shot en-hadith-darimi; adb shell input keyevent KEYCODE_BACK; sleep 1; else hadith_bad=1; fi
+else
+  note "WRONG: no download button for Musnad Ahmad and al-Darimi"; hadith_bad=1
+fi
+hadith_search en-hadith-search-ahmad "الأعمال بالنية"
+# Results come in the order of the books, so Musnad Ahmad's are further down.
+for i in $(seq 1 30); do dump; grep -q 'Musnad Ahmad ·' /tmp/ui.xml && break; swipe 50 85 50 15; sleep 1; done
+if grep -q 'Musnad Ahmad ·' /tmp/ui.xml; then note "the search finds Musnad Ahmad"; shot en-hadith-search-ahmad-found; else note "WRONG: the search doesn't show Musnad Ahmad"; hadith_bad=1; fi
+adb shell input keyevent KEYCODE_BACK; sleep 1
+
+narrator_search() { # $1: shot name; $2: query
+  adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open "narrator-search:$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$2")" >/dev/null
+  sleep 4; shot "$1"; dump
+  local r
+  r=$(grep -o 'text="\(Results: [^"]*\|No entry[^"]*\)"' /tmp/ui.xml | head -n 1)
+  note "narrator search '$2': ${r:-no result line}"
+}
+narrator_search en-narrators-card "حجاج بن منهال"
+if tap "Download the narrators"; then
+  for i in $(seq 1 40); do sleep 3; dump; grep -q 'text="Download the narrators"\|text="Downloading\|text="Getting it ready' /tmp/ui.xml || break; done
+  sleep 2
+fi
+narrator_search en-narrators-hajjaj "حجاج بن منهال"
+grep -q 'text="Results: ' /tmp/ui.xml || { note "WRONG: no narrator found"; hadith_bad=1; }
+if tap_prefix "حجاج بن المنهال"; then
+  shot en-narrator-hajjaj
+  if has_text "Ibn Hajar's verdict"; then note "the narrator page shows Ibn Hajar's verdict"; else note "WRONG: no verdict on the narrator page"; hadith_bad=1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+else hadith_bad=1; fi
+narrator_search en-narrators-sufyan "سفيان بن عيينة"
+narrator_search en-narrators-none "زززز"
+# Back to the hadith home page (the tab keeps its own pages).
+for i in 1 2 3 4; do dump; grep -q 'text="Bookmarks"' /tmp/ui.xml && break; adb shell input keyevent KEYCODE_BACK; sleep 1; done
+swipe 50 25 50 80; sleep 1
+if tap "Sahih al-Bukhari" && tap Revelation; then
+  if tap "Narrators in the chain"; then
+    sleep 2; shot en-isnad
+    if has_text "Closest entry"; then note "the chain of Bukhari 1 is matched to the Taqrib"; else note "WRONG: no narrator matched in Bukhari 1"; hadith_bad=1; fi
+    swipe 50 80 50 25; sleep 1; shot en-isnad2
+    swipe 50 80 50 25; sleep 1; shot en-isnad3
+  else hadith_bad=1; fi
+fi
+to_tabs Today
+
 # Quran search, opened the same way; tapping a result opens its Mushaf page with the ayah marked.
 quran_search() { # $1: shot name; $2: query; $3: the result to tap, for example 2:255 (optional)
   adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open "quran-search:$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$2")" >/dev/null

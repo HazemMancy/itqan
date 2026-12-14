@@ -3,6 +3,7 @@ package com.hazem.itqan.hadith
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.hazem.itqan.BuildConfig
+import com.hazem.itqan.data.SinglePack
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -21,7 +22,11 @@ import org.json.JSONArray
 
 data class HadithBook(val id: Int, val key: String, val nameAr: String, val nameEn: String, val count: Int)
 
-data class HadithSection(val book: Int, val num: Int, val nameAr: String, val nameEn: String, val first: Int, val last: Int, val count: Int)
+/** A chapter of a book: [first] and [last] are the database ids of its hadiths, [firstNum] and [lastNum] their numbers as cited. */
+data class HadithSection(
+    val book: Int, val num: Int, val nameAr: String, val nameEn: String, val first: Int, val last: Int, val count: Int,
+    val firstNum: String = "", val lastNum: String = "",
+)
 
 /**
  * One hadith: [id] is its place in the database, [num] its number in its book (as the book's printed editions number it;
@@ -61,6 +66,33 @@ object HadithData {
     const val DISK_MB = 57
     private const val NAME = "hadith-v1.db"
     private const val TRIES = 4
+
+    /**
+     * The second pack: Musnad Ahmad (Mu'assasat al-Risala edition, books id 11) and Sunan al-Darimi (Dar al-Ta'sil
+     * edition, id 12), from the OpenITI corpus (CC BY-NC-SA 4.0), built by the workflow "Hadith and narrator packs".
+     * Same tables as the first pack; its hadith ids start at [MORE_FIRST_ID] so they never meet the first pack's, and its
+     * table "similar" holds its links both ways (with the first pack's texts and within itself). Kept in its own folder,
+     * so either pack can be deleted alone.
+     */
+    val MORE = SinglePack(
+        folder = "hadith-more",
+        name = "hadith-more-v1.db",
+        mirrors = listOf(
+            "https://github.com/HazemMancy/itqan/releases/download/hadith-more-v1/hadith-more-v1.db.gz",
+            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/hadith/more-v1/hadith-more-v1.db.gz",
+        ),
+        gzBytes = MORE_GZ_BYTES, gzSha256 = MORE_GZ_SHA256, bytes = MORE_DB_BYTES, sha256 = MORE_DB_SHA256,
+        downloadMb = MORE_DOWNLOAD_MB, diskMb = MORE_DISK_MB,
+    )
+    private const val MORE_GZ_SHA256 = "587af18cadb1a11042b7ec31ea282e1201941ce757e81f7c823cf3fa282d6076"
+    private const val MORE_GZ_BYTES = 8_055_418L
+    private const val MORE_DB_SHA256 = "2b54ae2bb7d3a0a3557ec30db41998a2cda7847ca3bf2d0dd0949612d748bc5f"
+    private const val MORE_DB_BYTES = 26_521_600L
+    private const val MORE_DOWNLOAD_MB = 8
+    private const val MORE_DISK_MB = 27
+    const val MORE_FIRST_ID = 100_001
+    /** The first book of the second pack; books from here on are read from it. */
+    const val MORE_FIRST_BOOK = 11
 
     sealed interface State {
         data object Missing : State
@@ -143,19 +175,49 @@ object HadithData {
             .also { db = it }
     }
 
-    fun books(context: Context): List<HadithBook> = booksCache ?: database(context).rawQuery(
+    private fun readBooks(db: SQLiteDatabase): List<HadithBook> = db.rawQuery(
         "SELECT id, key, name_ar, name_en, count FROM book ORDER BY id", null,
     ).use { c ->
         buildList { while (c.moveToNext()) add(HadithBook(c.getInt(0), c.getString(1), c.getString(2), c.getString(3), c.getInt(4))) }
-    }.also { booksCache = it }
+    }
+
+    /** The books on the phone: the first pack's, then the second pack's when it is here too. */
+    fun books(context: Context): List<HadithBook> {
+        val first = booksCache ?: readBooks(database(context)).also { booksCache = it }
+        val more = MORE.database(context)?.let { readBooks(it) } ?: emptyList()
+        return first + more
+    }
+
+    /** The books of the second pack, by key, before it is downloaded (shown on the home page with its download card). */
+    val MORE_KEYS = listOf("ahmad", "darimi")
+
+    private fun dbForBook(context: Context, book: Int): SQLiteDatabase? =
+        if (book >= MORE_FIRST_BOOK) MORE.database(context) else database(context)
+
+    private fun dbForId(context: Context, id: Int): SQLiteDatabase? =
+        if (id >= MORE_FIRST_ID) MORE.database(context) else database(context)
 
     fun book(context: Context, id: Int): HadithBook? = books(context).firstOrNull { it.id == id }
 
-    fun sections(context: Context, book: Int): List<HadithSection> = database(context).rawQuery(
-        "SELECT book, num, name_ar, name_en, first, last, count FROM section WHERE book = ? AND count > 0 ORDER BY num",
-        arrayOf(book.toString()),
-    ).use { c ->
-        buildList { while (c.moveToNext()) add(HadithSection(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3), c.getInt(4), c.getInt(5), c.getInt(6))) }
+    fun sections(context: Context, book: Int): List<HadithSection> {
+        val muslim = books(context).firstOrNull { it.id == book }?.key == "muslim"
+        // The numbers as the book cites them (Muslim by its Arabic numbering, as on the hadith cards).
+        val numCol = if (muslim) "COALESCE(NULLIF(arabic_num, ''), num)" else "num"
+        return dbForBook(context, book)?.rawQuery(
+            "SELECT s.book, s.num, s.name_ar, s.name_en, s.first, s.last, s.count, " +
+                "(SELECT $numCol FROM hadith WHERE id = s.first), (SELECT $numCol FROM hadith WHERE id = s.last) " +
+                "FROM section s WHERE s.book = ? AND s.count > 0 ORDER BY s.num",
+            arrayOf(book.toString()),
+        )?.use { c ->
+            buildList {
+                while (c.moveToNext()) add(
+                    HadithSection(
+                        c.getInt(0), c.getInt(1), c.getString(2), c.getString(3), c.getInt(4), c.getInt(5), c.getInt(6),
+                        (c.getString(7) ?: "").substringBefore('.'), (c.getString(8) ?: "").substringBefore('.'),
+                    ),
+                )
+            }
+        } ?: emptyList()
     }
 
     fun section(context: Context, book: Int, num: Int): HadithSection? = sections(context, book).firstOrNull { it.num == num }
@@ -170,27 +232,41 @@ object HadithData {
         } ?: emptyList(),
     )
 
-    fun hadiths(context: Context, book: Int, section: Int): List<Hadith> = database(context).rawQuery(
+    fun hadiths(context: Context, book: Int, section: Int): List<Hadith> = dbForBook(context, book)?.rawQuery(
         "SELECT $COLUMNS FROM hadith WHERE book = ? AND section = ? ORDER BY id", arrayOf(book.toString(), section.toString()),
-    ).use { c -> buildList { while (c.moveToNext()) add(read(c)) } }
+    )?.use { c -> buildList { while (c.moveToNext()) add(read(c)) } } ?: emptyList()
 
-    fun hadith(context: Context, id: Int): Hadith? = database(context).rawQuery(
+    fun hadith(context: Context, id: Int): Hadith? = dbForId(context, id)?.rawQuery(
         "SELECT $COLUMNS FROM hadith WHERE id = ?", arrayOf(id.toString()),
-    ).use { c -> if (c.moveToNext()) read(c) else null }
+    )?.use { c -> if (c.moveToNext()) read(c) else null }
 
     fun hadithsById(context: Context, ids: List<Int>): List<Hadith> {
         if (ids.isEmpty()) return emptyList()
-        val byId = database(context).rawQuery(
-            "SELECT $COLUMNS FROM hadith WHERE id IN (${ids.joinToString(",")})", null,
-        ).use { c -> buildMap { while (c.moveToNext()) read(c).let { put(it.id, it) } } }
+        val byId = HashMap<Int, Hadith>()
+        for ((more, part) in ids.groupBy { it >= MORE_FIRST_ID }) {
+            val db = (if (more) MORE.database(context) else database(context)) ?: continue
+            db.rawQuery("SELECT $COLUMNS FROM hadith WHERE id IN (${part.joinToString(",")})", null)
+                .use { c -> while (c.moveToNext()) read(c).let { byId[it.id] = it } }
+        }
         return ids.mapNotNull { byId[it] }
     }
 
+    /** Both packs that are on the phone (the second one only when downloaded). */
+    private fun allDbs(context: Context): List<SQLiteDatabase> = listOfNotNull(database(context), MORE.database(context))
+
     /** The texts in other books with the same wording, best first (one per book at most). */
     fun similar(context: Context, id: Int): List<SimilarHadith> {
-        val pairs = database(context).rawQuery(
-            "SELECT b, score FROM similar WHERE a = ? ORDER BY score DESC", arrayOf(id.toString()),
-        ).use { c -> buildList { while (c.moveToNext()) add(c.getInt(0) to c.getInt(1)) } }
+        val best = HashMap<Int, Int>()
+        for (db in allDbs(context)) {
+            db.rawQuery("SELECT b, score FROM similar WHERE a = ?", arrayOf(id.toString())).use { c ->
+                while (c.moveToNext()) {
+                    val b = c.getInt(0)
+                    val s = c.getInt(1)
+                    if (s > (best[b] ?: -1)) best[b] = s
+                }
+            }
+        }
+        val pairs = best.entries.sortedByDescending { it.value }.map { it.key to it.value }
         val found = hadithsById(context, pairs.map { it.first }).associateBy { it.id }
         return pairs.mapNotNull { (b, s) -> found[b]?.let { SimilarHadith(it, s) } }.sortedBy { it.hadith.book }
     }
@@ -198,9 +274,12 @@ object HadithData {
     /** How many texts in other books share this one's wording, for the ids given. */
     fun similarCounts(context: Context, ids: List<Int>): Map<Int, Int> {
         if (ids.isEmpty()) return emptyMap()
-        return database(context).rawQuery(
-            "SELECT a, COUNT(*) FROM similar WHERE a IN (${ids.joinToString(",")}) GROUP BY a", null,
-        ).use { c -> buildMap { while (c.moveToNext()) put(c.getInt(0), c.getInt(1)) } }
+        val out = HashMap<Int, Int>()
+        for (db in allDbs(context)) {
+            db.rawQuery("SELECT a, COUNT(*) FROM similar WHERE a IN (${ids.joinToString(",")}) GROUP BY a", null)
+                .use { c -> while (c.moveToNext()) out[c.getInt(0)] = (out[c.getInt(0)] ?: 0) + c.getInt(1) }
+        }
+        return out
     }
 
     data class SearchResult(val hadiths: List<Hadith>, val total: Int, val limited: Boolean)
@@ -222,12 +301,15 @@ object HadithData {
         }
         val out = ArrayList<Hadith>()
         var total = 0
-        database(context).rawQuery(sql, arrayOf(match)).use { c ->
-            while (c.moveToNext()) {
-                val h = read(c)
-                if (withTashkeel && !HadithText.matchesWithTashkeel(h.text, query)) continue
-                total++
-                if (out.size < limit) out.add(h)
+        val dbs = if (book != null) listOfNotNull(dbForBook(context, book)) else allDbs(context)
+        for (db in dbs) {
+            db.rawQuery(sql, arrayOf(match)).use { c ->
+                while (c.moveToNext()) {
+                    val h = read(c)
+                    if (withTashkeel && !HadithText.matchesWithTashkeel(h.text, query)) continue
+                    total++
+                    if (out.size < limit) out.add(h)
+                }
             }
         }
         return SearchResult(out, total, total > out.size)

@@ -1,0 +1,105 @@
+package com.hazem.itqan.data
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * One optional SQLite pack kept in our repository (a prerelease and the branch "resources"): its own folder under the
+ * app's files, its own download state, and a read-only database once it is on the phone. Deleting it touches nothing else.
+ */
+class SinglePack(
+    private val folder: String,
+    private val name: String,
+    private val mirrors: List<String>,
+    private val gzBytes: Long,
+    private val gzSha256: String,
+    val bytes: Long,
+    private val sha256: String,
+    /** Sizes shown before the download: the download and the space it takes on the phone, in megabytes. */
+    val downloadMb: Int,
+    val diskMb: Int,
+) {
+    sealed interface State {
+        data object Missing : State
+        data class Downloading(val fraction: Float, val unpacking: Boolean = false) : State
+        data object Ready : State
+        data class Failed(val message: String?) : State
+    }
+
+    private val _state = MutableStateFlow<State>(State.Missing)
+    val state: StateFlow<State> = _state.asStateFlow()
+    val ready: Boolean get() = _state.value == State.Ready
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var job: Job? = null
+    @Volatile private var db: SQLiteDatabase? = null
+
+    private fun dir(context: Context) = File(context.applicationContext.filesDir, folder)
+    private fun dbFile(context: Context) = File(dir(context), name)
+    private fun gzPart(context: Context) = File(dir(context), "$name.gz.part")
+
+    /** Looks at what is on the phone: Ready when the database is there whole. Files of another version go. */
+    @Synchronized
+    fun refresh(context: Context) {
+        if (job?.isActive == true || _state.value == State.Ready) return
+        dir(context).listFiles()?.forEach { if (it.name != name && it.name != gzPart(context).name) it.delete() }
+        val f = dbFile(context)
+        _state.value = if (f.isFile && f.length() == bytes) State.Ready
+        else if (_state.value is State.Failed) _state.value else State.Missing
+    }
+
+    /** Downloads the pack (resuming a download cut off before) unless it's already here. */
+    @Synchronized
+    fun ensure(context: Context) {
+        refresh(context)
+        if (_state.value == State.Ready || job?.isActive == true) return
+        _state.value = State.Downloading(0f)
+        job = scope.launch {
+            try {
+                dir(context).mkdirs()
+                PackDownload(mirrors, gzBytes, gzSha256, bytes, sha256).run(
+                    gzPart(context), dbFile(context),
+                    progress = { _state.value = State.Downloading(it) },
+                    unpacking = { _state.value = State.Downloading(1f, unpacking = true) },
+                )
+                _state.value = State.Ready
+            } catch (e: Throwable) {
+                _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    fun delete(context: Context) {
+        synchronized(this) { job?.cancel() }
+        scope.launch {
+            synchronized(this@SinglePack) {
+                db?.close()
+                db = null
+                dir(context).listFiles()?.forEach { it.delete() }
+            }
+            _state.value = State.Missing
+        }
+    }
+
+    /** The database, or null while the pack isn't on the phone. Call off the main thread. */
+    fun database(context: Context): SQLiteDatabase? {
+        db?.let { if (it.isOpen) return it }
+        return synchronized(this) {
+            db?.takeIf { it.isOpen } ?: run {
+                val f = dbFile(context)
+                if (!f.isFile || f.length() != bytes) null
+                else SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS)
+                    .also { db = it }
+            }
+        }
+    }
+}

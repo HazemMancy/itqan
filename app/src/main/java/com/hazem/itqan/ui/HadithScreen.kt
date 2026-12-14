@@ -80,12 +80,14 @@ import kotlinx.coroutines.withContext
 /*
  * The hadith tab. Its pages are kept on a small stack of strings so that Back walks back through them and they survive
  * rotation: "home", "book:<id>", "section:<book>:<num>:<hadith id to show first, or 0>", "search", "bookmarks",
- * "similar:<hadith id>".
+ * "similar:<hadith id>", and the narrator pages (NarratorScreen.kt) "narrators", "narrator:<id>", "isnad:<hadith id>".
  */
 
 /** A search to open in the hadith tab (from a link into the app: "hadith-search:<query, URL-encoded>"). */
 object HadithOpen {
     val search = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    /** A narrator search ("narrator-search:<name, URL-encoded>"). */
+    val narrators = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 }
 
 @Composable
@@ -103,6 +105,7 @@ fun HadithScreen() {
     var stack by rememberSaveable { mutableStateOf(listOf("home")) }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(0) }
+    var narratorQuery by rememberSaveable { mutableStateOf("") }
     val push: (String) -> Unit = { stack = stack + it }
     val pop: () -> Unit = { stack = stack.dropLast(1) }
     BackHandler(enabled = stack.size > 1) { pop() }
@@ -113,23 +116,36 @@ fun HadithScreen() {
         query = q
         if (stack.last() != "search") stack = stack + "search"
     }
+    val askedNarrator by HadithOpen.narrators.collectAsState()
+    LaunchedEffect(askedNarrator) {
+        val q = askedNarrator ?: return@LaunchedEffect
+        HadithOpen.narrators.value = null
+        narratorQuery = q
+        if (stack.last() != "narrators") stack = stack + "narrators"
+    }
     val page = stack.last()
     val parts = page.split(':')
     when (parts[0]) {
         "book" -> HadithBookPage(parts[1].toInt(), onBack = pop, onSection = { push("section:${parts[1]}:$it:0") })
-        "section" -> HadithSectionPage(parts[1].toInt(), parts[2].toInt(), parts[3].toInt(), onBack = pop, onSimilar = { push("similar:$it") })
+        "section" -> HadithSectionPage(parts[1].toInt(), parts[2].toInt(), parts[3].toInt(), onBack = pop, onSimilar = { push("similar:$it") }, onIsnad = { push("isnad:$it") })
         "search" -> HadithSearchPage(
             query, { query = it }, filter, { filter = it }, onBack = pop,
-            onOpen = { h -> push("section:${h.book}:${h.section}:${h.id}") }, onSimilar = { push("similar:$it") },
+            onOpen = { h -> push("section:${h.book}:${h.section}:${h.id}") }, onSimilar = { push("similar:$it") }, onIsnad = { push("isnad:$it") },
         )
-        "bookmarks" -> HadithBookmarksPage(onBack = pop, onOpen = { h -> push("section:${h.book}:${h.section}:${h.id}") }, onSimilar = { push("similar:$it") })
-        "similar" -> HadithSimilarPage(parts[1].toInt(), onBack = pop, onOpen = { h -> push("section:${h.book}:${h.section}:${h.id}") })
+        "bookmarks" -> HadithBookmarksPage(
+            onBack = pop, onOpen = { h -> push("section:${h.book}:${h.section}:${h.id}") }, onSimilar = { push("similar:$it") }, onIsnad = { push("isnad:$it") },
+        )
+        "similar" -> HadithSimilarPage(parts[1].toInt(), onBack = pop, onOpen = { h -> push("section:${h.book}:${h.section}:${h.id}") }, onIsnad = { push("isnad:$it") })
+        "narrators" -> NarratorSearchPage(narratorQuery, { narratorQuery = it }, onBack = pop, onOpen = { push("narrator:$it") })
+        "narrator" -> NarratorPage(parts[1].toInt(), onBack = pop, onSearch = { narratorQuery = it; push("narrators") })
+        "isnad" -> IsnadPage(parts[1].toInt(), onBack = pop, onOpen = { push("narrator:$it") }, onSearch = { narratorQuery = it; push("narrators") })
         else -> HadithHome(
             query, { query = it },
             onSearch = { push("search") },
             onBook = { push("book:$it") },
             onBookmarks = { push("bookmarks") },
             onContinue = { push("section:${it.book}:${it.section}:${it.id}") },
+            onNarrators = { push("narrators") },
         )
     }
 }
@@ -242,10 +258,15 @@ private fun HadithHome(
     onBook: (Int) -> Unit,
     onBookmarks: () -> Unit,
     onContinue: (LastRead) -> Unit,
+    onNarrators: () -> Unit,
 ) {
     val context = LocalContext.current
     val arabic = isArabic()
-    val books by produceState<List<HadithBook>>(emptyList()) { value = withContext(Dispatchers.IO) { HadithData.books(context) } }
+    val moreState by HadithData.MORE.state.collectAsState()
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { HadithData.MORE.refresh(context) } }
+    val books by produceState<List<HadithBook>>(emptyList(), moreState == com.hazem.itqan.data.SinglePack.State.Ready) {
+        value = withContext(Dispatchers.IO) { HadithData.books(context) }
+    }
     val bookmarks by HadithPrefs.bookmarks.collectAsState()
     val last by HadithPrefs.lastRead.collectAsState()
     val lastLabel by produceState<String?>(null, last, books) {
@@ -276,6 +297,26 @@ private fun HadithHome(
                 )
             }
         }
+        item {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Palette.Card, RoundedCornerShape(18.dp))
+                    .clickable(onClick = onNarrators)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(42.dp).background(Palette.NextBg, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                    Icon(ItqanIcons.People, contentDescription = null, tint = Palette.GoldText, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.rijal_title), style = MaterialTheme.typography.titleMedium, color = Palette.Ink)
+                    Text(stringResource(R.string.rijal_subtitle), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                }
+                Icon(ItqanIcons.ChevronEnd, contentDescription = null, tint = Palette.Muted)
+            }
+        }
         item { Text(stringResource(R.string.hadith_books), style = MaterialTheme.typography.titleMedium, color = Palette.Ink, modifier = Modifier.padding(top = 6.dp, start = 4.dp)) }
         items(books, key = { it.id }) { b ->
             Row(
@@ -297,6 +338,7 @@ private fun HadithHome(
                 Icon(ItqanIcons.ChevronEnd, contentDescription = null, tint = Palette.Muted)
             }
         }
+        if (moreState != com.hazem.itqan.data.SinglePack.State.Ready) item { MorePackCard() }
         item {
             Text(stringResource(R.string.hadith_source_short), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
         }
@@ -349,7 +391,7 @@ private fun HadithBookPage(bookId: Int, onBack: () -> Unit, onSection: (Int) -> 
                 Column(Modifier.weight(1f)) {
                     Text(if (arabic) s.nameAr else s.nameEn, style = MaterialTheme.typography.titleSmall, color = Palette.Ink)
                     Text(
-                        localDigits(if (s.first == s.last) "${s.first}" else "${s.first}–${s.last}", arabic) + " · " + hadithCount(s.count),
+                        (if (s.firstNum.isEmpty()) "" else localDigits(if (s.firstNum == s.lastNum || s.lastNum.isEmpty()) s.firstNum else "${s.firstNum}–${s.lastNum}", arabic) + " · ") + hadithCount(s.count),
                         style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
                     )
                 }
@@ -373,7 +415,7 @@ private suspend fun cardInfo(context: android.content.Context, hadiths: List<Had
 }
 
 @Composable
-private fun HadithSectionPage(bookId: Int, sectionNum: Int, focusId: Int, onBack: () -> Unit, onSimilar: (Int) -> Unit) {
+private fun HadithSectionPage(bookId: Int, sectionNum: Int, focusId: Int, onBack: () -> Unit, onSimilar: (Int) -> Unit, onIsnad: (Int) -> Unit) {
     val context = LocalContext.current
     val arabic = isArabic()
     val data by produceState<Pair<List<Hadith>, CardInfo>?>(null, bookId, sectionNum) {
@@ -411,7 +453,7 @@ private fun HadithSectionPage(bookId: Int, sectionNum: Int, focusId: Int, onBack
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(d.first, key = { it.id }) { h ->
-                HadithCard(h, d.second, showBook = false, highlight = null, onSimilar = onSimilar, onOpen = null, focused = h.id == focusId)
+                HadithCard(h, d.second, showBook = false, highlight = null, onSimilar = onSimilar, onOpen = null, focused = h.id == focusId, onIsnad = onIsnad)
             }
         }
     }
@@ -426,6 +468,7 @@ private fun HadithSearchPage(
     onBack: () -> Unit,
     onOpen: (Hadith) -> Unit,
     onSimilar: (Int) -> Unit,
+    onIsnad: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     val arabic = isArabic()
@@ -471,7 +514,7 @@ private fun HadithSearchPage(
                         )
                     }
                     items(r.first.hadiths, key = { it.id }) { h ->
-                        HadithCard(h, r.second, showBook = true, highlight = query, onSimilar = onSimilar, onOpen = onOpen)
+                        HadithCard(h, r.second, showBook = true, highlight = query, onSimilar = onSimilar, onOpen = onOpen, onIsnad = onIsnad)
                     }
                 }
             }
@@ -497,7 +540,7 @@ internal fun Note(text: String) {
 }
 
 @Composable
-private fun HadithBookmarksPage(onBack: () -> Unit, onOpen: (Hadith) -> Unit, onSimilar: (Int) -> Unit) {
+private fun HadithBookmarksPage(onBack: () -> Unit, onOpen: (Hadith) -> Unit, onSimilar: (Int) -> Unit, onIsnad: (Int) -> Unit) {
     val context = LocalContext.current
     val ids by HadithPrefs.bookmarks.collectAsState()
     // Read once when the page opens, so a card taken off the list stays until the page is left (and can be put back).
@@ -512,13 +555,13 @@ private fun HadithBookmarksPage(onBack: () -> Unit, onOpen: (Hadith) -> Unit, on
         when {
             d == null -> item { Loading() }
             d.first.isEmpty() -> item { Note(stringResource(R.string.hadith_bookmarks_empty)) }
-            else -> items(d.first, key = { it.id }) { h -> HadithCard(h, d.second, showBook = true, highlight = null, onSimilar = onSimilar, onOpen = onOpen) }
+            else -> items(d.first, key = { it.id }) { h -> HadithCard(h, d.second, showBook = true, highlight = null, onSimilar = onSimilar, onOpen = onOpen, onIsnad = onIsnad) }
         }
     }
 }
 
 @Composable
-private fun HadithSimilarPage(id: Int, onBack: () -> Unit, onOpen: (Hadith) -> Unit) {
+private fun HadithSimilarPage(id: Int, onBack: () -> Unit, onOpen: (Hadith) -> Unit, onIsnad: (Int) -> Unit) {
     val context = LocalContext.current
     val data by produceState<Triple<Hadith?, List<Pair<Hadith, Int>>, CardInfo>?>(null, id) {
         value = withContext(Dispatchers.IO) {
@@ -533,7 +576,7 @@ private fun HadithSimilarPage(id: Int, onBack: () -> Unit, onOpen: (Hadith) -> U
             item { Loading() }
             return@HadithPage
         }
-        d.first?.let { h -> item { HadithCard(h, d.third, showBook = true, highlight = null, onSimilar = null, onOpen = onOpen, focused = true) } }
+        d.first?.let { h -> item { HadithCard(h, d.third, showBook = true, highlight = null, onSimilar = null, onOpen = onOpen, focused = true, onIsnad = onIsnad) } }
         item {
             Row(
                 Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(12.dp),
@@ -546,7 +589,7 @@ private fun HadithSimilarPage(id: Int, onBack: () -> Unit, onOpen: (Hadith) -> U
         }
         if (d.second.isEmpty()) item { Note(stringResource(R.string.hadith_similar_none)) }
         items(d.second, key = { it.first.id }) { (h, _) ->
-            HadithCard(h, d.third, showBook = true, highlight = null, onSimilar = null, onOpen = onOpen)
+            HadithCard(h, d.third, showBook = true, highlight = null, onSimilar = null, onOpen = onOpen, onIsnad = onIsnad)
         }
     }
 }
@@ -564,6 +607,7 @@ private fun HadithCard(
     onSimilar: ((Int) -> Unit)?,
     onOpen: ((Hadith) -> Unit)?,
     focused: Boolean = false,
+    onIsnad: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val arabic = isArabic()
@@ -572,6 +616,7 @@ private fun HadithCard(
     val bookmarks by HadithPrefs.bookmarks.collectAsState()
     val marked = h.id in bookmarks
     val number = HadithText.citedNumber(h, book.key)
+    val other = HadithText.otherNumber(h, book.key)
     val text: AnnotatedString = remember(h.id, highlight) {
         val ranges = highlight?.takeIf { it.isNotBlank() }?.let { HadithText.highlights(h.text, it) }.orEmpty()
         buildAnnotatedString {
@@ -583,6 +628,10 @@ private fun HadithCard(
     ItqanCard(background = if (focused) Palette.NextBg else Palette.Card, padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Chip(localDigits(number, arabic), Palette.GreenText, Palette.GreenTint)
+            if (other != null) {
+                Spacer(Modifier.width(6.dp))
+                Chip(stringResource(R.string.hadith_bashair, localDigits(other, arabic)), Palette.Muted, Palette.Cream)
+            }
             Spacer(Modifier.width(8.dp))
             Text(
                 if (showBook) listOfNotNull(if (arabic) book.nameAr else book.nameEn, section?.let { if (arabic) it.nameAr else it.nameEn }).distinct().joinToString(" · ")
@@ -609,6 +658,9 @@ private fun HadithCard(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             IconButton(onClick = { copyText(context, share, R.string.hadith_copied) }) { Icon(ItqanIcons.Copy, contentDescription = stringResource(R.string.ayah_copy), tint = Palette.GreenText) }
             IconButton(onClick = { shareText(context, share) }) { Icon(ItqanIcons.Share, contentDescription = stringResource(R.string.ayah_share), tint = Palette.GreenText) }
+            if (onIsnad != null) {
+                IconButton(onClick = { onIsnad(h.id) }) { Icon(ItqanIcons.People, contentDescription = stringResource(R.string.isnad_title), tint = Palette.GreenText) }
+            }
             Spacer(Modifier.weight(1f))
             val similar = info.similar[h.id] ?: 0
             if (onSimilar != null && similar > 0) {

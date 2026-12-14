@@ -53,6 +53,16 @@ The Mushaf view draws the 1421 H Madinah Mushaf (Hafs, 604 pages of 15 lines) as
 
 The seven books of tafsir and i'rab (al-Tafsir al-Muyassar, al-Mukhtasar fi Tafsir al-Quran, Taysir al-Karim al-Rahman by al-Sa'di, Tafsir al-Quran al-'Azim by Ibn Kathir, Ma'alim al-Tanzil by al-Baghawi, Jami' al-Bayan by al-Tabari, and the Center's i'rab of the Quran) come from the database of the Tafsir Center for Quranic Studies (https://tafsir.net), the file `quran.db` of the dataset tafsircenter/tafsir-mcp-data on Hugging Face (revision dbbfa77518a724a10e72d8d7fd48d2d36a50fa9e), licensed under Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/). Changes: `.github/scripts/tafsir.py` makes one SQLite file per book, turns the HTML into plain text with the Quran quotations and marked words kept as marks, and keeps the editors' footnotes apart from the text; the wording is not changed. The files are optional downloads, kept in this repository's `tafsir-v1` release and on the `resources` branch, and the app checks each against its size and SHA-256.
 
+## Musnad Ahmad, Sunan al-Darimi and Taqrib al-Tahdhib: OpenITI
+
+Two optional downloads are built by `.github/workflows/hadith-more.yml` from the OpenITI corpus (https://github.com/OpenITI), licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (https://creativecommons.org/licenses/by-nc-sa/4.0/), read at pinned commits:
+
+- `0241IbnHanbal.Musnad.Shamela0025794-ara1` (repository 0250AH, commit f696aad3d7ebc3c4fcaf0ef9f8fd6d17df736797): Musnad Ahmad, Mu'assasat al-Risala edition (ed. Shu'ayb al-Arna'ut and others, 1421/2001).
+- `0255CabdAllahDarimi.Sunan.ShamAY0038095-ara4` (repository 0275AH, commit bcd338b0a4d98cfda90ff189320ddc4142e0f992): Sunan al-Darimi, Dar al-Ta'sil edition (1436/2015), with the Dar al-Bashair numbers.
+- `0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1.completed` (repository 0875AH, commit 84bcccb29e25e83b29d8a662c20a088d0d278a43): Taqrib al-Tahdhib by Ibn Hajar al-'Asqalani, ed. Muhammad 'Awwama (Dar al-Rashid, 1406/1986).
+
+Changes: `.github/scripts/hadith_more.py` and `.github/scripts/rijal.py` remove page and manuscript marks, split the texts into hadiths and entries, add search indexes and links to similar texts, and pick Ibn Hajar's verdict, generation, death and book symbols out of each entry; the wording is not changed. The packs `hadith-more-v1` and `rijal-v1` are shared under the same licence, kept in this repository's releases of those names and on the `resources` branch, and the app checks each against its size and SHA-256. They are used without charge; Itqan has no ads or payments.
+
 ## Mushaf quarters: fawazahmed0/quran-api
 
 `app/src/main/java/com/hazem/itqan/data/Mushaf.kt` lists the first ayah of each of the 240 quarters (rub') of the Mushaf, generated from `info.json` of fawazahmed0/quran-api (https://github.com/fawazahmed0/quran-api), released into the public domain under the Unlicense.
