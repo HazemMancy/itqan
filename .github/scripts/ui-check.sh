@@ -440,14 +440,70 @@ narrator_search en-narrators-none "زززز"
 # Back to the hadith home page (the tab keeps its own pages).
 for i in 1 2 3 4; do dump; grep -q 'text="Bookmarks"' /tmp/ui.xml && break; adb shell input keyevent KEYCODE_BACK; sleep 1; done
 swipe 50 25 50 80; sleep 1
+# A hadith's own page (1.7.0): the narrators coloured in the text, then its five tabs. The sharh of al-Bukhari (Fath
+# al-Bari, 8 MB) downloads from its card; the narrators tab opens a narrator's page with its own tabs, where Tahdhib
+# al-Tahdhib and al-Kashif download.
+# Taps the first node with text after the first node whose text is $1 (the entry under a label).
+tap_after() {
+  dump
+  local xy
+  xy=$(python3 - "$1" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+seen = False
+for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
+    t = n.get("text") or ""
+    if not seen:
+        seen = t == sys.argv[1]; continue
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
+    if t and m:
+        x1, y1, x2, y2 = map(int, m.groups()); print((x1 + x2) // 2, (y1 + y2) // 2); sys.exit(0)
+sys.exit(1)
+PY
+) || { note "nothing found after: $1"; return 1; }
+  adb shell input tap $xy; sleep 2
+}
+wait_pack() { # waits until a download card's button and progress are gone
+  local i
+  for i in $(seq 1 60); do sleep 3; dump; grep -q "text=\"$1\"\|text=\"Downloading\|text=\"Getting it ready" /tmp/ui.xml || return 0; done
+  note "WRONG: '$1' still downloading after 180 s"; hadith_bad=1
+}
 if tap "Sahih al-Bukhari" && tap Revelation; then
-  if tap "Narrators in the chain"; then
-    sleep 2; shot en-isnad
-    if has_text "Closest entry"; then note "the chain of Bukhari 1 is matched to the Taqrib"; else note "WRONG: no narrator matched in Bukhari 1"; hadith_bad=1; fi
-    swipe 50 80 50 25; sleep 1; shot en-isnad2
-    swipe 50 80 50 25; sleep 1; shot en-isnad3
-  else hadith_bad=1; fi
+  if tap "Sharh and takhrij"; then
+    sleep 2; shot en-hadith-page
+    if has_text "Download the commentary"; then
+      tap "Download the commentary"; t0=$(date +%s); wait_pack "Download the commentary"
+      note "Fath al-Bari ready after about $(( $(date +%s) - t0 )) s"
+    fi
+    sleep 1; shot en-hadith-sharh
+    if has_text "Fath al-Bari"; then note "the sharh tab shows Fath al-Bari"; else note "WRONG: no Fath al-Bari on the sharh tab"; hadith_bad=1; fi
+    swipe 50 80 50 25; sleep 1; shot en-hadith-sharh2
+    swipe 50 25 50 80; sleep 1
+    if tap Takhrij; then sleep 2; shot en-hadith-takhrij; swipe 50 80 50 30; sleep 1; shot en-hadith-takhrij2; swipe 50 30 50 80; sleep 1; else hadith_bad=1; fi
+    if tap Ruling; then sleep 1; shot en-hadith-ruling; else hadith_bad=1; fi
+    if tap "My notes"; then sleep 1; shot en-hadith-notes; else hadith_bad=1; fi
+    if tap Narrators; then
+      sleep 2; shot en-isnad
+      if has_text "Closest entry"; then note "the chain of Bukhari 1 is matched to the Taqrib"; else note "WRONG: no narrator matched in Bukhari 1"; hadith_bad=1; fi
+      swipe 50 80 50 30; sleep 1; shot en-isnad2
+      swipe 50 30 50 80; sleep 1
+      if tap_after "Closest entry"; then
+        sleep 2; shot en-narrator-card
+        if tap "Scholars' sayings"; then
+          sleep 1; shot en-narrator-sayings
+          if tap "Download Tahdhib and al-Kashif"; then t0=$(date +%s); wait_pack "Download Tahdhib and al-Kashif"; note "Tahdhib and al-Kashif ready after about $(( $(date +%s) - t0 )) s"; fi
+          sleep 1; shot en-narrator-sayings2
+          if has_text "al-Kashif" || has_text "Tahdhib al-Tahdhib"; then note "the sayings tab shows al-Kashif or Tahdhib"; else note "WRONG: no Kashif or Tahdhib on the sayings tab"; hadith_bad=1; fi
+          swipe 50 80 50 25; sleep 1; shot en-narrator-sayings3
+        else hadith_bad=1; fi
+        if tap Sources; then sleep 1; shot en-narrator-sources; else hadith_bad=1; fi
+        if tap Card; then sleep 1; shot en-narrator-card2; fi
+        adb shell input keyevent KEYCODE_BACK; sleep 1
+      else note "WRONG: no narrator row to open in Bukhari 1"; hadith_bad=1; fi
+    else hadith_bad=1; fi
+  else note "WRONG: no Sharh and takhrij button"; hadith_bad=1; fi
 fi
+crashed && { note "WRONG: crash on the hadith page"; hadith_bad=1; }
 to_tabs Today
 
 # Quran search, opened the same way; tapping a result opens its Mushaf page with the ayah marked.
