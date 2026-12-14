@@ -542,7 +542,7 @@
     <string name="adhkar_waking">الاستيقاظ</string>
     <string name="adhkar_restart">من البداية</string>
     <string name="adhkar_done_of">%1$s من %2$s</string>
-    <string name="adhkar_tap_hint">اضغط على الذكر للعد، واضغط مطولًا على أي نص لتحديده ونسخه.</string>
+    <string name="adhkar_tap_hint">اضغط على الذكر للعد، واضغط مطولاً للنسخ أو المشاركة</string>
     <string name="dhikr_copied">نُسخ الذكر</string>
     <string name="tasbih">المسبحة</string>
     <string name="tasbih_after_prayer">بعد الصلاة</string>

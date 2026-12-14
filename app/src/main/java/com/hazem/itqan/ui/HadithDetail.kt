@@ -168,7 +168,7 @@ internal fun HadithDetailPage(id: Int, onBack: () -> Unit, onOpenInBook: (Hadith
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "card") {
-                HadithCard(d.h, d.info, showBook = false, highlight = null, onSimilar = null, onOpen = onOpenInBook, onIsnad = nav?.isnad, inDetails = true)
+                DisableSelection { HadithCard(d.h, d.info, showBook = false, highlight = null, onSimilar = null, onOpen = onOpenInBook, onIsnad = nav?.isnad, inDetails = true) }
             }
             item(key = "tabs") {
                 DisableSelection { PillTabs(DetailTab.entries.map { stringResource(it.label) }, tab) { tab = it } }

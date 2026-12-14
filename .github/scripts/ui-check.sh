@@ -452,7 +452,7 @@ wait_pack() { # waits until a download card's button and progress are gone
 if tap "Sahih al-Bukhari" && tap Revelation; then
   if tap "Sharh and takhrij"; then
     sleep 2; shot en-hadith-page
-    # 1.7.2: press and hold the hadith text to select it with Android's own Copy, with no pop-up from the app.
+    # 1.7.2: holding the hadith opens it whole with its source to copy or share (as an ayah in the Mushaf).
     dump
     if xy=$(python3 -I - /tmp/ui.xml <<'PY'
 import re, sys, xml.etree.ElementTree as ET
@@ -465,11 +465,11 @@ else:
     sys.exit(1)
 PY
     ); then
-      adb shell input swipe $xy $xy 1500; sleep 1; dump; shot en-hadith-select
-      if grep -q 'text="Copy"\|content-desc="Copy"' /tmp/ui.xml; then
-        note "holding the hadith text selects it and shows Android's Copy"
+      adb shell input swipe $xy $xy 1500; sleep 1; dump; shot en-hadith-hold
+      if grep -q 'text="Copy"' /tmp/ui.xml && grep -q 'text="Share"' /tmp/ui.xml && grep -q 'text="Sahih al-Bukhari · ' /tmp/ui.xml; then
+        note "holding the hadith opens it with its source to copy or share"
         tap Copy; sleep 1
-      else note "WRONG: holding the hadith text shows no Copy"; hadith_bad=1; fi
+      else note "WRONG: holding the hadith opens no copy and share"; hadith_bad=1; fi
       crashed && { note "WRONG: crash after selecting the hadith text"; hadith_bad=1; }
     else note "WRONG: the hadith text is not on the page"; hadith_bad=1; fi
     if has_text "Download the commentary"; then
@@ -479,6 +479,28 @@ PY
     sleep 1; shot en-hadith-sharh
     if has_text "Fath al-Bari"; then note "the sharh tab shows Fath al-Bari"; else note "WRONG: no Fath al-Bari on the sharh tab"; hadith_bad=1; fi
     swipe 50 80 50 25; sleep 1; shot en-hadith-sharh2
+    # 1.7.2: the sharh is selected with Android's own text selection (Copy, Select all), not an app pop-up.
+    dump
+    if xy=$(python3 -I - /tmp/ui.xml <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+best = None
+for n in ET.parse(sys.argv[1]).getroot().iter("node"):
+    t = n.get("text") or ""
+    b = list(map(int, re.findall(r"\d+", n.get("bounds", "") or "0 0 0 0")))
+    if len(t) > 80 and len(b) == 4 and b[3] - b[1] > 60 and (best is None or len(t) > best[0]):
+        best = (len(t), b)
+if best is None:
+    sys.exit(1)
+x1, y1, x2, y2 = best[1]
+print((x1 + x2) // 2, y1 + (y2 - y1) // 2)
+PY
+    ); then
+      adb shell input swipe $xy $xy 1500; sleep 1; dump; shot en-sharh-select
+      if grep -q 'text="Select all"\|content-desc="Select all"' /tmp/ui.xml && grep -q 'text="Copy"\|content-desc="Copy"' /tmp/ui.xml; then
+        note "holding the sharh selects its text with Android's own Copy"
+        tap Copy; sleep 1
+      else note "WRONG: holding the sharh shows no text selection"; hadith_bad=1; fi
+    else note "WRONG: no sharh paragraph on screen"; hadith_bad=1; fi
     swipe 50 25 50 80; sleep 1
     if tap Takhrij; then sleep 2; shot en-hadith-takhrij; swipe 50 80 50 30; sleep 1; shot en-hadith-takhrij2; swipe 50 30 50 80; sleep 1; else hadith_bad=1; fi
     if tap Ruling; then sleep 1; shot en-hadith-ruling; else hadith_bad=1; fi

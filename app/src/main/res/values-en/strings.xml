@@ -531,7 +531,7 @@
     <string name="adhkar_waking">Waking up</string>
     <string name="adhkar_restart">Start over</string>
     <string name="adhkar_done_of">%1$s of %2$s</string>
-    <string name="adhkar_tap_hint">Tap a dhikr to count it. Press and hold any text to select and copy it.</string>
+    <string name="adhkar_tap_hint">Tap a dhikr to count it; long-press to copy or share</string>
     <string name="dhikr_copied">Dhikr copied</string>
     <string name="tasbih">Tasbih</string>
     <string name="tasbih_after_prayer">After prayer</string>

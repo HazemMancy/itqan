@@ -1,6 +1,7 @@
 package com.hazem.itqan.ui
 
-import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -88,6 +89,7 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit) {
             said.addAll(List(c.items.size) { 0 })
         }
     }
+    var menuFor by remember { mutableStateOf<Dhikr?>(null) }
 
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -122,43 +124,38 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit) {
                         .fillMaxWidth()
                         .background(if (finished) Palette.GreenTint else Palette.Card, RoundedCornerShape(20.dp))
                         .border(1.dp, Palette.Line, RoundedCornerShape(20.dp))
-                        .clickable {
-                            if (!finished && i < said.size) {
-                                said[i] = n + 1
-                                haptic.performHapticFeedback(if (n + 1 >= d.count) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
-                            }
-                        }
+                        .combinedClickable(
+                            onClick = {
+                                if (!finished && i < said.size) {
+                                    said[i] = n + 1
+                                    haptic.performHapticFeedback(if (n + 1 >= d.count) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
+                                }
+                            },
+                            onLongClick = { menuFor = d },
+                        )
                         .padding(16.dp),
                 ) {
-                    SelectionContainer {
-                        Column {
-                            Text(
-                                d.text,
-                                style = TextStyle(fontFamily = Mushaf, fontSize = if (finished) 18.sp else 22.sp, lineHeight = if (finished) 36.sp else 44.sp, textAlign = TextAlign.Start),
-                                color = if (finished) Palette.Muted else Palette.Ink,
-                                maxLines = if (finished) 2 else Int.MAX_VALUE,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            )
-                            if (!finished && d.virtue.isNotBlank()) {
-                                Spacer(Modifier.height(8.dp))
-                                Text(d.virtue, style = MaterialTheme.typography.bodySmall, color = Palette.GreenText)
-                            }
-                        }
+                    Text(
+                        d.text,
+                        style = TextStyle(fontFamily = Mushaf, fontSize = if (finished) 18.sp else 22.sp, lineHeight = if (finished) 36.sp else 44.sp, textAlign = TextAlign.Start),
+                        color = if (finished) Palette.Muted else Palette.Ink,
+                        maxLines = if (finished) 2 else Int.MAX_VALUE,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    if (!finished && d.virtue.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(d.virtue, style = MaterialTheme.typography.bodySmall, color = Palette.GreenText)
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        SelectionContainer(Modifier.weight(1f)) {
-                            Text(
-                                d.ref,
-                                style = MaterialTheme.typography.labelSmall, color = Palette.GoldText,
-                                maxLines = if (finished) 1 else 4,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            )
-                        }
-                        IconButton(onClick = { shareText(context, dhikrShareText(d, c.title)) }) {
-                            Icon(ItqanIcons.Share, contentDescription = stringResource(R.string.ayah_share), tint = Palette.GreenText, modifier = Modifier.size(20.dp))
-                        }
-                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            d.ref,
+                            style = MaterialTheme.typography.labelSmall, color = Palette.GoldText,
+                            modifier = Modifier.weight(1f),
+                            maxLines = if (finished) 1 else 4,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.width(10.dp))
                         Box(
                             Modifier.size(44.dp).background(if (finished) Palette.Green else Palette.GreenTint, CircleShape),
                             contentAlignment = Alignment.Center,
@@ -178,6 +175,32 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit) {
             }
         }
     }
+
+    menuFor?.let { d ->
+        CopyShareDialog(c?.title ?: "", dhikrShareText(d, c?.title), R.string.dhikr_copied) { menuFor = null }
+    }
+}
+
+/** What holding a whole text opens, as holding an ayah does in the Mushaf: the text with its source, to copy or share. */
+@Composable
+fun CopyShareDialog(title: String, text: String, copied: Int, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Text(
+                text, style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.heightIn(max = 380.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { shareText(context, text); onDismiss() }) { Text(stringResource(R.string.ayah_share), color = Palette.GreenText) }
+        },
+        dismissButton = {
+            TextButton(onClick = { copyText(context, text, copied); onDismiss() }) { Text(stringResource(R.string.ayah_copy), color = Palette.GreenText) }
+        },
+    )
 }
 
 fun dhikrShareText(d: Dhikr, chapter: String?): String = buildString {
