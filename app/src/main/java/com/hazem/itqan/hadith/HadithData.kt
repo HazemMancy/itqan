@@ -22,7 +22,11 @@ import org.json.JSONArray
 
 data class HadithBook(val id: Int, val key: String, val nameAr: String, val nameEn: String, val count: Int)
 
-data class HadithSection(val book: Int, val num: Int, val nameAr: String, val nameEn: String, val first: Int, val last: Int, val count: Int)
+/** A chapter of a book: [first] and [last] are the database ids of its hadiths, [firstNum] and [lastNum] their numbers as cited. */
+data class HadithSection(
+    val book: Int, val num: Int, val nameAr: String, val nameEn: String, val first: Int, val last: Int, val count: Int,
+    val firstNum: String = "", val lastNum: String = "",
+)
 
 /**
  * One hadith: [id] is its place in the database, [num] its number in its book (as the book's printed editions number it;
@@ -195,12 +199,26 @@ object HadithData {
 
     fun book(context: Context, id: Int): HadithBook? = books(context).firstOrNull { it.id == id }
 
-    fun sections(context: Context, book: Int): List<HadithSection> = dbForBook(context, book)?.rawQuery(
-        "SELECT book, num, name_ar, name_en, first, last, count FROM section WHERE book = ? AND count > 0 ORDER BY num",
-        arrayOf(book.toString()),
-    )?.use { c ->
-        buildList { while (c.moveToNext()) add(HadithSection(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3), c.getInt(4), c.getInt(5), c.getInt(6))) }
-    } ?: emptyList()
+    fun sections(context: Context, book: Int): List<HadithSection> {
+        val muslim = books(context).firstOrNull { it.id == book }?.key == "muslim"
+        // The numbers as the book cites them (Muslim by its Arabic numbering, as on the hadith cards).
+        val numCol = if (muslim) "COALESCE(NULLIF(arabic_num, ''), num)" else "num"
+        return dbForBook(context, book)?.rawQuery(
+            "SELECT s.book, s.num, s.name_ar, s.name_en, s.first, s.last, s.count, " +
+                "(SELECT $numCol FROM hadith WHERE id = s.first), (SELECT $numCol FROM hadith WHERE id = s.last) " +
+                "FROM section s WHERE s.book = ? AND s.count > 0 ORDER BY s.num",
+            arrayOf(book.toString()),
+        )?.use { c ->
+            buildList {
+                while (c.moveToNext()) add(
+                    HadithSection(
+                        c.getInt(0), c.getInt(1), c.getString(2), c.getString(3), c.getInt(4), c.getInt(5), c.getInt(6),
+                        (c.getString(7) ?: "").substringBefore('.'), (c.getString(8) ?: "").substringBefore('.'),
+                    ),
+                )
+            }
+        } ?: emptyList()
+    }
 
     fun section(context: Context, book: Int, num: Int): HadithSection? = sections(context, book).firstOrNull { it.num == num }
 

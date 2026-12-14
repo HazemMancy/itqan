@@ -6,6 +6,7 @@
 - "Narrators in the chain": a button on every hadith reads the names in its chain and shows, for each, the closest Taqrib entry, or the few it could be, or how many share the name. It goes by the name, the books each narrator is in, and the generations going down the chain. The page says plainly that it is a suggestion made by the app, to be checked.
 - Musnad Ahmad (Mu'assasat al-Risala edition, as you chose, 27,490 hadiths in its companion musnads) and Sunan al-Darimi (Dar al-Ta'sil edition, 3,530 hadiths, each also with its number in the Dar al-Bashair edition) in the Hadith tab, as a second optional download of 8 MB (27 MB on the phone). Their texts have no tashkeel and no rulings, as in the source. They are in the search, and "Similar texts" links them with the other books both ways (48,545 links).
 - The texts of these three books are from the OpenITI corpus, CC BY-NC-SA 4.0, credited in About; copies are kept in Itqan's repository. Each pack can be deleted on its own in Settings.
+- Fix: a book's chapter list showed the app's internal numbers beside each chapter for every book after al-Bukhari (Muslim's "Belief" read 7584–8019). It now shows the hadith numbers as cited (Muslim's Belief: 8–222).
 
 ## 1.5.0
 

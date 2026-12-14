@@ -391,7 +391,7 @@ private fun HadithBookPage(bookId: Int, onBack: () -> Unit, onSection: (Int) -> 
                 Column(Modifier.weight(1f)) {
                     Text(if (arabic) s.nameAr else s.nameEn, style = MaterialTheme.typography.titleSmall, color = Palette.Ink)
                     Text(
-                        localDigits(if (s.first == s.last) "${s.first}" else "${s.first}–${s.last}", arabic) + " · " + hadithCount(s.count),
+                        (if (s.firstNum.isEmpty()) "" else localDigits(if (s.firstNum == s.lastNum || s.lastNum.isEmpty()) s.firstNum else "${s.firstNum}–${s.lastNum}", arabic) + " · ") + hadithCount(s.count),
                         style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
                     )
                 }

@@ -412,8 +412,8 @@ else
 fi
 hadith_search en-hadith-search-ahmad "الأعمال بالنية"
 # Results come in the order of the books, so Musnad Ahmad's are further down.
-for i in $(seq 1 12); do dump; grep -q 'Musnad Ahmad' /tmp/ui.xml && break; swipe 50 80 50 25; sleep 1; done
-if grep -q 'Musnad Ahmad' /tmp/ui.xml; then note "the search finds Musnad Ahmad"; shot en-hadith-search-ahmad-found; else note "WRONG: the search doesn't show Musnad Ahmad"; hadith_bad=1; fi
+for i in $(seq 1 30); do dump; grep -q 'Musnad Ahmad ·' /tmp/ui.xml && break; swipe 50 85 50 15; sleep 1; done
+if grep -q 'Musnad Ahmad ·' /tmp/ui.xml; then note "the search finds Musnad Ahmad"; shot en-hadith-search-ahmad-found; else note "WRONG: the search doesn't show Musnad Ahmad"; hadith_bad=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 narrator_search() { # $1: shot name; $2: query
