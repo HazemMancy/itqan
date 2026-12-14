@@ -11,8 +11,14 @@ narrations stands. A name in a chain is taken to be one narrator only when the b
   * he and the narrator next to him in the chain list each other: the one is among the other's teachers and the
     other among the first's students; for the six books at least one of the two lists marks that narration with the
     symbol of this book, and al-Mizzi marks the narrator himself with it;
+  * or, when no two-way listing settles a name, one of the two lists names the other with this book's symbol in words
+    that fit no other entry of the whole book (al-Mizzi's lists are not always written on both sides); this second
+    round only adds to the names the first round settled, and never changes them;
   * the first name of the chain lists the compiler (al-Bukhari, Muslim, ...) among those who narrate from him;
-  * among all the narrators of that name, exactly one fits, and it stays one when the book symbols are set aside.
+  * among all the narrators of that name, exactly one fits, and it stays one when the book symbols are set aside;
+  * where the chain itself says who he is ("حدثنا عثمان يعني ابن غياث", "سفيان هو ابن عيينة"), that is part of his name;
+  * a run of names that the rest of its chain contradicts is settled only when it holds three places or more, and a
+    name written in full ("عبد الله بن وهب") is never settled by a looser reading (a forefather, a nisba) alone.
 
 A name that is not settled this way is left out: the app shows it as plain text. Nothing is ranked or guessed.
 
@@ -107,17 +113,55 @@ def split_list(text):
     return items
 
 
+def split_syms(tok):
+    """A run of symbols written together ("دت", "خدس", "دفق") as the book's symbols, longest first; None if it isn't."""
+    if tok in SYMWORDS or tok == "تمييز":
+        return [tok]
+    best = {0: []}
+    for i in range(1, len(tok) + 1):
+        for k in (2, 1):
+            if i - k in best and tok[i - k:i] in SYMWORDS and (i not in best or len(best[i]) > len(best[i - k]) + 1):
+                best[i] = best[i - k] + [tok[i - k:i]]
+    return best.get(len(tok))
+
+
+def head_syms(rest):
+    """The symbols before an entry's name, as the copy writes them: "خ م د: X", "دت س: X", "مق، د، ت: X", "4 - X",
+    "(د ت س) : X", "ز 4: X", "ت سى: X"."""
+    rest = rest.lstrip("|:،,-–•·.) ")
+    rest = re.sub(r"^\((?:أ|أب)\)\s*:?\s*[-–]?\s*", "", rest)  # the copy's own marks before the symbols
+    rest = re.sub(r"^[بجد]\s*[-–]\s*\[?", "", rest)  # "ب - تمييز": the second, third of one name
+    m = re.match(r"^((?:\(?[^\s:،,\-–()]{1,5}\)?[\s،,]*){1,8}?)\s*[:\-–]\s*(.+)$", rest)
+    if m:
+        out = []
+        for tok in re.split(r"[\s،,]+", m.group(1).strip()):
+            tok = tok.strip("()[]").replace("ى", "ي")
+            if not tok or tok == "أ" or tok.isdigit() and tok != "4":
+                continue
+            if re.fullmatch(r"4\d", tok):  # "4", and "40" where a footnote number ran into it
+                tok = "4"
+            got = split_syms(tok)
+            if got is None and tok[:1] in "زح" and len(tok) > 1:
+                got = split_syms(tok[1:])
+                got = [tok[0]] + got if got is not None else None
+            if got is None and len(tok) <= 2 and all(ch in "خمدتسقعريزفلكصنح" for ch in tok):
+                got = [tok]  # a mark of one of the smaller books, as the copy writes it ("ز", "سن")
+            if got is None:
+                out = None
+                break
+            out += got
+        if out:
+            return out, m.group(2)
+    return [], rest
+
+
 def entries(path):
     out, cur = [], None
     for kind, t in lines(path):
         if kind == "h":
             m = HEAD.match(t)
             rest = m.group(2).lstrip("•·-– ").strip()
-            syms, name = [], rest
-            if ":" in rest:
-                a, b = rest.split(":", 1)
-                if all(w in SYMWORDS or w == "تمييز" for w in a.split()):
-                    syms, name = a.split(), b
+            syms, name = head_syms(rest)
             cur = dict(num=int(m.group(1)) if m.group(1) else 0, syms=syms, name=name.strip(), body=[])
             out.append(cur)
         elif kind == "x":
@@ -125,7 +169,7 @@ def entries(path):
         elif cur is not None:
             cur["body"].append(t)
     for e in out:
-        e["name"] = re.sub(r"^[-–\s]+", "", e["name"])
+        e["name"] = re.sub(r"^[-–\s]+", "", e["name"]).replace(" بن بن ", " بن ")
         pre = []  # the name may run on into the paragraphs before "روى عن"
         for b in e["body"]:
             if re.match(r"^(روى|وروى|قال|وقال|ذكره|كان|مات)\b", b) or "روى عن" in b or "روت عن" in b:
@@ -133,13 +177,35 @@ def entries(path):
             pre.append(b)
         if pre and len(" ".join(pre)) < 300:
             e["name"] = e["name"] + " " + " ".join(pre)
+        elif pre and re.search(r"(?:\bبن|\bابن|ويقال:?|،)$", e["name"].strip()):
+            # the heading breaks off in the middle of the lineage: it goes on to the end of the first sentence
+            e["name"] = e["name"].strip() + " " + re.split(r"\.\s|\.$", pre[0], 1)[0][:250]
+        e["name"] = e["name"].replace("النخعفي", "النخعي")  # a slip in the copy (Alqama b. Qays)
         body = " ".join(e["body"])
         e["text"] = body
         t_m = re.search(r"(?:روى|روت) عن\s*:?\s*(.*?)(?=(?:روى|وروى) عنها?\s*:|$)", body)
         s_m = re.search(r"(?:وروى|روى) عنها?\s*:?\s*(.*?)(?=\s(?:قال|وقال|ذكره|وذكره|مات|توفي|وكان)\s|$)", body)
         e["teachers"] = split_list(t_m.group(1)) if t_m else []
         e["students"] = split_list(s_m.group(1)) if s_m else []
+        if not e["teachers"] and not e["students"]:
+            # the short form of an entry with one or two names: "عن: فلان (د) في النهي عن كذا. وعنه: فلان (د)."
+            whole = e["name"] + " " + body
+            t2 = re.search(r"(?:^|\s)(?:يروي |روى |روت )?عن\s*:\s*([^.:]*?)(?=\s+(?:في|حديث|قال|وقيل|وعنه|وعنها|ويروي)\b|[.:]|$)", whole)
+            s2 = re.search(r"(?:^|\s)(?:وعنه|وعنها|ويروي عنه|ويروي عنها)\s*:\s*([^.:]*?)(?=\s+(?:في|حديث|قال|وقيل)\b|[.]|$)", whole)
+            # the end sections ("فلان أيضا", "[وهم]", names in one chain) mostly point at a man who has his own entry:
+            # they are read only when they give both sides, and never as a second "عبد الله بن وهب"
+            nm = e["name"].split("<")[0].strip()
+            if (e["num"] or s2) and not re.search(r"أيضا\s*\.?\s*$", nm) and not re.match(r"^[\[(]?\s*وهم", nm):
+                # "عن: أبي غالب، عن أبي أمامة": the first name is his teacher, the rest is that teacher's chain
+                e["teachers"] = split_list(re.split(r"[،,]?\s*\bعن\s", t2.group(1), 1)[0]) if t2 else []
+                e["students"] = split_list(s2.group(1)) if s2 else []
         del e["body"]
+    # "وإسماعيل بن مسلم اليشكري": a second entry of one name, written on after the first with "و"
+    first = collections.Counter(normalize(e["name"]).split()[0] for e in out if normalize(e["name"]).split())
+    for e in out:
+        w = normalize(e["name"]).split()[:1]
+        if w and w[0].startswith("و") and len(w[0]) > 3 and first[w[0][1:]] >= 3 and first[w[0]] < first[w[0][1:]]:
+            e["name"] = re.sub(r"^\s*و", "", e["name"])
     return out
 
 
@@ -152,18 +218,42 @@ KIN = {"مولاه": "مولاه", "مولاته": "مولاه", "مولاتها
        "ابنته": "ابنته", "امراته": "امراته", "زوجته": "امراته", "زوجها": "زوجها", "زوجه": "زوجها", "سيده": "مولاه"}
 
 
+KNOWN = {"معروف", "المعروف", "يعرف", "ويعرف", "ملقب", "الملقب", "يلقب", "ويلقب", "لقبه", "ولقبه"}
+
+
 def words(s):
     out = []
-    for w in normalize(s).split():
+    for w in " ، ".join(normalize(x) for x in re.split(r"[،,]", s)).split():
+        if w == "،":
+            out.append(w)
+            continue
         if w == "ابن":
             w = "بن"
+        w = w.replace("اوو", "او")  # "طاووس", "داوود"
         if w in ("ابي", "ابا"):
             w = "ابو"
         if w.startswith("ال") and len(w) > 3 and w != "الله":
             w = w[2:]
+        elif w.startswith("بال") and len(w) > 5:  # "المعروف بالأعرابي"
+            w = w[3:]
+        elif out and out[-1] in KNOWN and w.startswith("ب") and len(w) > 3:  # "المعروف بغندر", "يعرف بابن علية"
+            w = "بن" if w == "بابن" else w[1:]
         out.append(w)
     j = []
     for w in out:  # two-word names: "عبد الله", "عبد الرحمن", "عبيد الله"
+        if w == "،":
+            j.append(w)
+        elif j and (j[-1] == "عبد" or (w == "الله" and j[-1] not in ("بن", "ابو", "عبد"))):
+            j[-1] = j[-1] + "_" + w
+        else:
+            j.append(w)
+    return [w for w in j if w != "،"]  # never across a comma: "شراحيل بن عبد، الشعبي"
+
+
+def rejoin(ws):
+    """Two-word names joined as words() joins them, for pieces split after it ran."""
+    j = []
+    for w in ws:
         if j and (j[-1] == "عبد" or (w == "الله" and j[-1] not in ("بن", "ابو", "عبد"))):
             j[-1] = j[-1] + "_" + w
         else:
@@ -201,7 +291,7 @@ def proper_name(t):
         else:
             break
     t = " ".join(keep)
-    return re.split(r"[،,]?\s*(?:أخو|أخي|اخو|والد|ابن أخي|ابن أخت|صاحب|زوج|ختن|جد|خال|عم|صهر|ربيب|كاتب|راوية)\s", t)[0]
+    return re.split(r"(?:[،,]\s*|\s+)(?:أخو|أخي|اخو|والد|ابن أخي|ابن أخت|صاحب|زوج|ختن|جد|خال|عم|صهر|ربيب|كاتب|راوية)\s", t)[0]
 
 
 NISBA_STOP = {"بن", "بنت", "ابو", "ام"}
@@ -231,6 +321,21 @@ def contiguous_at(want, have):
     return [i for i in range(len(have) - n + 1) if have[i:i + n] == want]
 
 
+# words before a kunya that make it someone else's: "ابن أبي أمامة", "أمها أم سلمة", "مولى أبي هريرة"
+NOT_OWN = {"بن", "بنت", "مولي", "مولاه", "مولاها", "امه", "امها", "ابوه", "ابوها", "اخو", "اخي", "اخت", "زوج", "زوجه",
+           "ابنه", "ابنها", "جده", "جدته", "عم", "عمه", "خال", "خاله", "ربيب", "ربيبه", "صاحب", "كاتب", "حفيد", "سبط",
+           "ختن", "والد", "والده", "صهر", "لال", "ال", "زمن", "عهد", "ايام", "امره", "امير", "عامل", "قاضي",
+           "قاضيها", "غلام", "حاجب", "في"}
+
+
+def own_kunya(head, i):
+    if i == 0:
+        return True
+    w = head[i - 1]
+    w = w[1:] if w.startswith("و") and len(w) > 2 else w
+    return w not in NOT_OWN and not re.fullmatch(r"(?:ام|اب|ابو|اخ|اخو|اخت|ابن|بنت|جد|عم|خال)(?:ه|ها|هما|هم)", w)
+
+
 def names_match(chain, head, loose=False):
     """The chain's name can be the narrator whose heading is head. Strict: as his name is written; loose: by a
     forefather, a grandfather or a nisba as well."""
@@ -245,11 +350,13 @@ def names_match(chain, head, loose=False):
                     and in_order(rest, head, i + len(pre) + 1):
                 return True
         return False
-    if chain[0] == "ابو":  # kunya: "ابو هريره", "ابو بكر بن ابي شيبه"
+    if chain[0] in ("ابو", "ام"):  # kunya: "ابو هريره", "ابو بكر بن ابي شيبه", "ام سلمه"
         if len(chain) < 2:
             return False
         kun, rest = chain[:2], chain[2:]
         for i in contiguous_at(kun, head):
+            if not own_kunya(head, i):
+                continue
             if not rest:
                 return True
             if rest[0] == "بن":
@@ -264,6 +371,16 @@ def names_match(chain, head, loose=False):
     pre, rest = name_parts(chain)
     if head[:len(pre)] == pre and in_order(rest, head, len(pre)):
         return True
+    if loose and head[0] == chain[0] and len(chain) >= 3 and chain[1] == "بن":
+        # "عثمان بن أبي شيبة", "إسماعيل ابن علية": named after a forefather further up, or known as "ابن فلان"
+        for i in contiguous_at(chain[1:], head):
+            if i >= 3 and (head[i - 2] == "ابو" or head[i - 1] in KNOWN):
+                return True
+        if len(pre) >= 5 and head[:3] == pre[:3] and all(w == "بن" for w in pre[1::2]):
+            # "أحمد بن عمرو بن السرح": his own name and his father's as in the heading, then a forefather further up
+            for i in contiguous_at(pre[3:], head):
+                if i >= 5 and all(head[k] == "بن" for k in range(3, i, 2)) and in_order(rest, head, i + len(pre) - 3):
+                    return True
     if loose and head[0] == chain[0]:
         if len(pre) >= 3:
             # "عبد الرحمن بن شيبه": named after his grandfather (X بن A بن Y), nisbas after it in order
@@ -288,18 +405,20 @@ def item_refers(item, head):
     """A list item (as al-Mizzi writes the name) is this narrator."""
     if not item or not head:
         return False
-    if item[0] == "ابو":
+    if item[0] in ("ابو", "ام"):
         if len(item) < 2:
             return False
-        return any(in_order([w for w in item[2:] if w != "بن"], head, 0) for _ in contiguous_at(item[:2], head))
+        return any(in_order([w for w in item[2:] if w != "بن"], head, 0) for i in contiguous_at(item[:2], head)
+                   if own_kunya(head, i))
     if item[0] == "بن":
         return bool(contiguous_at(item[:2], head))
     if head[0] != item[0]:
         return False
     if in_order([w for w in item[1:] if w != "بن"], head, 1):
         return True
-    pre, _ = name_parts(item)  # "شعبة بن الحجاج وجالسه نحوا من عشرين سنة": the name, then a remark
-    return 3 <= len(pre) < len(item) and head[:len(pre)] == pre
+    pre, rest = name_parts(item)  # "شعبة بن الحجاج وجالسه نحوا من عشرين سنة": the name, then a remark
+    return 3 <= len(pre) < len(item) and head[:len(pre)] == pre and rest[0].startswith("و") and len(rest[0]) > 3 \
+        and rest[0][1:] not in head
 
 
 def refers(item, head):
@@ -339,7 +458,7 @@ class Kamal:
             if hw:
                 keys.add(hw[0])
             for k in range(len(hw) - 1):
-                if hw[k] in ("ابو", "بن"):
+                if hw[k] in ("ابو", "بن", "ام"):
                     keys.add(hw[k] + " " + hw[k + 1])
             for k in keys:
                 self.idx[k].append(i)
@@ -347,15 +466,40 @@ class Kamal:
                 self.idx["*" + w].append(i)
             if e["num"] == 5728 and hw[:3] == ["مالك", "بن", "انس"]:
                 self.malik = i
+        # numbered entries with no lists: not linked, but a list's name may still be theirs
+        self.bare = collections.defaultdict(list)
+        for e in allx:
+            if e["num"] and not (e["teachers"] or e["students"]):
+                hw = words(proper_name(e["name"]))[:40]
+                for k in {hw[0]} if hw else set():
+                    self.bare[k].append(hw)
+                for k in range(len(hw) - 1):
+                    if hw[k] in ("ابو", "بن", "ام"):
+                        self.bare[hw[k] + " " + hw[k + 1]].append(hw)
+        # "أبي هريرة وعائشة": two names in one item of a list, joined by "و" with no comma
+        for e in self.es:
+            for key in ("tw", "sw"):
+                e[key] = [x for it in e[key] for x in self.split_joined(it)]
         # entries without a number (mostly in the kunya section) that restate a numbered one:
         # "أبو اليمان الحكم بن نافع" is the entry "الحكم بن نافع"
         self.canon = {}
+        kmap = collections.defaultdict(set)  # "ابو قلابه": the numbered entries whose full heading gives that kunya
+        full = {}
+        for F, f in enumerate(self.es):
+            if f["num"]:
+                full[F] = words(proper_name(f["name"]))
+                for k in range(len(full[F]) - 1):
+                    if full[F][k] in ("ابو", "ام") and own_kunya(full[F], k):
+                        kmap[full[F][k] + " " + full[F][k + 1]].add(F)
         for i, e in enumerate(self.es):
             hw = e["hw"]
             if e["num"] or not hw or hw[0] not in ("ابو", "ام", "بن", "بنت"):
                 continue
             found = set()
-            starts = {2} | {k + 1 for k, w in enumerate(hw[:8]) if w in ("اسمه", "اسمها", "هو", "هي")}
+            # "أبو قلابة بن زيد الجرمي. اسمه عبد الله بن زيد، وقد تقدم": the name may stand in the first words after
+            # the heading
+            hw = hw + words(re.split(r"[.]", e["text"].split("روى")[0], 1)[0])[:20]
+            starts = {2} | {k + 1 for k, w in enumerate(hw[:24]) if w in ("اسمه", "اسمها", "هو", "هي", "واسمه", "واسمها")}
             for k in sorted(starts):
                 if k + 1 >= len(hw) or hw[k + 1] not in ("بن", "بنت") or hw[k] in ("بن", "ابو", "ام"):
                     continue
@@ -374,15 +518,39 @@ class Kamal:
                         found.add(F)
                 if found:
                     break
+            if not found and e["hw"][0] in ("ابو", "ام") and re.search(r"تقدم\s+في\s+الاسماء|تقدم في الأسماء", e["text"]):
+                # "أبو قلابة بن زيد الجرمي ... وقد تقدم في الأسماء": the numbered entry that carries this kunya and name
+                item = e["hw"][:e["hw"].index("صاحب")] if "صاحب" in e["hw"] else e["hw"][:6]
+                for F in kmap.get(item[0] + " " + item[1], ()):
+                    if item_refers(item, full[F]) and expand(self.es[F]["syms"]) & expand(e["syms"]):
+                        found.add(F)
             if len(found) == 1:
                 self.canon[i] = found.pop()
+
+    def split_joined(self, it):
+        kin, ws, syms = it
+        out, cur = [], []
+        for w in ws:
+            if cur and len(w) > 2 and w.startswith("و") and w not in self.idx and (
+                    w[1:] in ("ابو", "ابي", "ابا", "بن", "ام", "عبد", "عبيد") or w[1:] in self.idx):
+                out.append(cur)
+                w = w[1:]
+                if w in ("ابي", "ابا"):
+                    w = "ابو"
+                cur = [w]
+            else:
+                cur.append(w)
+        out.append(cur)
+        if len(out) == 1:
+            return [it]
+        return [(kin if k == 0 else None, rejoin(c), syms) for k, c in enumerate(out) if c]
 
     def by_item(self, item):
         if not item:
             return []
         if len(item) == 1:
             return self.idx.get(item[0], []) + self.idx.get("*" + item[0], [])
-        key = item[0] if item[0] not in ("ابو", "بن") else item[0] + " " + item[1]
+        key = item[0] if item[0] not in ("ابو", "بن", "ام") else item[0] + " " + item[1]
         return [i for i in self.idx.get(key, []) if item_refers(item, self.es[i]["hw"])]
 
 
@@ -394,7 +562,7 @@ CHAIN_KIN = {"ابيه": "ابيه", "ابي": "ابيه", "عمه": "عمه", "
 def candidates(K, cw, b, loose, nisba=False):
     if not cw:
         return []
-    if cw[0] in ("ابو", "بن") and len(cw) > 1:
+    if cw[0] in ("ابو", "بن", "ام") and len(cw) > 1:
         pool = K.idx.get(cw[0] + " " + cw[1], [])
     elif len(cw) == 1 and loose:
         # a word alone may be a nisba or laqab ("الزهري") only when it has the article
@@ -413,17 +581,52 @@ def candidates(K, cw, b, loose, nisba=False):
     return list(out)
 
 
+ONE_SIDED = True
+NISBA_ONE = False
+CHAIN_WORDS = 40  # the chain is read in the first words only: past them the matn may be read as names
+ISLAND = 3  # a run cut off from the rest of its chain must hold this many positions to stand
+
+
+def only(K, item, F, owner=None):
+    """The list item names this entry and no other in the whole book, the entries without lists included (the entry
+    whose list it is aside: a man is not his own teacher, "جده أبي بردة بن أبي موسى" in Burayd's list)."""
+    if len(item) < 2:
+        return False
+    got = {K.canon.get(x, x) for x in K.by_item(item)} - {K.canon.get(owner, owner)}
+    if got != {K.canon.get(F, F)}:
+        return False
+    key = item[0] if item[0] not in ("ابو", "بن", "ام") else item[0] + " " + item[1]
+    return not any(item_refers(item, hw) for hw in K.bare.get(key, ()))
+
+
 def teaches(K, E, F, b, strict, kin=None):
-    """F is among E's teachers and E among F's students; when strict, one of the two marks it with this book."""
-    t = [s for ik, iw, s in K.es[E]["tw"] if (not kin or ik == kin) and refers(iw, K.es[F]["hw"])]
-    if not t:
+    """F is among E's teachers and E among F's students; when strict, one of the two marks it with this book.
+    Al-Mizzi's lists are not always mutual: one side alone is enough when its item names that entry and no other, and
+    (when strict) carries this book's mark."""
+    t = [(iw, s) for ik, iw, s in K.es[E]["tw"] if (not kin or ik == kin) and refers(iw, K.es[F]["hw"])]
+    u = [(sw, ss) for sk, sw, ss in K.es[F]["sw"] if refers(sw, K.es[E]["hw"])]
+    if t and u:
+        if not strict:
+            return True
+        if any(has_sym(s, b) for _, s in t) or any(has_sym(s, b) for _, s in u):
+            return True
+    if not ONE_SIDED or kin:
         return False
-    u = [ss for sk, sw, ss in K.es[F]["sw"] if refers(sw, K.es[E]["hw"])]
-    if not u:
-        return False
-    if not strict:
+    def marked(s):
+        if not strict:
+            return True
+        return bool(s) and has_sym(s, b)
+
+    if any(marked(s) and (only(K, iw, F, E) or (NISBA_ONE and nisba_item(K, iw, F))) for iw, s in t):
         return True
-    return any(has_sym(s, b) for s in t) or any(has_sym(s, b) for s in u)
+    if any(marked(ss) and (only(K, sw, E, F) or (NISBA_ONE and nisba_item(K, sw, E))) for sw, ss in u):
+        return True
+    return False
+
+
+def nisba_item(K, item, F):
+    """"الزهري" alone in a list: one of those so called. Which one, the other links of the chain must settle."""
+    return len(item) == 1 and len(item[0]) > 3 and item[0] in K.es[F]["hw"][1:]
 
 
 def from_compiler(K, F, b):
@@ -433,10 +636,11 @@ def from_compiler(K, F, b):
     return any(sw[:1] == ["جماعه"] or any(sw[:len(c)] == c for c in comp) for _, sw, _ in K.es[F]["sw"])
 
 
-def solve(K, chain, b, strict=True):
-    """chain: [(segment, [raw names])]. The candidates left for each name after every link has been checked."""
-    FIX = {}
-    if b == 7 and chain and chain[0][1] == ["مالك"] and K.malik is not None:
+def solve(K, chain, b, strict=True, fixed=None, hints=None):
+    """chain: [(segment, [raw names])]. The candidates left for each name after every link has been checked.
+    fixed: names already settled, {node: entry}. hints: {node: [words]}, who a commentator says the name is."""
+    FIX = dict(fixed or {})
+    if b == 7 and chain and chain[0][1] == ["مالك"] and K.malik is not None and 0 not in FIX:
         FIX[0] = K.malik
     nodes = []  # [pos, segment, raw, kin]
     for p, (seg, names) in enumerate(chain):
@@ -474,6 +678,12 @@ def solve(K, chain, b, strict=True):
         st = set(candidates(K, cw, b, False))
         C[j] = st | set(candidates(K, cw, b, True, nis))
         LOOSE[j] = C[j] - st
+    for j, hint in (hints or {}).items():  # "قوله: حدثنا سفيان هو ابن عيينة"
+        if j < n and C[j]:
+            got = said_match(K, C[j], hint)
+            if got:
+                C[j] = got
+                LOOSE[j] &= got
     for j, (p, seg, raw, k) in enumerate(nodes):
         if C[j] is None:  # "عن أبيه": among the teachers of the name before, those he calls his father
             s = set()
@@ -535,20 +745,97 @@ def solve(K, chain, b, strict=True):
         if new_off == off:
             break
         off = new_off
+    if ISLAND:
+        # a link dropped while both its names kept candidates: the two sides don't fit together. The names after the
+        # break were settled only among themselves, which a short run of common names can do by chance.
+        for j in range(n):
+            for i in right(j):
+                if (j, i) in off and C[j] and C[i]:
+                    run, p = [], nodes[i][0]
+                    while p < len(chain) and chain[p][0] == nodes[i][1]:
+                        run += at[p]
+                        if any((x, y) in off for x in at[p] for y in (at[p + 1] if p + 1 < len(chain) else [])):
+                            break
+                        p += 1
+                    if len({nodes[x][0] for x in run}) < ISLAND:
+                        for x in run:
+                            C[x] = set()
     for j in range(n):  # where a name fits closely, the looser readings give way
         if C[j] and C[j] - LOOSE[j]:
             C[j] = C[j] - LOOSE[j]
+        elif C[j] and C0[j] - LOOSE[j] and full_name(nodes[j][2]):
+            # every narrator whose name is written as in the chain dropped out and only a looser reading is left:
+            # that is no proof, so the name stays unsettled
+            C[j] = set()
     return nodes, C
 
 
-def confirm(K, chain, b):
-    """For each name: the entry it is (index into K.es), or None when the book doesn't settle it."""
-    nodes, C = solve(K, chain, b, True)
-    R = solve(K, chain, b, False)[1] if b in SYM else C
-    out = []
-    for j in range(len(nodes)):
-        out.append(next(iter(C[j])) if len(C[j]) == 1 and len(R[j]) <= 1 else None)
+def full_name(raw):
+    """"عبد الله بن وهب": a name and a father's name, as the narrator is written in his own heading."""
+    w = words(raw)
+    return len(w) >= 3 and w[0] not in ("بن", "ابو", "ام") and w[1] == "بن"
+
+
+def said_match(K, cands, hints):
+    """The candidates that every one of a commentator's statements about this name fits; empty when they don't
+    agree or fit none. Each statement is cut to the longest start of it that is a name ("ابن عيينة الهلالي وهو")."""
+    out = None
+    for hint in hints:
+        w = words(" ".join(hint))
+        best = set()
+        for k in range(min(len(w), 6), 0, -1):
+            if k == 1 and not (hint[0].startswith("ال") and len(w[0]) > 3):
+                break
+            got = {F for F in cands if names_match(w[:k], K.es[F]["hw"], True)}
+            if got:
+                best = got
+                break
+        out = best if out is None else out & best
+        if not out:
+            return set()
+    return out or set()
+
+
+def hints_for(chain, said):
+    """{node: [words after "هو"]}: the commentator's "X هو Y" where X is how the chain writes the name."""
+    out = {}
+    if not said:
+        return out
+    j = 0
+    for seg, names in chain:
+        for raw in names:
+            rw = normalize(raw).split()
+            for x, y, _ in said:
+                if len(rw) <= len(x) and x[-len(rw):] == rw and y and (
+                        y[0] in ("ابن", "ابو", "ابي", "ام") or (len(y) > 1 and y[1] in ("بن", "ابن"))
+                        or y[0].startswith("ال")):
+                    out.setdefault(j, []).append(y)
+            j += 1
     return out
+
+
+def confirm(K, chain, b, said=None):
+    """For each name: the entry it is (index into K.es), or None when the book doesn't settle it.
+    First by the links al-Mizzi gives both ways; then, for the names still unsettled, also by the links
+    he gives one way only, with the names settled in the first round held as they are."""
+    global ONE_SIDED
+    hints = hints_for(chain, said)
+    ONE_SIDED = False
+    try:
+        out = settle(K, chain, b, None, hints)
+    finally:
+        ONE_SIDED = True
+    if any(x is None for x in out):
+        fixed = {j: x for j, x in enumerate(out) if x is not None}
+        more = settle(K, chain, b, fixed, hints)
+        out = [x if x is not None else y for x, y in zip(out, more)]
+    return out
+
+
+def settle(K, chain, b, fixed=None, hints=None):
+    nodes, C = solve(K, chain, b, True, fixed, hints)
+    R = solve(K, chain, b, False, fixed, hints)[1] if b in SYM else C
+    return [next(iter(C[j])) if len(C[j]) == 1 and len(R[j]) <= 1 else None for j in range(len(nodes))]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -556,8 +843,18 @@ def confirm(K, chain, b):
 
 LINKS = set(("حدثنا حدثني حدثناه حدثنيه اخبرنا اخبرني اخبرناه انبانا انباني نبانا ثنا نا انا عن سمعت سمع سمعا "
              "قال قالت قالا قالوا يقول تقول يحدث انه انها ان حدثه اخبره اخبرهم حدثهم يذكر يخبر يرفعه رفعه").split())
-CUT = {"رضي", "جميعا", "يعني", "المعني", "بهذا", "مثله", "نحوه", "كلاهما", "كلهم", "واللفظ", "وهذا", "وهو"}
+CUT = {"رضي", "زوج", "هو", "جميعا", "يعني", "المعني", "بهذا", "مثله", "نحوه", "كلاهما", "كلهم", "واللفظ", "وهذا", "وهو"}
 READ = {"قرات", "قري", "قرانا", "قرا", "قريت"}
+# Words that end the chain: the story or the matn has begun ("كنا مع", "رأيت", "بلغه أن"). A chunk that opens with one
+# is not a name, and nothing after it is read.
+END = set(("كان كانت كنا كنت بلغه بلغني بلغنا بلغها نهي امر امرنا رايت راي رات سالت سال سيل سيلت قلت يا اتي اتيت "
+           "اتانا اتينا خرج خرجنا خرجت جاء جاءت جاءنا صلي صليت صلينا لعن بينا بينما بينما دخلت دخل دخلنا بعث بعثني "
+           "بعثنا غزوت غزونا ما لي الي في من شهدت لقيت مر مررت نزل ذكر قام اذا لما لقد قد لا ان انا انما هذا "
+           "هذه ذلك كيف اي اين متي هل اول اخر يوم ليله حين عند مع").split())
+OTHERS = {"الاخرون", "الاخران", "الاخر", "الباقون", "الاخرين", "الاخرين"}
+# An unnamed narrator ("عن رجل"): not a name to settle, the chain goes on after it
+NAMELESS = {"رجل", "رجلا", "امراه", "شيخ", "بعض", "بعضهم", "اصحابه", "اصحابنا", "اشياخ", "اهل", "قوم", "غير",
+            "رجال", "ناس", "ناسا", "فلان", "ثقه"}
 
 
 def isnad(text, firsts):
@@ -565,15 +862,25 @@ def isnad(text, firsts):
     stand among the words of normalize(text). A segment is one of the chains joined by "ح"; one position may hold two
     names or more side by side ("فلان وفلان")."""
     ws = normalize(text).split()
-    end = min(len(ws), 40)
+    end = min(len(ws), CHAIN_WORDS)
+    if any(w in ("ح", "وح") for w in ws[:end]):
+        end = min(len(ws), 2 * CHAIN_WORDS)  # chains joined by "ح" run long before the matn
+    first = text.split("\n", 1)[0]  # a note on a line of its own after the hadith ("- قال الأوزاعي: بلغني")
+    if first != text and len(normalize(first).split()) >= 8:
+        end = min(end, len(normalize(first).split()))
     for i, w in enumerate(ws):
         if "النبي" in w or ((w.endswith("رسول") or w.endswith("نبي")) and i + 1 < len(ws) and ws[i + 1].startswith("الله")):
-            end = i
+            end = min(end, i)
             break
     chunks, cur, seg = [], [], 0
+    said_at = set()  # chunks that open right after "قال", "وقال"
     i = 0
     while i < end:
         w = ws[i]
+        if w in ("يقول", "يقولان", "يقولون", "تقول") and i + 1 < end and ws[i + 1] not in LINKS \
+                and not (ws[i + 1].startswith("و") and ws[i + 1][1:] in LINKS) and ws[i + 1] not in ("ح", "وح"):
+            end = i  # "سمعت فلانا يقول: ..." and no "حدثنا" after it: what he says has begun
+            break
         if w in READ and i + 1 < end and ws[i + 1] in ("علي", "عليه"):  # "قرأت على مالك": as "عن"
             if cur:
                 chunks.append((seg, cur))
@@ -589,16 +896,42 @@ def isnad(text, firsts):
             if cur:
                 chunks.append((seg, cur))
             cur = []
+            if w in ("قال", "وقال") and i + 1 < end and ws[i + 1] not in LINKS and ws[i + 1] not in ("ح", "وح") \
+                    and not (ws[i + 1].startswith("و") and ws[i + 1][1:] in LINKS):
+                said_at.add(len(chunks))  # "قال محمد" with no "حدثنا" after "قال"
         else:
             cur.append(i)
         i += 1
     if cur:
         chunks.append((seg, cur))
     out = []
-    for seg, c in chunks:
-        cut = next((k for k, x in enumerate(c) if ws[x] in CUT), -1)
-        c = c[:cut] if cut >= 0 else c
-        if not c or len(c) > 9:
+    seen = set()
+    for ci, (seg, c) in enumerate(chunks):
+        if ci in said_at and ((seg, ws[c[0]]) in seen or ws[c[0]] in OTHERS):
+            continue  # "قال يحيى: أخبرنا، وقال الآخرون: حدثنا": whose wording it is, not a narrator further on
+        seen.update((seg, ws[x]) for x in c if not ws[x].startswith("و"))
+        seen.update((seg, ws[x][1:]) for x in c if ws[x].startswith("و"))
+        w0 = ws[c[0]][1:] if ws[c[0]].startswith("و") and ws[c[0]][1:] in END else ws[c[0]]
+        if w0 in END:
+            break
+        if w0 in NAMELESS:
+            continue
+        cut = next((k for k, x in enumerate(c) if ws[x] in CUT or ws[x] in END), -1)
+        said, more = [], []
+        if cut > 0 and ws[c[cut]] in ("يعني", "هو", "وهو"):
+            # "حدثنا عثمان يعني ابن غياث", "سفيان هو ابن عيينة": the compiler or a narrator says who he is
+            for k in range(cut + 1, min(len(c), cut + 5)):
+                x = c[k]
+                if ws[x] in CUT or ws[x] in END or ws[x] in LINKS:
+                    break
+                if said and ws[x].startswith("و") and len(ws[x]) > 2 and (
+                        ws[x][1:] in ("عبد", "ابو", "ابي", "ابن") or (ws[x][1:] in firsts and ws[x] not in firsts)):
+                    more = c[k:]  # "محمد يعني ابن جعفر، وهاشم": the next name side by side
+                    more = more[:next((m for m, y in enumerate(more) if ws[y] in CUT or ws[y] in END), len(more))]
+                    break
+                said.append(ws[x])
+        c = (c[:cut] + more) if cut >= 0 else c
+        if not c or len(c) > 24:
             continue
         names, cur = [], []
         for x in c:
@@ -617,6 +950,10 @@ def isnad(text, firsts):
             raw = [ws[x] for x in nm]
             if raw[0].startswith("و") and nm is not names[0]:
                 raw[0] = raw[0][1:]
+            if len(raw) == 1 and raw[0].endswith("ا") and raw[0] not in firsts and raw[0][:-1] in firsts:
+                raw[0] = raw[0][:-1]  # "سمعت أنسا", "عن جابرا"
+            if said and nm is names[0] and len(names) == 1 + (1 if more else 0):
+                raw = raw + (["بن"] + said[1:] if said[0] in ("ابن", "بن") and len(said) > 1 else said)
             got.append((" ".join(raw), nm[0], len(nm), 1 if raw[0] != ws[nm[0]] else 0))
         if got:
             out.append((seg, got))
@@ -628,6 +965,7 @@ def isnad(text, firsts):
 
 K = None
 FIRSTS = None
+SAID = {}
 
 
 def work(rows):
@@ -638,7 +976,7 @@ def work(rows):
             ch = ch[1:]  # the Muwatta's copy opens with its transmitter: "حدثني يحيى عن مالك"
         if not ch:
             continue
-        res = confirm(K, [(seg, [n[0] for n in names]) for seg, names in ch], b)
+        res = confirm(K, [(seg, [n[0] for n in names]) for seg, names in ch], b, SAID.get(hid))
         pos = 0
         for seg, names in ch:
             for raw, at, ln, lead in names:
