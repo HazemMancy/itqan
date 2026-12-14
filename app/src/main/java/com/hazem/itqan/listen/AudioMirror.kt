@@ -31,6 +31,9 @@ object AudioMirror {
         "ea.yasserdossari" to "eb3286e879c8cc4d583e01d3d1c7a87225530acfdd99648b914acbb3d6acb895",
         "ea.nasserqatami" to "c4216e041691092c8d3f23e65d24e2dfb92ffeb50c7a973e837ae2ce0667ded6",
         "ea.saudshuraim" to "1181442729b59ec758da1b3724c4bb29fbe1947b6b3b825a954a7b74666d9826",
+        "ar.abdulbasitmurattal" to "9331fbcc150db1facbee6a8ff171c779f3ca838ba02c91fab37b22b1aee483bf",
+        "ar.abdurrahmaansudais" to "263be9801706b1209281f9ed109bf2ffdbeda0e87450d18ddcc641a1d3a98880",
+        "ar.abdullahbasfar" to "7d8d4942989209b35cb8918fe7b3c3f9e0b1b13c73eb1e9dd1e73efafb57b935",
     )
 
     /** Where an ayah's audio sits in its surah's file. */

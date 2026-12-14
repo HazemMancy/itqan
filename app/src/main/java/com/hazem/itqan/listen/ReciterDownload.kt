@@ -32,6 +32,7 @@ object ReciterDownload {
         "ar.husary" to 2472, "ar.minshawi" to 1657, "ar.alafasy" to 1707, "ar.mahermuaiqly" to 613,
         "ar.hudhaify" to 1722, "ar.muhammadayyoub" to 929, "ar.shaatree" to 1415, "ea.alijaber" to 728,
         "ea.yasserdossari" to 1496, "ea.nasserqatami" to 1176, "ea.saudshuraim" to 1047,
+        "ar.abdulbasitmurattal" to 907, "ar.abdurrahmaansudais" to 610, "ar.abdullahbasfar" to 863,
     )
 
     sealed interface State {

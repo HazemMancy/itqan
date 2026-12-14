@@ -694,7 +694,7 @@
     <string name="sharh_not_found">ليس في هذا الشرح كلام مربوط بهذا الحديث ربطًا مؤكدًا.</string>
     <string name="sharh_variant">هذه رواية أخرى مطبوعة تحت رقم الحديث نفسه، وهذا شرح الحديث برواياته، وفيه ذكر إسنادها أو لفظها بعينه.</string>
     <string name="sharh_copied">نُسخ الشرح</string>
-    <string name="sharh_lead_show">ما قبله في الشرح (الباب والتمهيد)</string>
+    <string name="sharh_lead_show">ما قبله في الشرح</string>
     <string name="sharh_lead_hide">إخفاء ما قبله</string>
     <string name="sharh_more">عرض الباقي</string>
     <string name="sharh_less">عرض أقل</string>

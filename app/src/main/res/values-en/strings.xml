@@ -675,7 +675,7 @@
     <string name="sharh_not_found">This commentary has nothing linked to this hadith for certain.</string>
     <string name="sharh_variant">This is another narration printed under the same number; this is the commentary on the hadith with its narrations, and it cites this narration\'s chain or quotes its wording.</string>
     <string name="sharh_copied">Commentary copied</string>
-    <string name="sharh_lead_show">What comes before it (chapter and introduction)</string>
+    <string name="sharh_lead_show">What comes before it in the sharh</string>
     <string name="sharh_lead_hide">Hide what comes before</string>
     <string name="sharh_more">Show the rest</string>
     <string name="sharh_less">Show less</string>
