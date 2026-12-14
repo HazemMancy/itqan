@@ -318,8 +318,16 @@ def link(us, paras, rows, how, bonus, report):
     top = collections.defaultdict(float)
     for (i, j), s in sims.items():
         top[i] = max(top[i], s)
-    doubt = sum(1 for i, (j, _) in links.items() if top[i] > sims[(i, j)] + 0.25)
-    report.append("links where another hadith shares clearly more words: %d" % doubt)
+    # A number link is not confirmed when another hadith shares clearly more of the entry's words: the entry may be
+    # about that one (an edition numbered differently, or a chapter explained together). Not stored ("d").
+    doubt = 0
+    for i, (j, h) in list(links.items()):
+        if top[i] > sims[(i, j)] + 0.25:
+            doubt += 1
+            if h == "n":
+                links[i] = (j, "d")
+    c = collections.Counter(h for _, h in links.values())
+    report.append("links where another hadith shares clearly more words (not stored): %d" % doubt)
     report.append("entries %d, linked %d (number and text %d, quoted word for word %d; not stored: number only %d, text only %d), "
                   "hadiths %d, with a confirmed comment %d" % (
         len(us), len(links), c["n"], c["q"], c["a"], c["t"], n_rows, len({j for j, h in links.values() if h in "nq"})))
