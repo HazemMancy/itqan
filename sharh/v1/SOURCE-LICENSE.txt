@@ -1,0 +1,13 @@
+Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+These packs are shared under the same licence. Files (see SOURCES.txt for the commits):
+  0852IbnHajarCasqalani.FathBari (Fath al-Bari, Ibn Hajar)
+  0676Nawawi.MinhajFiSharhMuslim (al-Minhaj Sharh Sahih Muslim, al-Nawawi)
+  1329MuhammadAshrafCazimabadi.CawnMacbud ('Awn al-Ma'bud, al-'Azimabadi)
+  1353IbnCabdRahimMubarakfuri.TuhfatAhwadhi (Tuhfat al-Ahwadhi, al-Mubarakfuri)
+  1138IbnCabdHadiNurDinSindi.HashiyaCalaNasai and .HashiyaCalaIbnMajah (al-Sindi's notes)
+  0474IbnKhalafBaji.MuntaqaSharhMuwatta (al-Muntaqa, al-Baji)
+  0852IbnHajarCasqalani.TahdhibTahdhib (Tahdhib al-Tahdhib, Ibn Hajar)
+  0748Dhahabi.Kashif (al-Kashif, al-Dhahabi)
+Changes: page and manuscript marks and footnote numbers removed; cut into entries; each entry linked
+automatically to a hadith of hadith-v1 or a narrator of rijal-v1 (the reports give the counts).

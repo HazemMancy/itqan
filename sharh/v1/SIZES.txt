@@ -1,0 +1,16 @@
+rijal-more-v1.db.gz 2930659
+sharh-awn-v1.db.gz 3225630
+sharh-baji-v1.db.gz 2736803
+sharh-fath-v1.db.gz 7693174
+sharh-nawawi-v1.db.gz 1798785
+sharh-sindimajah-v1.db.gz 1118175
+sharh-sindinasai-v1.db.gz 501365
+sharh-tuhfa-v1.db.gz 3214357
+rijal-more-v1.db 13877248
+sharh-awn-v1.db 14413824
+sharh-baji-v1.db 12902400
+sharh-fath-v1.db 33243136
+sharh-nawawi-v1.db 7946240
+sharh-sindimajah-v1.db 5550080
+sharh-sindinasai-v1.db 2043904
+sharh-tuhfa-v1.db 14147584
