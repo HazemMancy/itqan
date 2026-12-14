@@ -481,12 +481,10 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
     swipe 50 25 50 80; sleep 1
     if tap Takhrij; then sleep 2; shot en-hadith-takhrij; swipe 50 80 50 30; sleep 1; shot en-hadith-takhrij2; swipe 50 30 50 80; sleep 1; else hadith_bad=1; fi
     if tap Ruling; then sleep 1; shot en-hadith-ruling; else hadith_bad=1; fi
-    if tap "My notes"; then sleep 1; shot en-hadith-notes; else hadith_bad=1; fi
+    if tap Notes; then sleep 1; shot en-hadith-notes; else hadith_bad=1; fi
     if tap Narrators; then
-      sleep 2; shot en-isnad
+      sleep 2; swipe 50 80 50 45; sleep 1; shot en-isnad
       if has_text "Closest entry"; then note "the chain of Bukhari 1 is matched to the Taqrib"; else note "WRONG: no narrator matched in Bukhari 1"; hadith_bad=1; fi
-      swipe 50 80 50 30; sleep 1; shot en-isnad2
-      swipe 50 30 50 80; sleep 1
       if tap_after "Closest entry"; then
         sleep 2; shot en-narrator-card
         if tap "Scholars' sayings"; then
@@ -499,6 +497,7 @@ if tap "Sahih al-Bukhari" && tap Revelation; then
         if tap Sources; then sleep 1; shot en-narrator-sources; else hadith_bad=1; fi
         if tap Card; then sleep 1; shot en-narrator-card2; fi
         adb shell input keyevent KEYCODE_BACK; sleep 1
+        swipe 50 80 50 30; sleep 1; shot en-isnad2
       else note "WRONG: no narrator row to open in Bukhari 1"; hadith_bad=1; fi
     else hadith_bad=1; fi
   else note "WRONG: no Sharh and takhrij button"; hadith_bad=1; fi

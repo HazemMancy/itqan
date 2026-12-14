@@ -680,7 +680,7 @@
     <string name="tab_takhrij">Takhrij</string>
     <string name="tab_ruling">Ruling</string>
     <string name="tab_narrators">Narrators</string>
-    <string name="tab_notes">My notes</string>
+    <string name="tab_notes">Notes</string>
     <string name="sharh_none_for_book">No open, trustworthy commentary that can be linked hadith by hadith was found for this book yet. Commentaries in the app: al-Bukhari, Muslim, Abu Dawud, al-Tirmidhi, al-Nasa\'i, Ibn Majah and the Muwatta.</string>
     <string name="sharh_intro">%1$s: this book explained hadith by hadith; download once, then it works offline.</string>
     <string name="sharh_download">Download the commentary</string>
