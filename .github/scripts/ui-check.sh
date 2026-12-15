@@ -306,6 +306,41 @@ if tap Mushaf; then
   adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 
+# Riwayat Mushafs: choose Warsh, let its pack download from our repository, read a page, hold an ayah, then back to Hafs.
+tap Today
+if tap Mushaf; then
+  sleep 3
+  if tap Hafs; then
+    sleep 1; shot en-riwaya-picker
+    if tap "Warsh from Nafi'"; then
+      ok=0
+      for i in $(seq 1 45); do
+        sleep 2; dump
+        if python3 .github/scripts/find_node.py /tmp/ui.xml "Go to" >/dev/null; then ok=1; break; fi
+      done
+      if [ $ok = 1 ]; then
+        note "Warsh Mushaf downloaded and open after about $((i * 2)) s"
+        sleep 2; shot en-riwaya-warsh
+        swipe 15 50 85 50; sleep 2; shot en-riwaya-warsh-next
+        read -r W H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1 | tr -d '\r')
+        adb shell input swipe $((W / 2)) $((H / 2)) $((W / 2)) $((H / 2)) 1000
+        sleep 2; shot en-riwaya-hold; dump
+        if python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null; then note "holding a Warsh ayah: copy and share offered"
+        else note "WRONG: holding a Warsh ayah didn't offer copy"; hijri_bad=1; fi
+        adb shell input keyevent KEYCODE_BACK; sleep 1
+        if tap "Go to" && tap "2. Al-Baqarah"; then sleep 2; shot en-riwaya-warsh-baqarah; fi
+        tap Warsh && tap "Qalun from Nafi'" && sleep 20 && shot en-riwaya-qalun
+      else
+        note "WRONG: the Warsh Mushaf didn't open within 90 s"; shot en-riwaya-not-ready; hijri_bad=1
+      fi
+      dump
+      for b in Warsh Qalun; do python3 .github/scripts/find_node.py /tmp/ui.xml $b >/dev/null && tap $b && break; done
+      tap "Hafs from 'Asim"; sleep 2; shot en-riwaya-back-hafs
+    fi
+  fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+
 # Recitation: start listening for a few seconds (the emulator's microphone sends silence) and stop.
 tap Recite
 # The recognition model downloads on the first visit to Recite, after a tap.
