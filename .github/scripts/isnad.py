@@ -343,6 +343,8 @@ def names_match(chain, head, loose=False):
         return False
     if chain[0] == "بن":  # "ابن عمر": his father; "ابن شهاب": a forefather (loose)
         pre, rest = name_parts(chain[1:])
+        if pre and pre[-1] in ("ابو", "ام") and rest:  # "ابن أبي ربيعة": the kunya whole, not "ابن أبي" and a nisba
+            pre, rest = pre + rest[:1], rest[1:]
         if not loose:
             return len(head) > 1 and head[1:2 + len(pre)] == ["بن"] + pre and in_order(rest, head, 2 + len(pre))
         for i in contiguous_at(["بن"] + pre, head):
@@ -1011,6 +1013,77 @@ def nisba_map(K, kamal_md):
     return {k: next(iter(v)) for k, v in out.items() if len(v) == 1}
 
 
+def ibn_map(K, kamal_md):
+    """al-Mizzi's own list of those known as "ابن فلان" ("ابن شهاب، هو: محمد بن مسلم بن شهاب الزهري"): for each such
+    name, the entries he says it is."""
+    raw = open(kamal_md, encoding="utf-8").read().split("\n")
+    start = next((i for i, ln in enumerate(raw) if ln.startswith("### || فصل فيمن اشتهر بالنسبة إلى أبيه")), len(raw))
+    end = next((i for i in range(start, len(raw)) if raw[i].startswith("### | كتاب النساء")), len(raw))
+    out = {}
+    i = start
+    while i < end:
+        if not raw[i].startswith("### $$$ "):
+            i += 1
+            continue
+        para, i = [raw[i][8:]], i + 1
+        while i < end and not raw[i].startswith("###"):
+            para.append(raw[i].lstrip("#~ "))
+            i += 1
+        t = re.sub(r"ms\d+|\(\d+\)|PageV\d+P\d+", "", " ".join(para)).strip().lstrip("•-").strip()
+        t = re.sub(r"^[^:]{0,12}:\s*(?=ابن)", "", t)  # "م د س ق: ابن البراء بن عازب"
+        m = re.match(r"^(ابن [^،,:.]+?)\s*(?:[،,:.]|هو|$)(.*)$", t)
+        if not m:
+            continue
+        head = [w for w in words(m.group(1)) if w != "،"]
+        body = re.sub(r"^\s*(?:هو|هم|ثلاثة|اثنان)?\s*:?\s*", "", m.group(2))[:600]
+        items = []
+        for part in re.split(r"[،,.؛]|\sو(?=\S)", body):
+            w = [x for x in words(part) if x not in ("،", "ويقال", "وقيل", "ابنه", "ابناه", "وابناه", "اخوه", "واخوه", "اخيه")]
+            if len(w) >= 2:
+                items.append(w[:8])
+        got, found = set(), set()
+        for F in K.by_item(head):
+            hw = K.es[F]["hw"]
+            if names_match(head, hw, True):
+                hit = [n for n, it in enumerate(items) if ibn_item_is(it, hw)]
+                if hit:
+                    got.add(K.canon.get(F, F))
+                    found.update(hit)
+        key = " ".join(head)
+        out.setdefault(key, set()).update(got)
+        if not got or len(found) < len(items):  # "جماعة، منهم ..." or a name not found: his list is not the whole
+            UNSURE.add(key)
+    return out
+
+
+def ibn_item_is(it, hw):
+    for w in (it, it[2:] if it[0] == "ابو" and len(it) > 4 else None):  # "أبو الطاهر أحمد بن عمرو بن السرح"
+        if w and (names_match(w, hw, True) or (len(w) >= 3 and w[:3] == hw[:3])):
+            return True
+    return False
+
+
+def ibn_ok(K, ibn, raw, F):
+    """A name "ابن فلان" stays linked to F only when فلان is F's father, or al-Mizzi's own list of those known as
+    "ابن فلان" names F ("ابن شهاب" is al-Zuhri; "ابن عباس" after "محمد بن علي بن عبد الله بن عباس" is not his father).
+    Where al-Mizzi names everyone it means and all are found, his list decides alone ("ابن جريج" is never his father
+    Abd al-Aziz, "ابن مهدي" never Ibrahim bin Mahdi)."""
+    cw = [w for w in words(raw) if w != "،"]
+    if not cw or cw[0] != "بن":
+        return True
+    for k in range(len(cw), 1, -1):  # al-Mizzi names those known by it: only they ("ابن جريج" is never his brother)
+        got = ibn.get(" ".join(cw[:k]))
+        if got is not None:
+            if k < len(cw) and cw[k] == "بن":  # "ابن جابر بن عتيك" is not al-Mizzi's "ابن جابر"
+                break
+            if K.canon.get(F, F) in got or F in got:
+                return True
+            if got and " ".join(cw[:k]) not in UNSURE:
+                return False
+            break
+    return names_match(cw, K.es[F]["hw"], False)  # not in his list, or his list not the whole: the son of فلان
+
+
 KIN_UP = {"ابيه": 1, "ابي": 1, "ابيها": 1, "جده": 2, "جدي": 2, "جدها": 2}
 
 
@@ -1084,6 +1157,8 @@ K = None
 FIRSTS = None
 SAID = {}
 NIS = {}
+IBN = {}
+UNSURE = set()  # names in al-Mizzi's list whose paragraphs are not wholly found
 
 
 def work(rows):
@@ -1095,8 +1170,17 @@ def work(rows):
         if not ch:
             continue
         res = confirm(K, [(seg, [n[0] for n in names]) for seg, names in ch], b, SAID.get(hid))
+        flat = [raw for _, names in ch for raw, _, _, _ in names]
+        res = list(res)
+        for j in range(len(res)):
+            if res[j] is not None and not ibn_ok(K, IBN, flat[j], res[j]):
+                res[j] = None  # and "عن أبيه" after him, which was read as his father
+                k = j + 1
+                while k < len(res) and len(normalize(flat[k]).split()) == 1 and normalize(flat[k]) in KIN_UP:
+                    res[k] = None
+                    k += 1
         if len(set(s for s, _ in ch)) == 1 and all(len(names) == 1 for _, names in ch):
-            res = post_pass(K, NIS, [names[0][0] for _, names in ch], res, b)
+            res = post_pass(K, NIS, flat, res, b)
         pos = 0
         for seg, names in ch:
             for raw, at, ln, lead in names:
@@ -1227,7 +1311,7 @@ def taqrib_map(allx, rows):
 
 
 def main(kamal_md, hadith_db, more_db, rijal_db, out_db, report_path, workers="4"):
-    global K, FIRSTS, NIS
+    global K, FIRSTS, NIS, IBN
     report = []
     allx = entries(kamal_md)
     report.append("tahdhib al-kamal entries: %d (%d with lists of teachers or students)"
@@ -1236,6 +1320,10 @@ def main(kamal_md, hadith_db, more_db, rijal_db, out_db, report_path, workers="4
     FIRSTS = set(k for k in K.idx if not k.startswith("*") and " " not in k)
     NIS.update(nisba_map(K, kamal_md))
     report.append("al-Mizzi's referrals by nisba used in the second look: %d" % len(NIS))
+    IBN.update(ibn_map(K, kamal_md))
+    report.append("al-Mizzi's list of those known as ibn so-and-so: %d names, %d with their entries"
+                  % (len(IBN), sum(1 for v in IBN.values() if v)))
+    report.append("  of them wholly found, so his list decides alone: %d" % sum(1 for k, v in IBN.items() if v and k not in UNSURE))
     rows = []
     for path, cond in ((hadith_db, "book <= 7"), (more_db, "book IN (11, 12)")):
         rows += sqlite3.connect(path).execute("SELECT id, book, text FROM hadith WHERE %s ORDER BY id" % cond).fetchall()
