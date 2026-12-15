@@ -274,6 +274,7 @@
     <string name="listen_reciter">القارئ</string>
     <string name="listen_ayah_repeat">تكرار كل آية</string>
     <string name="listen_range_repeat">تكرار المقطع كله</string>
+    <string name="listen_speed">سرعة التلاوة</string>
     <string name="listen_from">من الآية</string>
     <string name="listen_to">إلى الآية</string>
     <string name="listen_play">ابدأ الاستماع</string>

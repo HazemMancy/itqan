@@ -40,6 +40,8 @@ data class Settings(
     val reciter: String = "ar.husary",
     val ayahRepeat: Int = 3,
     val rangeRepeat: Int = 1,
+    /** Listening speed in tenths: 7 (×0.7) to 15 (×1.5), 10 for the reciter's own pace. */
+    val listenSpeed: Int = 10,
     /** The Mushaf shows two facing pages in landscape or on a tablet. */
     val mushafTwoPages: Boolean = true,
     /** In landscape or on a tablet: each page fills its width (scrolling down the page) instead of fitting whole. */
@@ -326,6 +328,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("reciter", s.reciter)
                 put("ayahRepeat", s.ayahRepeat)
                 put("rangeRepeat", s.rangeRepeat)
+                put("listenSpeed", s.listenSpeed)
                 put("mushafTwoPages", s.mushafTwoPages)
                 put("mushafFitWidth", s.mushafFitWidth)
                 put("mushafNight", s.mushafNight)
@@ -391,6 +394,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 reciter = s.optString("reciter", "ar.husary").ifBlank { "ar.husary" },
                 ayahRepeat = s.optInt("ayahRepeat", 3).coerceIn(1, 20),
                 rangeRepeat = s.optInt("rangeRepeat", 1).coerceIn(1, 20),
+                listenSpeed = s.optInt("listenSpeed", 10).coerceIn(AyahSpeed.MIN, AyahSpeed.MAX),
                 mushafTwoPages = s.optBoolean("mushafTwoPages", true),
                 mushafFitWidth = s.optBoolean("mushafFitWidth", true),
                 mushafNight = s.optBoolean("mushafNight", false),

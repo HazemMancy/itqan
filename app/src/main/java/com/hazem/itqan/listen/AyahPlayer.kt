@@ -71,6 +71,26 @@ object AyahPlayer {
         data class Failed(val message: String?) : State
     }
 
+    private val _speed = MutableStateFlow(10)
+    /** The listening speed in tenths (7 = ×0.7 … 15 = ×1.5); the pitch stays the reciter's own. */
+    val speed: StateFlow<Int> = _speed.asStateFlow()
+
+    /** Sets the speed, at once for the ayah playing now too. */
+    fun setSpeed(tenths: Int) {
+        _speed.value = tenths.coerceIn(com.hazem.itqan.data.AyahSpeed.MIN, com.hazem.itqan.data.AyahSpeed.MAX)
+        for (p in players.toList()) applySpeed(p)
+    }
+
+    /** A playing player takes the speed now; one only prepared is left alone, since a speed would start it. */
+    private fun applySpeed(mp: MediaPlayer) {
+        runCatching {
+            if (mp.isPlaying) {
+                val want = _speed.value / 10f
+                if (mp.playbackParams.speed != want) mp.playbackParams = mp.playbackParams.setSpeed(want)
+            }
+        }
+    }
+
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
 
@@ -87,7 +107,8 @@ object AyahPlayer {
     /**
      * Plays the plan with no gap between one ayah and the next: while an ayah plays, the next one's player is made ready
      * and handed to it ([MediaPlayer.setNextMediaPlayer]), so the next starts the moment it ends, as one recitation. A
-     * short pause is kept only before an ayah is repeated and between rounds of the whole range.
+     * short pause is kept only before an ayah is repeated and between rounds of the whole range. Away from the normal
+     * pace each ayah is started here and given the speed, since a player handed on would start at the normal pace.
      */
     fun play(context: Context, quran: Quran, plan: Plan) {
         stop()
@@ -120,12 +141,15 @@ object AyahPlayer {
                         }
                         _state.value = state(st, loading = false)
                         if (!started) cur.start()
+                        applySpeed(cur)
                         started = false
                         // Straight on to the next ayah; a pause only before a repeat or a new round.
                         val gapless = next != null && next.ref != st.ref && next.round == st.round
+                        // A player handed on starts by itself at the normal pace, so away from it the next is started here.
+                        val handOn = gapless && _speed.value == 10
                         val nextPlayer = next?.let { n -> async { prepared(fetch(n.ref).await()) } }
                         var chained: MediaPlayer? = null
-                        val chain = if (gapless && nextPlayer != null) launch {
+                        val chain = if (handOn && nextPlayer != null) launch {
                             val np = runCatching { nextPlayer.await() }.getOrNull() ?: return@launch
                             if (!done.isCompleted) {
                                 runCatching { failing.setNextMediaPlayer(np) }.onSuccess { chained = np }

@@ -264,6 +264,7 @@
     <string name="listen_reciter">Reciter</string>
     <string name="listen_ayah_repeat">Repeat each ayah</string>
     <string name="listen_range_repeat">Repeat the whole range</string>
+    <string name="listen_speed">Recitation speed</string>
     <string name="listen_from">From ayah</string>
     <string name="listen_to">To ayah</string>
     <string name="listen_play">Play</string>
