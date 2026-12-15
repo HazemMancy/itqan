@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -119,7 +120,9 @@ fun MushafHost(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passag
 @Composable
 internal fun RiwayaButton(riwaya: Riwaya?, onClick: () -> Unit) {
     val label = riwaya?.let { if (isArabic()) it.shortAr else it.shortEn } ?: stringResource(R.string.riwaya_hafs_short)
-    TextButton(onClick = onClick) { Text(label, color = Palette.GoldText, maxLines = 1) }
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 6.dp)) {
+        Text(label, color = Palette.GoldText, maxLines = 1)
+    }
 }
 
 /** The choice of riwaya: Hafs (always on the phone) and the seven King Fahd Complex Mushafs, each a small download. */
