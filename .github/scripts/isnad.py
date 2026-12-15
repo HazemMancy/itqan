@@ -857,6 +857,24 @@ NAMELESS = {"رجل", "رجلا", "امراه", "شيخ", "بعض", "بعضهم"
             "رجال", "ناس", "ناسا", "فلان", "ثقه"}
 
 
+def lineage_head(ws, nm):
+    """A name longer than seven words that is a plain lineage ("X بن Y بن Z بن W", up to seven forefathers) is kept to
+    its first seven words, where it still names one man; anything else that long is not a name."""
+    if len(nm) > 15:
+        return []
+    raw = [ws[x] for x in nm]
+    w = words(" ".join(raw))
+    if len(w) < 5 or len(w) % 2 == 0 or any(w[k] not in ("بن", "بنت") for k in range(1, len(w), 2)) \
+            or any(w[k] in ("بن", "بنت", "ابو", "ام") for k in range(0, len(w), 2)):
+        return []
+    out = []
+    for x in nm:
+        if len(words(" ".join(ws[y] for y in out + [x]))) > 7:
+            break
+        out.append(x)
+    return out
+
+
 def isnad(text, firsts):
     """[(segment, [(raw name, first word index, word count)])]: the names in the chain, in order, with where they
     stand among the words of normalize(text). A segment is one of the chains joined by "ح"; one position may hold two
@@ -945,7 +963,9 @@ def isnad(text, firsts):
         names.append(cur)
         got = []
         for nm in names:
-            if not nm or len(nm) > 7:
+            if nm and len(nm) > 7:
+                nm = lineage_head(ws, nm)  # "عبيد الله بن عبد الله بن عتبة بن مسعود": a long lineage, kept to its start
+            if not nm:
                 continue
             raw = [ws[x] for x in nm]
             if raw[0].startswith("و") and nm is not names[0]:
@@ -961,11 +981,109 @@ def isnad(text, firsts):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# A second look at names the chain left plain (isnad-v3): only in a straight chain of one segment, and each time only
+# when al-Mizzi's book settles it, as in the first pass: the named narrator is the only entry of that name and he and
+# the narrator next to him list each other as teacher and student (or al-Mizzi gives him the book's symbol).
+
+def nisba_map(K, kamal_md):
+    """al-Mizzi's own referrals in the closing chapters ("الشعبي: عامر بن شراحيل"): a one-word nisba or title whose
+    referral names exactly one entry of the book."""
+    out = {}
+    raw = open(kamal_md, encoding="utf-8").read().split("\n")
+    start = next((i for i, ln in enumerate(raw) if ln.startswith("### || فصل فيمن اشتهر بالنسبة إلى أبيه")), len(raw))
+    for ln in raw[start:]:
+        if not ln.startswith("### $$$ "):
+            continue
+        t = re.sub(r"ms\d+|\(\d+\)|PageV\d+P\d+", "", ln[8:]).strip().lstrip("•-").strip()
+        m = re.match(r"^([^\s،:,]+)\s*[،,:]\s*(?:هو\s*:?\s*)?(.*)$", t)
+        if not m:
+            continue
+        head, rest = m.group(1), m.group(2)
+        if not rest or re.match(r"^(جماعة|اثنان|ثلاثة|رجل|تقدم|لقب)", rest) or "تقدم" in rest[:30]:
+            continue
+        name = re.split(r"[.،,؛]", rest)[0]
+        w = words(name)
+        if len(w) < 3:
+            continue
+        got = {K.canon.get(F, F) for F in K.by_item(w[:7]) if names_match(w[:7], K.es[F]["hw"], False)}
+        if len(got) == 1:
+            out.setdefault(normalize(head), set()).update(got)
+    return {k: next(iter(v)) for k, v in out.items() if len(v) == 1}
+
+
+KIN_UP = {"ابيه": 1, "ابي": 1, "ابيها": 1, "جده": 2, "جدي": 2, "جدها": 2}
+
+
+def lineage_of(hw, up):
+    """The forefather [up] generations up, as the narrator's own heading names him (hw = X بن Y بن Z ...)."""
+    k = 2 * up
+    if len(hw) < k + 1 or any(hw[i] not in ("بن", "بنت") for i in range(1, k, 2)):
+        return None
+    w = hw[k:k + 5]
+    out = [w[0]]
+    for i in range(1, len(w) - 1, 2):
+        if w[i] != "بن":
+            break
+        out += [w[i], w[i + 1]]
+    return out if len(out) >= 3 else None
+
+
+def unique_entry(K, item):
+    """The one entry a name of three words or more refers to, or None when it fits more than one."""
+    if not item or len(item) < 3:
+        return None
+    got = {K.canon.get(x, x) for x in K.by_item(item) if names_match(item, K.es[x]["hw"], False)}
+    if len(got) != 1:
+        return None
+    F = next(iter(got))
+    key = item[0] if item[0] not in ("ابو", "بن", "ام") else item[0] + " " + item[1]
+    if any(item_refers(item, hw) for hw in K.bare.get(key, ())):
+        return None
+    return F
+
+
+def linked(K, E, F, b):
+    return teaches(K, E, F, b, False) or teaches(K, F, E, b, False)
+
+
+def post_pass(K, nis, flat, res, b):
+    """[flat]: the chain's names in order; [res]: the first pass's entries (None where plain). Returns the entries with
+    the names this pass settles: "عن أبيه" and "عن جده" as the forefather the narrator's own heading names; a father
+    named by his first name only ("عامر بن سعد عن سعد"); and a one-word nisba al-Mizzi refers to one entry."""
+    res = list(res)
+    for j, raw in enumerate(flat):
+        if res[j] is not None:
+            continue
+        nr = normalize(raw).split()
+        L = res[j - 1] if j > 0 else None
+        if len(nr) == 1 and nr[0] in KIN_UP and L is not None:
+            F = unique_entry(K, lineage_of(K.es[L]["hw"], KIN_UP[nr[0]]))
+            if F is not None and F != L and linked(K, L, F, b):
+                res[j] = F
+                continue
+        if L is not None and len(words(raw)) <= 2:
+            item = lineage_of(K.es[L]["hw"], 1)
+            cw = words(raw)
+            if item and cw and cw[0] == item[0] and names_match(cw, item, False):
+                F = unique_entry(K, item)
+                if F is not None and F != L and linked(K, L, F, b):
+                    res[j] = F
+                    continue
+        if len(nr) == 1 and nr[0] in nis:
+            F = nis[nr[0]]
+            nb = [x for x in (L, res[j + 1] if j + 1 < len(res) else None) if x is not None]
+            if (b in SYM and has_sym(K.es[F]["syms"], b)) or any(linked(K, F, x, b) or linked(K, x, F, b) for x in nb):
+                res[j] = F
+    return res
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # Running over the books
 
 K = None
 FIRSTS = None
 SAID = {}
+NIS = {}
 
 
 def work(rows):
@@ -977,6 +1095,8 @@ def work(rows):
         if not ch:
             continue
         res = confirm(K, [(seg, [n[0] for n in names]) for seg, names in ch], b, SAID.get(hid))
+        if len(set(s for s, _ in ch)) == 1 and all(len(names) == 1 for _, names in ch):
+            res = post_pass(K, NIS, [names[0][0] for _, names in ch], res, b)
         pos = 0
         for seg, names in ch:
             for raw, at, ln, lead in names:
@@ -1107,13 +1227,15 @@ def taqrib_map(allx, rows):
 
 
 def main(kamal_md, hadith_db, more_db, rijal_db, out_db, report_path, workers="4"):
-    global K, FIRSTS
+    global K, FIRSTS, NIS
     report = []
     allx = entries(kamal_md)
     report.append("tahdhib al-kamal entries: %d (%d with lists of teachers or students)"
                   % (len(allx), sum(1 for e in allx if e["teachers"] or e["students"])))
     K = Kamal(allx)
     FIRSTS = set(k for k in K.idx if not k.startswith("*") and " " not in k)
+    NIS.update(nisba_map(K, kamal_md))
+    report.append("al-Mizzi's referrals by nisba used in the second look: %d" % len(NIS))
     rows = []
     for path, cond in ((hadith_db, "book <= 7"), (more_db, "book IN (11, 12)")):
         rows += sqlite3.connect(path).execute("SELECT id, book, text FROM hadith WHERE %s ORDER BY id" % cond).fetchall()
