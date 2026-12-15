@@ -217,7 +217,7 @@ fun ItqanRoot() {
         Overlay.MUSHAF -> {
             SafeArea {
                 androidx.compose.runtime.key(mushafSearchTurn) {
-                    MushafScreen(q, store, onBack = { overlay = Overlay.NONE; mushafSearch = null }, onRecite = { mushafSearch = null; openRecite(it, false) }, search = mushafSearch)
+                    MushafHost(q, store, onBack = { overlay = Overlay.NONE; mushafSearch = null }, onRecite = { mushafSearch = null; openRecite(it, false) }, search = mushafSearch)
                 }
             }
             return

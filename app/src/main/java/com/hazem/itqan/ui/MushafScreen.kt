@@ -122,7 +122,7 @@ import kotlinx.coroutines.launch
  * facing pages, the odd page on the right as in a printed Mushaf.
  */
 @Composable
-fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit, search: String? = null) {
+fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit, search: String? = null, onPickRiwaya: () -> Unit = {}) {
     val context = LocalContext.current
     val config = LocalConfiguration.current
     val data by store.data.collectAsStateWithLifecycle()
@@ -214,6 +214,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                 IconButton(onClick = ::listenPage) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.mushaf_listen_page), tint = Palette.GreenText) }
                 IconButton(onClick = ::recitePage) { Icon(ItqanIcons.Mic, contentDescription = stringResource(R.string.mushaf_recite_page), tint = Palette.GreenText) }
                 if (!tafsirMode) FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
+                RiwayaButton(null, onPickRiwaya)
                 SearchButton { searching = true }
                 TafsirToggle(tafsirMode) { tafsirMode = it }
                 NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
@@ -229,6 +230,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                     color = Palette.Muted,
                 )
             }
+            RiwayaButton(null, onPickRiwaya)
             SearchButton { searching = true }
             TafsirToggle(tafsirMode) { tafsirMode = it }
             NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
@@ -547,7 +549,7 @@ internal fun layoutPage(page: MushafLayout.Page, face: Typeface, w: Float, h: Fl
 }
 
 /** The ayah under a tap: the nearest word on the tapped line. */
-private fun PageGeometry.ayahAt(x: Float, y: Float): AyahRef? {
+internal fun PageGeometry.ayahAt(x: Float, y: Float): AyahRef? {
     val row = rows.firstOrNull { y >= it.top && y < it.top + it.height && it.words.isNotEmpty() } ?: return null
     val word = row.words.minByOrNull { p ->
         when {
@@ -619,6 +621,7 @@ private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?
                         is MushafLayout.Line.SurahTitle -> drawTitle(canvas, title, line.surah, geo, row)
                         MushafLayout.Line.Basmala -> drawBasmala(canvas, title, geo, row)
                         MushafLayout.Line.Empty -> Unit
+                        is MushafLayout.Line.RiwayaBasmala -> Unit
                     }
                 }
             }
@@ -628,7 +631,7 @@ private fun ExactPage(page: MushafLayout.Page, face: Typeface, playing: AyahRef?
 }
 
 /** Draws [text] centered on (cx, cy) by its ink bounds. */
-private fun drawCentered(canvas: android.graphics.Canvas, paint: Paint, text: String, cx: Float, cy: Float) {
+internal fun drawCentered(canvas: android.graphics.Canvas, paint: Paint, text: String, cx: Float, cy: Float) {
     val b = Rect()
     paint.getTextBounds(text, 0, text.length, b)
     canvas.drawText(text, cx - b.exactCenterX(), cy - b.exactCenterY(), paint)

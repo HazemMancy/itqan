@@ -56,6 +56,11 @@ data class Settings(
     val accurateAgreed: Boolean = false,
     /** The Mushaf page last open. */
     val lastMushafPage: Int = 1,
+    /**
+     * The riwaya the Mushaf shows: "hafs" (the default Madinah Mushaf) or one of the King Fahd Complex riwayat Mushafs
+     * of [com.hazem.itqan.mushaf.RiwayatData] (downloaded on first use).
+     */
+    val mushafRiwaya: String = "hafs",
     /** Download the whole Mushaf (all page fonts) on its own; off once the reader pauses it. */
     val mushafAutoDownload: Boolean = true,
     /** The memorization goal, if one is set. */
@@ -329,6 +334,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("accurateOn", s.accurateCheck)
                 put("accurateAgreed", s.accurateAgreed)
                 put("lastMushafPage", s.lastMushafPage)
+                put("mushafRiwaya", s.mushafRiwaya)
                 put("mushafAutoDownload", s.mushafAutoDownload)
                 put("theme", s.theme.name)
                 put("salah", encodeSalah(s.salah))
@@ -393,6 +399,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 accurateCheck = s.optBoolean("accurateOn", true),
                 accurateAgreed = s.optBoolean("accurateAgreed", false),
                 lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
+                mushafRiwaya = s.optString("mushafRiwaya", "hafs").ifBlank { "hafs" },
                 mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
                 theme = ThemeMode.entries.firstOrNull { it.name == s.optString("theme") } ?: ThemeMode.SYSTEM,
                 salah = decodeSalah(s.optJSONObject("salah") ?: JSONObject()),

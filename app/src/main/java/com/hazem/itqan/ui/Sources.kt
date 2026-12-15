@@ -23,6 +23,13 @@ internal val SOURCES: List<SourceItem> = listOf(
         "https://qurancomplex.gov.sa",
     ),
     SourceItem(
+        "مصاحف الروايات",
+        "مصاحف مجمع الملك فهد لطباعة المصحف الشريف بروايات شعبة عن عاصم، وورش وقالون عن نافع، والبزي وقنبل عن ابن كثير، والدوري والسوسي عن أبي عمرو: نصها وخطوطها من ملفات المجمع وبياناته للمطورين، حقوقها للمجمع، وهي مجانية لا يجوز تعديلها ولا بيعها. نقل إتقان النص كما هو إلى صفحات من ١٥ سطرًا، وتبدأ كل آية في الصفحة والسطر اللذين تذكرهما بيانات المجمع. وتُحفظ نسخة كاملة من الملفات في مستودع إتقان.",
+        "Riwayat Mushafs",
+        "The King Fahd Complex Mushafs in the riwayat of Shu'ba from 'Asim, Warsh and Qalun from Nafi', al-Bazzi and Qunbul from Ibn Kathir, and al-Duri and al-Susi from Abu 'Amr: text and fonts from the Complex's own files and developer data, © KFGQPC, free, and not to be changed or sold. Itqan sets the text unchanged in pages of 15 lines; each ayah starts on the page and line the Complex's data gives. A full copy of the files is kept in Itqan's repository.",
+        "https://qurancomplex.gov.sa",
+    ),
+    SourceItem(
         "متابعة التلاوة",
         "مكتبة Tilawa مفتوحة المصدر (رخصة MIT) ونماذجها (رخصة CC BY 4.0)، وتعمل على الهاتف بمكتبة ONNX Runtime من مايكروسوفت (رخصة MIT).",
         "Recitation recognition",

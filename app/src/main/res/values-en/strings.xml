@@ -762,4 +762,19 @@
     <string name="dl_pause">Pause %1$s</string>
     <string name="dl_delete_confirm">It is removed from the phone. You can download it again here at any time.</string>
     <string name="dl_delete_model_confirm">It is removed from the phone, and the check that uses it is turned off. You can download it again here at any time.</string>
+    <string name="riwaya_title">Riwaya</string>
+    <string name="riwaya_note">The riwayat Mushafs of the King Fahd Complex, as the Complex prints them. Each is a small download once, then reads offline. Reciting, listening, tafsir and search use the Hafs Mushaf.</string>
+    <string name="riwaya_hafs">Hafs from \'Asim</string>
+    <string name="riwaya_hafs_short">Hafs</string>
+    <string name="riwaya_default">The app\'s main Mushaf</string>
+    <string name="riwaya_ready">On the phone</string>
+    <string name="riwaya_download_size">About %1$s MB to download</string>
+    <string name="riwaya_mushaf">Mushaf</string>
+    <string name="riwaya_of">Riwaya of %1$s</string>
+    <string name="riwaya_mushaf_of">Mushaf in the riwaya of %1$s</string>
+    <string name="riwaya_download_note">This Mushaf downloads once (about %1$s MB), then reads offline.</string>
+    <string name="riwaya_download">Download the Mushaf</string>
+    <string name="riwaya_failed">The download failed. Check the connection and try again.</string>
+    <string name="riwaya_share_ref">Surah %1$s, ayah %2$s, riwaya of %3$s</string>
+    <string name="dl_riwaya">Mushaf: %1$s</string>
 </resources>
