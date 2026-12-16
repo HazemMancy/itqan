@@ -16,3 +16,7 @@ Every file here is the source the app's matn screen is built from (`.github/scri
 - Base text: Shamela, al-Zu'bi's edition (`taiba_source.txt`, from b2b-abdulrhman/taiba-tasmee), letters checked against a second digital copy (OpenITI Sham30K0044437), vowels checked bayt by bayt with the images of al-Zu'bi's print (archive.org item sa71mir_gmail_20151124_2043, images n10 to n52). Every change is in `taiba_scan_diffs.tsv` (1156 edits).
 - `taiba_notes.txt`: the print's 30 footnotes as recorded during the review; `taiba_notes_ar.txt` is the Arabic text the app shows. Notes marked (بالمعنى) give the footnote's meaning, not its words.
 - `review-scripts/`: the scripts used during the review.
+
+## روابط الكلمات الملونة بأبيات الشاطبية — `links/`
+- `links/shatibiyya_links.tsv` (in the app as `assets/mutun/shatibiyya_links.tsv`): 573 coloured riwaya words, each with the bayt numbers (Suwaid's numbering above) that Siraj al-Qari by Ibn al-Qasih settles for it. The commentary is kept whole in `sources/openiti` (al-Halabi, 3rd ed. 1373 AH, OpenITI text).
+- `links/review.tsv`: every one of the 664 candidates was read by hand; 91 dropped, 8 narrowed to one bayt, 1 moved, each with its reason. `links/review-scripts/` holds the scripts and the candidate lists as read.
