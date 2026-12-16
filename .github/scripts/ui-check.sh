@@ -782,7 +782,7 @@ quran_search() { # $1: shot name; $2: query; $3: the result to tap, for example 
   note "quran search '$2': ${r:-no result line}"
   [ -n "$r" ] || hadith_bad=1
   if [ -n "${3:-}" ]; then
-    if tap_prefix "$3"; then sleep 2; shot "$1-page"; else hadith_bad=1; fi
+    if tap_prefix "$3"; then sleep 2; shot "$1-page"; else note "WRONG: quran search '$2' has no result $3 to tap"; hadith_bad=1; fi
   fi
 }
 quran_search en-quran-search-kursi "الله لا إله إلا هو الحي القيوم" "2:255"
@@ -812,8 +812,15 @@ if tap "Tafsir beside the pages"; then
       swipe 15 50 85 50; sleep 2; shot en-tafsir-next-page; dump
       note "tafsir next page: $(grep -o 'text="[^"]*, ayahs\? [^"]*"' /tmp/ui.xml | head -n 2 | tr '\n' ' ')"
     else note "WRONG: the i'rab download didn't finish"; tafsir_bad=1; fi
-  else tafsir_bad=1; fi
-  if tap "Back to the Mushaf pages"; then sleep 2; shot en-tafsir-back-to-mushaf; else tafsir_bad=1; fi
+  elif has_text 'text="I'"'"'rab"'; then
+    # Download all (tried earlier on the downloads page) may already have put I'rab on the phone: then its page shows
+    # at once, with no download button.
+    sleep 2; shot en-tafsir-page; dump
+    n=$(grep -o 'text="[^"]*, ayahs\? [^"]*"' /tmp/ui.xml | wc -l)
+    if [ "$n" -gt 0 ]; then note "I'rab was already on the phone and shows $n ayah headers"
+    else note "WRONG: I'rab shows neither a download button nor its text"; tafsir_bad=1; fi
+  else note "WRONG: no I'rab tab beside the pages"; tafsir_bad=1; fi
+  if tap "Back to the Mushaf pages"; then sleep 2; shot en-tafsir-back-to-mushaf; else note "WRONG: no way back to the Mushaf pages"; tafsir_bad=1; fi
   hold 50 45; sleep 3; shot en-tafsir-hold; dump
   if grep -q "text=\"I'rab al-Quran (Tafsir Center)\"" /tmp/ui.xml; then note "holding an ayah shows its tafsir"
   else note "WRONG: holding an ayah shows no tafsir"; tafsir_bad=1; fi
@@ -824,7 +831,7 @@ if tap "Tafsir beside the pages"; then
     else note "WRONG: the Sa'di download didn't finish"; tafsir_bad=1; fi
   fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
-else tafsir_bad=1; fi
+else note "WRONG: no Tafsir beside the pages"; tafsir_bad=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
 quran_search en-quran-search-many "يا أيها الذين آمنوا"
 quran_search en-quran-search-tashkeel "ٱلصَّلَوٰةَ"
