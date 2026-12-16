@@ -24,6 +24,12 @@ Stages, each resumable after a disconnect (everything is saved under --work, e.g
   train    train the student on the shards, saving --work/ckpt/last.pt every --save-every steps
   export   write --work/export/student-int8.onnx (+ fp32) and student-vocab.json for the app
   publish  upload --work/export as itqan-student-v2.zip to the prerelease "student-src-v2" (needs GITHUB_TOKEN)
+  push     upload the shards and the checkpoint in --work to the prerelease --sync (to carry a Colab run over to Kaggle)
+
+With --sync TAG (and GITHUB_TOKEN), the work also lives in that prerelease of the repository: each stage first
+downloads what is there, then uploads each new shard and every --sync-every steps' checkpoint. A run on another
+machine (Kaggle, Colab) then goes on where the last one stopped. --stop-after HOURS ends a run cleanly, with the
+checkpoint uploaded, before a session limit (Kaggle stops a session at 12 hours).
   all      label, then train, then export
 
 The student takes Whisper log-mel features [1, 80, frames] (the same front end as Itqan's tashkeel check, LogMel.kt) and
@@ -57,6 +63,7 @@ TEACHER_REV = "5e1a7220bb4ff2f2db9072f4053cf2894c4255d3"
 STUDENT_ID = "tarteel-ai/whisper-base-ar-quran"
 DATASET_ID = "tarteel-ai/everyayah"
 PUBLISH_TAG = "student-src-v2"
+SYNC_TAG = "distill-work-v2"
 SR = 16000
 HOP = 160
 LEAD = 6400                      # 0.4 s of silence on each side, as HarakatModel.kt pads
@@ -338,6 +345,123 @@ def augment(audio, lp, rng, voices):
     return np.clip(x, -1, 1).astype(np.float32), lp
 
 
+# ---------------------------------------------------------------------------------------------------------------- sync
+class Sync:
+    """The work folder mirrored in a prerelease: shards as shard-NNNNN.pt, the checkpoint as ckpt-last.pt."""
+
+    def __init__(self, tag, token):
+        self.tag, self.token = tag, token
+        self.api = "https://api.github.com/repos/%s" % REPO
+        self.rel = None
+
+    def _call(self, method, url, data=None, ctype="application/json", tries=4):
+        hdr = {"Authorization": "Bearer " + self.token, "Accept": "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28", "Content-Type": ctype}
+        for k in range(tries):
+            try:
+                req = urllib.request.Request(url, data=data, method=method, headers=hdr)
+                with urllib.request.urlopen(req, timeout=1800) as r:
+                    body = r.read()
+                    return json.loads(body) if body else None
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403, 404, 422) or k == tries - 1:
+                    raise
+                log("GitHub answered %d, trying again" % e.code)
+            except Exception as e:  # noqa: BLE001 - network trouble: retried, then raised
+                if k == tries - 1:
+                    raise
+                log("GitHub call failed (%s), trying again" % e)
+            time.sleep(10 * (k + 1))
+
+    def release(self):
+        if self.rel is None:
+            try:
+                self.rel = self._call("GET", "%s/releases/tags/%s" % (self.api, self.tag))
+            except urllib.error.HTTPError as e:
+                if e.code != 404:
+                    raise
+                body = {"tag_name": self.tag, "target_commitish": "main", "prerelease": True,
+                        "name": "Itqan student training, round 2 (working files)",
+                        "body": "Working files of training/distill.py round 2, so a training run can go on from one "
+                                "machine to the next: the teacher's readings of recitations from the Hugging Face set "
+                                "tarteel-ai/everyayah (shard-*.pt) and the student's last checkpoint (ckpt-last.pt). "
+                                "Teacher: Quran Muaalem (Quran Muaalem License 1.0). Not an app release, and not "
+                                "used by the app."}
+                self.rel = self._call("POST", self.api + "/releases", json.dumps(body).encode())
+                log("made the prerelease", self.tag)
+        return self.rel
+
+    def assets(self):
+        out, page = {}, 1
+        while True:
+            got = self._call("GET", "%s/releases/%d/assets?per_page=100&page=%d" % (self.api, self.release()["id"], page))
+            for a in got:
+                out[a["name"]] = a
+            if len(got) < 100:
+                return out
+            page += 1
+
+    @staticmethod
+    def local(work, name):
+        if name.startswith("shard-") and name.endswith(".pt"):
+            return os.path.join(work, "shards", name)
+        if name == "teacher-vocab.json":
+            return os.path.join(work, name)
+        if name == "ckpt-last.pt":
+            return os.path.join(work, "ckpt", "last.pt")
+        return None
+
+    def pull(self, work):
+        have = self.assets()
+        n = 0
+        for name, a in sorted(have.items()):
+            path = self.local(work, name)
+            if path is None or (os.path.exists(path) and os.path.getsize(path) == a["size"]):
+                continue
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            log("downloading", name, "(%.0f MB)" % (a["size"] / 1e6))
+            _get(a["browser_download_url"], path)
+            if os.path.getsize(path) != a["size"]:
+                os.remove(path)
+                sys.exit("%s came down with the wrong size; run again" % name)
+            n += 1
+        log("work from %s: %d files downloaded, %d there" % (self.tag, n, len(have)))
+
+    def push(self, work, force=()):
+        """Uploads every work file the prerelease lacks or holds at another size, and those named in force."""
+        have = self.assets()
+        files = sorted(glob.glob(os.path.join(work, "shards", "shard-*.pt")))
+        files += [p for p in (os.path.join(work, "teacher-vocab.json"), os.path.join(work, "ckpt", "last.pt"))
+                  if os.path.exists(p)]
+        up = self.release()["upload_url"].split("{")[0]
+        for path in files:
+            name = "ckpt-last.pt" if path.endswith(os.path.join("ckpt", "last.pt")) else os.path.basename(path)
+            old = have.get(name)
+            if old and old["size"] == os.path.getsize(path) and name not in force:
+                continue
+            if old:
+                self._call("DELETE", "%s/releases/assets/%d" % (self.api, old["id"]))
+            with open(path, "rb") as f:
+                self._call("POST", "%s?name=%s" % (up, name), f.read(), "application/octet-stream")
+            log("uploaded", name, "to", self.tag)
+
+
+def _sync(a):
+    if not a.sync:
+        return None
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if not token:
+        sys.exit("--sync needs GITHUB_TOKEN")
+    return Sync(a.sync, token)
+
+
+def _time_up(a):
+    return a.stop_after is not None and time.time() - START > a.stop_after * 3600
+
+
+START = time.time()
+
+
 # ---------------------------------------------------------------------------------------------------------------- data
 def stream_clips(n, seed, max_s, skip=0):
     from datasets import Audio, load_dataset
@@ -356,7 +480,8 @@ def stream_clips(n, seed, max_s, skip=0):
             return
 
 
-def label(a):
+def label(a, sync=None):
+    """Returns True once every clip has its teacher reading, False when --stop-after ended it first."""
     device = "cuda" if torch.cuda.is_available() else "cpu"
     out = os.path.join(a.work, "shards")
     os.makedirs(out, exist_ok=True)
@@ -364,7 +489,7 @@ def label(a):
     start = len(done) * a.shard_size
     if start >= a.clips:
         log("labels already done:", len(done), "shards")
-        return
+        return True
     enc, head, fe, vocab, blank = load_teacher(device, fetch_teacher(a.teacher_cache))
     json.dump({"vocab": vocab, "blank": blank, "teacher": "%s@%s float32 (from %s)" % (TEACHER_ID, TEACHER_REV, TEACHER_TAG)},
               open(os.path.join(a.work, "teacher-vocab.json"), "w", encoding="utf-8"), ensure_ascii=False)
@@ -379,11 +504,19 @@ def label(a):
             torch.save(buf, os.path.join(out, "shard-%05d.pt.tmp" % idx))
             os.replace(os.path.join(out, "shard-%05d.pt.tmp" % idx), os.path.join(out, "shard-%05d.pt" % idx))
             log("shard", idx, "saved; %.2f s per clip" % ((time.time() - t0) / a.shard_size))
+            if sync:
+                sync.push(a.work)
             buf, t0 = [], time.time()
+            if _time_up(a):
+                log("stopping before the session limit at", (idx + 1) * a.shard_size, "clips; run again to go on")
+                return False
     if buf:
         idx = len(glob.glob(os.path.join(out, "shard-*.pt")))
         torch.save(buf, os.path.join(out, "shard-%05d.pt" % idx))
         log("last shard", idx, "saved with", len(buf), "clips")
+    if sync:
+        sync.push(a.work)
+    return True
 
 
 class Shards(torch.utils.data.IterableDataset):
@@ -441,7 +574,8 @@ def collate(batch, blank):
     return mels, tl, lens
 
 
-def train(a):
+def train(a, sync=None):
+    """Returns True once --steps are done, False when --stop-after ended it first (with the checkpoint saved)."""
     device = "cuda" if torch.cuda.is_available() else "cpu"
     tv = json.load(open(os.path.join(a.work, "teacher-vocab.json"), encoding="utf-8"))
     vocab, blank = tv["vocab"], tv["blank"]
@@ -472,7 +606,7 @@ def train(a):
         log("started from", a.init)
     if step >= a.steps:
         log("training already done:", step, "steps")
-        return
+        return True
     sched = lambda st: min(1.0, (st + 1) / a.warmup) * max(0.05, 0.5 * (1 + math.cos(math.pi * min(1.0, st / a.steps))))
     scaler = torch.cuda.amp.GradScaler(enabled=device == "cuda")
     dl = torch.utils.data.DataLoader(Shards(train_files, fe, a.seed, blank, a.batch, aug=not a.no_augment),
@@ -512,14 +646,21 @@ def train(a):
         if step % 25 == 0 or step == 1:
             log("step %d  kl %.3f  ctc %.3f  %.2f s/step" % (step, kl.item(), ctc.item(), (time.time() - t0) / 25))
             t0 = time.time()
+        stop = step % a.save_every == 0 and _time_up(a)
         if step % a.save_every == 0 or step == a.steps:
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step}, last + ".tmp")
             os.replace(last + ".tmp", last)
             log("checkpoint saved at step", step)
+            if sync and (step % a.sync_every == 0 or step == a.steps or stop):
+                sync.push(a.work, force=("ckpt-last.pt",))
+        if stop:
+            log("stopping before the session limit at step", step, "; run again to go on")
+            return False
         if a.eval_every and step % a.eval_every == 0 and hold:
             evaluate(model, fe, hold, blank, device)
     if hold:
         evaluate(model, fe, hold, blank, device)
+    return True
 
 
 def greedy(ids, blank):
@@ -635,7 +776,7 @@ def publish(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["label", "train", "export", "publish", "all"])
+    ap.add_argument("stage", choices=["label", "train", "export", "publish", "push", "all"])
     ap.add_argument("--work", required=True)
     ap.add_argument("--clips", type=int, default=30000)
     ap.add_argument("--max-seconds", type=float, default=28.0)
@@ -652,14 +793,28 @@ def main():
     ap.add_argument("--no-augment", action="store_true", help="train on the clean recitation only")
     ap.add_argument("--teacher-cache", default=os.path.join(tempfile.gettempdir(), "muaalem-src"))
     ap.add_argument("--smoke", action="store_true", help="a few clips and steps, to check the code")
+    ap.add_argument("--sync", help="a prerelease that keeps the work between machines, e.g. " + SYNC_TAG)
+    ap.add_argument("--sync-every", type=int, default=1000, help="upload the checkpoint every this many steps")
+    ap.add_argument("--stop-after", type=float, help="end cleanly after this many hours (before a session limit)")
     a = ap.parse_args()
     if a.smoke:
         a.clips, a.shard_size, a.steps, a.batch, a.save_every, a.warmup, a.eval_every = 6, 3, 2, 2, 1, 1, 0
+    if a.smoke:
+        a.sync_every = 1
     os.makedirs(a.work, exist_ok=True)
-    if a.stage in ("label", "all"):
-        label(a)
-    if a.stage in ("train", "all"):
-        train(a)
+    sync = _sync(a)
+    if a.stage == "push":
+        if not sync:
+            sys.exit("push needs --sync")
+        sync.push(a.work, force=("ckpt-last.pt",) if os.path.exists(os.path.join(a.work, "ckpt", "last.pt")) else ())
+        log("done: https://github.com/%s/releases/tag/%s" % (REPO, a.sync))
+        return
+    if sync and a.stage in ("label", "train", "export", "all"):
+        sync.pull(a.work)
+    if a.stage in ("label", "all") and not label(a, sync):
+        return
+    if a.stage in ("train", "all") and not train(a, sync):
+        return
     if a.stage in ("export", "all"):
         export(a)
     if a.stage == "publish":
