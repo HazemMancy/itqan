@@ -622,12 +622,13 @@ private fun RiwayaDiffDialog(
                     Spacer(Modifier.height(10.dp))
                     HorizontalDivider(color = Palette.Line)
                     Spacer(Modifier.height(10.dp))
+                    val names = bayts.map { num(it) }
                     Text(
-                        stringResource(R.string.riwaya_diff_bayt, bayts.joinToString(stringResource(R.string.riwaya_diff_bayt_and)) { num(it) }),
+                        stringResource(R.string.riwaya_diff_bayt, names.joinToString(stringResource(R.string.riwaya_diff_bayt_and))),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    bayts.forEach { n ->
-                        TextButton(onClick = { onBayt(n) }) { Text(stringResource(R.string.riwaya_diff_bayt_open, num(n)), color = Palette.GreenText) }
+                    bayts.forEachIndexed { i, n ->
+                        TextButton(onClick = { onBayt(n) }) { Text(stringResource(R.string.riwaya_diff_bayt_open, names[i]), color = Palette.GreenText) }
                     }
                 }
             }
