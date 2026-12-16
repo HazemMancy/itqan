@@ -358,10 +358,10 @@ if tap Mushaf; then
         # line after "لا تسمع"; Siraj al-Qari puts both at bayts 1108-1109.
         if tap "Go to"; then
           g=0
-          for i in $(seq 1 16); do
+          for i in $(seq 1 40); do
             dump
             if xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "88. Al-Ghashiyah"); then adb shell input tap $xy; g=1; break; fi
-            swipe 50 62 50 38; sleep 1
+            swipe 50 70 50 30; sleep 1
           done
           if [ $g = 1 ]; then
             sleep 2; shot en-riwaya-qalun-592
@@ -389,7 +389,7 @@ if tap Mushaf; then
               else note "WRONG: '$ob' didn't open the Shatibiyya at bayt $n"; hijri_bad=1; fi
               adb shell input keyevent KEYCODE_BACK; sleep 1
             else note "WRONG: no word on Qalun page 592 offered a Shatibiyya bayt"; hijri_bad=1; fi
-          else note "WRONG: al-Ghashiyah not found in the Go to list"; hijri_bad=1; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+          else note "WRONG: al-Ghashiyah not found in the Go to list"; shot en-riwaya-goto-list; hijri_bad=1; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
         fi
       else
         note "WRONG: the Warsh Mushaf didn't open within 90 s"; shot en-riwaya-not-ready; hijri_bad=1
