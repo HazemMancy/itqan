@@ -324,8 +324,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         openAt = -1L
         // The tashkeel model's first run is slow (loading and first-run allocations): pay for it now, not at the first word.
         if (harakatOn) viewModelScope.launch { HarakatModel.warmUp(getApplication()) }
-        AccurateModel.refresh(getApplication())
-        accurateOn = (testChecks?.second ?: store.current.settings.accurateCheck) && AccurateModel.ready
+        // 1.9.0: one model checks recitation and tashkeel. The accurate model runs only in the latency benchmark.
+        if (testChecks?.second == true) AccurateModel.refresh(getApplication())
+        accurateOn = (testChecks?.second ?: false) && AccurateModel.ready
         _ui.update { it.copy(accurateOn = accurateOn, accurateRuns = 0, accurateLastMs = null, suspects = emptySet()) }
         if (accurateOn) viewModelScope.launch { AccurateModel.warmUp(getApplication()) }
         accurateJobs.clear()

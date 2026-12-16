@@ -155,8 +155,16 @@ def head_syms(rest):
     return [], rest
 
 
+# Slips in the digital copy of the Tahdhib, each found once and checked against the rest of the book: in al-Zuhri's list
+# of teachers "وشعبة بن المسيب (ع)" stands where every print has "وسعيد بن المسيب (ع)" (the book has no Shu'ba ibn
+# al-Musayyib, and Sa'id's own entry lists al-Zuhri among his students with the same mark).
+SLIPS = [("وشعبة بن المسيب (ع)", "وسعيد بن المسيب (ع)")]
+STUDENTS_FIXED = []
+
+
 def entries(path):
     out, cur = [], None
+    seen = {old: 0 for old, _ in SLIPS}
     for kind, t in lines(path):
         if kind == "h":
             m = HEAD.match(t)
@@ -167,7 +175,14 @@ def entries(path):
         elif kind == "x":
             cur = None
         elif cur is not None:
+            for slip, fix in SLIPS:
+                if slip in t:
+                    seen[slip] += t.count(slip)
+                    t = t.replace(slip, fix)
             cur["body"].append(t)
+    bad = [slip for slip, n in seen.items() if n != 1]
+    if bad:
+        raise SystemExit(f"slips not found exactly once (has the source changed?): {bad}")
     for e in out:
         e["name"] = re.sub(r"^[-–\s]+", "", e["name"]).replace(" بن بن ", " بن ")
         pre = []  # the name may run on into the paragraphs before "روى عن"
@@ -181,6 +196,14 @@ def entries(path):
             # the heading breaks off in the middle of the lineage: it goes on to the end of the first sentence
             e["name"] = e["name"].strip() + " " + re.split(r"\.\s|\.$", pre[0], 1)[0][:250]
         e["name"] = e["name"].replace("النخعفي", "النخعي")  # a slip in the copy (Alqama b. Qays)
+        # A slip of the copy in 13 entries (Aslam mawla 'Umar among them): the list of students opens "روى عن:" as
+        # the list of teachers did. Al-Mizzi always gives the teachers, then the students, so in an entry with two
+        # paragraphs so opened and none opened "روى عنه", the second is the students.
+        opens = [k for k, b in enumerate(e["body"]) if re.match(r"^و?(?:روى|روت) عن\s*:", b)]
+        if len(opens) >= 2 and not any(re.match(r"^و?(?:روى|روت) عنها?\s*:", b) for b in e["body"]):
+            k = opens[1]
+            e["body"][k] = re.sub(r"^و?(روى|روت) عن", r"\1 عنه", e["body"][k], 1)
+            STUDENTS_FIXED.append(e["name"][:60])
         body = " ".join(e["body"])
         e["text"] = body
         t_m = re.search(r"(?:روى|روت) عن\s*:?\s*(.*?)(?=(?:روى|وروى) عنها?\s*:|$)", body)
@@ -413,7 +436,9 @@ def item_refers(item, head):
         return any(in_order([w for w in item[2:] if w != "بن"], head, 0) for i in contiguous_at(item[:2], head)
                    if own_kunya(head, i))
     if item[0] == "بن":
-        return bool(contiguous_at(item[:2], head))
+        # "ابن أبي علقمة" is not every "... بن أبي ...": with a kunya the name after it must follow too
+        n = 3 if len(item) > 2 and item[1] in ("ابو", "ام") else 2
+        return bool(contiguous_at(item[:n], head))
     if head[0] != item[0]:
         return False
     if in_order([w for w in item[1:] if w != "بن"], head, 1):
@@ -605,14 +630,25 @@ def teaches(K, E, F, b, strict, kin=None):
     """F is among E's teachers and E among F's students; when strict, one of the two marks it with this book.
     Al-Mizzi's lists are not always mutual: one side alone is enough when its item names that entry and no other, and
     (when strict) carries this book's mark."""
-    t = [(iw, s) for ik, iw, s in K.es[E]["tw"] if (not kin or ik == kin) and refers(iw, K.es[F]["hw"])]
-    u = [(sw, ss) for sk, sw, ss in K.es[F]["sw"] if refers(sw, K.es[E]["hw"])]
+    # "عن أبيه": the item names the father, so his heading must begin with that name; a word alone anywhere in a
+    # heading is not enough ("أبيه أسلم" is not 'Abd Allah ibn 'Umar, whose heading says "أسلم قديما مع أبيه").
+    hF = K.es[F]["hw"]
+    t = [(iw, s) for ik, iw, s in K.es[E]["tw"]
+         if (not kin or ik == kin) and (item_refers(iw, hF) or (len(iw) == 1 and hF[:1] == iw) if kin else refers(iw, hF))
+         and mawla_ok(ik, iw, K.es[E]["hw"], hF)]
+    u = [(sw, ss) for sk, sw, ss in K.es[F]["sw"] if refers(sw, K.es[E]["hw"]) and mawla_ok(sk, sw, K.es[E]["hw"], K.es[F]["hw"])]
     if t and u:
         if not strict:
             return True
         if any(has_sym(s, b) for _, s in t) or any(has_sym(s, b) for _, s in u):
             return True
     if not ONE_SIDED or kin:
+        return False
+    # One side alone is not enough where the other side's list names someone of that name as its owner's freedman
+    # and he is not this narrator: Ibn 'Umar's "ونافع مولاه" says which Nafi' he means.
+    hwE, hwF = K.es[E]["hw"], K.es[F]["hw"]
+    if any(refers(sw, hwE) and not mawla_ok(sk, sw, hwE, hwF) for sk, sw, _ in K.es[F]["sw"]) or \
+            any(refers(iw, hwF) and not mawla_ok(ik, iw, hwE, hwF) for ik, iw, _ in K.es[E]["tw"]):
         return False
     def marked(s):
         if not strict:
@@ -623,6 +659,26 @@ def teaches(K, E, F, b, strict, kin=None):
         return True
     if any(marked(ss) and (only(K, sw, E, F) or (NISBA_ONE and nisba_item(K, sw, E))) for sw, ss in u):
         return True
+    return False
+
+
+def mawla_ok(kin, item, mawla_hw, master_hw):
+    """"ونافع مولاه" in Ibn 'Umar's list of students (or "مولاه X" in a list of teachers) is his own freedman: a name
+    alone written so is the narrator of that name whose own heading calls him the freedman of the list's owner ("نافع
+    مولى عبد الله بن عمر"), not another of that name (Abu Suhayl Nafi' ibn Malik, who also narrates from Ibn 'Umar)."""
+    if kin != "مولاه" or len(item) > 1:
+        return True
+    for p, w in enumerate(mawla_hw):
+        if w != "مولي":
+            continue
+        after = mawla_hw[p + 1:p + 4]
+        if not after:
+            continue
+        if after[0] == master_hw[0] and (len(after) < 3 or len(master_hw) < 3 or after[1:3] == master_hw[1:3]
+                                         or after[1] != "بن"):
+            return True
+        if after[0] == "بن" and len(after) > 1 and len(master_hw) > 2 and master_hw[1] == "بن" and after[1] == master_hw[2]:
+            return True
     return False
 
 
@@ -705,8 +761,9 @@ def solve(K, chain, b, strict=True, fixed=None, hints=None):
 
     C0 = [set(c) for c in C]
     off = set()
+    DEAD = set()
     for _ in range(8):
-        C = [set(c) for c in C0]
+        C = [set() if j in DEAD else set(c) for j, c in enumerate(C0)]
 
         def live(i, j):
             return (i, j) not in off and any(T(D, E, nodes[j][3]) for D in C[i] for E in C[j])
@@ -734,6 +791,14 @@ def solve(K, chain, b, strict=True, fixed=None, hints=None):
                     changed = True
             if not changed:
                 break
+        # a name that is first in its segment and lost every candidate between "the compiler heard him" and the name
+        # after him: the two witnesses disagree (the reader may have missed a name before him, as "أحمد بن عمرو بن
+        # السرح أبو طاهر، حدثنا ابن وهب", or the compiler's list may be wrong), so neither decides: he stays plain
+        dead = {j for j in range(n) if left(j) is None and b in COMPILER and j not in DEAD and not C[j] and C0[j]
+                and any(from_compiler(K, E, b) for E in C0[j])}
+        if dead:
+            DEAD.update(dead)
+            continue
         # a link that held at the start but not at the end was dropped along the way: count it no more, start again
         new_off = set(off)
         for j in range(n):
@@ -1307,6 +1372,15 @@ def taqrib_map(allx, rows):
     A = [(short_name(allx[i]["name"]), expand(allx[i]["syms"])) for i in Ks]
     B = [(short_name(r[1]), expand(r[2].split())) for r in rows]
     m, anchors = ordered_match(A, B)
+    # Between two matched entries, where both books hold the same number of entries in between and each pair, in
+    # order, has the same book symbols and the same first name, the two books list the same narrators there
+    # ("أسلم القرشي العدوي، مولى عمر" and "أسلم العدوي مولى عمر"), though their names differ too much to match alone.
+    pairs = sorted(m.items())
+    for (a0, b0), (a1, b1) in zip(pairs, pairs[1:]):
+        if a1 - a0 == b1 - b0 > 1 and all(A[a0 + k][1] == B[b0 + k][1] and A[a0 + k][0][:1] == B[b0 + k][0][:1]
+                                          and A[a0 + k][0] for k in range(1, a1 - a0)):
+            for k in range(1, a1 - a0):
+                m[a0 + k] = b0 + k
     return {Ks[a]: rows[b][0] for a, b in m.items()}, anchors
 
 
@@ -1314,6 +1388,7 @@ def main(kamal_md, hadith_db, more_db, rijal_db, out_db, report_path, workers="4
     global K, FIRSTS, NIS, IBN
     report = []
     allx = entries(kamal_md)
+    report.append("lists of students opened as lists of teachers, read as students: %d" % len(STUDENTS_FIXED))
     report.append("tahdhib al-kamal entries: %d (%d with lists of teachers or students)"
                   % (len(allx), sum(1 for e in allx if e["teachers"] or e["students"])))
     K = Kamal(allx)

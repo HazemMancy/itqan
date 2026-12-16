@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -81,6 +82,8 @@ import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.SinglePack
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.listen.AyahPlayer
+import com.hazem.itqan.listen.SurahAudio
 import com.hazem.itqan.mushaf.MushafFonts
 import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.mushaf.Riwaya
@@ -173,8 +176,9 @@ private fun PickerRow(title: String, note: String, on: Boolean, onClick: () -> U
 
 /**
  * A riwaya Mushaf page by page, as the King Fahd Complex prints it: 604 pages of 15 lines in the Complex's font for
- * that riwaya. It is for reading: holding (or tapping) an ayah shows it with buttons to copy or share it. Listening,
- * reciting, tafsir and search stay with the Hafs Mushaf, whose text and audio they follow.
+ * that riwaya. Holding (or tapping) an ayah shows it with buttons to copy or share it. Search runs over this riwaya's
+ * own text, and listening plays only this riwaya's own recording (whole surahs), never Hafs audio; when Itqan has no
+ * recording of the riwaya it says so. Reciting and tafsir stay with the Hafs Mushaf.
  */
 @Composable
 private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBack: () -> Unit, onPickRiwaya: () -> Unit) {
@@ -192,6 +196,16 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
     var page by rememberSaveable { mutableIntStateOf(store.current.settings.lastMushafPage.coerceIn(1, Mushaf.PAGES)) }
     var shown by remember { mutableStateOf<AyahRef?>(null) }
     var goTo by remember { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var noAudio by remember { mutableStateOf(false) }
+    // The riwaya's own recitation, when Itqan has one (whole surahs only); never another riwaya's.
+    val audio = remember(riwaya.id) { SurahAudio.RECITERS.firstOrNull { it.riwayaAr == riwaya.nameAr } }
+    // Whatever was playing (a Hafs recitation) stops here, and this Mushaf's recitation stops when it closes.
+    DisposableEffect(riwaya.id) {
+        AyahPlayer.stop()
+        onDispose { AyahPlayer.stop() }
+    }
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = page - 1) { Mushaf.PAGES }
     LaunchedEffect(pager) {
@@ -202,8 +216,13 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
     }
     val name = if (isArabic()) riwaya.nameAr else riwaya.nameEn
     val surah = loaded?.surahOn(page)
+    fun listen() {
+        val r = audio
+        if (r == null) noAudio = true
+        else AyahPlayer.playSurahs(context, r.id, listOf(surah ?: 1), 1)
+    }
 
-    CompositionLocalProvider(LocalNightPage provides night) {
+    if (!searching) CompositionLocalProvider(LocalNightPage provides night) {
         Column(Modifier.fillMaxSize().background(if (night && Palette.dark) Color.Black else Palette.Cream)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = if (wide) 4.dp else 8.dp, vertical = if (wide) 0.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
@@ -216,6 +235,10 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                     if (!wide) Text(stringResource(R.string.riwaya_of, name), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, maxLines = 1)
                 }
                 RiwayaButton(riwaya, onPickRiwaya)
+                if (loaded != null) {
+                    IconButton(onClick = { searching = true }) { Icon(ItqanIcons.Search, contentDescription = stringResource(R.string.riwaya_search_hint), tint = Palette.GreenText) }
+                    IconButton(onClick = ::listen) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.riwaya_listen_surah), tint = Palette.GreenText) }
+                }
                 if (wide) FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
                 NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
                 if (loaded != null) TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
@@ -237,11 +260,32 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                         }
                     }
                 }
+                ListenBar(quran, store, showSurah = true, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
             }
         }
     }
 
     val l = loaded
+    if (searching && l != null) {
+        val family = remember(l) { FontFamily(androidx.compose.ui.text.font.Typeface(l.face)) }
+        QuranSearchContent(
+            quran, searchQuery, { searchQuery = it }, onBack = { searching = false },
+            index = l.searchIndex, pageOf = l::pageOf, font = family,
+        ) { ref ->
+            searching = false
+            val p = l.pageOf(ref.surah, ref.ayah)
+            page = p
+            scope.launch { pager.scrollToPage(p - 1) }
+        }
+    }
+    if (noAudio) {
+        AlertDialog(
+            onDismissRequest = { noAudio = false },
+            title = { Text(stringResource(R.string.riwaya_no_audio_title)) },
+            text = { Text(stringResource(R.string.riwaya_no_audio, name)) },
+            confirmButton = { TextButton(onClick = { noAudio = false }) { Text(stringResource(R.string.close), color = Palette.GreenText) } },
+        )
+    }
     shown?.let { ref -> if (l != null) RiwayaAyahDialog(quran, l, ref) { shown = null } }
     if (goTo && l != null) {
         AlertDialog(

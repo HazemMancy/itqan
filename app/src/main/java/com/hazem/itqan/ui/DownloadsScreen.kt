@@ -161,20 +161,6 @@ object Downloads {
             delete = { c -> store.updateSettings { s -> s.copy(harakatCheck = false) }; HarakatModel.delete(c) },
             turnsOff = true,
         ),
-        DlEntry(
-            "accurate", { stringResource(R.string.dl_accurate) }, AccurateModel.SIZE_MB,
-            AccurateModel.state.map {
-                when (it) {
-                    AccurateModel.State.Missing -> Dl.Missing
-                    is AccurateModel.State.Downloading -> Dl.Running(it.fraction)
-                    AccurateModel.State.Ready -> Dl.Ready
-                    is AccurateModel.State.Failed -> Dl.Failed(it.message)
-                }
-            },
-            refresh = { AccurateModel.refresh(it) }, start = { AccurateModel.ensure(it) },
-            delete = { c -> store.updateSettings { s -> s.copy(accurateCheck = false) }; AccurateModel.delete(c) },
-            consent = true, turnsOff = true,
-        ),
     )
     }
 

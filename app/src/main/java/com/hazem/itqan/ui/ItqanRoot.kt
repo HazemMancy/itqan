@@ -108,9 +108,9 @@ fun ItqanRoot() {
     // The harakat check is on by default: fetch its model in the background, so it's ready by the first recitation.
     LaunchedEffect(Unit) {
         if (store.current.settings.harakatCheck) HarakatModel.ensure(context)
-        // The accurate model, once the reader agreed to its download: a download cut off earlier resumes where it stopped.
-        val s = store.current.settings
-        if (s.accurateCheck && s.accurateAgreed) AccurateModel.ensure(context)
+        // 1.9.0: one model checks recitation and tashkeel, so the accurate model (372 MB) that earlier versions downloaded
+        // is no longer used: give the phone its space back.
+        if (java.io.File(context.filesDir, "accurate").listFiles()?.isNotEmpty() == true) AccurateModel.delete(context)
     }
 
     // The whole Mushaf downloads once, on the first launch, and picks up where it stopped on the next ones.

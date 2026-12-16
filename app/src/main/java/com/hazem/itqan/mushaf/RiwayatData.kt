@@ -83,6 +83,32 @@ object RiwayatData {
             return 1
         }
 
+        /** Every ayah as this Mushaf writes it, with the page it starts on: (surah, ayah, text) in order. */
+        val ayahList: List<Triple<Int, Int, String>> by lazy {
+            val out = LinkedHashMap<Long, StringBuilder>()
+            for (p in pages) for (l in p.lines) {
+                if (l !is MushafLayout.Line.Text) continue
+                for (w in l.words) {
+                    if (w.marker) continue
+                    val key = w.surah * 1000L + w.ayah
+                    val b = out.getOrPut(key) { firstPage[key] = p.number; StringBuilder() }
+                    if (b.isNotEmpty()) b.append(' ')
+                    b.append(w.glyph)
+                }
+            }
+            out.map { (k, b) -> Triple((k / 1000).toInt(), (k % 1000).toInt(), b.toString()) }
+        }
+        private val firstPage = HashMap<Long, Int>()
+
+        /** The page of this Mushaf where [surah]:[ayah] starts. */
+        fun pageOf(surah: Int, ayah: Int): Int {
+            ayahList
+            return firstPage[surah * 1000L + ayah] ?: surahPages[(surah - 1).coerceIn(0, 113)]
+        }
+
+        /** This Mushaf's ayahs, ready for [com.hazem.itqan.data.QuranSearch]. */
+        val searchIndex by lazy { com.hazem.itqan.data.QuranSearch.index(ayahList) }
+
         /**
          * The text of ayah [surah]:[ayah] as this Mushaf writes it, its words joined by spaces (the ayah may run over
          * two pages); empty when the ayah isn't in it.

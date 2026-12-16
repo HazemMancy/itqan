@@ -38,10 +38,10 @@ internal val SOURCES: List<SourceItem> = listOf(
     ),
     SourceItem(
         "فحص التشكيل",
-        "نموذج HisnLabs Tajweed v2 (رخصة Apache 2.0). والفحص الدقيق بنموذج «المعلم القرآني» (Quran Muaalem) لـ obadx برخصة Quran Muaalem License 1.0، بعد ضغطه لإتقان، ونص الإشعار الذي تطلبه رخصته تحت هذه القائمة.",
+        "نموذج HisnLabs Tajweed v2 (رخصة Apache 2.0)، وهو نموذج صغير تعلّم من «المعلم القرآني» (Quran Muaalem) لـ obadx، ونص إشعار المعلم القرآني تحت هذه القائمة. وكانت الإصدارات حتى 1.8.2 تتيح المعلم القرآني نفسه فحصًا دقيقًا اختياريًا.",
         "Harakat check",
-        "HisnLabs Tajweed v2 (Apache 2.0). The accurate check uses Quran Muaalem by obadx under the Quran Muaalem License 1.0, compressed for Itqan; the notice its licence asks for is below this list.",
-        "https://github.com/obadx/quran-muaalem",
+        "HisnLabs Tajweed v2 (Apache 2.0), a small model taught by Quran Muaalem by obadx; Quran Muaalem's notice is below this list. Versions up to 1.8.2 also offered Quran Muaalem itself as an optional accurate check.",
+        "https://github.com/HisnLabs/tajweed",
     ),
     SourceItem(
         "التلاوات المسموعة",

@@ -18,16 +18,21 @@ object QuranSearch {
     /** One ayah reduced to its skeleton: [chars], where each came from in the text ([src]), and which start a word. */
     internal class Skeleton(val chars: String, val src: IntArray, val wordStart: BooleanArray)
 
-    private class Entry(val ayah: Ayah, val text: String, val strict: Skeleton, val loose: Skeleton)
+    internal class Entry(val surah: Int, val ayah: Int, val text: String, val strict: Skeleton, val loose: Skeleton)
 
-    @Volatile private var index: List<Entry>? = null
+    /** Ayahs ready to search: Hafs, or one of the riwayat's Mushafs (see [index]). */
+    class Index internal constructor(internal val entries: List<Entry>)
 
-    private fun entries(quran: Quran): List<Entry> = index ?: synchronized(this) {
-        index ?: quran.surahs.flatMap { s -> quran.ayahsOf(s.number) }.map { a ->
-            val t = a.text
-            Entry(a, t, skeleton(t, true), skeleton(t, false))
-        }.also { index = it }
+    @Volatile private var hafs: Index? = null
+
+    private fun entries(quran: Quran): Index = hafs ?: synchronized(this) {
+        hafs ?: index(quran.surahs.flatMap { s -> quran.ayahsOf(s.number) }.map { a -> Triple(a.surah, a.number, a.text) })
+            .also { hafs = it }
     }
+
+    /** An index of other ayahs: (surah, ayah, text as that Mushaf writes it), in the Mushaf's order. */
+    fun index(ayahs: List<Triple<Int, Int, String>>): Index =
+        Index(ayahs.map { (s, a, t) -> Entry(s, a, t, skeleton(t, true), skeleton(t, false)) })
 
     private const val HAMZA = "ءآئٔ"
 
@@ -37,7 +42,7 @@ object QuranSearch {
         if (c == 'و' && i + 1 < t.length && t[i + 1] == 'ٰ') return null
         return when (c) {
             'ة' -> 'ه'
-            'ى', 'ی', 'ۧ' -> 'ي'
+            'ى', 'ی', 'ۧ', 'ۦ', 'ے' -> 'ي'  // ے: the riwayat's Mushafs write some final yehs so
             'ؤ' -> 'و'
             'ء', 'آ', 'ئ', 'ٔ' -> if (keepHamza) 'ء' else null
             'ا', 'أ', 'إ', 'ٱ', 'ـ' -> null
@@ -78,8 +83,11 @@ object QuranSearch {
     }
 
     /** The ayahs with [query], in the Mushaf's order: the first [limit] of them, and how many there are. */
-    fun search(quran: Quran, query: String, limit: Int = 300): Result {
-        val all = entries(quran)
+    fun search(quran: Quran, query: String, limit: Int = 300): Result = search(entries(quran), query, limit)
+
+    /** The same search in [index]. */
+    fun search(index: Index, query: String, limit: Int = 300): Result {
+        val all = index.entries
         val hamza = query.any { it in HAMZA }
         for (keep in if (hamza) listOf(true, false) else listOf(false)) {
             val q = skeleton(query, keep).chars
@@ -90,7 +98,7 @@ object QuranSearch {
                 val r = find(e, if (keep) e.strict else e.loose, q, keep)
                 if (r.isEmpty()) continue
                 total++
-                if (hits.size < limit) hits.add(Hit(e.ayah.surah, e.ayah.number, e.text, r))
+                if (hits.size < limit) hits.add(Hit(e.surah, e.ayah, e.text, r))
             }
             if (total > 0) return Result(hits, total, total > hits.size)
         }

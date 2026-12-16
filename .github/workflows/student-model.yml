@@ -1,0 +1,54 @@
+name: Student model
+
+# Publishes the distilled tashkeel model that Itqan downloads (prerelease "student-v1"): the files of Hazem's
+# itqan-student.zip (prerelease "student-src-v1", checked against its SHA-256), unchanged, with the licence and notice
+# of Quran Muaalem, the model it was distilled from. The release is a prerelease, so the in-app updater never sees it.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/student-model.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAG: student-v1
+      STUDENT_SHA256: 9520a7cf73eb7ce7ae82ff18ae4adc441e20ed948a2ff2293f852a0ec2f13fb6
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Files
+        run: |
+          set -e
+          curl -fsSL --retry 4 -o student.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v1/itqan-student.zip
+          echo "$STUDENT_SHA256  student.zip" | sha256sum -c -
+          mkdir out && unzip -q student.zip -d out
+          base=https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1
+          curl -fsSL --retry 4 -o out/LICENSE-muaalem.txt "$base/LICENSE-muaalem.txt"
+          curl -fsSL --retry 4 -o out/NOTICE-muaalem.txt "$base/NOTICE-muaalem.txt"
+          cat > out/README.txt <<'EOF'
+          Itqan's tashkeel model: the encoder of tarteel-ai/whisper-base-ar-quran (Apache 2.0) with a phoneme head,
+          trained to reproduce the phoneme level of Quran Muaalem (obadx/muaalem-model-v3_2) on recitations from the
+          tarteel-ai/everyayah dataset, with training/distill.py in this repository. It is a derivative of Quran Muaalem
+          and is shared under the same terms (LICENSE-muaalem.txt, NOTICE-muaalem.txt).
+          Input: Whisper log-mel [1, 80, frames] at 100 frames per second. Output: log-probabilities [1, frames/2, 43].
+          This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance
+          only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the
+          Quran is only received through oral transmission (mushafahah).
+          EOF
+          sed -i 's/^          //' out/README.txt
+          (cd out && sha256sum student-int8.onnx student-fp32.onnx student-vocab.json > SHA256SUMS.txt && cat SHA256SUMS.txt && ls -l)
+      - name: Publish
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "${{ github.head_ref || github.ref_name }}" --title "Itqan tashkeel model (distilled student)" \
+              --notes "The model Itqan downloads for its tashkeel check, distilled from Quran Muaalem. See README.txt, LICENSE-muaalem.txt and NOTICE-muaalem.txt. This is not an app release."
+          fi
+          gh release upload "$TAG" out/* --clobber
+          gh release view "$TAG" --json assets --jq '.assets[] | [.name, .size] | @tsv'

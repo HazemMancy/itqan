@@ -1,0 +1,113 @@
+name: Student model check
+
+# Compares the tashkeel models on real recitation (tools/student/eval.py): HisnLabs Tajweed v2 (current fast check),
+# Quran Muaalem int4 (current accurate check) and the distilled student from the "student-src-v1" prerelease, on
+# clean, noisy and phone-like audio, and times them on ARM (closer to a phone) and x86. The reports go to the
+# ci-screens release as student-eval-*.txt and student-speed-*.txt.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/student-eval.yml'
+      - 'tools/student/**'
+
+permissions:
+  contents: write
+
+env:
+  STUDENT_SHA256: 9520a7cf73eb7ce7ae82ff18ae4adc441e20ed948a2ff2293f852a0ec2f13fb6
+
+jobs:
+  accuracy:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [clean, noise, phone]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Packages
+        run: |
+          python -m pip install -q onnxruntime numpy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Models
+        run: |
+          set -e
+          curl -fsSL --retry 4 -o student.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v1/itqan-student.zip
+          echo "$STUDENT_SHA256  student.zip" | sha256sum -c -
+          mkdir -p student && unzip -q student.zip -d student
+          base=https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1
+          curl -fsSL --retry 4 -o muaalem.onnx "$base/muaalem-int4-b128.onnx"
+          curl -fsSL --retry 4 -o sums.txt "$base/SHA256SUMS.txt"
+          sed -e 's/muaalem-int4-b128.onnx/muaalem.onnx/' sums.txt | grep -E ' muaalem\.onnx$' | sha256sum -c -
+          curl -fsSL --retry 4 -o hisn.onnx https://github.com/HazemMancy/itqan/releases/download/resources-v1/tajweed-v2-int8.onnx
+          ls -l student muaalem.onnx hisn.onnx
+      - name: Audio
+        run: python tools/student/fetch.py --quran app/src/main/assets/quran/quran-uthmani.txt --variant ${{ matrix.variant }} --out clips
+      - name: Compare
+        run: |
+          python tools/student/eval.py --title "${{ matrix.variant }}:" \
+            --models muaalem=muaalem.onnx hisn=hisn.onnx student-int8=student/student-int8.onnx student-fp32=student/student-fp32.onnx hisnpad=hisn.onnx mix=hisn.onnx+student/student-int8.onnx \
+            --vocab student/student-vocab.json --quran app/src/main/assets/quran/quran-uthmani.txt \
+            --clips clips --list clips/list.txt --threads 4 --out student-eval-${{ matrix.variant }}.txt 2> err.txt || {
+            tail -n 15 err.txt | while read -r line; do echo "::error title=${{ matrix.variant }}::$line"; done
+            exit 1
+          }
+          sed -n '/^SUMMARY/,$p' student-eval-${{ matrix.variant }}.txt | tail -n +2 | while read -r line; do
+            echo "::notice title=${{ matrix.variant }}::$line"
+          done
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [ -f student-eval-${{ matrix.variant }}.txt ] && gh release upload ci-screens student-eval-${{ matrix.variant }}.txt --clobber || true
+
+  speed:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Packages
+        run: |
+          python -m pip install -q onnxruntime numpy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Models and audio
+        run: |
+          set -e
+          curl -fsSL --retry 4 -o student.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v1/itqan-student.zip
+          echo "$STUDENT_SHA256  student.zip" | sha256sum -c -
+          mkdir -p student && unzip -q student.zip -d student
+          curl -fsSL --retry 4 -o muaalem.onnx https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1/muaalem-int4-b128.onnx
+          curl -fsSL --retry 4 -o hisn.onnx https://github.com/HazemMancy/itqan/releases/download/resources-v1/tajweed-v2-int8.onnx
+          mkdir -p clips
+          for n in 5242 5243 5244 5246 262 6222; do
+            curl -fsSL --retry 4 -o "/tmp/$n.mp3" "https://cdn.islamic.network/quran/audio/128/ar.husary/$n.mp3"
+            ffmpeg -loglevel error -y -i "/tmp/$n.mp3" -ac 1 -ar 16000 -f f32le "clips/$n.f32"
+          done
+      - name: Time
+        run: |
+          python tools/student/eval.py --speed --title "${{ matrix.os }}:" \
+            --models student-int8=student/student-int8.onnx student-fp32=student/student-fp32.onnx hisn=hisn.onnx muaalem=muaalem.onnx \
+            --clips clips --out student-speed-${{ matrix.os }}.txt
+          echo "::notice title=Speed (${{ matrix.os }})::$(sed 's/%/%25/g' student-speed-${{ matrix.os }}.txt | awk '{printf "%s%s", (NR>1 ? "%0A" : ""), $0}')"
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [ -f student-speed-${{ matrix.os }}.txt ] && gh release upload ci-screens student-speed-${{ matrix.os }}.txt --clobber || true
