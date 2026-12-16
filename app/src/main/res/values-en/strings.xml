@@ -57,6 +57,7 @@
     <string name="engine_error">Recitation tracking could not start. Make sure you are online the first time, then try again.</string>
     <string name="retry">Try again</string>
     <string name="session_summary">%1$s of %2$s ayahs solid</string>
+    <string name="session_accuracy">Accuracy: %1$s%%</string>
     <string name="session_mistakes">Mistakes: %1$s</string>
     <string name="session_again">Recite again</string>
     <string name="session_saved">Progress saved</string>
@@ -129,8 +130,6 @@
     <string name="latency_early">early</string>
     <string name="latency_confirmed">confirmed</string>
     <string name="latency_alert_row">From about the start of the word: %1$s · from first suspicion: %2$s</string>
-    <string name="settings_tajweed">Tajweed check (experimental)</string>
-    <string name="settings_tajweed_sub">Gentle notes on harakat, letter articulation, madd, shadda, ghunna, tafkheem and qalqalah. They don\'t count as mistakes and may not always be right.</string>
     <string name="settings_harakat">Harakat check (experimental)</string>
     <string name="settings_harakat_sub">After each ayah, the harakat are checked on the phone, and a wrong haraka counts as a mistake with the same alert. The model downloads the first time (about 23 MB).</string>
     <string name="harakat_downloading">Downloading the harakat model… %1$s%%</string>
@@ -138,25 +137,6 @@
     <string name="harakat_retry">Try again</string>
     <string name="harakat_ready">The harakat model is ready on the phone.</string>
     <string name="harakat_missing">The harakat model will download when you\'re online.</string>
-    <string name="tajweed_title">Tajweed note (experimental) · %1$s</string>
-    <string name="tajweed_vowel">Check the vowel in «%1$s».</string>
-    <string name="tajweed_makhraj">Check the letter\'s articulation in «%1$s»: it sounded like a mix-up between %2$s.</string>
-    <string name="tajweed_madd">The madd in «%1$s» was shorter than required.</string>
-    <string name="tajweed_shadda">The shadda in «%1$s» wasn\'t clear.</string>
-    <string name="tajweed_tafkheem">Check the heavy or light sound (tafkheem) in «%1$s».</string>
-    <string name="tajweed_ghunna">Check the ghunna in «%1$s».</string>
-    <string name="tajweed_qalqalah">Check the qalqalah in «%1$s».</string>
-    <string name="tajweed_other">Check the tajweed of «%1$s».</string>
-    <string name="tajweed_note">This is a note to review, not a mistake, and the check is experimental.</string>
-    <string name="session_tajweed">Tajweed notes: %1$s</string>
-    <string name="pair_qaf_kaf">qaf and kaf</string>
-    <string name="pair_sad_sin">sad and sin</string>
-    <string name="pair_dad_dal">dad and dal</string>
-    <string name="pair_ta_ta">ta (heavy) and ta</string>
-    <string name="pair_h_ha">ha (throat) and ha</string>
-    <string name="pair_ain_hamza">ain and hamza</string>
-    <string name="pair_dhal_zay">dhal, zay and dal</string>
-    <string name="pair_tha_sin">tha, sin and ta</string>
     <string name="settings_privacy">Your recitation is recognized on your phone. Your voice is never sent anywhere.</string>
     <string name="settings_updates">Updates</string>
     <string name="settings_version">Version %1$s</string>
@@ -257,7 +237,7 @@
     <string name="status_saving">Saving this recitation…</string>
     <string name="status_silent">No sound is reaching the microphone. Check it isn\'t muted and hold the phone closer.</string>
     <string name="status_following">Following you in ayah %1$s</string>
-    <string name="status_begin">Listening… start from the beginning of ayah %1$s</string>
+    <string name="status_begin">Listening… start at ayah %1$s, or at any ayah on the page</string>
 
     <!-- 1.0.8: listen and repeat -->
     <string name="listen">Listen and repeat</string>

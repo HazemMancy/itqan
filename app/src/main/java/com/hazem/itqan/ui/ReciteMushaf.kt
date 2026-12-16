@@ -82,7 +82,6 @@ class PageMarks(
     val current: WordPos?,
     val recited: Set<WordPos>,
     val mistakes: Set<WordPos>,
-    val notes: Set<WordPos>,
     /** Ayahs of the passage recited without a mistake. */
     val clean: Set<Int>,
     /** Hide mode: ayahs of the passage uncovered (recited from memory). */
@@ -261,7 +260,7 @@ private val MistakeRed get() = Palette.Red
 private val MistakeBg get() = Palette.RedBg
 
 /** How a visible word of the passage is marked. [harakaOnly]: its mistake is a haraka, not a word. */
-private class WordLook(val current: Boolean, val mistake: Boolean, val recited: Boolean, val note: Boolean, val flash: Boolean, val harakaOnly: Boolean, val suspect: Boolean = false) {
+private class WordLook(val current: Boolean, val mistake: Boolean, val recited: Boolean, val flash: Boolean, val harakaOnly: Boolean, val suspect: Boolean = false) {
     val mistakeColor get() = if (harakaOnly) Palette.Haraka else MistakeRed
     val mistakeBg get() = if (harakaOnly) Palette.HarakaBg else MistakeBg
 }
@@ -274,7 +273,6 @@ private fun PageMarks.look(w: MushafLayout.Word): WordLook {
         harakaOnly = !wordMistake && positions.any { it in haraka },
         mistake = positions.any { it in mistakes },
         recited = positions.last() in recited,
-        note = positions.any { it in notes },
         flash = flash > 0f && flashAt != null && flashAt in positions,
         suspect = positions.any { it in suspects },
     )
@@ -405,7 +403,7 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                     }
                 }
             }
-            // Under the words: a red line under a mistake, a dotted gold line under a tajweed note.
+            // Under the words: a red line under a mistake, a dashed violet line under a word waiting for the accurate check.
             for (row in geo.rows) for (p in row.words) {
                 if (p.word.marker || !marks.inPassage(p.word) || marks.covered(p.word)) continue
                 val look = marks.look(p.word)
@@ -416,11 +414,6 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                     drawLine(
                         Palette.Haraka.copy(alpha = 0.6f), Offset(p.left, y), Offset(p.left + p.width, y), strokeWidth = 2.dp.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
-                    )
-                } else if (look.note) {
-                    drawLine(
-                        Palette.Gold, Offset(p.left, y), Offset(p.left + p.width, y), strokeWidth = 2.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())),
                     )
                 }
             }

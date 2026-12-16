@@ -286,10 +286,6 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                SwitchRow(stringResource(R.string.settings_tajweed), stringResource(R.string.settings_tajweed_sub), s.tajweedCheck) { on ->
-                    store.updateSettings { it.copy(tajweedCheck = on) }
-                }
-                Spacer(Modifier.height(6.dp))
                 HarakatRow(s.harakatCheck) { on ->
                     store.updateSettings { it.copy(harakatCheck = on) }
                     if (on) HarakatModel.ensure(context)

@@ -236,6 +236,69 @@ class LatencyBenchmark {
         rounds.forEach(::log)
     }
 
+    /** Plays [pcm] into a take over [p] in [mode] until it ends by itself (or the audio is over), and returns what it showed last. */
+    private fun run(vm: ReciteViewModel, p: Passage, mode: ReciteMode, pcm: FloatArray, stopAfterMs: Long? = null): com.hazem.itqan.recite.ReciteUi {
+        inst.runOnMainSync {
+            vm.testAudio = pcm
+            vm.testWords = null
+            vm.setPassage(p, mode)
+            vm.start()
+        }
+        waitFor(20_000, "the take to start") { vm.ui.value.phase == Phase.LISTENING }
+        val end = SystemClock.elapsedRealtime() + (stopAfterMs ?: (ms(pcm.size) + 5_500))
+        while (SystemClock.elapsedRealtime() < end && vm.ui.value.phase != Phase.IDLE) Thread.sleep(20)
+        val live = vm.ui.value
+        if (vm.ui.value.phase != Phase.IDLE) inst.runOnMainSync { vm.stop() }
+        waitFor(40_000, "the take to end") { vm.ui.value.phase == Phase.IDLE }
+        val last = vm.ui.value
+        inst.runOnMainSync { vm.clearSummary() }
+        return if (stopAfterMs != null) live.copy(summary = last.summary) else last
+    }
+
+    /**
+     * The 1.9.0 recitation rework on real recitation: a take over a page that the reader starts at its second ayah, free
+     * recitation stopped in the middle of an ayah (only the words said are placed), and the score of a clean take.
+     */
+    @Test
+    fun startAnywhereAndScore() {
+        ReciteEngine.load(app)
+        waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
+        assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        var vm: ReciteViewModel? = null
+        inst.runOnMainSync { vm = ReciteViewModel(app) }
+        val v = vm!!
+        v.testChecks = false to false
+        val problems = ArrayList<String>()
+
+        // Started at the second ayah of 67:1-3: no skip of 67:1, and the score counts 67:2-3 only.
+        val late = run(v, Passage(67, 1, 3), ReciteMode.SHOW, audio(67, 2) + audio(67, 3))
+        val ls = late.summary
+        log("REWORK start at 67:2 of 67:1-3: start ayah ${late.startAyah}, mistakes ${late.mistakes.map { "${it.at.ayah}:${it.at.word} ${it.errorClass}" }}, " +
+            "summary ${ls?.solid}/${ls?.total} ayahs, ${ls?.percent}% of ${ls?.words} words")
+        if (late.startAyah != 2) problems += "start ayah ${late.startAyah}, not 2"
+        if (late.mistakes.any { it.at.ayah == 1 }) problems += "a mistake on 67:1, which the reader didn't start at"
+        if (ls == null || ls.total != 2) problems += "the score counts ${ls?.total} ayahs, not 2"
+
+        // Free recitation stopped about halfway through 67:2: only the words said are placed.
+        val a2 = audio(67, 2)
+        val half = run(v, Passage(67, 1, 1), ReciteMode.FREE, a2.copyOf(a2.size / 2), stopAfterMs = ms(a2.size / 2) + 2_500)
+        val placed = half.recited.filter { it.surah == 67 && it.ayah == 2 }.size
+        log("REWORK free, half of 67:2: heard ${half.heardAyahs}, ${placed} words of 67:2 placed, words ${half.recited.sortedBy { it.word }.map { "${it.ayah}:${it.word}" }}")
+        if (half.heardAyahs.firstOrNull()?.let { it.surah == 67 && it.ayah == 2 } != true) problems += "free recitation heard ${half.heardAyahs}, not 67:2"
+        if (placed == 0 || placed >= 12) problems += "free recitation placed $placed of the 12 words of 67:2 from half its audio"
+
+        // A clean take of 67:1-3 from its top.
+        val clean = run(v, Passage(67, 1, 3), ReciteMode.SHOW, audio(67, 1) + audio(67, 2) + audio(67, 3))
+        val cs = clean.summary
+        log("REWORK clean 67:1-3: start ayah ${clean.startAyah}, mistakes ${clean.mistakes.map { "${it.at.ayah}:${it.at.word} ${it.errorClass}" }}, " +
+            "summary ${cs?.solid}/${cs?.total} ayahs, ${cs?.percent}% of ${cs?.words} words")
+        if (cs == null || cs.total != 3 || (cs.percent ?: 0) < 90) problems += "clean take scored ${cs?.solid}/${cs?.total}, ${cs?.percent}%"
+
+        v.testChecks = null
+        log("SUMMARY rework checks: ${if (problems.isEmpty()) "all as expected" else problems.joinToString("; ")}")
+        assertTrue(problems.joinToString("; "), problems.isEmpty())
+    }
+
     private fun summary(xs: List<Long>) = if (xs.isEmpty()) "none" else "median ${xs.sorted()[xs.size / 2]} ms, avg ${xs.sum() / xs.size} ms, worst ${xs.max()} ms (n=${xs.size})"
 
     /**
