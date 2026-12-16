@@ -722,7 +722,10 @@ if tap Settings; then
     for i in 1 2 3 4 5 6 7 8 9 10 11 12; do has_text 'text="Download all reciters"' && break; swipe 50 80 50 25; sleep 1; done
     shot en-downloads-reciters
     if has_text 'text="Download all reciters"'; then note "the reciters section shows on the downloads page"; else note "WRONG: no reciters on the downloads page"; hadith_bad=1; fi
-    for i in $(seq 1 20); do has_text 'text="Whole-surah recitations"' && break; swipe 50 80 50 25; sleep 1; done
+    # Short swipes so a fling can't carry the heading past between two looks; if the end of the page comes first,
+    # look back up.
+    for i in $(seq 1 40); do has_text 'text="Whole-surah recitations"' && break; swipe 50 75 50 45; sleep 1; done
+    has_text 'text="Whole-surah recitations"' || for i in $(seq 1 40); do has_text 'text="Whole-surah recitations"' && break; swipe 50 45 50 75; sleep 1; done
     shot en-downloads-whole
     if has_text 'text="Whole-surah recitations"'; then note "the whole-surah recitations have their own section on the downloads page"
     else note "WRONG: no whole-surah section on the downloads page"; hadith_bad=1; fi
