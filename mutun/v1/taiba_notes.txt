@@ -1,0 +1,30 @@
+54: the Zu'bi edition notes that this bayt is missing from some copies
+83-84: in brackets in the Zu'bi edition; its footnote says these two bayts are missing from most copies, and that Ibn al-Nazim's and al-Tarmasi's commentaries include them
+96: the edition's footnote says the mim of تَامُ is lightened for the metre (Ibn al-Nazim), and al-'Uqbi reads تَامٌّ
+170: the edition's footnote says (وَالْبَعْضُ قَدْ) is from al-'Uqbi's copy; some copies read (وَمَنْ يَمُدّْ)
+221: the edition's footnote: وَلّْ is an imperative from wilaya, as Ibn al-Nazim takes it; al-Nuwayri reads (وَآلْ), i.e. والخاطئين
+251: (هَا) in brackets in the Zu'bi edition: وَاكْسِرْ (هَا) كَأَنْبِئْهُمْ
+275: the edition's footnote: the nazim would have done better to say (وَهْيَ لِغَيْرِ صُحْبَةٍ جَوْدًا تُرَى), as some scholars said, since al-Azraq has no ghunna in the lam and ra, as al-Mutawalli verified
+297: the edition's footnote: some copies read (وَقَلِّلِ الرَّائِي وَرُءُوسَ)
+303: the edition's footnote: had he said (وَجَمِيعُهُمْ كَالْأُولَى وَقْفَا) it would have been better, as al-Izmiri said (see al-Rawd al-Nadir)
+331	في بعض النسخ (وَكَسْرَةٍ)
+360	في بعض النسخ (يا أَبَهْ)
+391	سكنت نون الآخران إجراءً للوصل مجرى الوقف ثم نقلت فتحة الهمز في آتان إليها فتقرأ هكذا (ألاخراناتان) كما في المخطوط
+398	في الأصل (من معي له وورش) والأجود كما في نسخة (من معي من معه) أي (من معي من المؤمنين) ثاني الشعراء، لإخراج (ذكر من معي) بالأنبياء حيث يفتحه حفص وحده
+486	في بعض النسخ (لثالث الفعل وبالكسر نما)، والمثبت أصح كما هو في هامش نسخة العقبي
+549	في بعض النسخ (مع التوبة) وما أُثبت أجود معنى
+659	في نسخة العقبي: «بالعدوة اكسر ضمه حقا كلا ... وحيي اكسر مظهرا صفا ألا» (زد: خلف هب ثوى، ويحسبن... الخ)، والمثبت أحسن لئلا يتوهم أن الكاف في كلمة «كلا» رمز لابن عامر.
+741	في النسخ القديمة: «وعلمتُ التاءُ بالضم رنا».
+808	في العقبي والغزي: «رفا» بالفاء.
+820	في العقبي والغزي وغيرهما: «نُنزِل».
+835	في العقبي والغزي: «فُلتا».
+845	أي «وليتمتعوا».
+867	في العقبي «وفُزِّعَ الفتحان كهف ظرفا» إلا أن في هامشها ما أثبت.
+906	في نسخة الغزي: «وثُقْلٌ».
+925	في نسخ: «كَلِمَ اللَّهِ لَهُمْ» (المطبوع بالكسر في الحاشية).
+933	في هامش نسخة العقبي والغزي: «ضُمَّ حَبْرٌ عَمَّ نَا».
+952	هكذا في النويري، وفي المخطوط: «صَحْبُ دَدِي: أنصار نَوِّنْ لامَ لِلَّهِ زِدِ».
+976	في النسخ الخطية: «وُقِّتَتْ».
+995	في جميع النسخ المخطوطة «فلا يخاف»، واعتمد المحقق هنا ضبط الشيخ الضباع جمعًا بين القراءتين، لأن قراءة الواو لا تؤخذ من الضد.
+1003	في بعض النسخ: «وقيلَ إنْ تَزِدْ» من الزيادة، كما قال النويري.
+1004	في بعض النسخ: «رَوَوْا وقُنْبُلا».
