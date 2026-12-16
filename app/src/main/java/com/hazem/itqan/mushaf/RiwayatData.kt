@@ -11,6 +11,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
+ * A word of a riwaya Mushaf that the King Fahd Complex's riwaya Mushaf writes differently from its Hafs Mushaf, in a way
+ * that is read differently: [kind] 'L' the letters differ, 'V' the vowels (or shadda, tanween), 'M' another reading
+ * sign (madd, sila, imala, tasheel...). [hafs] is the Hafs word (or words) at that place, empty where Hafs has none;
+ * [hafsSurah]:[hafsAyah] the Hafs ayah it is in (the riwaya may count ayahs differently).
+ */
+class RiwayaDiff(val kind: Char, val hafs: String, val hafsSurah: Int, val hafsAyah: Int)
+
+/**
  * A riwaya Mushaf of the King Fahd Glorious Quran Printing Complex: its 604 pages of 15 lines as printed, in the
  * Complex's own font for that riwaya. [nameAr] and [nameEn] name the riwaya ("ورش عن نافع").
  */
@@ -27,43 +35,56 @@ class Riwaya(
 /**
  * The seven riwayat Mushafs of the King Fahd Complex beside the default Hafs Mushaf: Shu'ba from 'Asim, Warsh and
  * Qalun from Nafi', al-Bazzi and Qunbul from Ibn Kathir, al-Duri and al-Susi from Abu 'Amr. Each is one optional
- * download (about 0.6 MB) built by .github/scripts/riwayat.py from the Complex's own Word files and fonts, which we keep
+ * download (about 0.8 MB) built by .github/scripts/riwayat.py from the Complex's own Word files and fonts, which we keep
  * whole in our repository (branch "resources", sources/kfgqpc); the pack holds the riwaya's font and its 604 pages in
  * the layout of [MushafLayout] (`S <surah> <title>`, `B <basmala>`, words as `surah:ayah:w:text`, ayah-end markers as
  * `surah:ayah:m:<number>`, which the riwaya font draws as the ayah-end rosette). Every ayah starts on the page and line
- * the Complex's own data gives.
+ * the Complex's own data gives. Since pack v2 it also holds the Complex's Hafs font and, for every word read differently
+ * from Hafs, the Hafs word (table diff, made by .github/scripts/riwayat_diff.py from the Complex's two texts).
  */
 object RiwayatData {
     const val HAFS = "hafs"
-    private const val BASE = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/riwayat/v1/"
+    private const val BASE = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/riwayat/v2/"
 
     private fun pack(id: String, gzBytes: Long, gzSha256: String, bytes: Long, sha256: String) = SinglePack(
         folder = "riwayat/$id",
-        name = "riwayat-$id-v1.db",
-        mirrors = listOf("${BASE}riwayat-$id-v1.db.gz"),
+        name = "riwayat-$id-v2.db",
+        mirrors = listOf("${BASE}riwayat-$id-v2.db.gz"),
         gzBytes = gzBytes,
         gzSha256 = gzSha256,
         bytes = bytes,
         sha256 = sha256,
         downloadMb = 1,
-        diskMb = 3,
+        diskMb = 4,
     )
 
     val RIWAYAT: List<Riwaya> = listOf(
-        Riwaya("shuba", "شعبة", "Shu'ba", "شعبة عن عاصم", "Shu'ba from 'Asim", pack("shuba", 621_986L, "f5b1c5190c93e8e6fdcd42a9d302e2235be91f181a55d69bfa7c71ef7869a566", 2_744_320L, "1daaf9f756be2074973c4729c1153644bf8b88f2084249dca77c83d2e8bab287")),
-        Riwaya("warsh", "ورش", "Warsh", "ورش عن نافع", "Warsh from Nafi'", pack("warsh", 632_254L, "05ec78ae8db5bd383796ff7992a1fbecd696eb43fbf685aeb0a7809d60b47a63", 2_760_704L, "18883bfb1378c080f738e2fbd23f810af40b6ed6185464055a2c0880cd42f10c")),
-        Riwaya("qalun", "قالون", "Qalun", "قالون عن نافع", "Qalun from Nafi'", pack("qalun", 626_231L, "56cb63d2faa62403940bcaabea9ecb6e9d79dcddc0418aa32ad0af5559d24a75", 2_764_800L, "506073182dc50e34968e9c6ad52104361fd7bc2f58c5cc4e01566024efa13c4b")),
-        Riwaya("bazzi", "البزي", "al-Bazzi", "البزي عن ابن كثير", "al-Bazzi from Ibn Kathir", pack("bazzi", 621_039L, "1ed7d451070e1843deb6c5c21c7358882716104206c7dbeab8f856294b09d370", 2_748_416L, "16d9e64fe7130346060e8a5c2014cdc34415f8818bcd4e6cfa75063a6ea11972")),
-        Riwaya("qunbul", "قنبل", "Qunbul", "قنبل عن ابن كثير", "Qunbul from Ibn Kathir", pack("qunbul", 621_112L, "0417c04753605fff64e4b5ac99fa72048621393e5b4fc5174d8dd265131b8b57", 2_748_416L, "c7544e8a115e097c51d84f0418260ef251b066bc350ffbc97b37098c5cdddebd")),
-        Riwaya("duri", "الدوري", "al-Duri", "الدوري عن أبي عمرو", "al-Duri from Abu 'Amr", pack("duri", 638_634L, "f8eaf423467908d14b3ddb64977c570a24c17c05d7c4aaf2a2363c93f1042b09", 2_768_896L, "7c2607e0d2f0f1adedff5a3323a18fdb1f8e8f16259a23624a8ace8d1bc33e87")),
-        Riwaya("susi", "السوسي", "al-Susi", "السوسي عن أبي عمرو", "al-Susi from Abu 'Amr", pack("susi", 635_368L, "0bfdcf9ecfea1f68c3744904123b81f33e7b232b1cde0e892ec71bc588a30eda", 2_764_800L, "7b6a849a3f20afb34c8626cd728b39c478c53e4a2141b96cf2ffee4814cf86de")),
+        Riwaya("shuba", "شعبة", "Shu'ba", "شعبة عن عاصم", "Shu'ba from 'Asim", pack("shuba", 786_371L, "198bf14c8c2e4ac7dd9d3e1cc0e4a261f3f78b49a7c855d34a0c614bc06a094d", 3_092_480L, "701441945ddfe61525bac288408ca01d34318caa513851ea5b0f8139aafe1760")),
+        Riwaya("warsh", "ورش", "Warsh", "ورش عن نافع", "Warsh from Nafi'", pack("warsh", 978_236L, "ee150c450d39f278b59d65243b81118acfa4f7c6fbbb4318674c511c469565d7", 3_563_520L, "cdf54b83100cae991e787908dbd3d2a75ce5d12df5cf3e07816c5f7c13c9599e")),
+        Riwaya("qalun", "قالون", "Qalun", "قالون عن نافع", "Qalun from Nafi'", pack("qalun", 876_506L, "a1a4abee1578866aa7aa74a8eb77d2b3a4d373aabe130f6ce2f61188f1e23132", 3_325_952L, "4f74f400c9b428c8c76d8079b8fdba9a78ba67ad726036f2b46ea85b137e8f78")),
+        Riwaya("bazzi", "البزي", "al-Bazzi", "البزي عن ابن كثير", "al-Bazzi from Ibn Kathir", pack("bazzi", 1_026_858L, "b1b32f7f91b31098cd0b2d88d68874a310b38e1a31bd2f19764058cb4ac460bf", 3_710_976L, "9bfca16951cd3bd85ead545329ff0540e51efedde4d9c88f4f24b43d121397a2")),
+        Riwaya("qunbul", "قنبل", "Qunbul", "قنبل عن ابن كثير", "Qunbul from Ibn Kathir", pack("qunbul", 1_026_235L, "328ee2d68364fe1dc469b39f6e91fce67c55b99da5f9c2796ed7e3c88e2703fb", 3_710_976L, "a5a0a2ec53f4efe340c1da4638babbc01c21d373ec2849e349e327875d4eff8d")),
+        Riwaya("duri", "الدوري", "al-Duri", "الدوري عن أبي عمرو", "al-Duri from Abu 'Amr", pack("duri", 855_250L, "caced2c958c7381020e16d527cabae4bc7f0f495df9258a5fe433e2fe9bc5ff5", 3_239_936L, "723a0f7ffda6ebb42f5a2833a225fed4dac8c603f7c7dce5a6d602cca1922687")),
+        Riwaya("susi", "السوسي", "al-Susi", "السوسي عن أبي عمرو", "al-Susi from Abu 'Amr", pack("susi", 978_813L, "f1800128c9238f958bffaa42fb7ff773d7d7b4895a9b36c5037ceea452e0b803", 3_547_136L, "1eef473cc0e9715e6de8787e7d40d01b4d09d417f17d7ba3a30926b24e44c5ef")),
     )
 
     /** The riwaya of [id], or null for Hafs (or an id this version doesn't know). */
     fun of(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id }
 
     /** A riwaya's pages and font, read from its pack. */
-    class Loaded(val riwaya: Riwaya, val pages: List<MushafLayout.Page>, val face: Typeface, val ayahs: Int) {
+    class Loaded(
+        val riwaya: Riwaya,
+        val pages: List<MushafLayout.Page>,
+        val face: Typeface,
+        val ayahs: Int,
+        /** The words read differently from Hafs, by [diffKey]. */
+        val diffs: Map<Long, RiwayaDiff>,
+        /** The Complex's Hafs font, for showing a Hafs word. */
+        val hafsFace: Typeface?,
+    ) {
+        /** The difference from Hafs of [word] of this Mushaf's pages, if any. */
+        fun diffOf(word: MushafLayout.Word): RiwayaDiff? = if (word.marker) null else diffs[diffKey(word)]
+
         /** The first page of each surah (index 0 = surah 1). */
         val surahPages: IntArray = IntArray(114).also { a ->
             for (p in pages) for (l in p.lines) if (l is MushafLayout.Line.SurahTitle && a[l.surah - 1] == 0) a[l.surah - 1] = p.number
@@ -147,24 +168,54 @@ object RiwayatData {
     }
 
     private fun fontFile(context: Context, riwaya: Riwaya) = File(File(context.filesDir, "riwayat-fonts"), "${riwaya.id}-v1.ttf")
+    private fun hafsFontFile(context: Context) = File(File(context.filesDir, "riwayat-fonts"), "hafs-kfgqpc-v22.ttf")
+
+    /**
+     * The key of a page word in [Loaded.diffs]: its surah, ayah and place in the ayah counted from 1, as the pack counts
+     * it. [MushafLayout] numbers the words of 37:130 after its third one place on (for the app's Hafs text, where
+     * "إل ياسين" is two words); the pack counts the Mushaf's own words, so that shift is taken back here.
+     */
+    fun diffKey(word: MushafLayout.Word): Long {
+        val n = if (word.surah == 37 && word.ayah == 130 && word.first > 3) word.first - 1 else word.first
+        return diffKey(word.surah, word.ayah, n)
+    }
+
+    private fun diffKey(surah: Int, ayah: Int, word: Int) = surah * 1_000_000L + ayah * 1_000L + word
+
+    /** Copies the font [name] of the pack to [file] unless it's there whole already; false when it can't. */
+    private fun font(db: android.database.sqlite.SQLiteDatabase, name: String, sha: String, file: File): Boolean {
+        if (file.isFile && sha256(file) == sha) return true
+        file.parentFile?.mkdirs()
+        val bytes = db.rawQuery("SELECT data FROM font WHERE name = ?", arrayOf(name)).use { c -> if (c.moveToNext()) c.getBlob(0) else null } ?: return false
+        val part = File(file.parentFile, file.name + ".part")
+        part.writeBytes(bytes)
+        if (sha256(part) != sha) {
+            part.delete()
+            return false
+        }
+        file.delete()
+        return part.renameTo(file)
+    }
 
     private fun read(context: Context, riwaya: Riwaya): Loaded? {
         val db = riwaya.pack.database(context) ?: return null
         val meta = HashMap<String, String>()
         db.rawQuery("SELECT key, value FROM meta", null).use { c -> while (c.moveToNext()) meta[c.getString(0)] = c.getString(1) }
-        val fontSha = meta["font_sha256"] ?: return null
         val font = fontFile(context, riwaya)
-        if (!font.isFile || sha256(font) != fontSha) {
-            font.parentFile?.mkdirs()
-            val bytes = db.rawQuery("SELECT data FROM font LIMIT 1", null).use { c -> if (c.moveToNext()) c.getBlob(0) else null } ?: return null
-            val part = File(font.parentFile, font.name + ".part")
-            part.writeBytes(bytes)
-            if (sha256(part) != fontSha) {
-                part.delete()
-                return null
+        if (!font(db, "page", meta["font_sha256"] ?: return null, font)) return null
+        val hafsFont = hafsFontFile(context)
+        val hafsFace = meta["hafs_font_sha256"]?.takeIf { font(db, "hafs", it, hafsFont) }?.let { Typeface.createFromFile(hafsFont) }
+        val diffs = HashMap<Long, RiwayaDiff>(16_384)
+        db.rawQuery("SELECT surah, ayah, word, kind, hafs, hafs_ref FROM diff", null).use { c ->
+            while (c.moveToNext()) {
+                val ref = c.getString(5).split(':')
+                diffs[diffKey(c.getInt(0), c.getInt(1), c.getInt(2))] = RiwayaDiff(
+                    c.getString(3).firstOrNull() ?: 'L',
+                    c.getString(4).replace("\u06DE~", "").replace('~', ' '),
+                    ref.getOrNull(0)?.toIntOrNull() ?: c.getInt(0),
+                    ref.getOrNull(1)?.toIntOrNull() ?: c.getInt(1),
+                )
             }
-            font.delete()
-            if (!part.renameTo(font)) return null
         }
         val text = StringBuilder(1 shl 20)
         db.rawQuery("SELECT layout FROM page ORDER BY n", null).use { c ->
@@ -172,7 +223,7 @@ object RiwayatData {
         }
         val pages = MushafLayout.parse(text.toString())
         if (pages.size != MushafLayout.PAGE_COUNT) return null
-        return Loaded(riwaya, pages, Typeface.createFromFile(font), meta["ayahs"]?.toIntOrNull() ?: 0)
+        return Loaded(riwaya, pages, Typeface.createFromFile(font), meta["ayahs"]?.toIntOrNull() ?: 0, diffs, hafsFace)
     }
 
     /** Deletes the riwaya's pack and its font from the phone. */

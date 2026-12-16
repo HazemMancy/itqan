@@ -773,7 +773,7 @@
     <string name="dl_delete_confirm">يُحذف من الهاتف، ويمكنك تنزيله هنا مرة أخرى في أي وقت.</string>
     <string name="dl_delete_model_confirm">يُحذف من الهاتف ويُطفأ الفحص الذي يستخدمه، ويمكنك تنزيله هنا مرة أخرى في أي وقت.</string>
     <string name="riwaya_title">الرواية</string>
-    <string name="riwaya_note">مصاحف الروايات من مجمع الملك فهد، كما يطبعها المجمع. كل مصحف تنزيل صغير مرة واحدة، ثم يُقرأ دون إنترنت. التلاوة والاستماع والتفسير والبحث في مصحف حفص.</string>
+    <string name="riwaya_note">مصاحف الروايات من مجمع الملك فهد، كما يطبعها المجمع. كل مصحف تنزيل صغير مرة واحدة، ثم يُقرأ دون إنترنت. تُلوَّن فيه الكلمات التي تُقرأ بخلاف حفص، ويمكنك البحث فيه والاستماع إلى تلاوة الرواية حيث توجد. فحص التلاوة والتفسير في مصحف حفص.</string>
     <string name="riwaya_hafs">حفص عن عاصم</string>
     <string name="riwaya_hafs_short">حفص</string>
     <string name="riwaya_default">المصحف الأساسي في التطبيق</string>
@@ -791,4 +791,16 @@
     <string name="riwaya_failed">تعذّر التنزيل. تحقق من الاتصال وأعد المحاولة.</string>
     <string name="riwaya_share_ref">سورة %1$s، الآية %2$s، برواية %3$s</string>
     <string name="dl_riwaya">مصحف رواية %1$s</string>
+    <string name="riwaya_diff_on">لوّن مواضع الاختلاف عن حفص</string>
+    <string name="riwaya_diff_off">أخفِ ألوان مواضع الاختلاف عن حفص</string>
+    <string name="riwaya_diff_letters">حروف</string>
+    <string name="riwaya_diff_marks">حركات وعلامات</string>
+    <string name="riwaya_diff_tap">المس كلمة ملوّنة لترى قراءة حفص</string>
+    <string name="riwaya_diff_title">الاختلاف عن رواية حفص</string>
+    <string name="riwaya_diff_in">في رواية %1$s</string>
+    <string name="riwaya_diff_place">سورة %1$s، الآية %2$s</string>
+    <string name="riwaya_diff_not_in_hafs">ليست في رواية حفص</string>
+    <string name="riwaya_diff_kind_letters">الاختلاف في الحروف.</string>
+    <string name="riwaya_diff_kind_marks">الحروف واحدة، والاختلاف في الحركات أو علامات الضبط.</string>
+    <string name="riwaya_diff_ayah">الآية كاملة</string>
 </resources>

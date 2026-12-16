@@ -754,7 +754,7 @@
     <string name="dl_delete_confirm">It is removed from the phone. You can download it again here at any time.</string>
     <string name="dl_delete_model_confirm">It is removed from the phone, and the check that uses it is turned off. You can download it again here at any time.</string>
     <string name="riwaya_title">Riwaya</string>
-    <string name="riwaya_note">The riwayat Mushafs of the King Fahd Complex, as the Complex prints them. Each is a small download once, then reads offline. Reciting, listening, tafsir and search use the Hafs Mushaf.</string>
+    <string name="riwaya_note">The riwayat Mushafs of the King Fahd Complex, as the Complex prints them. Each is a small download once, then reads offline. Words read differently from Hafs are coloured, and you can search it and listen to the riwaya\'s recitation where Itqan has one. Reciting for checking and tafsir use the Hafs Mushaf.</string>
     <string name="riwaya_hafs">Hafs from \'Asim</string>
     <string name="riwaya_hafs_short">Hafs</string>
     <string name="riwaya_default">The app\'s main Mushaf</string>
@@ -772,4 +772,16 @@
     <string name="riwaya_failed">The download failed. Check the connection and try again.</string>
     <string name="riwaya_share_ref">Surah %1$s, ayah %2$s, riwaya of %3$s</string>
     <string name="dl_riwaya">Mushaf: %1$s</string>
+    <string name="riwaya_diff_on">Colour the words read differently from Hafs</string>
+    <string name="riwaya_diff_off">Hide the colours of the words read differently from Hafs</string>
+    <string name="riwaya_diff_letters">Letters</string>
+    <string name="riwaya_diff_marks">Vowels and signs</string>
+    <string name="riwaya_diff_tap">Tap a coloured word to see the Hafs reading</string>
+    <string name="riwaya_diff_title">Read differently from Hafs</string>
+    <string name="riwaya_diff_in">In the riwaya of %1$s</string>
+    <string name="riwaya_diff_place">Surah %1$s, ayah %2$s</string>
+    <string name="riwaya_diff_not_in_hafs">Not in the riwaya of Hafs</string>
+    <string name="riwaya_diff_kind_letters">The letters differ.</string>
+    <string name="riwaya_diff_kind_marks">The letters are the same; the vowels or the reading signs differ.</string>
+    <string name="riwaya_diff_ayah">Whole ayah</string>
 </resources>

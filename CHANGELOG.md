@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.2
+
+- The Mushaf in the riwayat colours every word that the riwaya reads differently from Hafs: red where the letters differ (a letter added, dropped or changed, a hamza dropped, eased or changed), blue where only the vowels or the reading signs differ (madd, sila, imala and taqlil, tasheel). Tap a coloured word to see it beside the Hafs word at the same place, in the King Fahd Complex's Hafs Mushaf and its font, with the Hafs ayah; hold to open the whole ayah as before. The eye button in the top bar turns the colours off and on. The words come from comparing the Complex's riwaya Mushaf with its Hafs Mushaf word by word, leaving out what is only a different way of writing the same reading (the Maghribi signs of Warsh and Qalun, hamzat al-wasl, the opening letters of surahs and the like); the rules are in RIWAYAT-DIFF.md in Itqan's repository. Each riwaya Mushaf downloads again once (about 1 MB), by itself when you open it.
+
 ## 1.9.1
 
 - Fixes a crash in 1.9.0: tapping "Download all books and models" in Settings, Downloads closed the app. The button still looked for the accurate model that 1.9.0 removed. It now downloads what is missing, one item after another. The size on the button was right: on a phone that already had everything from 1.8.x, only the new narrator links pack (8 MB) is left to download.

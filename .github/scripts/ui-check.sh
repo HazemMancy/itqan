@@ -328,7 +328,25 @@ if tap Mushaf; then
         if python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null; then note "holding a Warsh ayah: copy and share offered"
         else note "WRONG: holding a Warsh ayah didn't offer copy"; hijri_bad=1; fi
         adb shell input keyevent KEYCODE_BACK; sleep 1
-        if tap "Go to" && tap "2. Al-Baqarah"; then sleep 2; shot en-riwaya-warsh-baqarah; fi
+        if tap "Go to" && tap "2. Al-Baqarah"; then
+          sleep 2; shot en-riwaya-warsh-baqarah; dump
+          if python3 .github/scripts/find_node.py /tmp/ui.xml "Tap a coloured word to see the Hafs reading" >/dev/null; then note "Warsh: words read differently from Hafs are coloured (legend shown)"
+          else note "WRONG: no colour legend on the Warsh Mushaf"; hijri_bad=1; fi
+          # Tap across the page until a coloured word opens its Hafs reading (an ayah tap opens the ayah instead).
+          found=0
+          for y in 30 36 42 48 54 60 66; do
+            for x in 80 68 56 44 32 20; do
+              adb shell input tap $((W * x / 100)) $((H * y / 100)); sleep 1; dump
+              if python3 .github/scripts/find_node.py /tmp/ui.xml "Read differently from Hafs" >/dev/null; then found=1; break 2; fi
+              python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null && { adb shell input keyevent KEYCODE_BACK; sleep 1; }
+            done
+          done
+          if [ $found = 1 ]; then
+            shot en-riwaya-diff; note "Warsh: tapping a coloured word shows the Hafs reading"
+            grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 12 | while IFS= read -r l; do note "  $l"; done
+            adb shell input keyevent KEYCODE_BACK; sleep 1
+          else note "WRONG: no tap on the Warsh page opened a word's Hafs reading"; hijri_bad=1; fi
+        fi
         tap Warsh && tap "Qalun from Nafi'" && sleep 20 && shot en-riwaya-qalun
       else
         note "WRONG: the Warsh Mushaf didn't open within 90 s"; shot en-riwaya-not-ready; hijri_bad=1

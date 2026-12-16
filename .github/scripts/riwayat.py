@@ -1,4 +1,4 @@
-"""Builds the riwayat Mushaf packs (riwayat-<id>-v1.db) from the King Fahd Complex files kept in our repository
+"""Builds the riwayat Mushaf packs (riwayat-<id>-v2.db) from the King Fahd Complex files kept in our repository
 (branch "resources", folder sources/kfgqpc).
 
 Usage: riwayat.py KFGQPC_DIR OUT_DIR
@@ -14,7 +14,12 @@ Checks: the page and line where every aya starts must equal the Complex's develo
 developer-data), every aya must end with its own number, and every surah must have the aya count of that data.
 A line is centered where the Word file centres it (the first two pages), and where it is the short last line of a surah
 (see below); anything else is justified.
-The pack is a SQLite file: meta(key, value), font(data), page(n, layout)."""
+The pack is a SQLite file: meta(key, value), font(name, data), page(n, layout), diff(surah, ayah, word, kind, hafs,
+hafs_ref). font "page" is the riwaya's own font, font "hafs" the Complex's Hafs font for showing a Hafs word.
+diff holds every word of the riwaya that its Mushaf writes differently from the Complex's Hafs Mushaf in a way that is
+read differently (see riwayat_diff.py): the riwaya word by its aya and its place in the aya (from 1), the kind of
+difference (L letters, V vowels, M other reading signs), the Hafs word(s) at that place and the Hafs aya they are in."""
+import riwayat_diff
 import hashlib, html, json, os, re, sqlite3, sys, zipfile
 from PIL import ImageFont
 
@@ -78,7 +83,9 @@ def docx_pages(path):
     return pages
 
 
-def build(rid, qpc, folder, stem, dev, out):
+def build(rid, qpc, folder, stem, dev, out, hafs=None):
+    """Checks and parses one Mushaf; with [hafs] (its words, from build('hafs', ...)) writes the pack. Returns the
+    Mushaf's words [(surah, ayah, word, text)]."""
     pages = docx_pages(os.path.join(qpc, 'qpc-fonts', folder, stem + '.docx'))
     assert len(pages) == 604, (rid, len(pages))
     font_path = [os.path.join(qpc, 'qpc-fonts', folder, f) for f in sorted(os.listdir(os.path.join(qpc, 'qpc-fonts', folder))) if f.endswith('.ttf')][0]
@@ -90,6 +97,7 @@ def build(rid, qpc, folder, stem, dev, out):
     starts = {}
     counts = {}
     out_pages = []
+    words_out = []
     for pi, p in enumerate(pages, 1):
         assert len(p) == (8 if pi <= 2 else 15), (rid, pi, len(p))
         rows = []
@@ -123,6 +131,9 @@ def build(rid, qpc, folder, stem, dev, out):
                 if not open_aya:
                     starts[(sura, aya)] = (pi, li)
                     open_aya = True
+                    widx = 0
+                widx += 1
+                words_out.append((sura, aya, widx, pend + w))
                 toks.append('%d:%d:w:%s' % (sura, aya, pend + w))
                 pend = ''
             assert not pend, (rid, pi, li)
@@ -158,32 +169,46 @@ def build(rid, qpc, folder, stem, dev, out):
     for s, a in ref:
         per[s] = max(per.get(s, 0), a)
     assert per == counts, rid
+    if hafs is None:
+        return words_out
+    diff, norms = riwayat_diff.compare(hafs, words_out)
+    hafs_font = os.path.join(qpc, 'qpc-fonts', 'UthmanicHafs_V22', 'uthmanic_hafs_v22.ttf')
 
-    db = os.path.join(out, 'riwayat-%s-v1.db' % rid)
+    db = os.path.join(out, 'riwayat-%s-v2.db' % rid)
     if os.path.exists(db):
         os.remove(db)
     c = sqlite3.connect(db)
     c.execute('CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)')
-    c.execute('CREATE TABLE font(data BLOB)')
+    c.execute('CREATE TABLE font(name TEXT PRIMARY KEY, data BLOB)')
     c.execute('CREATE TABLE page(n INTEGER PRIMARY KEY, layout TEXT)')
+    c.execute('CREATE TABLE diff(surah INTEGER, ayah INTEGER, word INTEGER, kind TEXT, hafs TEXT, hafs_ref TEXT, '
+              'PRIMARY KEY(surah, ayah, word))')
     fb = open(font_path, 'rb').read()
-    c.execute('INSERT INTO font VALUES (?)', (fb,))
+    hb = open(hafs_font, 'rb').read()
+    c.execute('INSERT INTO font VALUES (?, ?)', ('page', fb))
+    c.execute('INSERT INTO font VALUES (?, ?)', ('hafs', hb))
+    c.executemany('INSERT INTO diff VALUES (?, ?, ?, ?, ?, ?)', [k + v for k, v in sorted(diff.items())])
     for i, t in enumerate(out_pages, 1):
         c.execute('INSERT INTO page VALUES (?, ?)', (i, t))
     meta = {'id': rid, 'ayahs': str(len(starts)), 'counts': ','.join(str(counts[s]) for s in range(1, 115)),
-            'font_sha256': hashlib.sha256(fb).hexdigest(), 'source': 'KFGQPC ' + stem}
+            'font_sha256': hashlib.sha256(fb).hexdigest(), 'hafs_font_sha256': hashlib.sha256(hb).hexdigest(),
+            'source': 'KFGQPC ' + stem, 'diff_source': 'KFGQPC UthmanicHafs v22',
+            'diff_counts': ','.join('%s=%d' % (k, sum(1 for v in diff.values() if v[0] == k)) for k in 'LVM'),
+            'diff_rules': ','.join('%s=%d' % kv for kv in sorted(norms.items()))}
     c.executemany('INSERT INTO meta VALUES (?, ?)', meta.items())
     c.commit()
     c.execute('VACUUM')
     c.close()
     centered = sum(t.count('\nC ') for t in out_pages)
-    print(rid, 'ayahs', len(starts), 'centered lines', centered, 'pack', os.path.getsize(db))
+    print(rid, 'ayahs', len(starts), 'centered lines', centered, 'diff', meta['diff_counts'], 'pack', os.path.getsize(db))
+    return words_out
 
 
 if __name__ == '__main__':
     qpc, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     only = sys.argv[3:] or None
-    for r in RIWAYAT + [('hafs', 'UthmanicHafs_V22', 'UthmanicHafs v22', 'hafs', '', '')]:
-        if (only and r[0] in only) or (not only and r[0] != 'hafs'):
-            build(r[0], qpc, r[1], r[2], r[3], out)
+    hafs = build('hafs', qpc, 'UthmanicHafs_V22', 'UthmanicHafs v22', 'hafs', out)
+    for r in RIWAYAT:
+        if not only or r[0] in only:
+            build(r[0], qpc, r[1], r[2], r[3], out, hafs)

@@ -87,6 +87,7 @@ import com.hazem.itqan.listen.SurahAudio
 import com.hazem.itqan.mushaf.MushafFonts
 import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.mushaf.Riwaya
+import com.hazem.itqan.mushaf.RiwayaDiff
 import com.hazem.itqan.mushaf.RiwayatData
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.ui.theme.LocalNightPage
@@ -189,12 +190,15 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
     val fit = wide && data.settings.mushafFitWidth
     val night = data.settings.mushafNight
     val packState by riwaya.pack.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { riwaya.pack.refresh(context) }
+    // A reader who had this Mushaf's older pack gets the new one without pressing download again.
+    LaunchedEffect(Unit) { riwaya.pack.ensureIfReplaced(context) }
+    val diffsOn = data.settings.riwayaDiffs
     val loaded by produceState<RiwayatData.Loaded?>(null, packState) {
         value = if (packState == SinglePack.State.Ready) RiwayatData.load(context, riwaya) else null
     }
     var page by rememberSaveable { mutableIntStateOf(store.current.settings.lastMushafPage.coerceIn(1, Mushaf.PAGES)) }
     var shown by remember { mutableStateOf<AyahRef?>(null) }
+    var shownWord by remember { mutableStateOf<MushafLayout.Word?>(null) }
     var goTo by remember { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -239,6 +243,7 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                     IconButton(onClick = { searching = true }) { Icon(ItqanIcons.Search, contentDescription = stringResource(R.string.riwaya_search_hint), tint = Palette.GreenText) }
                     IconButton(onClick = ::listen) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.riwaya_listen_surah), tint = Palette.GreenText) }
                 }
+                if (loaded != null) DiffToggle(diffsOn) { on -> store.updateSettings { it.copy(riwayaDiffs = on) } }
                 if (wide) FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
                 NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
                 if (loaded != null) TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
@@ -247,15 +252,16 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
             if (l == null) {
                 RiwayaDownload(riwaya, packState, Modifier.weight(1f).fillMaxWidth())
             } else {
+                if (diffsOn) DiffLegend()
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             if (fit) {
                                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-                                    RiwayaPage(l, i + 1, Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), fitWidth = true) { shown = it }
+                                    RiwayaPage(l, i + 1, Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), fitWidth = true, diffs = diffsOn, onWord = { shownWord = it }) { shown = it }
                                 }
                             } else {
-                                RiwayaPage(l, i + 1, Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 4.dp)) { shown = it }
+                                RiwayaPage(l, i + 1, Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 4.dp), diffs = diffsOn, onWord = { shownWord = it }) { shown = it }
                             }
                         }
                     }
@@ -287,6 +293,10 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
         )
     }
     shown?.let { ref -> if (l != null) RiwayaAyahDialog(quran, l, ref) { shown = null } }
+    shownWord?.let { w ->
+        val d = l?.diffOf(w)
+        if (l != null && d != null) RiwayaDiffDialog(quran, l, w, d, onAyah = { shownWord = null; shown = AyahRef(w.surah, w.ayah) }) { shownWord = null }
+    }
     if (goTo && l != null) {
         AlertDialog(
             onDismissRequest = { goTo = false },
@@ -355,12 +365,21 @@ private fun RiwayaDownload(riwaya: Riwaya, state: SinglePack.State, modifier: Mo
 
 /** One page of a riwaya Mushaf: the 15 lines as printed, scaled to the space, with the page number below. */
 @Composable
-private fun RiwayaPage(loaded: RiwayatData.Loaded, page: Int, modifier: Modifier, fitWidth: Boolean = false, onAyah: (AyahRef) -> Unit) {
+private fun RiwayaPage(
+    loaded: RiwayatData.Loaded,
+    page: Int,
+    modifier: Modifier,
+    fitWidth: Boolean = false,
+    diffs: Boolean = false,
+    onWord: (MushafLayout.Word) -> Unit = {},
+    onAyah: (AyahRef) -> Unit,
+) {
     val night = LocalNightPage.current
     val context = LocalContext.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val tap by rememberUpdatedState(onAyah)
+    val tapWord by rememberUpdatedState(onWord)
     val pageLayout = loaded.pages[page - 1]
     val face = loaded.face
     Column(
@@ -376,10 +395,14 @@ private fun RiwayaPage(loaded: RiwayatData.Loaded, page: Int, modifier: Modifier
             val frame = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = MushafFonts.titles(context) } }
             Canvas(
                 (if (fitWidth) Modifier.fillMaxWidth().height(with(density) { geo.height.toDp() }) else Modifier.fillMaxSize())
-                    .pointerInput(geo) {
+                    .pointerInput(geo, diffs) {
                         detectTapGestures(
                             onLongPress = { pos -> geo.ayahAt(pos.x, pos.y)?.let { haptic.performHapticFeedback(HapticFeedbackType.LongPress); tap(it) } },
-                            onTap = { pos -> geo.ayahAt(pos.x, pos.y)?.let { tap(it) } },
+                            onTap = { pos ->
+                                // A tap on a coloured word shows how Hafs reads it; anywhere else, the ayah.
+                                val w = if (diffs) geo.wordAt(pos.x, pos.y)?.takeIf { loaded.diffOf(it) != null } else null
+                                if (w != null) tapWord(w) else geo.ayahAt(pos.x, pos.y)?.let { tap(it) }
+                            },
                         )
                     },
             ) {
@@ -392,7 +415,13 @@ private fun RiwayaPage(loaded: RiwayatData.Loaded, page: Int, modifier: Modifier
                                 is MushafLayout.Line.Text -> {
                                     ink.textSize = geo.textSize
                                     for (p in row.words) {
-                                        ink.color = (if (p.word.marker) Palette.Marker else Palette.Ink).toArgb()
+                                        val d = if (diffs) loaded.diffOf(p.word) else null
+                                        ink.color = when {
+                                            p.word.marker -> Palette.Marker
+                                            d == null -> Palette.Ink
+                                            d.kind == 'L' -> Palette.DiffLetters
+                                            else -> Palette.DiffMarks
+                                        }.toArgb()
                                         canvas.drawText(p.word.glyph, p.left, row.baseline, ink)
                                     }
                                 }
@@ -488,6 +517,89 @@ private fun RiwayaAyahDialog(quran: Quran, loaded: RiwayatData.Loaded, ref: Ayah
                 }
             }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Palette.Muted) } },
+    )
+}
+
+/** The page word under a tap, when the tap is on the word itself (or within a little of it). */
+private fun PageGeometry.wordAt(x: Float, y: Float): MushafLayout.Word? {
+    val row = rows.firstOrNull { y >= it.top && y < it.top + it.height && it.words.isNotEmpty() } ?: return null
+    val slack = textSize * 0.1f
+    return row.words.firstOrNull { x >= it.left - slack && x <= it.left + it.width + slack && !it.word.marker }?.word
+}
+
+/** Turns the colouring of the words read differently from Hafs on and off. */
+@Composable
+private fun DiffToggle(on: Boolean, onChange: (Boolean) -> Unit) {
+    IconButton(onClick = { onChange(!on) }) {
+        Icon(
+            ItqanIcons.Eye,
+            contentDescription = stringResource(if (on) R.string.riwaya_diff_off else R.string.riwaya_diff_on),
+            tint = if (on) Palette.GoldText else Palette.Muted,
+        )
+    }
+}
+
+/** What the two colours mean, above the page while the colouring is on. */
+@Composable
+private fun DiffLegend() {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(Palette.DiffLetters, RoundedCornerShape(3.dp)))
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(R.string.riwaya_diff_letters), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.size(10.dp).background(Palette.DiffMarks, RoundedCornerShape(3.dp)))
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(R.string.riwaya_diff_marks), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(R.string.riwaya_diff_tap), style = MaterialTheme.typography.labelSmall, color = Palette.Muted, maxLines = 1, modifier = Modifier.weight(1f))
+    }
+}
+
+/**
+ * A word of a riwaya Mushaf read differently from Hafs: the word as this Mushaf writes it, the Hafs word at that place
+ * as the Complex's Hafs Mushaf writes it (in that Mushaf's font) with its ayah, and whether the letters or only the
+ * vowels and signs differ.
+ */
+@Composable
+private fun RiwayaDiffDialog(quran: Quran, loaded: RiwayatData.Loaded, word: MushafLayout.Word, diff: RiwayaDiff, onAyah: () -> Unit, onDismiss: () -> Unit) {
+    val riwaya = loaded.riwaya
+    val name = if (isArabic()) riwaya.nameAr else riwaya.nameEn
+    val family = remember(loaded) { FontFamily(androidx.compose.ui.text.font.Typeface(loaded.face)) }
+    val hafsFamily = remember(loaded) { loaded.hafsFace?.let { FontFamily(androidx.compose.ui.text.font.Typeface(it)) } ?: QuranStyle.fontFamily }
+    val big = QuranStyle.copy(fontSize = 30.sp, lineHeight = 60.sp)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.riwaya_diff_title)) },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.riwaya_diff_in, name), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Text(word.glyph, style = big.copy(fontFamily = family), color = if (diff.kind == 'L') Palette.DiffLetters else Palette.DiffMarks, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(
+                    stringResource(R.string.riwaya_diff_place, surahLabel(quran.surah(word.surah)), num(word.ayah)),
+                    style = MaterialTheme.typography.bodySmall, color = Palette.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(10.dp))
+                HorizontalDivider(color = Palette.Line)
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.riwaya_diff_in, stringResource(R.string.riwaya_hafs)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                if (diff.hafs.isEmpty()) {
+                    Text(stringResource(R.string.riwaya_diff_not_in_hafs), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                } else {
+                    Text(diff.hafs, style = big.copy(fontFamily = hafsFamily), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Text(
+                        stringResource(R.string.riwaya_diff_place, surahLabel(quran.surah(diff.hafsSurah)), num(diff.hafsAyah)),
+                        style = MaterialTheme.typography.bodySmall, color = Palette.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    stringResource(if (diff.kind == 'L') R.string.riwaya_diff_kind_letters else R.string.riwaya_diff_kind_marks),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onAyah) { Text(stringResource(R.string.riwaya_diff_ayah), color = Palette.GreenText) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Palette.Muted) } },
     )
 }
