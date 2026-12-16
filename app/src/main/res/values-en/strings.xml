@@ -762,6 +762,10 @@
     <string name="riwaya_download_size">About %1$s MB to download</string>
     <string name="riwaya_mushaf">Mushaf</string>
     <string name="riwaya_of">Riwaya of %1$s</string>
+    <string name="riwaya_listen_surah">Listen to the surah</string>
+    <string name="riwaya_no_audio_title">No recitation of this riwaya yet</string>
+    <string name="riwaya_no_audio">Itqan has no recorded recitation in the riwaya of %1$s yet. A recitation in another riwaya is never played over this Mushaf.</string>
+    <string name="riwaya_search_hint">Search this Mushaf</string>
     <string name="riwaya_mushaf_of">Mushaf in the riwaya of %1$s</string>
     <string name="riwaya_download_note">This Mushaf downloads once (about %1$s MB), then reads offline.</string>
     <string name="riwaya_download">Download the Mushaf</string>

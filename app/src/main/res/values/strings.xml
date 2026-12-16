@@ -781,6 +781,10 @@
     <string name="riwaya_download_size">تنزيل %1$s ميغابايت تقريبًا</string>
     <string name="riwaya_mushaf">المصحف</string>
     <string name="riwaya_of">برواية %1$s</string>
+    <string name="riwaya_listen_surah">استمع للسورة</string>
+    <string name="riwaya_no_audio_title">لا توجد تلاوة لهذه الرواية بعد</string>
+    <string name="riwaya_no_audio">ليس في إتقان بعد تلاوة مسجلة برواية %1$s. لن نشغّل تلاوة برواية أخرى على هذا المصحف.</string>
+    <string name="riwaya_search_hint">ابحث في هذا المصحف</string>
     <string name="riwaya_mushaf_of">مصحف رواية %1$s</string>
     <string name="riwaya_download_note">يُنزَّل هذا المصحف مرة واحدة (نحو %1$s ميغابايت)، ثم يُقرأ دون إنترنت.</string>
     <string name="riwaya_download">تنزيل المصحف</string>

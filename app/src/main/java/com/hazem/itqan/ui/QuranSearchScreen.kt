@@ -43,6 +43,7 @@ import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.QuranSearch
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.ui.theme.Mushaf as MushafFont
+import androidx.compose.ui.text.font.FontFamily
 import com.hazem.itqan.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -53,7 +54,12 @@ import kotlinx.coroutines.withContext
  * page with the ayah marked. [query] lives in the Mushaf screen so that coming back shows the same results.
  */
 @Composable
-internal fun QuranSearchContent(quran: Quran, query: String, onQuery: (String) -> Unit, onBack: () -> Unit, onPick: (AyahRef) -> Unit) {
+internal fun QuranSearchContent(
+    quran: Quran, query: String, onQuery: (String) -> Unit, onBack: () -> Unit,
+    // A riwaya's Mushaf: its own ayahs, pages and font in place of Hafs's.
+    index: QuranSearch.Index? = null, pageOf: (Int, Int) -> Int = Mushaf::pageOf, font: FontFamily = MushafFont,
+    onPick: (AyahRef) -> Unit,
+) {
     val arabic = isArabic()
     BackHandler(onBack = onBack)
     val focus = remember { FocusRequester() }
@@ -63,7 +69,7 @@ internal fun QuranSearchContent(quran: Quran, query: String, onQuery: (String) -
         value = null
         if (query.isBlank()) return@produceState
         delay(250)
-        value = withContext(Dispatchers.Default) { QuranSearch.search(quran, query) }
+        value = withContext(Dispatchers.Default) { if (index != null) QuranSearch.search(index, query) else QuranSearch.search(quran, query) }
     }
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         Row(Modifier.padding(start = 8.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -89,7 +95,7 @@ internal fun QuranSearchContent(quran: Quran, query: String, onQuery: (String) -
                             style = MaterialTheme.typography.labelLarge, color = Palette.Muted, modifier = Modifier.padding(horizontal = 4.dp),
                         )
                     }
-                    items(r.hits, key = { it.surah * 1000 + it.ayah }) { h -> QuranHitCard(quran, h, arabic) { onPick(AyahRef(h.surah, h.ayah)) } }
+                    items(r.hits, key = { it.surah * 1000 + it.ayah }) { h -> QuranHitCard(quran, h, arabic, pageOf(h.surah, h.ayah), font) { onPick(AyahRef(h.surah, h.ayah)) } }
                 }
             }
         } }
@@ -97,7 +103,7 @@ internal fun QuranSearchContent(quran: Quran, query: String, onQuery: (String) -
 }
 
 @Composable
-private fun QuranHitCard(quran: Quran, h: QuranSearch.Hit, arabic: Boolean, onClick: () -> Unit) {
+private fun QuranHitCard(quran: Quran, h: QuranSearch.Hit, arabic: Boolean, page: Int, font: FontFamily, onClick: () -> Unit) {
     val text = remember(h) {
         buildAnnotatedString {
             append(h.text)
@@ -110,11 +116,11 @@ private fun QuranHitCard(quran: Quran, h: QuranSearch.Hit, arabic: Boolean, onCl
             Chip(localDigits("${h.surah}:${h.ayah}", arabic), Palette.GreenText, Palette.GreenTint)
             Spacer(Modifier.width(8.dp))
             Text(
-                stringResource(R.string.quran_search_place, stringResource(R.string.surah_name, if (arabic) surah.nameAr else surah.nameEn), num(h.ayah), num(Mushaf.pageOf(h.surah, h.ayah))),
+                stringResource(R.string.quran_search_place, stringResource(R.string.surah_name, if (arabic) surah.nameAr else surah.nameEn), num(h.ayah), num(page)),
                 style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
             )
         }
         Spacer(Modifier.height(6.dp))
-        Text(text, style = TextStyle(fontFamily = MushafFont, fontSize = 22.sp, lineHeight = 44.sp, color = Palette.Ink, textAlign = TextAlign.Start))
+        Text(text, style = TextStyle(fontFamily = font, fontSize = 22.sp, lineHeight = 44.sp, color = Palette.Ink, textAlign = TextAlign.Start))
     }
 }
