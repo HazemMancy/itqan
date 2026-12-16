@@ -103,6 +103,8 @@ class Model:
             name = next(iter(self.inputs))
             lp = self.sess.run(None, {name: audio.astype(np.float32)})[0]
             return (lp[0] if lp.ndim == 3 else lp), 0.0
+        if self.kind == "student":
+            return self.student_logp(audio), 0.0
         lead = 6400 if self.kind == "hisn" else 0
         x = np.concatenate([np.zeros(lead, np.float32), audio, np.zeros(lead, np.float32)]) if lead else audio
         mel = logmel(x)
@@ -119,6 +121,24 @@ class Model:
                 feeds[name] = np.zeros(1, np.int32)
         lp = self.sess.run(None, feeds)[0][0]
         return lp, -lead * 1000.0 / RATE
+
+
+    PIECE = 10 * RATE
+
+    def student_logp(self, audio):
+        """The student is a Whisper encoder trained on 30 s inputs: each piece of audio is padded with silence to 30 s,
+        as Whisper's feature extractor does, and only the output frames that cover real audio are kept. Without that
+        padding, or on pieces longer than about 10 s, its output falls apart after a few seconds (checked on
+        al-Fatiha by Husary), so audio goes in 10 s pieces."""
+        name = next(iter(self.inputs))
+        out = []
+        for start in range(0, max(len(audio), 1), self.PIECE):
+            piece = audio[start:start + self.PIECE]
+            x = np.concatenate([piece, np.zeros(30 * RATE - len(piece), np.float32)])
+            mel = logmel(x)[:, :3000]
+            lp = self.sess.run(None, {name: mel[None]})[0][0]
+            out.append(lp[: len(piece) // (2 * HOP)])
+        return np.concatenate(out, 0)
 
 
 # ----------------------------------------------------------------------------------- the app's comparison (Harakat.kt)
