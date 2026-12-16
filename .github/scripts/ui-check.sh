@@ -328,14 +328,101 @@ if tap Mushaf; then
         if python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null; then note "holding a Warsh ayah: copy and share offered"
         else note "WRONG: holding a Warsh ayah didn't offer copy"; hijri_bad=1; fi
         adb shell input keyevent KEYCODE_BACK; sleep 1
-        if tap "Go to" && tap "2. Al-Baqarah"; then sleep 2; shot en-riwaya-warsh-baqarah; fi
+        if tap "Go to" && tap "2. Al-Baqarah"; then
+          sleep 2; shot en-riwaya-warsh-baqarah; dump
+          if python3 .github/scripts/find_node.py /tmp/ui.xml "Tap a coloured word to see the Hafs reading" >/dev/null; then note "Warsh: words read differently from Hafs are coloured (legend shown)"
+          else note "WRONG: no colour legend on the Warsh Mushaf"; hijri_bad=1; fi
+          # Tap across the page until a coloured word opens its Hafs reading (an ayah tap opens the ayah instead).
+          found=0
+          for y in 30 36 42 48 54 60 66; do
+            for x in 80 68 56 44 32 20; do
+              adb shell input tap $((W * x / 100)) $((H * y / 100)); sleep 1; dump
+              if python3 .github/scripts/find_node.py /tmp/ui.xml "Read differently from Hafs" >/dev/null; then found=1; break 2; fi
+              python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null && { adb shell input keyevent KEYCODE_BACK; sleep 1; }
+            done
+          done
+          if [ $found = 1 ]; then
+            shot en-riwaya-diff; note "Warsh: tapping a coloured word shows the Hafs reading"
+            grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 12 | while IFS= read -r l; do note "  $l"; done
+            ob=$(grep -o 'text="Open bayt [0-9]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
+            if [ -n "$ob" ] && tap "$ob"; then
+              sleep 2; shot en-riwaya-bayt; dump
+              if python3 .github/scripts/find_node.py /tmp/ui.xml Chapters >/dev/null; then note "Warsh: '$ob' opened the Shatibiyya at that bayt"
+              else note "WRONG: '$ob' didn't open the Shatibiyya"; hijri_bad=1; fi
+            else note "(this word has no Shatibiyya bayt link)"; fi
+            adb shell input keyevent KEYCODE_BACK; sleep 1
+          else note "WRONG: no tap on the Warsh page opened a word's Hafs reading"; hijri_bad=1; fi
+        fi
         tap Warsh && tap "Qalun from Nafi'" && sleep 20 && shot en-riwaya-qalun
+        # A word linked to the Shatibiyya, at a known place: Qalun page 592 (al-Ghashiyah), "لاغية" opens the
+        # line after "لا تسمع"; Siraj al-Qari puts both at bayts 1108-1109.
+        if tap "Go to"; then
+          g=0
+          for i in $(seq 1 40); do
+            dump
+            if xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "88. Al-Ghashiyah"); then adb shell input tap $xy; g=1; break; fi
+            swipe 50 70 50 30; sleep 1
+          done
+          if [ $g = 1 ]; then
+            sleep 2; shot en-riwaya-qalun-592
+            ob=""
+            for y in 58 60 62 64 66 68 70 72 74 76 78 80; do
+              for x in 86 14; do
+                adb shell input tap $((W * x / 100)) $((H * y / 100)); sleep 1; dump
+                ob=$(grep -o 'text="Open bayt [0-9]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
+                [ -n "$ob" ] && break 2
+                if python3 .github/scripts/find_node.py /tmp/ui.xml "Read differently from Hafs" >/dev/null; then
+                  sleep 2; dump; ob=$(grep -o 'text="Open bayt [0-9]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
+                  [ -n "$ob" ] && break 2
+                fi
+                if python3 .github/scripts/find_node.py /tmp/ui.xml Close >/dev/null || python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null; then
+                  adb shell input keyevent KEYCODE_BACK; sleep 1
+                fi
+              done
+            done
+            if [ -n "$ob" ]; then
+              shot en-riwaya-bayt-dialog; note "Qalun 88: a linked word offers '$ob'"
+              grep -o 'text="Imam ash-Shatibi[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done
+              n=${ob##* }
+              tap "$ob"; sleep 2; shot en-riwaya-bayt; dump
+              if python3 .github/scripts/find_node.py /tmp/ui.xml Chapters >/dev/null && grep -q "text=\"$n\"" /tmp/ui.xml; then note "Qalun: '$ob' opened the Shatibiyya with bayt $n on screen"
+              else note "WRONG: '$ob' didn't open the Shatibiyya at bayt $n"; hijri_bad=1; fi
+              adb shell input keyevent KEYCODE_BACK; sleep 1
+            else note "WRONG: no word on Qalun page 592 offered a Shatibiyya bayt"; hijri_bad=1; fi
+          else note "WRONG: al-Ghashiyah not found in the Go to list"; shot en-riwaya-goto-list; hijri_bad=1; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+        fi
       else
         note "WRONG: the Warsh Mushaf didn't open within 90 s"; shot en-riwaya-not-ready; hijri_bad=1
       fi
       dump
       for b in Warsh Qalun; do python3 .github/scripts/find_node.py /tmp/ui.xml $b >/dev/null && tap $b && break; done
       tap "Hafs from 'Asim"; sleep 2; shot en-riwaya-back-hafs
+    fi
+  fi
+  # The qira'at poems, from the bottom of the riwaya choice: Shatibiyya with its colours, Durra, Tayyiba with a footnote.
+  if tap Hafs; then
+    sleep 1; swipe 50 70 50 30; sleep 1; swipe 50 70 50 30; sleep 1
+    if tap "The qira'at poems: Shatibiyya, Durra, Tayyiba"; then
+      sleep 2; shot en-mutun-shatibiyya; dump
+      if python3 .github/scripts/find_node.py /tmp/ui.xml "Red: code letters and readers' names" >/dev/null && python3 .github/scripts/find_node.py /tmp/ui.xml Chapters >/dev/null; then
+        note "Shatibiyya open with its colour legend and chapters"
+        grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 14 | while IFS= read -r l; do note "  $l"; done
+      else note "WRONG: the Shatibiyya didn't open with its legend and chapters"; hijri_bad=1; fi
+      if tap Chapters; then sleep 1; shot en-mutun-chapters; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+      tap Durra && sleep 2 && shot en-mutun-durra
+      if tap Tayyiba; then
+        sleep 2; shot en-mutun-taiba
+        if tap Bayt; then
+          sleep 1; tap "Bayt number (1 to 1015)"; adb shell input text 54; sleep 1
+          tap Go; sleep 2; shot en-mutun-taiba-54; dump
+          if grep -q 'text="Footnote: ' /tmp/ui.xml; then note "Tayyiba bayt 54 shows the print's footnote"
+          else note "WRONG: no footnote under Tayyiba bayt 54"; hijri_bad=1; fi
+        fi
+      fi
+      adb shell input keyevent KEYCODE_BACK; sleep 1
+    else
+      note "WRONG: no row for the qira'at poems in the riwaya choice"; shot en-mutun-missing; hijri_bad=1
+      adb shell input keyevent KEYCODE_BACK; sleep 1
     fi
   fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
@@ -635,7 +722,10 @@ if tap Settings; then
     for i in 1 2 3 4 5 6 7 8 9 10 11 12; do has_text 'text="Download all reciters"' && break; swipe 50 80 50 25; sleep 1; done
     shot en-downloads-reciters
     if has_text 'text="Download all reciters"'; then note "the reciters section shows on the downloads page"; else note "WRONG: no reciters on the downloads page"; hadith_bad=1; fi
-    for i in $(seq 1 20); do has_text 'text="Whole-surah recitations"' && break; swipe 50 80 50 25; sleep 1; done
+    # Short swipes so a fling can't carry the heading past between two looks; if the end of the page comes first,
+    # look back up.
+    for i in $(seq 1 40); do has_text 'text="Whole-surah recitations"' && break; swipe 50 75 50 45; sleep 1; done
+    has_text 'text="Whole-surah recitations"' || for i in $(seq 1 40); do has_text 'text="Whole-surah recitations"' && break; swipe 50 45 50 75; sleep 1; done
     shot en-downloads-whole
     if has_text 'text="Whole-surah recitations"'; then note "the whole-surah recitations have their own section on the downloads page"
     else note "WRONG: no whole-surah section on the downloads page"; hadith_bad=1; fi
@@ -692,7 +782,7 @@ quran_search() { # $1: shot name; $2: query; $3: the result to tap, for example 
   note "quran search '$2': ${r:-no result line}"
   [ -n "$r" ] || hadith_bad=1
   if [ -n "${3:-}" ]; then
-    if tap_prefix "$3"; then sleep 2; shot "$1-page"; else hadith_bad=1; fi
+    if tap_prefix "$3"; then sleep 2; shot "$1-page"; else note "WRONG: quran search '$2' has no result $3 to tap"; hadith_bad=1; fi
   fi
 }
 quran_search en-quran-search-kursi "الله لا إله إلا هو الحي القيوم" "2:255"
@@ -722,8 +812,15 @@ if tap "Tafsir beside the pages"; then
       swipe 15 50 85 50; sleep 2; shot en-tafsir-next-page; dump
       note "tafsir next page: $(grep -o 'text="[^"]*, ayahs\? [^"]*"' /tmp/ui.xml | head -n 2 | tr '\n' ' ')"
     else note "WRONG: the i'rab download didn't finish"; tafsir_bad=1; fi
-  else tafsir_bad=1; fi
-  if tap "Back to the Mushaf pages"; then sleep 2; shot en-tafsir-back-to-mushaf; else tafsir_bad=1; fi
+  elif has_text 'text="I'"'"'rab"'; then
+    # Download all (tried earlier on the downloads page) may already have put I'rab on the phone: then its page shows
+    # at once, with no download button.
+    sleep 2; shot en-tafsir-page; dump
+    n=$(grep -o 'text="[^"]*, ayahs\? [^"]*"' /tmp/ui.xml | wc -l)
+    if [ "$n" -gt 0 ]; then note "I'rab was already on the phone and shows $n ayah headers"
+    else note "WRONG: I'rab shows neither a download button nor its text"; tafsir_bad=1; fi
+  else note "WRONG: no I'rab tab beside the pages"; tafsir_bad=1; fi
+  if tap "Back to the Mushaf pages"; then sleep 2; shot en-tafsir-back-to-mushaf; else note "WRONG: no way back to the Mushaf pages"; tafsir_bad=1; fi
   hold 50 45; sleep 3; shot en-tafsir-hold; dump
   if grep -q "text=\"I'rab al-Quran (Tafsir Center)\"" /tmp/ui.xml; then note "holding an ayah shows its tafsir"
   else note "WRONG: holding an ayah shows no tafsir"; tafsir_bad=1; fi
@@ -734,7 +831,7 @@ if tap "Tafsir beside the pages"; then
     else note "WRONG: the Sa'di download didn't finish"; tafsir_bad=1; fi
   fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
-else tafsir_bad=1; fi
+else note "WRONG: no Tafsir beside the pages"; tafsir_bad=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
 quran_search en-quran-search-many "يا أيها الذين آمنوا"
 quran_search en-quran-search-tashkeel "ٱلصَّلَوٰةَ"
@@ -755,13 +852,16 @@ hadith_search ar-hadith-search "إنما الأعمال"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 quran_search ar-quran-search "قل هو الله أحد" "١١٢:١"
 # The i'rab of an ayah, held down on its page.
-hold 50 45; sleep 3; shot ar-tafsir-hold
+# The whole-Mushaf banner (started by Download all) can push the page down, so a surah's header may sit at 45%: try a
+# few heights until the ayah's sheet opens.
+for y in 45 30 60 70 25; do hold 50 $y; sleep 3; dump; has_text 'text="الإعراب"' && break; done
+shot ar-tafsir-hold
 tap "الإعراب"; sleep 2; shot ar-tafsir-irab; dump
 if grep -q 'text="إعراب القرآن (مركز تفسير)"' /tmp/ui.xml; then note "holding an ayah shows its i'rab"; else note "WRONG: no i'rab on the held ayah"; tafsir_bad=1; fi
 if tap "ابن كثير"; then sleep 2; shot ar-tafsir-ibnkathir-card; fi
 if tap "السعدي"; then sleep 3; shot ar-tafsir-saadi; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
-if tap "التفسير بجوار الصفحات"; then sleep 3; shot ar-tafsir-page; tap "العودة إلى صفحات المصحف"; sleep 1; else tafsir_bad=1; fi
+if tap "التفسير بجوار الصفحات"; then sleep 3; shot ar-tafsir-page; tap "العودة إلى صفحات المصحف"; sleep 1; else note "WRONG: no Arabic Tafsir beside the pages"; tafsir_bad=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
 if [ "$tafsir_bad" = 1 ]; then salah_bad=1; fi
 

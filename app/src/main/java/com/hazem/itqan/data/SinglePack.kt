@@ -47,11 +47,23 @@ class SinglePack(
     private fun dbFile(context: Context) = File(dir(context), name)
     private fun gzPart(context: Context) = File(dir(context), "$name.gz.part")
 
+    /**
+     * An older version of this pack was on the phone and [refresh] took it away: the reader had it, so the new one can
+     * be fetched without asking again ([ensureIfReplaced]).
+     */
+    @Volatile var replacedOld = false
+        private set
+
     /** Looks at what is on the phone: Ready when the database is there whole. Files of another version go. */
     @Synchronized
     fun refresh(context: Context) {
         if (job?.isActive == true || _state.value == State.Ready) return
-        dir(context).listFiles()?.forEach { if (it.name != name && it.name != gzPart(context).name) it.delete() }
+        dir(context).listFiles()?.forEach {
+            if (it.name != name && it.name != gzPart(context).name) {
+                if (it.name.endsWith(".db")) replacedOld = true
+                it.delete()
+            }
+        }
         val f = dbFile(context)
         _state.value = if (f.isFile && f.length() == bytes) State.Ready
         else if (_state.value is State.Failed) _state.value else State.Missing
@@ -78,7 +90,14 @@ class SinglePack(
         }
     }
 
+    /** Downloads the new version of a pack whose older version the reader had ([replacedOld]). */
+    fun ensureIfReplaced(context: Context) {
+        refresh(context)
+        if (replacedOld && _state.value == State.Missing) ensure(context)
+    }
+
     fun delete(context: Context) {
+        replacedOld = false
         synchronized(this) { job?.cancel() }
         scope.launch {
             synchronized(this@SinglePack) {
