@@ -45,9 +45,9 @@ internal val SOURCES: List<SourceItem> = listOf(
     ),
     SourceItem(
         "التلاوات المسموعة",
-        "تسجيلات القراء آيةً آية كما نشرها Islamic Network (alquran.cloud) وموقع EveryAyah، وهي متاحة مجانًا مع ذكر المصدر، وحقوقها لأصحابها. تُشغَّل دون تغيير.",
+        "تسجيلات القراء آيةً آية كما نشرها Islamic Network (alquran.cloud) وموقع EveryAyah، وتلاوات السور كاملة (ومنها الروايات) كما نشرها موقع MP3 Quran (mp3quran.net). وهي متاحة مجانًا مع ذكر المصدر، وحقوقها لأصحابها، وتُشغَّل دون تغيير من نسخة إتقان على GitHub.",
         "Recitations",
-        "Recordings per ayah as published by the Islamic Network (alquran.cloud) and EveryAyah, free to use with credit; their copyright stays with the reciters. Played unchanged.",
+        "Recordings per ayah as published by the Islamic Network (alquran.cloud) and EveryAyah, and whole-surah recordings (riwayat included) as published by MP3 Quran (mp3quran.net), free to use with credit; their copyright stays with the reciters. Played unchanged from Itqan's copy on GitHub.",
         "https://alquran.cloud",
     ),
     SourceItem(

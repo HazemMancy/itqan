@@ -272,6 +272,14 @@
     <string name="listen_now_surah">%1$s · ayah %2$s · time %3$s of %4$s</string>
     <string name="listen_round">Round %1$s of %2$s</string>
     <string name="listen_loading">Loading the recitation…</string>
+    <string name="listen_per_ayah_section">Ayah by ayah</string>
+    <string name="listen_whole_section">Whole surahs</string>
+    <string name="listen_whole_section_note">Recorded a whole surah at a time: each surah plays from its start to its end, and ayahs can\'t be picked.</string>
+    <string name="listen_whole_tag">whole surah</string>
+    <string name="listen_whole_note">This recitation is recorded a whole surah at a time, so %1$s plays from its start to its end; ayahs can\'t be picked or repeated. The surah downloads the first time you play it, then stays on the phone.</string>
+    <string name="listen_surah_repeat">Repeat the surah</string>
+    <string name="listen_whole_now">%1$s, whole surah</string>
+    <string name="listen_whole_loading">Downloading %1$s… %2$s%%</string>
     <string name="listen_stop">Stop</string>
     <string name="listen_error">Couldn\'t play the recitation. Check your internet connection and try again.</string>
     <string name="listen_note">Each ayah needs the internet the first time it plays, then stays on the phone.</string>
@@ -738,6 +746,8 @@
     <string name="dl_section_hadith">Hadith and sharh</string>
     <string name="dl_section_narrators">Narrators</string>
     <string name="dl_section_reciters">Reciters</string>
+    <string name="dl_section_whole">Whole-surah recitations</string>
+    <string name="dl_whole_note">Each surah plays from its start to its end. Every file comes from Itqan\'s repository and is checked, and a surah also downloads by itself the first time you play it.</string>
     <string name="dl_reciters_note">A whole reciter, all 6,236 ayahs, for listening without the internet. Ayahs already played are counted.</string>
     <string name="dl_reciters_all">Download all reciters</string>
     <string name="dl_reciters_confirm_title">Download all %1$s reciters?</string>

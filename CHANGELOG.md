@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1
+
+- Whole-surah recitations: 14 recordings made a whole surah at a time, marked "whole surah" wherever they are listed, each playing a surah from its start to its end. Abdul Rashid Sufi in al-Susi from Abu 'Amr, Khalaf from Hamza and Hafs; Al-Husary in Qalun, al-Duri and Warsh as well as Hafs (murattal and mujawwad); Mahmoud Ali Al-Banna (murattal and mujawwad); Al-Minshawi (murattal, mujawwad, al-Mu'allim and the 1967 recording). Pick one in the reciter list, under "Whole surahs". The Mushaf's listen buttons then play the whole surah of the page, and the bar shows how much of a surah has downloaded the first time it plays.
+- Each surah comes from Itqan's own repository and is checked against its SHA-256 before it is kept; an interrupted download goes on from where it stopped. They can also be downloaded whole from Settings, Downloads, in their own section.
+
 ## 1.8.0
 
 - The Mushaf in seven more riwayat, from the King Fahd Complex's own Mushafs: Shu'ba from 'Asim, Warsh and Qalun from Nafi', al-Bazzi and Qunbul from Ibn Kathir, al-Duri and al-Susi from Abu 'Amr. Tap the riwaya button beside the surah name to switch; Hafs stays the default. Each riwaya is about 0.6 MB, downloaded the first time it opens (or from Settings, Downloads) from Itqan's repository, with the Complex's own font and page layout, and checked against its SHA-256. Hold an ayah to copy or share it in that riwaya.

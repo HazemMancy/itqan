@@ -282,6 +282,14 @@
     <string name="listen_now_surah">سورة %1$s · الآية %2$s · المرة %3$s من %4$s</string>
     <string name="listen_round">الجولة %1$s من %2$s</string>
     <string name="listen_loading">جارٍ تحميل التلاوة…</string>
+    <string name="listen_per_ayah_section">آيةً آية</string>
+    <string name="listen_whole_section">للسورة كاملة</string>
+    <string name="listen_whole_section_note">تلاوات مسجلة للسورة كاملة: تُسمع السورة من أولها إلى آخرها، ولا تُختار فيها الآيات.</string>
+    <string name="listen_whole_tag">للسورة كاملة</string>
+    <string name="listen_whole_note">هذه التلاوة مسجلة للسورة كاملة، فتُسمع سورة %1$s من أولها إلى آخرها، دون اختيار الآيات أو تكرار الآية. وتُنزَّل السورة أول مرة تسمعها ثم تبقى على الهاتف.</string>
+    <string name="listen_surah_repeat">تكرار السورة</string>
+    <string name="listen_whole_now">سورة %1$s كاملة</string>
+    <string name="listen_whole_loading">تنزيل سورة %1$s… %2$s٪</string>
     <string name="listen_stop">إيقاف</string>
     <string name="listen_error">تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت ثم حاول مرة أخرى.</string>
     <string name="listen_note">تُحمَّل كل آية أول مرة تحتاج فيها إلى الإنترنت، ثم تبقى على الهاتف.</string>
@@ -757,6 +765,8 @@
     <string name="dl_section_hadith">الحديث وشروحه</string>
     <string name="dl_section_narrators">الرواة</string>
     <string name="dl_section_reciters">القراء</string>
+    <string name="dl_section_whole">تلاوات للسورة كاملة</string>
+    <string name="dl_whole_note">تُسمع كل سورة من أولها إلى آخرها. كل ملف يُنزَّل من مستودع إتقان ويُتحقق منه، وتُنزَّل السورة وحدها أيضًا أول مرة تسمعها.</string>
     <string name="dl_reciters_note">القارئ كاملًا، ٦٢٣٦ آية، للاستماع دون إنترنت. تُحسب الآيات التي استمعت إليها من قبل.</string>
     <string name="dl_reciters_all">تنزيل كل القراء</string>
     <string name="dl_reciters_confirm_title">تنزيل كل القراء (%1$s)؟</string>

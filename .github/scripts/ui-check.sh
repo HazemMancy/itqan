@@ -624,8 +624,51 @@ if tap Settings; then
     for i in 1 2 3 4 5 6 7 8 9 10 11 12; do has_text 'text="Download all reciters"' && break; swipe 50 80 50 25; sleep 1; done
     shot en-downloads-reciters
     if has_text 'text="Download all reciters"'; then note "the reciters section shows on the downloads page"; else note "WRONG: no reciters on the downloads page"; hadith_bad=1; fi
+    for i in $(seq 1 20); do has_text 'text="Whole-surah recitations"' && break; swipe 50 80 50 25; sleep 1; done
+    shot en-downloads-whole
+    if has_text 'text="Whole-surah recitations"'; then note "the whole-surah recitations have their own section on the downloads page"
+    else note "WRONG: no whole-surah section on the downloads page"; hadith_bad=1; fi
   else note "WRONG: no Downloads in the settings"; hadith_bad=1; fi
   crashed && { note "WRONG: crash on the downloads page"; hadith_bad=1; }
+  to_tabs Today
+fi
+
+# Whole-surah recitations (1.8.1): pick one in Settings, then the Mushaf's listen button downloads the page's surah from
+# our repository and plays it whole. Then back to an ayah-by-ayah reciter.
+tap Today
+if tap Settings; then
+  for i in 1 2 3 4 5 6 7 8; do has_text 'text="Reciter for listening"' && break; swipe 50 80 50 25; sleep 1; done
+  if tap "Reciter for listening"; then
+    sleep 1
+    for i in $(seq 1 12); do has_text 'text="Whole surahs"' && break; swipe 50 70 50 35; sleep 1; done
+    shot en-reciters-whole
+    if tap "Abdul Rashid Sufi"; then
+      note "a whole-surah recitation chosen in Settings"
+      to_tabs Today
+      if tap Mushaf; then
+        sleep 3
+        if tap "Listen to the page"; then
+          heard=0
+          for i in $(seq 1 60); do
+            sleep 2; dump
+            if grep -q ', whole surah"' /tmp/ui.xml; then heard=1; break; fi
+            [ $i = 3 ] && shot en-whole-loading
+          done
+          shot en-whole-playing
+          if [ $heard = 1 ]; then note "the page's surah downloaded from our repository and plays whole after about $((i * 2)) s"
+          else note "WRONG: the whole-surah recitation didn't start within 120 s"; hijri_bad=1; fi
+          tap Stop
+        fi
+        adb shell input keyevent KEYCODE_BACK; sleep 1
+      fi
+      to_tabs Today
+      if tap Settings; then
+        for i in 1 2 3 4 5 6 7 8; do has_text 'text="Reciter for listening"' && break; swipe 50 80 50 25; sleep 1; done
+        tap "Reciter for listening" && sleep 1 && tap "Mahmoud Khalil Al-Husary"
+      fi
+    else note "WRONG: no whole-surah recitation in the reciter list"; hijri_bad=1; fi
+  fi
+  crashed && { note "WRONG: crash with a whole-surah recitation"; hijri_bad=1; }
   to_tabs Today
 fi
 

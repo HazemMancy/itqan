@@ -185,14 +185,14 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 Row(Modifier.fillMaxWidth().clickable { pickReciter = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.settings_reciter), style = MaterialTheme.typography.bodyLarge)
-                        Text(reciterName(AyahPlayer.reciter(s.reciter)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                        Text(chosenReciterName(s), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                     }
                     Icon(ItqanIcons.Expand, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(20.dp))
                 }
                 if (pickReciter) {
-                    ReciterPicker(s.reciter, onDismiss = { pickReciter = false }) { id ->
+                    ReciterPicker(chosenReciter(s), onDismiss = { pickReciter = false }) { id ->
                         pickReciter = false
-                        store.updateSettings { it.copy(reciter = id) }
+                        store.updateSettings { withReciter(it, id) }
                     }
                 }
             }
@@ -484,7 +484,7 @@ Tafsir and i'rab
 Al-Tafsir al-Muyassar, al-Mukhtasar fi Tafsir al-Quran, al-Sa'di, Ibn Kathir, al-Baghawi, al-Tabari and the i'rab of the Quran are from the database of the Tafsir Center for Quranic Studies (https://tafsir.net), dataset tafsircenter/tafsir-mcp-data, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Itqan changed the format only: each book is one file, the HTML is turned into plain text and the editors' footnotes are kept apart, by .github/scripts/tafsir.py in the source code; copies are kept in this app's own GitHub repository.
 
 Recitations
-Listen and repeat plays recordings by their reciters, as published per ayah by the Islamic Network audio CDN (cdn.islamic.network, alquran.cloud) and, for Ali Jaber, Yasser Al-Dosari, Nasser Al-Qatami, Saud Al-Shuraim, Al-Husary (mujawwad and mu'allim), Abdul Basit (mujawwad), Al-Minshawi (mujawwad) and Mahmoud Ali Al-Banna, by EveryAyah (everyayah.com). The publishers describe the recordings as free to use with credit; their copyright stays with the reciters. Copies are kept, unchanged, in this app's own GitHub repository, and the app downloads from there first. Itqan is free and plays them without changes.
+Listen and repeat plays recordings by their reciters, as published per ayah by the Islamic Network audio CDN (cdn.islamic.network, alquran.cloud) and, for Ali Jaber, Yasser Al-Dosari, Nasser Al-Qatami, Saud Al-Shuraim, Al-Husary (mujawwad and mu'allim), Abdul Basit (mujawwad), Al-Minshawi (mujawwad) and Mahmoud Ali Al-Banna, by EveryAyah (everyayah.com). Whole-surah recitations (Abdul Rashid Sufi, Al-Husary, Mahmoud Ali Al-Banna and Al-Minshawi, in Hafs and, for some, the riwayat of al-Susi, Khalaf, Qalun, al-Duri and Warsh) are as published by MP3 Quran (mp3quran.net). The publishers describe the recordings as free to use with credit; their copyright stays with the reciters. Copies are kept, unchanged, in this app's own GitHub repository, and the app downloads from there first. Itqan is free and plays them without changes.
 
 Prayer times and qibla
 Prayer times are worked out on the phone by Adhan (github.com/batoulapps/adhan-java), MIT License, Copyright (c) 2016 Batoul Apps, and were checked against AlAdhan (aladhan.com) for 14 cities. The qibla is the great-circle direction to the Kaaba. City list from GeoNames (geonames.org), CC BY 4.0.
