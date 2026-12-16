@@ -9,6 +9,9 @@ on:
       - '.github/workflows/training-smoke.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -28,6 +31,37 @@ jobs:
         run: |
           set -o pipefail
           cd training && python distill.py all --work /tmp/smoke --smoke 2>&1 | tee /tmp/smoke.log
+      - name: Carry the work between machines (a throwaway prerelease)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: distill-work-smoke-${{ github.run_id }}
+        run: |
+          set -o pipefail
+          cd training
+          # Machine 1 stops after its first shard (as at a session limit), machine 2 starts empty and must go on from
+          # clip 3 and finish, machine 3 starts empty and must find the training already done.
+          python distill.py all --work /tmp/m1 --smoke --sync "$TAG" --stop-after 0 2>&1 | tee /tmp/m1.log
+          python distill.py all --work /tmp/m2 --smoke --sync "$TAG" 2>&1 | tee /tmp/m2.log
+          python distill.py train --work /tmp/m3 --smoke --sync "$TAG" 2>&1 | tee /tmp/m3.log
+          grep -q "stopping before the session limit at 3 clips" /tmp/m1.log
+          grep -q "starting at clip 3" /tmp/m2.log
+          grep -q "uploaded ckpt-last.pt" /tmp/m2.log
+          grep -q "training already done: 2 steps" /tmp/m3.log
+          # The Colab carry-over: push from a folder into another prerelease, then pull it back.
+          python distill.py push --work /tmp/m2 --smoke --sync "$TAG-push" 2>&1 | tee /tmp/m4.log
+          python distill.py train --work /tmp/m5 --smoke --sync "$TAG-push" 2>&1 | tee /tmp/m5.log
+          grep -q "training already done: 2 steps" /tmp/m5.log
+          echo "::notice::work carried between machines through the prerelease"
+      - name: Delete the throwaway prereleases
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: distill-work-smoke-${{ github.run_id }}
+        run: |
+          for t in "$TAG" "$TAG-push"; do
+            id=$(gh api "repos/${{ github.repository }}/releases/tags/$t" --jq .id 2>/dev/null) && gh api -X DELETE "repos/${{ github.repository }}/releases/$id" || true
+            gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/$t" 2>/dev/null || true
+          done
       - name: Show the end of the log
         if: always()
         run: tail -8 /tmp/smoke.log | while read -r l; do echo "::notice::$l"; done
