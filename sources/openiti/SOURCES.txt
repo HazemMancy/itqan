@@ -19,3 +19,41 @@ OpenITI/0825AH commit aec2e528f9cd87b5c712009125d34c0b7bf12cfa
     Siraj al-Qari al-Mubtadi wa-Tidhkar al-Muqri' al-Muntahi, Ibn al-Qasih al-'Udhri al-Baghdadi (d. 801), a commentary
     on ash-Shatibiyya; Mustafa al-Babi al-Halabi, Cairo, 3rd ed. 1373/1954 (source of the Shatibiyya links,
     mutun/v1/links). Its OpenITI metadata file (.yml) is kept beside it unchanged.
+
+Hadith texts, commentaries and narrator books that the hadith packs (hadith/more-v1, sharh/v1, rijal/) are built from,
+copied whole at the commits the workflows read them (hadith-more.yml, sharh.yml). The OpenITI metadata file (.yml) of each
+is kept beside it unchanged and names the printed edition where OpenITI records it.
+
+OpenITI/0250AH commit f696aad3d7ebc3c4fcaf0ef9f8fd6d17df736797
+  data/0241IbnHanbal/0241IbnHanbal.Musnad/0241IbnHanbal.Musnad.Shamela0025794-ara1.mARkdown
+    Musnad Ahmad ibn Hanbal (d. 241), Mu'assasat al-Risala edition (hadith-more-v1, book 11)
+OpenITI/0275AH commit bcd338b0a4d98cfda90ff189320ddc4142e0f992
+  data/0255CabdAllahDarimi/0255CabdAllahDarimi.Sunan/0255CabdAllahDarimi.Sunan.ShamAY0038095-ara4
+    Sunan al-Darimi (d. 255), Dar al-Ta'sil edition (hadith-more-v1, book 12)
+OpenITI/0875AH commit 84bcccb29e25e83b29d8a662c20a088d0d278a43
+  data/0852IbnHajarCasqalani/0852IbnHajarCasqalani.TaqribTahdhib/0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1.completed
+    Taqrib al-Tahdhib, Ibn Hajar (rijal-v1)
+  data/0852IbnHajarCasqalani/0852IbnHajarCasqalani.FathBari/0852IbnHajarCasqalani.FathBari.Shamela0001673-ara1
+    Fath al-Bari, Ibn Hajar, on al-Bukhari (sharh fath)
+  data/0852IbnHajarCasqalani/0852IbnHajarCasqalani.TahdhibTahdhib/0852IbnHajarCasqalani.TahdhibTahdhib.Shamela0003310-ara2
+    Tahdhib al-Tahdhib, Ibn Hajar (rijal more)
+OpenITI/0700AH commit 392e5507e87835ec4ecde5bb7845010074dea245
+  data/0676Nawawi/0676Nawawi.MinhajFiSharhMuslim/0676Nawawi.MinhajFiSharhMuslim.Shamela0001711-ara1
+    al-Minhaj, al-Nawawi (d. 676), on Muslim (sharh nawawi)
+OpenITI/1350AH commit fd015b10610f2dfc0c4d8faf14d0a17e54f1f972
+  data/1329MuhammadAshrafCazimabadi/1329MuhammadAshrafCazimabadi.CawnMacbud/1329MuhammadAshrafCazimabadi.CawnMacbud.Shamela0005760-ara1
+    'Awn al-Ma'bud, al-'Azimabadi, on Abu Dawud (sharh awn)
+OpenITI/1375AH commit e31bfbd7eb7f1e4b8c7e7279719b2ce4fa19ede8
+  data/1353IbnCabdRahimMubarakfuri/1353IbnCabdRahimMubarakfuri.TuhfatAhwadhi/1353IbnCabdRahimMubarakfuri.TuhfatAhwadhi.Shamela0021662-ara1
+    Tuhfat al-Ahwadhi, al-Mubarakfuri, on al-Tirmidhi (sharh tuhfa)
+OpenITI/1150AH commit 5405cc44f3e6d6abc352f1cf195d43fc2121bf71
+  data/1138IbnCabdHadiNurDinSindi/1138IbnCabdHadiNurDinSindi.HashiyaCalaNasai/1138IbnCabdHadiNurDinSindi.HashiyaCalaNasai.Shamela0000522-ara1
+    al-Sindi's notes on al-Nasa'i (sharh sindinasai)
+  data/1138IbnCabdHadiNurDinSindi/1138IbnCabdHadiNurDinSindi.HashiyaCalaIbnMajah/1138IbnCabdHadiNurDinSindi.HashiyaCalaIbnMajah.Shamela0009810-ara1
+    al-Sindi's notes on Ibn Majah (sharh sindimajah)
+OpenITI/0475AH commit 261c51d1e97ba6c02a35d6aeea88e91e9349f8c6
+  data/0474IbnKhalafBaji/0474IbnKhalafBaji.MuntaqaSharhMuwatta/0474IbnKhalafBaji.MuntaqaSharhMuwatta.Shamela0006684-ara1
+    al-Muntaqa, al-Baji (d. 474), on the Muwatta (sharh baji)
+OpenITI/0750AH commit ba5be3fa48bd0787c636982937df1a3da102b5af
+  data/0748Dhahabi/0748Dhahabi.Kashif/0748Dhahabi.Kashif.Shamela0002171-ara1
+    al-Kashif, al-Dhahabi (d. 748) (rijal more)
