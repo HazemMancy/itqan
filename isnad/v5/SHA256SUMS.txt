@@ -1,0 +1,2 @@
+821ee706dceeeb542a6d3f0fb1a7771493f7f0691f3e72bbc54be18b695abe8f  isnad-v5.db.gz
+1d8f4a43ac847efe0dd54212e95e9592acacef999ca22ddf96f1fe6512392918  isnad-v5.db
