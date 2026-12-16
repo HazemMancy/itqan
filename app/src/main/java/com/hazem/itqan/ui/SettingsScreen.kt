@@ -290,11 +290,6 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     store.updateSettings { it.copy(harakatCheck = on) }
                     if (on) HarakatModel.ensure(context)
                 }
-                Spacer(Modifier.height(6.dp))
-                AccurateRow(s.accurateCheck, s.accurateAgreed, onAgree = { agreeAccurate(store, context) }) { on ->
-                    store.updateSettings { it.copy(accurateCheck = on) }
-                    if (on && s.accurateAgreed) AccurateModel.ensure(context)
-                }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
@@ -452,7 +447,7 @@ ONNX Runtime by Microsoft, MIT License.
 
 Harakat check
 HisnLabs Tajweed v2 (https://huggingface.co/HisnLabs/tajweed-v2), Apache License 2.0, loaded from this app's own copy on GitHub.
-Optional accurate check: Quran Muaalem (obadx/muaalem-model-v3_2, github.com/obadx/quran-muaalem), Copyright (c) 2025 obadx, Quran Muaalem License (QML) 1.0, converted to int8 ONNX for Itqan. The licence text is in the source code (licenses/QML-1.0-QuranMuaalem.txt) and beside the model in its release.
+Its base encoder is tarteel-ai/whisper-base-ar-quran (Apache 2.0) and its teacher labels come from Quran Muaalem (obadx/muaalem-model-v3_2, github.com/obadx/quran-muaalem, Copyright (c) 2025 obadx). Versions up to 1.8.2 also offered Quran Muaalem itself (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt) as an optional accurate check.
 
 Mushaf pages
 The Madinah Mushaf (1421 H) of the King Fahd Glorious Quran Printing Complex (https://qurancomplex.gov.sa): its page fonts (QCF v2) and surah-title font, © KFGQPC, free to use in software. The page fonts download from the nuqayah/qpc-fonts mirror. Line layout via the Quranic Universal Library (https://qul.tarteel.ai), from manaf/KFGQPC-Madinah-Mushaf.

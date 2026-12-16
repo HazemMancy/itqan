@@ -24,7 +24,7 @@ The architecture and training recipe come from k2-fsa icefall (Apache 2.0). Itqa
 
 ## HisnLabs Tajweed v2 (harakat check)
 
-When the harakat check is turned on, the app downloads `onnx/model-int8.onnx` (about 23 MB) of https://huggingface.co/HisnLabs/tajweed-v2 and runs it on the phone. It takes the file from this repository's unchanged copy (prerelease `resources-v1`, `tajweed-v2-int8.onnx`, with the licence and a SHA256SUMS file) and from Hugging Face if that copy can't be reached. The model and its code (https://github.com/HisnLabs/tajweed) are under the Apache License 2.0. Full text: `licenses/Apache-2.0.txt`. As its authors list:
+When the harakat check is turned on (it is on by default), the app downloads `onnx/model-int8.onnx` (about 23 MB) of https://huggingface.co/HisnLabs/tajweed-v2 and runs it on the phone. It takes the file from this repository's unchanged copy (prerelease `resources-v1`, `tajweed-v2-int8.onnx`, with the licence and a SHA256SUMS file) and from Hugging Face if that copy can't be reached. The model and its code (https://github.com/HisnLabs/tajweed) are under the Apache License 2.0. Full text: `licenses/Apache-2.0.txt`. As its authors list:
 
 - Base encoder: `tarteel-ai/whisper-base-ar-quran`, Apache 2.0.
 - Teacher labels: `obadx/muaalem-model-v3_2`, MIT.
@@ -32,9 +32,9 @@ When the harakat check is turned on, the app downloads `onnx/model-int8.onnx` (a
 
 The app itself does not include the model file or HisnLabs' code. Its log-mel features and its comparison of the harakat with the Tanzil text are Itqan's own. Its authors note that the model is a practice aid and not a teacher's judgement.
 
-## Quran Muaalem (optional accurate check)
+## Quran Muaalem (optional accurate check, up to 1.8.2)
 
-When the reader turns on the optional accurate check, the app downloads `muaalem-int8.onnx` and `muaalem-vocab.json` from this repository's `muaalem-onnx-v1` prerelease and runs them on the phone. They are a derivative of the phoneme level of Quran Muaalem, `obadx/muaalem-model-v3_2` (https://huggingface.co/obadx/muaalem-model-v3_2, revision 5e1a722; code at https://github.com/obadx/quran-muaalem), converted to ONNX and quantised by `tools/muaalem/export.py` in the workflow `.github/workflows/muaalem-model.yml`. Quran Muaalem is under the Quran Muaalem License (QML) 1.0, Copyright (c) 2025 obadx. Full text: `licenses/QML-1.0-QuranMuaalem.txt`; the release carries the model's own LICENSE and NOTICE files too. Itqan is free and has no ads. As that licence requires, the app shows this notice before the accurate check is first used and keeps it in About:
+Since 1.9.0 the app no longer offers this check or downloads this model; HisnLabs Tajweed v2 (above) is its one tashkeel model, and the notice below stays in About because that model was taught with Quran Muaalem's labels. In versions up to 1.8.2, when the reader turned on the optional accurate check, the app downloaded `muaalem-int8.onnx` and `muaalem-vocab.json` from this repository's `muaalem-onnx-v1` prerelease and runs them on the phone. They are a derivative of the phoneme level of Quran Muaalem, `obadx/muaalem-model-v3_2` (https://huggingface.co/obadx/muaalem-model-v3_2, revision 5e1a722; code at https://github.com/obadx/quran-muaalem), converted to ONNX and quantised by `tools/muaalem/export.py` in the workflow `.github/workflows/muaalem-model.yml`. Quran Muaalem is under the Quran Muaalem License (QML) 1.0, Copyright (c) 2025 obadx. Full text: `licenses/QML-1.0-QuranMuaalem.txt`; the release carries the model's own LICENSE and NOTICE files too. Itqan is free and has no ads. As that licence requires, the app shows this notice before the accurate check is first used and keeps it in About:
 
 > This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).
 >

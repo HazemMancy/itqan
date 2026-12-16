@@ -314,10 +314,7 @@ fun ReciteScreen(
     val tools: @Composable () -> Unit = {
         ListenBar(quran, store, showSurah = false, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
         if (data.settings.harakatCheck && !free) HarakatStatus(ui, busy, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        if (data.settings.accurateCheck && !free) {
-            if (busy) AccurateLive(ui, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-            else AccurateStatus(store, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        }
+        if (ui.accurateOn && busy && !free) AccurateLive(ui, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
     }
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
         if (!free && pagesReady) {
