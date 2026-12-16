@@ -3,7 +3,9 @@
 Models (any subset, by name=path):
   hisn     HisnLabs Tajweed v2 int8 (the current fast check): Whisper log-mel with 0.4 s of silence on each side
   muaalem  Quran Muaalem int4 (the current accurate check, 372 MB): raw 16 kHz audio
-  student  the distilled student (int8 or fp32): Whisper log-mel at the audio's own length
+  student  the distilled student (int8 or fp32): Whisper log-mel, 10 s pieces each padded with silence to 30 s
+  hisnpad  HisnLabs fed the same way as the student
+  mix      hisnpad and student together (path "hisn.onnx+student.onnx"): their probabilities averaged
 
 All four give the same 42 phoneme symbols (Muaalem's script; index 0 is the CTC blank). For every ayah clip the script
 replays the app's whole-ayah comparison (a port of Harakat.kt, as in tools/muaalem/diag.py):
@@ -89,11 +91,16 @@ def logmel(audio):
 class Model:
     def __init__(self, name, path, threads):
         self.name, self.path = name, path
+        if name.startswith("mix"):  # "mix=hisn.onnx+student.onnx": the two small models' probabilities averaged
+            a, b = path.split("+", 1)
+            self.parts = [Model("hisnpad", a, threads), Model("student", b, threads)]
+            self.kind, self.size_mb = "mix", sum(m.size_mb for m in self.parts)
+            return
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads
         so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         self.sess = ort.InferenceSession(path, so, providers=["CPUExecutionProvider"])
-        self.kind = "hisn" if name.startswith("hisn") else "muaalem" if name.startswith("muaalem") else "student"
+        self.kind = "hisnpad" if name.startswith("hisnpad") else "hisn" if name.startswith("hisn") else "muaalem" if name.startswith("muaalem") else "student"
         self.inputs = {i.name: i for i in self.sess.get_inputs()}
         self.size_mb = os.path.getsize(path) / 1e6
 
@@ -103,8 +110,12 @@ class Model:
             name = next(iter(self.inputs))
             lp = self.sess.run(None, {name: audio.astype(np.float32)})[0]
             return (lp[0] if lp.ndim == 3 else lp), 0.0
-        if self.kind == "student":
+        if self.kind in ("student", "hisnpad"):
             return self.student_logp(audio), 0.0
+        if self.kind == "mix":
+            a, b = (m.logp(audio)[0] for m in self.parts)
+            n = min(len(a), len(b))
+            return np.logaddexp(a[:n], b[:n]) - np.log(2.0), 0.0
         lead = 6400 if self.kind == "hisn" else 0
         x = np.concatenate([np.zeros(lead, np.float32), audio, np.zeros(lead, np.float32)]) if lead else audio
         mel = logmel(x)
@@ -130,13 +141,20 @@ class Model:
         as Whisper's feature extractor does, and only the output frames that cover real audio are kept. Without that
         padding, or on pieces longer than about 10 s, its output falls apart after a few seconds (checked on
         al-Fatiha by Husary), so audio goes in 10 s pieces."""
-        name = next(iter(self.inputs))
         out = []
         for start in range(0, max(len(audio), 1), self.PIECE):
             piece = audio[start:start + self.PIECE]
             x = np.concatenate([piece, np.zeros(30 * RATE - len(piece), np.float32)])
             mel = logmel(x)[:, :3000]
-            lp = self.sess.run(None, {name: mel[None]})[0][0]
+            feeds = {}
+            for name, info in self.inputs.items():
+                if "float" in info.type:
+                    feeds[name] = mel[None]
+                elif "int64" in info.type:
+                    feeds[name] = np.zeros(1, np.int64)
+                elif "int32" in info.type:
+                    feeds[name] = np.zeros(1, np.int32)
+            lp = self.sess.run(None, feeds)[0][0]
             out.append(lp[: len(piece) // (2 * HOP)])
         return np.concatenate(out, 0)
 
@@ -310,7 +328,7 @@ def edits(a, b):
 # ------------------------------------------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--models", nargs="+", required=True, help="name=path; names start with hisn, muaalem or student")
+    ap.add_argument("--models", nargs="+", required=True, help="name=path; names start with hisn, hisnpad, muaalem, student or mix")
     ap.add_argument("--vocab")
     ap.add_argument("--quran")
     ap.add_argument("--clips", required=True)
