@@ -759,7 +759,7 @@
     <string name="dl_section_reciters">القراء</string>
     <string name="dl_reciters_note">القارئ كاملًا، ٦٢٣٦ آية، للاستماع دون إنترنت. تُحسب الآيات التي استمعت إليها من قبل.</string>
     <string name="dl_reciters_all">تنزيل كل القراء</string>
-    <string name="dl_reciters_confirm_title">تنزيل القراء الأربعة عشر كلهم؟</string>
+    <string name="dl_reciters_confirm_title">تنزيل كل القراء (%1$s)؟</string>
     <string name="dl_reciters_confirm">الحجم أكثر من %1$s جيجابايت، والمساحة المتاحة على الهاتف %2$s جيجابايت. يُنزَّل قارئ واحد في كل مرة، ويمكنك إيقاف أي منهم مؤقتًا.</string>
     <string name="dl_reciters_yes">تنزيل الكل</string>
     <string name="dl_mushaf">صفحات المصحف (مجمع الملك فهد)</string>

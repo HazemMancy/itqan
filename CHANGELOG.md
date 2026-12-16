@@ -6,7 +6,8 @@
 - Recitation speed: ×0.7 to ×1.5, a tenth at a time, in the Listen dialog and on the bar while a recitation plays. The reciter's pitch stays the same, and the speed you choose is kept.
 - Narrators of the chains: some "ibn so-and-so" names were linked to the wrong man (a grandson, a brother or a namesake). Such a name now stays linked only when the narrator is the son of so-and-so, or al-Mizzi's own chapter of those known as "ibn so-and-so" names him; where that chapter names everyone it means, it alone decides. "His father" and "his grandfather" now follow the narrator's lineage as al-Mizzi gives it, and more long lineages and single-narrator nisbas are linked. Tahdhib al-Kamal is now read from Itqan's own copy. The narrator links pack (8 MB) downloads again once.
 - The surah name in the Mushaf's top bar stays on one line beside the riwaya button.
-- New recitations (Husary mujawwad and mu'allim, Abdul Basit mujawwad, Minshawi mujawwad, al-Banna and the whole-surah recordings, riwayat included) come in a later update, once they are copied into Itqan's repository.
+- Five new recitations, ayah by ayah: Al-Husary (mujawwad), Al-Husary (al-Mu'allim), Abdul Basit (mujawwad), Al-Minshawi (mujawwad) and Mahmoud Ali Al-Banna. They download from Itqan's own repository, each ayah checked against its SHA-256, and can be downloaded whole from Settings > Downloads.
+- The whole-surah recordings (14, riwayat included) come in 1.8.1.
 
 ## 1.7.2
 

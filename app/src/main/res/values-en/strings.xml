@@ -740,7 +740,7 @@
     <string name="dl_section_reciters">Reciters</string>
     <string name="dl_reciters_note">A whole reciter, all 6,236 ayahs, for listening without the internet. Ayahs already played are counted.</string>
     <string name="dl_reciters_all">Download all reciters</string>
-    <string name="dl_reciters_confirm_title">Download all 14 reciters?</string>
+    <string name="dl_reciters_confirm_title">Download all %1$s reciters?</string>
     <string name="dl_reciters_confirm">That is more than %1$s GB. The phone has %2$s GB free. One reciter downloads at a time, and you can pause any of them.</string>
     <string name="dl_reciters_yes">Download all</string>
     <string name="dl_mushaf">Mushaf pages (King Fahd Complex)</string>

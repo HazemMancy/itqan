@@ -376,7 +376,7 @@ fun DownloadsScreen(quran: Quran, store: Store, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { askReciters = false },
             containerColor = Palette.Card,
-            title = { Text(stringResource(R.string.dl_reciters_confirm_title)) },
+            title = { Text(stringResource(R.string.dl_reciters_confirm_title, num(AyahPlayer.RECITERS.size))) },
             text = {
                 Text(
                     stringResource(R.string.dl_reciters_confirm, num(knownGb), localDigits("%.1f".format(java.util.Locale.US, freeGb), isArabic())),

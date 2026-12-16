@@ -57,6 +57,11 @@ object AyahPlayer {
         Reciter("ea.yasserdossari", "ياسر الدوسري", "Yasser Al-Dosari", listOf("Yasser_Ad-Dussary_128kbps")),
         Reciter("ea.nasserqatami", "ناصر القطامي", "Nasser Al-Qatami", listOf("Nasser_Alqatami_128kbps")),
         Reciter("ea.saudshuraim", "سعود الشريم", "Saud Al-Shuraim", listOf("Saood_ash-Shuraym_128kbps")),
+        Reciter("ea.husarymujawwad", "محمود خليل الحصري (مجود)", "Al-Husary (Mujawwad)", listOf("Husary_128kbps_Mujawwad")),
+        Reciter("ea.husarymuallim", "محمود خليل الحصري (المعلم)", "Al-Husary (Mu'allim)", listOf("Husary_Muallim_128kbps")),
+        Reciter("ea.abdulbasitmujawwad", "عبد الباسط عبد الصمد (مجود)", "Abdul Basit (Mujawwad)", listOf("Abdul_Basit_Mujawwad_128kbps")),
+        Reciter("ea.minshawimujawwad", "محمد صديق المنشاوي (مجود)", "Al-Minshawi (Mujawwad)", listOf("Minshawy_Mujawwad_192kbps")),
+        Reciter("ea.banna", "محمود علي البنا", "Mahmoud Ali Al-Banna", listOf("mahmoud_ali_al_banna_32kbps")),
     )
 
     fun reciter(id: String): Reciter = RECITERS.firstOrNull { it.id == id } ?: RECITERS.first()
