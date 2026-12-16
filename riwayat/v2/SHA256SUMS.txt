@@ -1,0 +1,7 @@
+b1b32f7f91b31098cd0b2d88d68874a310b38e1a31bd2f19764058cb4ac460bf  riwayat-bazzi-v2.db.gz
+caced2c958c7381020e16d527cabae4bc7f0f495df9258a5fe433e2fe9bc5ff5  riwayat-duri-v2.db.gz
+a1a4abee1578866aa7aa74a8eb77d2b3a4d373aabe130f6ce2f61188f1e23132  riwayat-qalun-v2.db.gz
+328ee2d68364fe1dc469b39f6e91fce67c55b99da5f9c2796ed7e3c88e2703fb  riwayat-qunbul-v2.db.gz
+198bf14c8c2e4ac7dd9d3e1cc0e4a261f3f78b49a7c855d34a0c614bc06a094d  riwayat-shuba-v2.db.gz
+f1800128c9238f958bffaa42fb7ff773d7d7b4895a9b36c5037ceea452e0b803  riwayat-susi-v2.db.gz
+ee150c450d39f278b59d65243b81118acfa4f7c6fbbb4318674c511c469565d7  riwayat-warsh-v2.db.gz
