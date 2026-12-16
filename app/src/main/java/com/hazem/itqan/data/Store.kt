@@ -42,6 +42,10 @@ data class Settings(
     val rangeRepeat: Int = 1,
     /** Listening speed in tenths: 7 (×0.7) to 15 (×1.5), 10 for the reciter's own pace. */
     val listenSpeed: Int = 10,
+    /** The whole-surah recitation last chosen ([com.hazem.itqan.listen.SurahAudio]), or "" for none. */
+    val surahReciter: String = "",
+    /** Listening uses [surahReciter] (whole surahs) instead of [reciter] (ayah by ayah). */
+    val listenWhole: Boolean = false,
     /** The Mushaf shows two facing pages in landscape or on a tablet. */
     val mushafTwoPages: Boolean = true,
     /** In landscape or on a tablet: each page fills its width (scrolling down the page) instead of fitting whole. */
@@ -329,6 +333,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("ayahRepeat", s.ayahRepeat)
                 put("rangeRepeat", s.rangeRepeat)
                 put("listenSpeed", s.listenSpeed)
+                put("surahReciter", s.surahReciter)
+                put("listenWhole", s.listenWhole)
                 put("mushafTwoPages", s.mushafTwoPages)
                 put("mushafFitWidth", s.mushafFitWidth)
                 put("mushafNight", s.mushafNight)
@@ -395,6 +401,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 ayahRepeat = s.optInt("ayahRepeat", 3).coerceIn(1, 20),
                 rangeRepeat = s.optInt("rangeRepeat", 1).coerceIn(1, 20),
                 listenSpeed = s.optInt("listenSpeed", 10).coerceIn(AyahSpeed.MIN, AyahSpeed.MAX),
+                surahReciter = s.optString("surahReciter", "").takeIf { com.hazem.itqan.listen.SurahAudio.isWhole(it) } ?: "",
+                listenWhole = s.optBoolean("listenWhole", false) && com.hazem.itqan.listen.SurahAudio.isWhole(s.optString("surahReciter", "")),
                 mushafTwoPages = s.optBoolean("mushafTwoPages", true),
                 mushafFitWidth = s.optBoolean("mushafFitWidth", true),
                 mushafNight = s.optBoolean("mushafNight", false),

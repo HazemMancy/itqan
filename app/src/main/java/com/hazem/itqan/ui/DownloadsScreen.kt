@@ -49,6 +49,7 @@ import com.hazem.itqan.hadith.SharhData
 import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.listen.AyahPlayer
+import com.hazem.itqan.listen.SurahAudio
 import com.hazem.itqan.listen.ReciterDownload
 import com.hazem.itqan.mushaf.MushafDownload
 import com.hazem.itqan.recite.EngineState
@@ -215,22 +216,32 @@ object Downloads {
     )
 
     fun reciters(quran: Quran): List<DlEntry> = AyahPlayer.RECITERS.map { r ->
-        DlEntry(
-            "reciter-${r.id}", { if (isArabic()) r.nameAr else r.nameEn }, ReciterDownload.SIZE_MB[r.id],
+        reciterEntry(quran, r.id) { if (isArabic()) r.nameAr else r.nameEn }
+    }
+
+    /** The whole-surah recitations, each named with its riwaya and kind. */
+    fun wholeSurahs(quran: Quran): List<DlEntry> = SurahAudio.RECITERS.map { r ->
+        reciterEntry(quran, r.id) { surahReciterName(r) }
+    }
+
+    private fun reciterEntry(quran: Quran, id: String, title: @Composable () -> String): DlEntry {
+        val total = ReciterDownload.total(id)
+        return DlEntry(
+            "reciter-$id", title, ReciterDownload.SIZE_MB[id],
             ReciterDownload.states.map {
-                when (val s = it[r.id] ?: ReciterDownload.State.Idle(0)) {
+                when (val s = it[id] ?: ReciterDownload.State.Idle(0)) {
                     is ReciterDownload.State.Idle -> when {
-                        s.have >= ReciterDownload.AYAHS -> Dl.Ready
+                        s.have >= total -> Dl.Ready
                         s.have <= 0 -> Dl.Missing
-                        else -> Dl.Partial(s.have.toFloat() / ReciterDownload.AYAHS)
+                        else -> Dl.Partial(s.have.toFloat() / total)
                     }
                     is ReciterDownload.State.Waiting -> Dl.Waiting
-                    is ReciterDownload.State.Running -> Dl.Running(s.have.toFloat() / ReciterDownload.AYAHS)
+                    is ReciterDownload.State.Running -> Dl.Running(s.have.toFloat() / total)
                     is ReciterDownload.State.Failed -> Dl.Failed(s.message)
                 }
             },
-            refresh = { ReciterDownload.refresh(it) }, start = { ReciterDownload.start(it, quran, r.id) },
-            pause = { ReciterDownload.pause(it, r.id) }, delete = { ReciterDownload.delete(it, r.id) },
+            refresh = { ReciterDownload.refresh(it) }, start = { ReciterDownload.start(it, quran, id) },
+            pause = { ReciterDownload.pause(it, id) }, delete = { ReciterDownload.delete(it, id) },
         )
     }
 }
@@ -285,11 +296,12 @@ fun DownloadsScreen(quran: Quran, store: Store, onBack: () -> Unit) {
     val hadith = remember { Downloads.hadith() }
     val narrators = remember { Downloads.narrators() }
     val reciters = remember { Downloads.reciters(quran) }
+    val wholeSurahs = remember { Downloads.wholeSurahs(quran) }
     val books = remember { quranEntries + tafsir + hadith + narrators }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { (books + reciters).forEach { runCatching { it.refresh(context) } } } }
 
     val states = books.associate { e -> e.key to e.state.collectAsState(initial = Dl.Missing).value }
-    val reciterStates = reciters.associate { e -> e.key to e.state.collectAsState(initial = Dl.Missing).value }
+    val reciterStates = (reciters + wholeSurahs).associate { e -> e.key to e.state.collectAsState(initial = Dl.Missing).value }
     val agreed = settings.settings.accurateAgreed
     val remainingMb = books.sumOf { e ->
         val mb = e.mb ?: 0
@@ -360,6 +372,15 @@ fun DownloadsScreen(quran: Quran, store: Store, onBack: () -> Unit) {
                     DlRow(e, reciterStates[e.key] ?: Dl.Missing, agreed, onConsent = null)
                 }
             }
+
+            ItqanCard(padding = 16.dp) {
+                Text(stringResource(R.string.dl_section_whole), style = MaterialTheme.typography.titleSmall, color = Palette.GreenText)
+                Text(stringResource(R.string.dl_whole_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                wholeSurahs.forEach { e ->
+                    HorizontalDivider(Modifier.padding(vertical = 6.dp), color = Palette.Line)
+                    DlRow(e, reciterStates[e.key] ?: Dl.Missing, agreed, onConsent = null)
+                }
+            }
             Spacer(Modifier.height(12.dp))
         }
     }
@@ -372,7 +393,7 @@ fun DownloadsScreen(quran: Quran, store: Store, onBack: () -> Unit) {
     }
     if (askReciters) {
         val freeGb = remember { runCatching { StatFs(context.filesDir.path).availableBytes / 1_000_000_000.0 }.getOrDefault(0.0) }
-        val knownGb = (ReciterDownload.SIZE_MB.values.sum() + 500) / 1000
+        val knownGb = (AyahPlayer.RECITERS.sumOf { ReciterDownload.SIZE_MB[it.id] ?: 0 } + 500) / 1000
         AlertDialog(
             onDismissRequest = { askReciters = false },
             containerColor = Palette.Card,

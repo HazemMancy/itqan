@@ -128,6 +128,25 @@ class FeaturesTest {
         assertEquals(null, Store.decode(Store.encode(AppData())).settings.goal)
     }
 
+    @Test fun wholeSurahRecitations() {
+        val ids = com.hazem.itqan.listen.SurahAudio.RECITERS.map { it.id }
+        assertEquals(14, ids.size)
+        assertEquals(ids.size, ids.toSet().size)
+        assertTrue(com.hazem.itqan.listen.SurahAudio.RECITERS.all { it.indexSha256.matches(Regex("[0-9a-f]{64}")) && it.sizeMb > 0 })
+        assertTrue(ids.none { id -> AyahPlayer.RECITERS.any { it.id == id } })
+        val text = (1..114).joinToString("\n") { "$it ${1000 + it} " + "a".repeat(64) }
+        val idx = com.hazem.itqan.listen.SurahAudio.parse(text)!!
+        assertEquals(1114L, idx.lengths[113])
+        assertEquals(null, com.hazem.itqan.listen.SurahAudio.parse(text.lines().drop(1).joinToString("\n")))
+        val d = AppData(settings = Settings(surahReciter = "mq.65", listenWhole = true, reciter = "ar.minshawi"))
+        val back = Store.decode(Store.encode(d))
+        assertEquals("mq.65", back.settings.surahReciter)
+        assertTrue(back.settings.listenWhole)
+        assertEquals("ar.minshawi", back.settings.reciter)
+        assertEquals("mq.65", com.hazem.itqan.ui.chosenReciter(back.settings))
+        assertEquals("ar.husary", com.hazem.itqan.ui.withReciter(back.settings, "ar.husary").let { com.hazem.itqan.ui.chosenReciter(it) })
+    }
+
     @Test fun harakatCheckOnByDefaultOnce() {
         assertTrue(Settings().harakatCheck)
         // Saved by 1.0.7 with the check off: 1.0.8 turns it on once.

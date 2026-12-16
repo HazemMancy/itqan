@@ -19,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,8 +72,15 @@ object AyahPlayer {
 
     sealed interface State {
         data object Idle : State
-        /** [ayah] is playing (or loading, when [loading]): its [rep]th time of [reps], in round [round] of [rounds]. */
-        data class Playing(val ayah: AyahRef, val rep: Int, val reps: Int, val round: Int, val rounds: Int, val loading: Boolean) : State
+        /**
+         * [ayah] is playing (or loading, when [loading]): its [rep]th time of [reps], in round [round] of [rounds]. With
+         * [whole], a whole-surah recitation plays [ayah]'s surah from its start, and [percent] tells how much of it has
+         * downloaded while it loads.
+         */
+        data class Playing(
+            val ayah: AyahRef, val rep: Int, val reps: Int, val round: Int, val rounds: Int, val loading: Boolean,
+            val whole: Boolean = false, val percent: Int? = null,
+        ) : State
         data class Failed(val message: String?) : State
     }
 
@@ -179,6 +187,51 @@ object AyahPlayer {
                     }
                     _state.value = State.Idle
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
+            } finally {
+                release()
+            }
+        }
+    }
+
+    /**
+     * Plays a whole-surah recitation ([SurahAudio]): each of [surahs] from its start to its end, the whole list [rounds]
+     * times. A surah's file is downloaded the first time (from our repository, checked against its index) and kept.
+     */
+    fun playSurahs(context: Context, reciter: String, surahs: List<Int>, rounds: Int) {
+        stop()
+        if (surahs.isEmpty()) return
+        val app = context.applicationContext
+        job = scope.launch {
+            try {
+                val n = rounds.coerceAtLeast(1)
+                fun state(surah: Int, round: Int, loading: Boolean, pct: Int? = null) =
+                    State.Playing(AyahRef(surah, 1), 1, 1, round, n, loading, whole = true, percent = pct)
+                for (round in 1..n) for ((i, surah) in surahs.withIndex()) {
+                    if (round > 1 || i > 0) delay(GAP_MS)
+                    _state.value = state(surah, round, loading = true)
+                    val f = withContext(Dispatchers.IO) {
+                        val alive = this
+                        SurahAudio.file(app, reciter, surah, progress = { pct -> if (alive.isActive) _state.value = state(surah, round, true, pct) }, cancelled = { !alive.isActive })
+                    }
+                    val mp = prepared(f)
+                    val done = CompletableDeferred<Unit>()
+                    mp.setOnCompletionListener { done.complete(Unit) }
+                    mp.setOnErrorListener { _, what, _ ->
+                        done.completeExceptionally(IOException("playback error $what"))
+                        true
+                    }
+                    _state.value = state(surah, round, loading = false)
+                    mp.start()
+                    applySpeed(mp)
+                    done.await()
+                    players.remove(mp)
+                    runCatching { mp.release() }
+                }
+                _state.value = State.Idle
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {

@@ -44,8 +44,11 @@ import com.hazem.itqan.R
 import com.hazem.itqan.data.AyahSpeed
 import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Quran
+import com.hazem.itqan.data.Settings
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.listen.AyahPlayer
+import com.hazem.itqan.listen.SurahAudio
+import com.hazem.itqan.listen.SurahReciter
 import com.hazem.itqan.listen.Reciter
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.ui.theme.Palette
@@ -54,17 +57,42 @@ import com.hazem.itqan.ui.theme.Palette
 @Composable
 fun playingAyah(): AyahRef? {
     val st by AyahPlayer.state.collectAsStateWithLifecycle()
-    return (st as? AyahPlayer.State.Playing)?.ayah
+    return (st as? AyahPlayer.State.Playing)?.takeIf { !it.whole }?.ayah
 }
 
 @Composable
 fun reciterName(r: Reciter): String = if (isArabic()) r.nameAr else r.nameEn
 
-/** Plays [ayahs] with the reciter and repeats from the settings. */
+/** A whole-surah recitation's name with its riwaya and kind: "عبد الرشيد صوفي (السوسي عن أبي عمرو، مرتل)". */
+@Composable
+fun surahReciterName(r: SurahReciter): String =
+    if (isArabic()) "${r.nameAr} (${r.riwayaAr}، ${r.kindAr})" else "${r.nameEn} (${r.riwayaEn}, ${r.kindEn})"
+
+/** The recitation listening uses: the whole-surah one when chosen, otherwise the ayah-by-ayah reciter. */
+fun chosenReciter(s: Settings): String = if (s.listenWhole && SurahAudio.isWhole(s.surahReciter)) s.surahReciter else s.reciter
+
+/** The settings with [id] chosen for listening, whole-surah or ayah by ayah. */
+fun withReciter(s: Settings, id: String): Settings =
+    if (SurahAudio.isWhole(id)) s.copy(surahReciter = id, listenWhole = true) else s.copy(reciter = id, listenWhole = false)
+
+/** The name of any recitation, whole-surah ones marked as such. */
+@Composable
+fun anyReciterName(id: String): String = SurahAudio.reciter(id)?.let { surahReciterName(it) + " · " + stringResource(R.string.listen_whole_tag) }
+    ?: reciterName(AyahPlayer.reciter(id))
+
+@Composable
+fun chosenReciterName(s: Settings): String = anyReciterName(chosenReciter(s))
+
+/**
+ * Plays [ayahs] with the recitation and repeats from the settings. A whole-surah recitation plays each of their surahs
+ * whole, from its start.
+ */
 fun playAyahs(context: android.content.Context, quran: Quran, store: Store, ayahs: List<AyahRef>) {
     val s = store.current.settings
     AyahPlayer.setSpeed(s.listenSpeed)
-    AyahPlayer.play(context, quran, AyahPlayer.Plan(ayahs, s.reciter, s.ayahRepeat, s.rangeRepeat))
+    val id = chosenReciter(s)
+    if (SurahAudio.isWhole(id)) AyahPlayer.playSurahs(context, id, ayahs.map { it.surah }.distinct(), s.rangeRepeat)
+    else AyahPlayer.play(context, quran, AyahPlayer.Plan(ayahs, s.reciter, s.ayahRepeat, s.rangeRepeat))
 }
 
 /** Listen and repeat: choose the reciter, the range and the repeats, then play. */
@@ -72,7 +100,7 @@ fun playAyahs(context: android.content.Context, quran: Quran, store: Store, ayah
 fun ListenDialog(quran: Quran, store: Store, passage: Passage, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val s = store.current.settings
-    var reciter by remember { mutableStateOf(s.reciter) }
+    var reciter by remember { mutableStateOf(chosenReciter(s)) }
     var ayahRepeat by remember { mutableIntStateOf(s.ayahRepeat) }
     var rangeRepeat by remember { mutableIntStateOf(s.rangeRepeat) }
     var speed by remember { mutableIntStateOf(s.listenSpeed) }
@@ -96,10 +124,15 @@ fun ListenDialog(quran: Quran, store: Store, passage: Passage, onDismiss: () -> 
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(reciterName(AyahPlayer.reciter(reciter)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(anyReciterName(reciter), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Icon(ItqanIcons.Expand, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(20.dp))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val whole = SurahAudio.isWhole(reciter)
+                if (whole) Text(
+                    stringResource(R.string.listen_whole_note, surahLabel(quran.surah(passage.surah))),
+                    style = MaterialTheme.typography.bodySmall, color = Palette.GoldText,
+                )
+                if (!whole) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         Label(stringResource(R.string.listen_from))
                         Stepper(from, onMinus = { if (from > 1) from-- }, onPlus = { if (from < max) { from++; if (to < from) to = from } })
@@ -109,21 +142,23 @@ fun ListenDialog(quran: Quran, store: Store, passage: Passage, onDismiss: () -> 
                         Stepper(to, onMinus = { if (to > 1) { to--; if (from > to) from = to } }, onPlus = { if (to < max) to++ })
                     }
                 }
-                Label(stringResource(R.string.listen_ayah_repeat))
-                Choices(listOf(1, 3, 5, 10), ayahRepeat) { ayahRepeat = it }
-                Label(stringResource(R.string.listen_range_repeat))
+                if (!whole) {
+                    Label(stringResource(R.string.listen_ayah_repeat))
+                    Choices(listOf(1, 3, 5, 10), ayahRepeat) { ayahRepeat = it }
+                }
+                Label(stringResource(if (whole) R.string.listen_surah_repeat else R.string.listen_range_repeat))
                 Choices(listOf(1, 2, 3, 5), rangeRepeat) { rangeRepeat = it }
                 Label(stringResource(R.string.listen_speed))
                 SpeedStepper(speed) { speed = it }
-                Text(stringResource(R.string.listen_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                if (!whole) Text(stringResource(R.string.listen_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                store.updateSettings { it.copy(reciter = reciter, ayahRepeat = ayahRepeat, rangeRepeat = rangeRepeat, listenSpeed = speed) }
+                store.updateSettings { withReciter(it, reciter).copy(ayahRepeat = ayahRepeat, rangeRepeat = rangeRepeat, listenSpeed = speed) }
                 AyahPlayer.setSpeed(speed)
-                val ayahs = (from..to).map { AyahRef(passage.surah, it) }
-                AyahPlayer.play(context, quran, AyahPlayer.Plan(ayahs, reciter, ayahRepeat, rangeRepeat))
+                if (SurahAudio.isWhole(reciter)) AyahPlayer.playSurahs(context, reciter, listOf(passage.surah), rangeRepeat)
+                else AyahPlayer.play(context, quran, AyahPlayer.Plan((from..to).map { AyahRef(passage.surah, it) }, reciter, ayahRepeat, rangeRepeat))
                 onDismiss()
             }) { Text(stringResource(R.string.listen_play), color = Palette.GreenText) }
         },
@@ -143,11 +178,30 @@ fun ReciterPicker(current: String, onDismiss: () -> Unit, onPick: (String) -> Un
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.listen_reciter)) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+            LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                item { Label(stringResource(R.string.listen_per_ayah_section)) }
                 items(AyahPlayer.RECITERS) { r ->
                     Row(Modifier.fillMaxWidth().clickable { onPick(r.id) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = r.id == current, onClick = { onPick(r.id) }, colors = RadioButtonDefaults.colors(selectedColor = Palette.Green))
                         Text(reciterName(r), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                item {
+                    Spacer(Modifier.size(8.dp))
+                    Label(stringResource(R.string.listen_whole_section))
+                    Text(stringResource(R.string.listen_whole_section_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                }
+                items(SurahAudio.RECITERS) { r ->
+                    Row(Modifier.fillMaxWidth().clickable { onPick(r.id) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = r.id == current, onClick = { onPick(r.id) }, colors = RadioButtonDefaults.colors(selectedColor = Palette.Green))
+                        Column {
+                            Text(if (isArabic()) r.nameAr else r.nameEn, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                if (isArabic()) "${r.riwayaAr} · ${r.kindAr} · " + stringResource(R.string.listen_whole_tag)
+                                else "${r.riwayaEn} · ${r.kindEn} · " + stringResource(R.string.listen_whole_tag),
+                                style = MaterialTheme.typography.bodySmall, color = Palette.GoldText,
+                            )
+                        }
                     }
                 }
             }
@@ -225,7 +279,13 @@ fun ListenBar(quran: Quran, store: Store, showSurah: Boolean, modifier: Modifier
             Spacer(Modifier.size(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (s.loading) stringResource(R.string.listen_loading)
+                    if (s.whole) {
+                        val name = surahLabel(quran.surah(s.ayah.surah))
+                        if (s.loading && s.percent != null) stringResource(R.string.listen_whole_loading, name, num(s.percent))
+                        else if (s.loading) stringResource(R.string.listen_loading)
+                        else stringResource(R.string.listen_whole_now, name)
+                    }
+                    else if (s.loading) stringResource(R.string.listen_loading)
                     else if (showSurah) stringResource(R.string.listen_now_surah, surahLabel(quran.surah(s.ayah.surah)), num(s.ayah.ayah), num(s.rep), num(s.reps))
                     else stringResource(R.string.listen_now, num(s.ayah.ayah), num(s.rep), num(s.reps)),
                     style = MaterialTheme.typography.bodyMedium,

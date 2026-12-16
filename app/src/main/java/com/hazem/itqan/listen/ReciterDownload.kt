@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +28,9 @@ import kotlinx.coroutines.sync.withLock
 object ReciterDownload {
     const val AYAHS = 6236
 
+    /** How many files make the whole reciter: an ayah each, or a surah each for a whole-surah recitation. */
+    fun total(id: String): Int = if (SurahAudio.isWhole(id)) SurahAudio.SURAHS else AYAHS
+
     /** The size of each reciter in our copy, in megabytes (the 114 surah files). Others aren't known before. */
     val SIZE_MB: Map<String, Int> = mapOf(
         "ar.husary" to 2472, "ar.minshawi" to 1657, "ar.alafasy" to 1707, "ar.mahermuaiqly" to 613,
@@ -35,7 +39,7 @@ object ReciterDownload {
         "ar.abdulbasitmurattal" to 907, "ar.abdurrahmaansudais" to 610, "ar.abdullahbasfar" to 863,
         "ea.husarymujawwad" to 3466, "ea.husarymuallim" to 2753, "ea.abdulbasitmujawwad" to 3377,
         "ea.minshawimujawwad" to 4910, "ea.banna" to 384,
-    )
+    ) + SurahAudio.RECITERS.associate { it.id to it.sizeMb }
 
     sealed interface State {
         /** [have] ayahs of [AYAHS] are on the phone. */
@@ -55,7 +59,8 @@ object ReciterDownload {
     private val AYAH_FILE = Regex("""\d+\.mp3""")
 
     private fun count(context: Context, id: String): Int =
-        dir(context, id).list()?.count { AYAH_FILE.matches(it) } ?: 0
+        if (SurahAudio.isWhole(id)) SurahAudio.count(context, id)
+        else dir(context, id).list()?.count { AYAH_FILE.matches(it) } ?: 0
 
     private fun set(id: String, s: State) = _states.update { it + (id to s) }
 
@@ -65,11 +70,11 @@ object ReciterDownload {
     fun refresh(context: Context) {
         val app = context.applicationContext
         scope.launch {
-            for (r in AyahPlayer.RECITERS) {
-                if (synchronized(this@ReciterDownload) { jobs[r.id]?.isActive } == true) continue
-                val have = count(app, r.id)
-                val now = _states.value[r.id]
-                set(r.id, if (now is State.Failed) now.copy(have = have) else State.Idle(have))
+            for (id in AyahPlayer.RECITERS.map { it.id } + SurahAudio.RECITERS.map { it.id }) {
+                if (synchronized(this@ReciterDownload) { jobs[id]?.isActive } == true) continue
+                val have = count(app, id)
+                val now = _states.value[id]
+                set(id, if (now is State.Failed) now.copy(have = have) else State.Idle(have))
             }
         }
     }
@@ -85,6 +90,24 @@ object ReciterDownload {
                 set(id, State.Running(count(app, id)))
                 var first = 1
                 try {
+                    if (SurahAudio.isWhole(id)) {
+                        for (surah in 1..SurahAudio.SURAHS) {
+                            ensureActive()
+                            if (SurahAudio.has(app, id, surah)) continue
+                            for (attempt in 1..3) {
+                                try {
+                                    SurahAudio.file(app, id, surah, progress = null, cancelled = { !isActive })
+                                    break
+                                } catch (e: java.io.IOException) {
+                                    if (attempt == 3) throw e
+                                    delay(2_000L * attempt)
+                                }
+                            }
+                            set(id, State.Running(count(app, id)))
+                        }
+                        set(id, State.Idle(count(app, id)))
+                        return@withLock
+                    }
                     for (surah in 1..114) {
                         ensureActive()
                         val n = quran.surah(surah).ayahCount
