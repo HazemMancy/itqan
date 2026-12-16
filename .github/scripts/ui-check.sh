@@ -852,13 +852,16 @@ hadith_search ar-hadith-search "إنما الأعمال"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 quran_search ar-quran-search "قل هو الله أحد" "١١٢:١"
 # The i'rab of an ayah, held down on its page.
-hold 50 45; sleep 3; shot ar-tafsir-hold
+# The whole-Mushaf banner (started by Download all) can push the page down, so a surah's header may sit at 45%: try a
+# few heights until the ayah's sheet opens.
+for y in 45 30 60 70 25; do hold 50 $y; sleep 3; dump; has_text 'text="الإعراب"' && break; done
+shot ar-tafsir-hold
 tap "الإعراب"; sleep 2; shot ar-tafsir-irab; dump
 if grep -q 'text="إعراب القرآن (مركز تفسير)"' /tmp/ui.xml; then note "holding an ayah shows its i'rab"; else note "WRONG: no i'rab on the held ayah"; tafsir_bad=1; fi
 if tap "ابن كثير"; then sleep 2; shot ar-tafsir-ibnkathir-card; fi
 if tap "السعدي"; then sleep 3; shot ar-tafsir-saadi; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
-if tap "التفسير بجوار الصفحات"; then sleep 3; shot ar-tafsir-page; tap "العودة إلى صفحات المصحف"; sleep 1; else tafsir_bad=1; fi
+if tap "التفسير بجوار الصفحات"; then sleep 3; shot ar-tafsir-page; tap "العودة إلى صفحات المصحف"; sleep 1; else note "WRONG: no Arabic Tafsir beside the pages"; tafsir_bad=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
 if [ "$tafsir_bad" = 1 ]; then salah_bad=1; fi
 
