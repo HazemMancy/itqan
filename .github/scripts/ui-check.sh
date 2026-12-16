@@ -611,6 +611,17 @@ if tap Settings; then
     if grep -q 'text="Download all books and models (\|text="All books and models are on the phone.\|text="Downloading [0-9]* of ' /tmp/ui.xml && grep -q 'text="Quran and recitation"' /tmp/ui.xml; then
       note "the downloads page shows the download-all button and the Quran section"
     else note "WRONG: the downloads page lacks its download-all button or Quran section"; hadith_bad=1; fi
+    # 1.9.0.1: "Download all books and models" crashed 1.9.0 (it looked for the removed accurate model). Tap it, see the
+    # queue start, then stop it.
+    label=$(grep -o 'text="Download all books and models ([^"]*)"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
+    if [ -n "$label" ] && tap "$label"; then
+      sleep 3; shot en-downloads-all; dump
+      if crashed; then note "WRONG: download all crashed the app"; hadith_bad=1
+      elif grep -q 'text="Downloading [0-9]* of [0-9]*' /tmp/ui.xml; then note "download all starts its queue without a crash"
+      else note "download all: no queue line after 3 s (see en-downloads-all), and no crash"; fi
+      tap Stop || true
+      sleep 2
+    else note "download all: no button (everything already on the phone)"; fi
     found=0
     for i in 1 2 3 4 5 6 7 8 9 10; do has_text "Download al-Sindi on al-Nasa" && { found=1; break; }; swipe 50 80 50 30; sleep 1; done
     if [ "$found" = 1 ] && tap "Download al-Sindi on al-Nasa'i"; then

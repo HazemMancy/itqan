@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1
+
+- Fixes a crash in 1.9.0: tapping "Download all books and models" in Settings, Downloads closed the app. The button still looked for the accurate model that 1.9.0 removed. It now downloads what is missing, one item after another. The size on the button was right: on a phone that already had everything from 1.8.x, only the new narrator links pack (8 MB) is left to download.
+
 ## 1.9.0
 
 - One model checks the tashkeel while you recite (the listener that follows your words is unchanged): HisnLabs Tajweed v2 (23 MB), the fast check the app already had. Four models were compared on the same 144 ayahs, clear, with noise and recorded through a phone: Quran Muaalem was a little more accurate (97.0% against 95.6% on clear recitation) but is 372 MB and about twenty times slower on a phone, and a new distilled model and a combination of the two small models did worse. So the optional accurate check (Quran Muaalem) is gone from Settings, Downloads and the recitation screen, and its 372 MB file is deleted from the phone on the first launch. The tashkeel model now downloads only from Itqan's own repository and is checked against its SHA-256 before it is kept. A stronger small model may follow if a new training round beats this one on the same test.
