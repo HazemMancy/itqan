@@ -32,9 +32,13 @@ import kotlinx.coroutines.withContext
  * time the harakat check is turned on, and kept in the app's files.
  */
 object HarakatModel {
-    const val URL_INT8 = "https://huggingface.co/HisnLabs/tajweed-v2/resolve/main/onnx/model-int8.onnx"
-    /** Our unchanged copy of the same file, in this repository's "resources-v1" prerelease: tried first. */
+    /**
+     * Our unchanged copy of HisnLabs' int8 file (huggingface.co/HisnLabs/tajweed-v2, onnx/model-int8.onnx), in this
+     * repository's "resources-v1" prerelease: the only place the app downloads it from.
+     */
     const val MIRROR_INT8 = "https://github.com/HazemMancy/itqan/releases/download/resources-v1/tajweed-v2-int8.onnx"
+    /** SHA-256 of that file (also in the release's SHA256SUMS.txt): a download that differs is thrown away. */
+    private const val SHA256 = "79cca1a2fc7ef81e325a3071a5f26cfec69203ef2c63177549065cdc1022c373"
     private const val FILE = "tajweed-v2-int8.onnx"
     /** The end of audio still being recited isn't judged yet: the last letter may be cut in half. */
     private const val CUT_MS = 220f
@@ -95,7 +99,8 @@ object HarakatModel {
                 target.parentFile?.mkdirs()
                 val part = File(target.path + ".part")
                 part.delete()
-                val conn = runCatching { open(MIRROR_INT8) }.getOrElse { open(URL_INT8) }
+                val conn = open(MIRROR_INT8)
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
                 try {
                     val total = conn.contentLengthLong
                     if (total > MAX_BYTES) throw IOException("unexpected size $total")
@@ -108,6 +113,7 @@ object HarakatModel {
                                 val n = input.read(buf)
                                 if (n < 0) break
                                 out.write(buf, 0, n)
+                                digest.update(buf, 0, n)
                                 done += n
                                 if (done > MAX_BYTES) throw IOException("too large")
                                 val pct = if (total > 0) (done * 100 / total).toInt() else 0
@@ -124,6 +130,10 @@ object HarakatModel {
                 if (part.length() !in MIN_BYTES..MAX_BYTES) {
                     part.delete()
                     throw IOException("unexpected size ${part.length()}")
+                }
+                if (digest.digest().joinToString("") { "%02x".format(it) } != SHA256) {
+                    part.delete()
+                    throw IOException("the downloaded file is not the expected model")
                 }
                 if (!part.renameTo(target)) throw IOException("could not save the model")
                 // Make sure the file really is the model before calling it ready.
