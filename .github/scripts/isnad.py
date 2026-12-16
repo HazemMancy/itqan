@@ -155,8 +155,16 @@ def head_syms(rest):
     return [], rest
 
 
+# Slips in the digital copy of the Tahdhib, each found once and checked against the rest of the book: in al-Zuhri's list
+# of teachers "وشعبة بن المسيب (ع)" stands where every print has "وسعيد بن المسيب (ع)" (the book has no Shu'ba ibn
+# al-Musayyib, and Sa'id's own entry lists al-Zuhri among his students with the same mark).
+SLIPS = [("وشعبة بن المسيب (ع)", "وسعيد بن المسيب (ع)")]
+STUDENTS_FIXED = []
+
+
 def entries(path):
     out, cur = [], None
+    seen = {old: 0 for old, _ in SLIPS}
     for kind, t in lines(path):
         if kind == "h":
             m = HEAD.match(t)
@@ -167,7 +175,14 @@ def entries(path):
         elif kind == "x":
             cur = None
         elif cur is not None:
+            for slip, fix in SLIPS:
+                if slip in t:
+                    seen[slip] += t.count(slip)
+                    t = t.replace(slip, fix)
             cur["body"].append(t)
+    bad = [slip for slip, n in seen.items() if n != 1]
+    if bad:
+        raise SystemExit(f"slips not found exactly once (has the source changed?): {bad}")
     for e in out:
         e["name"] = re.sub(r"^[-–\s]+", "", e["name"]).replace(" بن بن ", " بن ")
         pre = []  # the name may run on into the paragraphs before "روى عن"
@@ -181,6 +196,14 @@ def entries(path):
             # the heading breaks off in the middle of the lineage: it goes on to the end of the first sentence
             e["name"] = e["name"].strip() + " " + re.split(r"\.\s|\.$", pre[0], 1)[0][:250]
         e["name"] = e["name"].replace("النخعفي", "النخعي")  # a slip in the copy (Alqama b. Qays)
+        # A slip of the copy in 13 entries (Aslam mawla 'Umar among them): the list of students opens "روى عن:" as
+        # the list of teachers did. Al-Mizzi always gives the teachers, then the students, so in an entry with two
+        # paragraphs so opened and none opened "روى عنه", the second is the students.
+        opens = [k for k, b in enumerate(e["body"]) if re.match(r"^و?(?:روى|روت) عن\s*:", b)]
+        if len(opens) >= 2 and not any(re.match(r"^و?(?:روى|روت) عنها?\s*:", b) for b in e["body"]):
+            k = opens[1]
+            e["body"][k] = re.sub(r"^و?(روى|روت) عن", r"\1 عنه", e["body"][k], 1)
+            STUDENTS_FIXED.append(e["name"][:60])
         body = " ".join(e["body"])
         e["text"] = body
         t_m = re.search(r"(?:روى|روت) عن\s*:?\s*(.*?)(?=(?:روى|وروى) عنها?\s*:|$)", body)
@@ -607,8 +630,12 @@ def teaches(K, E, F, b, strict, kin=None):
     """F is among E's teachers and E among F's students; when strict, one of the two marks it with this book.
     Al-Mizzi's lists are not always mutual: one side alone is enough when its item names that entry and no other, and
     (when strict) carries this book's mark."""
+    # "عن أبيه": the item names the father, so his heading must begin with that name; a word alone anywhere in a
+    # heading is not enough ("أبيه أسلم" is not 'Abd Allah ibn 'Umar, whose heading says "أسلم قديما مع أبيه").
+    hF = K.es[F]["hw"]
     t = [(iw, s) for ik, iw, s in K.es[E]["tw"]
-         if (not kin or ik == kin) and refers(iw, K.es[F]["hw"]) and mawla_ok(ik, iw, K.es[E]["hw"], K.es[F]["hw"])]
+         if (not kin or ik == kin) and (item_refers(iw, hF) or (len(iw) == 1 and hF[:1] == iw) if kin else refers(iw, hF))
+         and mawla_ok(ik, iw, K.es[E]["hw"], hF)]
     u = [(sw, ss) for sk, sw, ss in K.es[F]["sw"] if refers(sw, K.es[E]["hw"]) and mawla_ok(sk, sw, K.es[E]["hw"], K.es[F]["hw"])]
     if t and u:
         if not strict:
@@ -734,8 +761,9 @@ def solve(K, chain, b, strict=True, fixed=None, hints=None):
 
     C0 = [set(c) for c in C]
     off = set()
+    DEAD = set()
     for _ in range(8):
-        C = [set(c) for c in C0]
+        C = [set() if j in DEAD else set(c) for j, c in enumerate(C0)]
 
         def live(i, j):
             return (i, j) not in off and any(T(D, E, nodes[j][3]) for D in C[i] for E in C[j])
@@ -763,6 +791,14 @@ def solve(K, chain, b, strict=True, fixed=None, hints=None):
                     changed = True
             if not changed:
                 break
+        # a name that is first in its segment and lost every candidate between "the compiler heard him" and the name
+        # after him: the two witnesses disagree (the reader may have missed a name before him, as "أحمد بن عمرو بن
+        # السرح أبو طاهر، حدثنا ابن وهب", or the compiler's list may be wrong), so neither decides: he stays plain
+        dead = {j for j in range(n) if left(j) is None and b in COMPILER and j not in DEAD and not C[j] and C0[j]
+                and any(from_compiler(K, E, b) for E in C0[j])}
+        if dead:
+            DEAD.update(dead)
+            continue
         # a link that held at the start but not at the end was dropped along the way: count it no more, start again
         new_off = set(off)
         for j in range(n):
@@ -1352,6 +1388,7 @@ def main(kamal_md, hadith_db, more_db, rijal_db, out_db, report_path, workers="4
     global K, FIRSTS, NIS, IBN
     report = []
     allx = entries(kamal_md)
+    report.append("lists of students opened as lists of teachers, read as students: %d" % len(STUDENTS_FIXED))
     report.append("tahdhib al-kamal entries: %d (%d with lists of teachers or students)"
                   % (len(allx), sum(1 for e in allx if e["teachers"] or e["students"])))
     K = Kamal(allx)
