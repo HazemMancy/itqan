@@ -784,4 +784,24 @@
     <string name="riwaya_diff_kind_letters">The letters differ.</string>
     <string name="riwaya_diff_kind_marks">The letters are the same; the vowels or the reading signs differ.</string>
     <string name="riwaya_diff_ayah">Whole ayah</string>
+    <string name="mutun_row">The qira\'at poems: Shatibiyya, Durra, Tayyiba</string>
+    <string name="mutun_row_note">The poems of the readings, as their critical editions print them</string>
+    <string name="mutun_title">Qira\'at poems</string>
+    <string name="mutun_shatibiyya">Shatibiyya</string>
+    <string name="mutun_durra">Durra</string>
+    <string name="mutun_taiba">Tayyiba</string>
+    <string name="mutun_shatibiyya_full">Hirz al-Amani (ash-Shatibiyya) by Imam al-Shatibi</string>
+    <string name="mutun_durra_full">al-Durra al-Mudiyya, the three readings that complete the ten, by Ibn al-Jazari</string>
+    <string name="mutun_taiba_full">Tayyibat al-Nashr, the ten readings, by Ibn al-Jazari</string>
+    <string name="mutun_red">Red: code letters and readers\' names</string>
+    <string name="mutun_blue">Blue: words of the Quran</string>
+    <string name="mutun_open">A mark in this bayt was not settled when it was checked against the print\'s pages.</string>
+    <string name="mutun_note">Footnote: %1$s</string>
+    <string name="mutun_chapters">Chapters</string>
+    <string name="mutun_goto">Bayt</string>
+    <string name="mutun_goto_title">Go to bayt</string>
+    <string name="mutun_goto_range">Bayt number (%1$s to %2$s)</string>
+    <string name="mutun_go">Go</string>
+    <string name="mutun_copied">Bayt copied</string>
+    <string name="mutun_ref">%1$s, bayt %2$s</string>
 </resources>

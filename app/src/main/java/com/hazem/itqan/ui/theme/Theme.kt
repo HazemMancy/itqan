@@ -81,6 +81,9 @@ object Palette {
     /** A riwaya Mushaf's words read differently from Hafs: in the letters, and in the vowels or other signs. */
     val DiffLetters get() = pick(0xFFC62828, 0xFFFF8A80)
     val DiffMarks get() = pick(0xFF1565C0, 0xFF82B1FF)
+    /** The Shatibiyya print's colours: red for rumuz and readers' names, blue for Quranic words. */
+    val MatnRed get() = pick(0xFFC62828, 0xFFFF8A80)
+    val MatnBlue get() = pick(0xFF1565C0, 0xFF82B1FF)
     /** The page number and the place on the page: gold by day, light grey at night. */
     val PageLabel get() = if (nightPage) Color(0xFFB8B8B8) else GoldText
 }

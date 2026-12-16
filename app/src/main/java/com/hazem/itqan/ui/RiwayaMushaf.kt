@@ -104,7 +104,13 @@ import kotlinx.coroutines.launch
 fun MushafHost(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit, search: String? = null) {
     val data by store.data.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf(false) }
+    var mutun by rememberSaveable { mutableStateOf(false) }
     val riwaya = if (search == null) RiwayatData.of(data.settings.mushafRiwaya) else null
+    if (mutun) {
+        androidx.activity.compose.BackHandler { mutun = false }
+        MutunScreen(onBack = { mutun = false })
+        return
+    }
     if (riwaya == null) {
         MushafScreen(quran, store, onBack, onRecite, search, onPickRiwaya = { picking = true })
     } else {
@@ -113,7 +119,7 @@ fun MushafHost(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passag
         }
     }
     if (picking) {
-        RiwayaPicker(data.settings.mushafRiwaya, onDismiss = { picking = false }) { id ->
+        RiwayaPicker(data.settings.mushafRiwaya, onDismiss = { picking = false }, onMutun = { picking = false; mutun = true }) { id ->
             picking = false
             store.updateSettings { it.copy(mushafRiwaya = id) }
         }
@@ -131,7 +137,7 @@ internal fun RiwayaButton(riwaya: Riwaya?, onClick: () -> Unit) {
 
 /** The choice of riwaya: Hafs (always on the phone) and the seven King Fahd Complex Mushafs, each a small download. */
 @Composable
-private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onMutun: () -> Unit, onPick: (String) -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { RiwayatData.RIWAYAT.forEach { it.pack.refresh(context) } }
     AlertDialog(
@@ -155,6 +161,7 @@ private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onPick: (String
                         onPick(r.id)
                     }
                 }
+                item { PickerRow(stringResource(R.string.mutun_row), stringResource(R.string.mutun_row_note), false, onMutun) }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },

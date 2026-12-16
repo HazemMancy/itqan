@@ -356,6 +356,32 @@ if tap Mushaf; then
       tap "Hafs from 'Asim"; sleep 2; shot en-riwaya-back-hafs
     fi
   fi
+  # The qira'at poems, from the bottom of the riwaya choice: Shatibiyya with its colours, Durra, Tayyiba with a footnote.
+  if tap Hafs; then
+    sleep 1; swipe 50 70 50 30; sleep 1; swipe 50 70 50 30; sleep 1
+    if tap "The qira'at poems: Shatibiyya, Durra, Tayyiba"; then
+      sleep 2; shot en-mutun-shatibiyya; dump
+      if python3 .github/scripts/find_node.py /tmp/ui.xml "Red: code letters and readers' names" >/dev/null && python3 .github/scripts/find_node.py /tmp/ui.xml Chapters >/dev/null; then
+        note "Shatibiyya open with its colour legend and chapters"
+        grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 14 | while IFS= read -r l; do note "  $l"; done
+      else note "WRONG: the Shatibiyya didn't open with its legend and chapters"; hijri_bad=1; fi
+      if tap Chapters; then sleep 1; shot en-mutun-chapters; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+      tap Durra && sleep 2 && shot en-mutun-durra
+      if tap Tayyiba; then
+        sleep 2; shot en-mutun-taiba
+        if tap Bayt; then
+          sleep 1; tap "Bayt number (1 to 1015)"; adb shell input text 54; sleep 1
+          tap Go; sleep 2; shot en-mutun-taiba-54; dump
+          if grep -q 'text="Footnote: ' /tmp/ui.xml; then note "Tayyiba bayt 54 shows the print's footnote"
+          else note "WRONG: no footnote under Tayyiba bayt 54"; hijri_bad=1; fi
+        fi
+      fi
+      adb shell input keyevent KEYCODE_BACK; sleep 1
+    else
+      note "WRONG: no row for the qira'at poems in the riwaya choice"; shot en-mutun-missing; hijri_bad=1
+      adb shell input keyevent KEYCODE_BACK; sleep 1
+    fi
+  fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 

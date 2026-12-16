@@ -803,4 +803,24 @@
     <string name="riwaya_diff_kind_letters">الاختلاف في الحروف.</string>
     <string name="riwaya_diff_kind_marks">الحروف واحدة، والاختلاف في الحركات أو علامات الضبط.</string>
     <string name="riwaya_diff_ayah">الآية كاملة</string>
+    <string name="mutun_row">المتون: الشاطبية والدرة والطيبة</string>
+    <string name="mutun_row_note">نظم القراءات كما في طبعاته المحققة</string>
+    <string name="mutun_title">متون القراءات</string>
+    <string name="mutun_shatibiyya">الشاطبية</string>
+    <string name="mutun_durra">الدرة</string>
+    <string name="mutun_taiba">الطيبة</string>
+    <string name="mutun_shatibiyya_full">حرز الأماني ووجه التهاني (الشاطبية) للإمام الشاطبي</string>
+    <string name="mutun_durra_full">الدرة المضية في القراءات الثلاث المتممة للعشر لابن الجزري</string>
+    <string name="mutun_taiba_full">طيبة النشر في القراءات العشر لابن الجزري</string>
+    <string name="mutun_red">بالأحمر: الرموز وأسماء القراء</string>
+    <string name="mutun_blue">بالأزرق: ألفاظ القرآن</string>
+    <string name="mutun_open">في ضبط هذا البيت موضع لم يُقطع به بعد مقابلته بصور الطبعة.</string>
+    <string name="mutun_note">حاشية: %1$s</string>
+    <string name="mutun_chapters">الأبواب</string>
+    <string name="mutun_goto">بيت</string>
+    <string name="mutun_goto_title">اذهب إلى البيت</string>
+    <string name="mutun_goto_range">رقم البيت (%1$s إلى %2$s)</string>
+    <string name="mutun_go">اذهب</string>
+    <string name="mutun_copied">نُسخ البيت</string>
+    <string name="mutun_ref">%1$s، البيت %2$s</string>
 </resources>

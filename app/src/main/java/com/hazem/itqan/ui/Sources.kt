@@ -30,6 +30,13 @@ internal val SOURCES: List<SourceItem> = listOf(
         "https://qurancomplex.gov.sa",
     ),
     SourceItem(
+        "متون القراءات",
+        "حرز الأماني (الشاطبية): بتحقيق د. أيمن رشدي سويد (مكتبة ابن الجزري)، منقولة صفحة صفحة من المطبوع ومراجَعة عليه في مستودع jashan190/hifz-al-mutun- (رخصة Apache 2.0)، وحقوق التحقيق لصاحبه وناشره. والألوان ألوان الطبعة. والأبيات التي بقي في ضبطها موضع لم يُقطع به بعد المراجعة عليها علامة. الدرة المضية وطيبة النشر: نص المكتبة الشاملة لطبعة د. محمد تميم الزعبي، قوبل بيتًا بيتًا بصور المطبوع وصُحّح عليها، ومعه حواشي الطبعة (وما كُتب منها «بالمعنى» فهو معناها لا لفظها). ونسخة كاملة من الملفات وسجل التصحيحات في مستودع إتقان (mutun/v1).",
+        "Qira'at poems",
+        "Hirz al-Amani (ash-Shatibiyya): Dr. Ayman Rushdi Suwaid's edition (Ibn al-Jazari Library), transcribed page by page from the print and proofread against it in jashan190/hifz-al-mutun- (Apache License 2.0); the rights in the edition stay with its editor and publisher. The colours are the print's. Bayts with a spot the proofreading left unsettled are marked. al-Durra al-Mudiyya and Tayyibat al-Nashr: the Shamela text of Dr. Muhammad Tamim al-Zu'bi's edition, checked bayt by bayt against the print's pages and corrected from them, with the print's footnotes (those marked «بالمعنى» give their meaning, not their words). A full copy of the files and the list of corrections is in Itqan's repository (mutun/v1).",
+        "https://github.com/jashan190/hifz-al-mutun-",
+    ),
+    SourceItem(
         "متابعة التلاوة",
         "مكتبة Tilawa مفتوحة المصدر (رخصة MIT) ونماذجها (رخصة CC BY 4.0)، وتعمل على الهاتف بمكتبة ONNX Runtime من مايكروسوفت (رخصة MIT).",
         "Recitation recognition",
