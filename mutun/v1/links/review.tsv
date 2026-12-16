@@ -1,0 +1,102 @@
+# Hand review of every tier-A link (Dec 16). Columns: riwaya, word key (surah:ayah:word in the riwaya Mushaf), action, reason.
+# drop = no link; only:N = keep only bayt N; set:N = link to bayt N instead.
+warsh	2:124:10	drop	rasm difference only; bayt 480 is Ibn Amir's Ibraham
+warsh	2:124:14	drop	rasm difference only; bayt 480 is Ibn Amir's Ibraham
+warsh	2:185:14	drop	colour is Warsh's hamza change; bayt 418 is about the ya of bi
+warsh	2:223:2	drop	colour is the hamza change; bayt 174 is about madd al-badal
+warsh	2:223:8	drop	colour is the hamza change; bayt 174 is about madd al-badal
+warsh	2:283:21	only:543	bayt 285 is about idgham, the colour is the jazm in 543
+warsh	6:159:16	drop	bayt 424 is about yat in Hud 105, not this ayah
+warsh	11:83:18	only:396	Siraj: Nafi', Abu Amr and al-Bazzi open inni arakum (396)
+warsh	11:83:21	drop	wa-inni akhafu follows the general rule, not 394/396
+warsh	12:43:3	drop	Siraj: this inni follows the general rule, not 394
+warsh	12:69:9	drop	Siraj: this inni follows the general rule, not 394
+warsh	12:96:14	drop	Siraj: this inni follows the general rule, not 394
+warsh	20:123:5	drop	colour is Warsh's taqlil; bayt 397 is about hashartani
+warsh	22:2:15	drop	colour is taqlil; bayt 893 is Hamza and al-Kisa'i's sakra
+warsh	38:45:5	drop	colour is taqlil of al-dar; bayt 336 is about dhikra
+warsh	39:66:7	drop	colour is a writing difference; bayt 447 is ishmam for others
+warsh	89:25:1	drop	colour is a writing difference; bayt 447 is ishmam for others
+warsh	41:49:19	drop	bayt 1017 gives the khulf to Qalun; Warsh follows the general rule
+warsh	42:28:6	drop	bayt 1019 is about bima, not kasabat
+warsh	44:20:3	drop	colour is Warsh's hamza change; bayt 418 is about the ya of li
+qalun	2:30:12	drop	Siraj: bayt 207 is Warsh's third way only
+qalun	24:33:32	drop	Siraj: bayt 207 is Warsh's third way only
+qalun	2:124:10	drop	rasm difference only; bayt 480 is Ibn Amir's Ibraham
+qalun	2:124:14	drop	rasm difference only; bayt 480 is Ibn Amir's Ibraham
+qalun	2:151:1	drop	bayt 392 opens this ya for Ibn Kathir only
+qalun	27:19:7	drop	bayt 392 opens this ya for Warsh and al-Bazzi only
+qalun	40:26:3	drop	bayt 392 opens this ya for Ibn Kathir only
+qalun	40:60:3	drop	bayt 392 opens this ya for Ibn Kathir only
+qalun	11:83:18	only:396	Siraj: Nafi', Abu Amr and al-Bazzi open inni arakum (396)
+qalun	11:83:21	drop	wa-inni akhafu follows the general rule, not 394/396
+qalun	12:43:3	drop	Siraj: this inni follows the general rule, not 394
+qalun	12:69:9	drop	Siraj: this inni follows the general rule, not 394
+qalun	12:96:14	drop	Siraj: this inni follows the general rule, not 394
+qalun	39:66:7	drop	colour is a writing difference; bayt 447 is ishmam for others
+qalun	89:25:1	drop	colour is a writing difference; bayt 447 is ishmam for others
+bazzi	2:30:12	drop	Siraj: bayt 207 is Warsh's third way only
+bazzi	24:33:32	drop	Siraj: bayt 207 is Warsh's third way only
+bazzi	2:283:21	only:543	bayt 285 is about idgham, the colour is the jazm in 543
+bazzi	3:72:13	drop	colour is the short madd; bayt 188 is about the question in an
+bazzi	11:77:22	drop	Siraj: Ibn Kathir reads dayfi with sukun; colour is the madd
+bazzi	11:83:18	only:396	Siraj: Nafi', Abu Amr and al-Bazzi open inni arakum (396)
+bazzi	11:83:21	drop	wa-inni akhafu follows the general rule, not 394/396
+bazzi	12:43:3	drop	Siraj: this inni follows the general rule, not 394
+bazzi	12:69:9	drop	Siraj: this inni follows the general rule, not 394
+bazzi	12:96:14	drop	Siraj: this inni follows the general rule, not 394
+bazzi	18:98:8	drop	Siraj: Ibn Kathir reads duni with sukun; colour is the madd
+bazzi	30:38:14	drop	bayt 512 shortens the first atitum only
+bazzi	48:25:4	drop	bayt 614 is about in saddukum in al-Ma'ida, not this word
+qunbul	2:30:12	drop	Siraj: bayt 207 is Warsh's third way only
+qunbul	2:283:21	only:543	bayt 285 is about idgham, the colour is the jazm in 543
+qunbul	3:72:13	drop	colour is the short madd; bayt 188 is about the question in an
+qunbul	11:77:22	drop	Siraj: Ibn Kathir reads dayfi with sukun; colour is the madd
+qunbul	11:83:18	drop	Siraj: Qunbul reads inni arakum with sukun
+qunbul	11:83:21	drop	wa-inni akhafu follows the general rule, not 394/396
+qunbul	12:43:3	drop	Siraj: this inni follows the general rule, not 394
+qunbul	12:69:9	drop	Siraj: this inni follows the general rule, not 394
+qunbul	12:96:14	drop	Siraj: this inni follows the general rule, not 394
+qunbul	18:98:8	drop	Siraj: Ibn Kathir reads duni with sukun; colour is the madd
+qunbul	30:38:14	drop	bayt 512 shortens the first atitum only
+qunbul	43:50:15	drop	Siraj: Qunbul reads tahti with sukun
+qunbul	48:25:4	drop	bayt 614 is about in saddukum in al-Ma'ida, not this word
+qunbul	61:14:14	drop	bayt 1072 only lists the ya; Nafi' alone opens ansari
+duri	2:30:12	drop	Siraj: bayt 207 is Warsh's third way only
+duri	24:33:32	drop	Siraj: bayt 207 is Warsh's third way only
+duri	2:53:13	drop	bayt 327 is al-Duri from al-Kisa'i, not from Abu Amr
+duri	2:53:20	drop	bayt 327 is al-Duri from al-Kisa'i, not from Abu Amr
+duri	11:83:18	only:396	Siraj: Nafi', Abu Amr and al-Bazzi open inni arakum (396)
+duri	11:83:21	drop	wa-inni akhafu follows the general rule, not 394/396
+duri	12:43:3	drop	Siraj: this inni follows the general rule, not 394
+duri	12:69:9	drop	Siraj: this inni follows the general rule, not 394
+duri	12:96:14	drop	Siraj: this inni follows the general rule, not 394
+duri	20:62:3	drop	bayt 593 is Ibn Kathir's nun; Abu Amr's hadhayn is another bayt
+duri	22:2:15	drop	colour is imala; bayt 893 is Hamza and al-Kisa'i's sakra
+duri	41:28:5	set:486	Siraj: al-Duri's ikhtilas in arina is bayt 486 (talqun)
+duri	41:49:19	drop	bayt 1017 gives the khulf to Qalun
+susi	2:30:12	drop	Siraj: bayt 207 is Warsh's third way only
+susi	24:33:32	drop	Siraj: bayt 207 is Warsh's third way only
+susi	2:151:1	drop	bayt 392 opens this ya for Ibn Kathir only
+susi	27:19:7	drop	bayt 392 opens this ya for Warsh and al-Bazzi only
+susi	40:26:3	drop	bayt 392 opens this ya for Ibn Kathir only
+susi	40:60:3	drop	bayt 392 opens this ya for Ibn Kathir only
+susi	7:58:14	drop	bayt 690 is al-Kisa'i's ghayrihi
+susi	11:60:13	drop	bayt 690 is al-Kisa'i's ghayrihi
+susi	11:83:18	only:396	Siraj: Nafi', Abu Amr and al-Bazzi open inni arakum (396)
+susi	11:83:21	drop	wa-inni akhafu follows the general rule, not 394/396
+susi	12:43:3	drop	Siraj: this inni follows the general rule, not 394
+susi	12:69:9	drop	Siraj: this inni follows the general rule, not 394
+susi	12:96:14	drop	Siraj: this inni follows the general rule, not 394
+susi	12:13:3	drop	bayt 397 opens this ya for Nafi' and Ibn Kathir only
+susi	20:123:4	drop	bayt 397 opens this ya for Nafi' and Ibn Kathir only
+susi	39:61:4	drop	bayt 397 opens this ya for Nafi' and Ibn Kathir only
+susi	46:16:6	drop	bayt 397 opens this ya for Nafi' and Ibn Kathir only
+susi	20:62:3	drop	bayt 593 is Ibn Kathir's nun; Abu Amr's hadhayn is another bayt
+susi	22:2:15	drop	colour is imala; bayt 893 is Hamza and al-Kisa'i's sakra
+susi	31:22:5	drop	bayt 122 keeps izhar here, so it does not explain the colour
+susi	38:45:5	drop	colour is imala of al-dar; bayt 336 is about dhikra
+susi	41:49:19	drop	bayt 1017 gives the khulf to Qalun
+susi	61:14:14	drop	bayt 1072 only lists the ya; Nafi' alone opens ansari
+susi	77:5:1	drop	bayts 993-994 are Hamza's idgham
+susi	77:5:2	drop	bayts 993-994 are Hamza's idgham

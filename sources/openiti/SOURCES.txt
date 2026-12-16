@@ -13,3 +13,9 @@ OpenITI/0875AH commit 84bcccb29e25e83b29d8a662c20a088d0d278a43
   data/0852IbnHajarCasqalani/0852IbnHajarCasqalani.IthafMahara/0852IbnHajarCasqalani.IthafMahara.Shamela0026324-ara1
     Ithaf al-Mahara bi-l-Fawa'id al-Mubtakara min Atraf al-'Ashara, Ibn Hajar al-'Asqalani (d. 852),
     Markaz Khidmat al-Sunna wa-l-Sira, ed. Zuhayr al-Nasir
+
+OpenITI/0825AH commit aec2e528f9cd87b5c712009125d34c0b7bf12cfa
+  data/0801IbnCuthmanIbnQasihBaghdadiCudhri/0801IbnCuthmanIbnQasihBaghdadiCudhri.SirajQari/0801IbnCuthmanIbnQasihBaghdadiCudhri.SirajQari.Shamela0095577-ara1
+    Siraj al-Qari al-Mubtadi wa-Tidhkar al-Muqri' al-Muntahi, Ibn al-Qasih al-'Udhri al-Baghdadi (d. 801), a commentary
+    on ash-Shatibiyya; Mustafa al-Babi al-Halabi, Cairo, 3rd ed. 1373/1954 (source of the Shatibiyya links,
+    mutun/v1/links). Its OpenITI metadata file (.yml) is kept beside it unchanged.
