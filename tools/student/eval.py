@@ -24,6 +24,7 @@ import json
 import os
 import platform
 import time
+import traceback
 
 import numpy as np
 import onnxruntime as ort
@@ -357,9 +358,10 @@ def main():
     teacher_seq = {}
     rows = []
     for m in models:
-        st = dict(words=0, false=0, right=0, cases=0, caught=0, missed=0, undecided=0, e=0, n=0, t=0.0, bad=[])
+        st = dict(errors=0, words=0, false=0, right=0, cases=0, caught=0, missed=0, undecided=0, e=0, n=0, t=0.0, bad=[])
         m.logp(np.zeros(RATE, np.float32))
         for fname, words, x in items:
+          try:
             t0 = time.time()
             lp, _ = m.logp(x)
             st["t"] += time.time() - t0
@@ -392,15 +394,21 @@ def main():
                     st["missed"] += 1
                 else:
                     st["undecided"] += 1
+          except Exception as e:
+            st["errors"] += 1
+            out(f"   {m.name} error on {fname} ({len(x) / RATE:.1f} s): {type(e).__name__}: {e}")
+            if st["errors"] == 1:
+                out(traceback.format_exc())
         w = max(1, st["words"])
         c = max(1, st["cases"])
         diff = f"{100.0 * st['e'] / st['n']:.1f}%" if st["n"] else "-"
         rows.append(f"{m.name:14s} {m.size_mb:5.0f} MB | false {100.0 * st['false'] / w:5.1f}% | right {100.0 * st['right'] / w:5.1f}% | "
                     f"caught {100.0 * st['caught'] / c:5.1f}% | missed {100.0 * st['missed'] / c:5.1f}% | "
-                    f"diff from Muaalem {diff:>6s} | {st['t'] / secs:.3f} s per s of audio")
+                    f"diff from Muaalem {diff:>6s} | {st['t'] / secs:.3f} s per s of audio | errors {st['errors']}")
         out(rows[-1])
         for b in st["bad"][:12]:
             out(f"   {m.name} false: {b}")
+        open(a.out, "w").write("\n".join(lines) + "\n")
     out("SUMMARY")
     for r in rows:
         out(r)
