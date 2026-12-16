@@ -321,7 +321,7 @@ fun ReciteScreen(
     }
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
         if (!free && pagesReady) {
-            val next = ayahs.firstOrNull { it.number !in reached }
+            val next = vm.nextAyah(ui)?.let { n -> ayahs.firstOrNull { it.number == n } }
             val marks = PageMarks(
                 passage = passage,
                 hide = hide,
@@ -329,7 +329,6 @@ fun ReciteScreen(
                 current = ui.current,
                 recited = ui.recited,
                 mistakes = mistakes,
-                notes = ui.tajweedWords,
                 clean = ayahs.filter { it.number in reached && AyahRef(it.surah, it.number) !in ui.flaggedAyahs }.map { it.number }.toSet(),
                 shown = if (hide) {
                     ayahs.filter { a -> a.number in reached && ui.mistakes.none { it.errorClass == HARAKA && it.at.surah == a.surah && it.at.ayah == a.number } }.map { it.number }.toSet()
@@ -389,7 +388,7 @@ fun ReciteScreen(
                                 val ayah = runCatching { quran.ayah(ref.surah, ref.ayah) }.getOrNull()
                                 if (ayah != null) {
                                     val clean = WordPos(ref.surah, ref.ayah, ayah.words.size) in ui.recited && ref !in ui.flaggedAyahs
-                                    AyahWords(ayah, ui, clean, mistakes, style, Modifier.animateItem(), onTap = { explain = it })
+                                    AyahWords(ayah, ui, clean, mistakes, style, Modifier.animateItem(), onTap = { explain = it }, onlyHeard = true)
                                 }
                             }
                         }
@@ -405,7 +404,7 @@ fun ReciteScreen(
                             HorizontalDivider(Modifier.padding(top = 8.dp), color = Palette.Line)
                         }
                     }
-                    val next = ayahs.firstOrNull { it.number !in reached }?.number
+                    val next = vm.nextAyah(ui)
                     items(ayahs, key = { "${it.surah}:${it.number}" }) { ayah ->
                         val clean = ayah.number in reached && AyahRef(ayah.surah, ayah.number) !in ui.flaggedAyahs
                         // Hide mode keeps an ayah covered even after a mistake: the reader is only alerted and tries again.
@@ -477,8 +476,6 @@ fun ReciteScreen(
                             quran, mistake, free,
                             onRetry = { withMic { vm.retryFrom(if (free) null else mistake.at.ayah) } }, onClose = { closedNote = mistake.id },
                         )
-                    } else if (ui.tajweed.isNotEmpty() && ui.summary == null) {
-                        TajweedCard(quran, ui.tajweed.last(), free)
                     }
                     ReadyControls(quran, ui, vm, mode, ayahs.size, onStart = { withMic { vm.start() } })
                 }
@@ -588,7 +585,7 @@ private fun ModeSwitch(mode: ReciteMode, enabled: Boolean, onChange: (ReciteMode
 /** One word, coloured by what was heard: green once recited, red with an underline on a mistake, gold behind the current word. */
 @Composable
 private fun Word(
-    text: String, current: Boolean, recited: Boolean, mistake: Boolean, note: Boolean, cleanAyah: Boolean, style: TextStyle,
+    text: String, current: Boolean, recited: Boolean, mistake: Boolean, cleanAyah: Boolean, style: TextStyle,
     harakaOnly: Boolean = false, suspect: Boolean = false, onTap: (() -> Unit)? = null,
 ) {
     val markColor = if (harakaOnly) Palette.Haraka else MistakeRed
@@ -619,7 +616,7 @@ private fun Word(
         modifier = Modifier
             .background(bg, RoundedCornerShape(8.dp))
             .drawBehind { if (flash.value > 0f) drawRoundRect(markColor.copy(alpha = 0.55f * flash.value), cornerRadius = CornerRadius(8.dp.toPx())) }
-            .then(if (mistake) Modifier.underline(markColor) else if (suspect) Modifier.suspectDashes() else if (note) Modifier.goldDots() else Modifier)
+            .then(if (mistake) Modifier.underline(markColor) else if (suspect) Modifier.suspectDashes() else Modifier)
             .then(if (mistake && onTap != null) Modifier.clickable(onClick = onTap) else Modifier)
             .padding(horizontal = 2.dp),
     )
@@ -631,18 +628,19 @@ private fun Word(
 private fun AyahWords(
     ayah: Ayah, ui: ReciteUi, clean: Boolean, mistakes: Set<WordPos>, style: TextStyle, modifier: Modifier = Modifier,
     onTap: ((WordPos) -> Unit)? = null,
+    onlyHeard: Boolean = false,
 ) {
-    val notes = ui.tajweedWords
     val haraka = ui.harakaWords
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         ayah.words.forEachIndexed { i, word ->
             val pos = WordPos(ayah.surah, ayah.number, i + 1)
+            // Free recitation shows only what was said: a word joins the line when it is heard (or marked as a mistake).
+            if (onlyHeard && pos !in ui.recited && pos !in mistakes) return@forEachIndexed
             Word(
                 word,
                 current = ui.listening && ui.current == pos,
                 recited = pos in ui.recited,
                 mistake = pos in mistakes,
-                note = pos in notes,
                 cleanAyah = clean,
                 style = style,
                 harakaOnly = pos in haraka,
@@ -650,7 +648,9 @@ private fun AyahWords(
                 onTap = onTap?.let { { it(pos) } },
             )
         }
-        Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.GreenText else Palette.Gold))
+        if (!onlyHeard || WordPos(ayah.surah, ayah.number, ayah.words.size) in ui.recited) {
+            Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.GreenText else Palette.Gold))
+        }
     }
 }
 
@@ -665,18 +665,6 @@ private fun Modifier.suspectDashes() = drawBehind {
     drawLine(
         Palette.Haraka.copy(alpha = 0.6f), Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx(),
         pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
-    )
-}
-
-/** A tajweed note: a soft dotted gold line under the word, clearly milder than a mistake's red underline. */
-private fun Modifier.goldDots() = drawBehind {
-    val y = size.height - 6.dp.toPx()
-    drawLine(
-        Palette.Gold,
-        Offset(0f, y),
-        Offset(size.width, y),
-        strokeWidth = 2.dp.toPx(),
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())),
     )
 }
 
@@ -905,50 +893,6 @@ private fun MistakeDialog(
     )
 }
 
-/** The latest tajweed note, said gently: a hint to review, never a mistake, with no button and no retry. */
-@Composable
-private fun TajweedCard(quran: Quran, n: Mistake, free: Boolean) {
-    val word = runCatching { quran.ayah(n.at.surah, n.at.ayah).words[n.at.word - 1] }.getOrDefault("")
-    val where = if (free) {
-        stringResource(R.string.where_surah_ayah, surahLabel(quran.surah(n.at.surah)), num(n.at.ayah))
-    } else {
-        stringResource(R.string.where_ayah, num(n.at.ayah))
-    }
-    val pair = when (n.errorClass) {
-        "consonant_qaf_kaf" -> R.string.pair_qaf_kaf
-        "consonant_sad_sin" -> R.string.pair_sad_sin
-        "consonant_dad_dal" -> R.string.pair_dad_dal
-        "consonant_ta_ta" -> R.string.pair_ta_ta
-        "consonant_h_ha" -> R.string.pair_h_ha
-        "consonant_ain_hamza" -> R.string.pair_ain_hamza
-        "consonant_dhal_zay" -> R.string.pair_dhal_zay
-        "consonant_tha_sin" -> R.string.pair_tha_sin
-        else -> null
-    }
-    val what = when {
-        pair != null -> stringResource(R.string.tajweed_makhraj, word, stringResource(pair))
-        n.errorClass == "short_vowel" -> stringResource(R.string.tajweed_vowel, word)
-        n.errorClass == "madd_natural" -> stringResource(R.string.tajweed_madd, word)
-        n.errorClass == "missing_shadda" -> stringResource(R.string.tajweed_shadda, word)
-        n.errorClass == "tafkheem" -> stringResource(R.string.tajweed_tafkheem, word)
-        n.errorClass == "ghunna" -> stringResource(R.string.tajweed_ghunna, word)
-        n.errorClass == "qalqalah" -> stringResource(R.string.tajweed_qalqalah, word)
-        else -> stringResource(R.string.tajweed_other, word)
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Palette.SoftGold.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-            .border(1.dp, Palette.Gold.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(stringResource(R.string.tajweed_title, where), style = MaterialTheme.typography.titleSmall, color = Palette.GoldText, fontWeight = FontWeight.SemiBold)
-        Text(what, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
-        Text(stringResource(R.string.tajweed_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-    }
-}
-
 /** Recited from outside the chosen passage: shows what was recognised and where to start again. */
 @Composable
 private fun OffPassageCard(quran: Quran, passage: Passage, at: WordPos, onRetry: () -> Unit) {
@@ -1012,8 +956,8 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
             if (summary.mistakes > 0) {
                 Text(stringResource(R.string.session_mistakes, num(summary.mistakes)), style = MaterialTheme.typography.bodySmall, color = MistakeRed)
             }
-            if (summary.tajweed > 0) {
-                Text(stringResource(R.string.session_tajweed, num(summary.tajweed)), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText)
+            summary.percent?.let { pct ->
+                Text(stringResource(R.string.session_accuracy, num(pct)), style = MaterialTheme.typography.bodyMedium, color = Palette.GreenText)
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { vm.clearSummary() }) { Text(stringResource(R.string.session_again), color = Palette.GreenText) }
@@ -1024,12 +968,16 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
     val reached = vm.reachedAyahs(ui)
     val next = vm.nextAyah(ui)
     val current = ui.current
+    // Hide mode counts the ayahs from the one the reader started at (the page needn't be recited from its top).
+    val first = ui.passage?.let { p -> (ui.startAyah ?: p.fromAyah).coerceIn(p.fromAyah, p.toAyah) }
+    val due = if (first == null) ayahCount else ayahCount - (first - (ui.passage?.fromAyah ?: first))
+    val reachedDue = if (first == null) reached.size else reached.count { it >= first }
     val status = when {
         ui.phase == Phase.STARTING -> stringResource(R.string.status_starting)
         ui.phase == Phase.FINISHING -> stringResource(R.string.status_saving)
         !ui.listening -> stringResource(if (free) R.string.free_ready else R.string.status_ready)
         ui.silent -> stringResource(R.string.status_silent)
-        mode == ReciteMode.HIDE && reached.size >= ayahCount && ui.mistakes.none { it.errorClass == HARAKA } -> stringResource(R.string.hide_done)
+        mode == ReciteMode.HIDE && reachedDue >= due && ui.mistakes.none { it.errorClass == HARAKA } -> stringResource(R.string.hide_done)
         ui.tracking == "lost" -> stringResource(R.string.status_lost)
         ui.tracking == "locked" && current != null && free ->
             stringResource(R.string.where_surah_ayah, surahLabel(quran.surah(current.surah)), num(current.ayah))
@@ -1042,7 +990,7 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
     }
     if (mode == ReciteMode.HIDE) {
         Text(
-            stringResource(R.string.hide_count, num(reached.size), num(ayahCount)),
+            stringResource(R.string.hide_count, num(reachedDue), num(due)),
             style = MaterialTheme.typography.labelMedium,
             color = Palette.Muted,
         )

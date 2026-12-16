@@ -61,7 +61,16 @@ data class Mistake(val id: String, val at: WordPos, val errorClass: String, val 
 /** The class of a letter read with another haraka, found by the harakat check after the ayah. */
 const val HARAKA = "haraka"
 
-data class TakeSummary(val solid: Int, val total: Int, val mistakes: Int, val graduated: Boolean, val tajweed: Int = 0)
+/**
+ * What a take did: [solid] of the [total] ayahs the reader went through were recited with no mistake, [mistakes] ayahs had
+ * one, and [right] of the [words] words the reader went through were heard as written (the accuracy shown).
+ */
+data class TakeSummary(val solid: Int, val total: Int, val mistakes: Int, val graduated: Boolean, val words: Int = 0, val right: Int = 0) {
+    /** Words heard as written, out of 100; null when no word was heard. */
+    val percent: Int? get() = if (words <= 0) null else (right * 100 + words / 2) / words
+
+    operator fun plus(o: TakeSummary) = TakeSummary(solid + o.solid, total + o.total, mistakes + o.mistakes, graduated || o.graduated, words + o.words, right + o.right)
+}
 
 enum class Phase { IDLE, STARTING, LISTENING, FINISHING }
 
@@ -77,15 +86,15 @@ data class ReciteUi(
     val recited: Set<WordPos> = emptySet(),
     /** Mistakes on screen now, oldest first. */
     val mistakes: List<Mistake> = emptyList(),
-    /**
-     * Experimental tajweed notes (harakat, makharij, madd, shadda, ghunna, tafkheem, qalqalah), oldest first. They are
-     * hints only: they never count against an ayah, never alert, and never stop the take.
-     */
-    val tajweed: List<Mistake> = emptyList(),
     /** Ayahs that had a confirmed mistake in this take (they don't count as clean). */
     val mistakenAyahs: Set<AyahRef> = emptySet(),
     /** Memorization: the reader is clearly reciting outside the chosen passage, here. */
     val offPassage: WordPos? = null,
+    /**
+     * Memorization: the ayah the reader started this take at. Null until the take starts; it moves when the reader starts
+     * at a later ayah of the page than its first (the page doesn't have to be recited from its top).
+     */
+    val startAyah: Int? = null,
     /** Free recitation: the ayahs recognised so far, in the order they were reached. */
     val heardAyahs: List<AyahRef> = emptyList(),
     /** True when the microphone has sent only silence for a few seconds. */
@@ -119,7 +128,6 @@ data class ReciteUi(
     /** Words with only a haraka mistake (shown in their own colour); a word mistake on the same word takes precedence. */
     val harakaWords: Set<WordPos> get() = mistakes.filter { it.errorClass == HARAKA }.map { it.at }.toSet() -
         mistakes.filter { it.errorClass != HARAKA }.map { it.at }.toSet()
-    val tajweedWords: Set<WordPos> get() = tajweed.map { it.at }.toSet()
     /** Ayahs that don't count as clean on screen: a confirmed mistake, or a mistake shown now (even one not yet confirmed). */
     val flaggedAyahs: Set<AyahRef> get() = mistakenAyahs + mistakes.map { it.at.ayahRef }
 }
@@ -223,7 +231,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     /** Audio time (ms) of the current session's own time 0: after moving on to a new page, its session starts later. */
     @Volatile private var timeOffsetMs = 0L
     /** The pages finished earlier in this take, added up for its summary. */
-    private var done = TakeSummary(0, 0, 0, false, 0)
+    private var done = TakeSummary(0, 0, 0, false)
     /** Audio time (ms) the last open tashkeel check ran up to. */
     private var openAt = -1L
 
@@ -277,13 +285,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         stopQuietly {
             _ui.update { s ->
                 val keep = if (s.mode == ReciteMode.FREE || from == null) s.recited else s.recited.filter { it.ayah < from }.toSet()
-                s.copy(recited = keep, mistakes = emptyList(), tajweed = emptyList(), offPassage = null, current = null, tracking = null, error = null, summary = null, silent = false)
+                s.copy(recited = keep, mistakes = emptyList(), offPassage = null, current = null, tracking = null, error = null, summary = null, silent = false)
             }
             begin(from)
         }
     }
 
-    private fun policy() = policy(store.current.settings.tajweedCheck)
+    private fun policy() = POLICY
 
     private fun begin(fromAyah: Int?) {
         val u = _ui.value
@@ -312,7 +320,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         rolling = false
         rollTo = null
         timeOffsetMs = 0L
-        done = TakeSummary(0, 0, 0, false, 0)
+        done = TakeSummary(0, 0, 0, false)
         openAt = -1L
         // The tashkeel model's first run is slow (loading and first-run allocations): pay for it now, not at the first word.
         if (harakatOn) viewModelScope.launch { HarakatModel.warmUp(getApplication()) }
@@ -337,6 +345,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         autoFinishing = false
         val p0 = u.passage
         takeStart = if (u.mode == ReciteMode.FREE || p0 == null) null else WordPos(p0.surah, (fromAyah ?: p0.fromAyah).coerceIn(p0.fromAyah, p0.toAyah), 1)
+        takeStart?.let { t -> _ui.update { it.copy(startAyah = minOf(it.startAyah ?: t.ayah, t.ayah)) } }
         viewModelScope.launch {
             try {
                 quran = quran ?: Quran.load(getApplication())
@@ -515,35 +524,61 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun onPosition(e: TilawaEvent.Position) {
         val q = quran
+        val top = e.observed.firstOrNull()
+        // A lock somewhere the reader wasn't heading waits for a few words before anything on the page moves: one word
+        // that sounds like another ayah's (a repeated phrase, a similar opening) is not yet a jump there.
+        if (e.state == "locked" && top != null && q != null && unconfirmed(q, _ui.value, top)) {
+            if (e.withdrawn.isNotEmpty()) _ui.update { u -> u.copy(recited = u.recited - e.withdrawn.map { it.toPos() }.toSet()) }
+            return
+        }
         if (e.state == "locked") e.observed.firstOrNull()?.let { firstSeen.getOrPut(it.word.toPos()) { e.timeMs } }
         if (e.state == "locked") e.observed.firstOrNull()?.let { onAyahPlaced(it.word.toPos().ayahRef, e.timeMs) }
-        _ui.update { u ->
+        _ui.update { u0 ->
+            var u = u0
             var recited = u.recited
             if (e.withdrawn.isNotEmpty()) recited = recited - e.withdrawn.map { it.toPos() }.toSet()
-            val top = e.observed.firstOrNull()
             if (e.state != "locked" || top == null || q == null) return@update u.copy(tracking = e.state, recited = recited)
 
             val word = top.word.toPos()
-            val span = Words.between(q, top.spanStart.toPos(), word)
-            recited = recited + span
+            val start = top.spanStart.toPos()
+            val span = Words.between(q, start, word)
             val p = u.passage
+            val ts = takeStart
+            // The reader started further into the page than its first ayah: the take starts there, and the ayahs before
+            // it are neither skipped nor mistakes.
+            if (u.mode != ReciteMode.FREE && p != null && ts != null && start > ts && p.contains(start.surah, start.ayah) &&
+                u.recited.none { it >= ts }
+            ) {
+                takeStart = start
+                u = u.copy(
+                    startAyah = if (u.recited.isEmpty()) start.ayah else u.startAyah,
+                    mistakes = u.mistakes.filterNot { it.at < start && it.at >= ts },
+                    mistakenAyahs = u.mistakenAyahs.filterNot { it.surah == start.surah && it.ayah < start.ayah && it.ayah >= ts.ayah }.toSet(),
+                )
+            }
+            recited = recited + span
             when {
                 u.mode == ReciteMode.FREE || p == null -> {
-                    val heard = (u.heardAyahs + span.map { it.ayahRef }).distinct().takeLast(MAX_HEARD)
+                    // Free recitation shows only the words heard, so an ayah joins the list with its first word heard.
+                    val heard = (u.heardAyahs + span.map { it.ayahRef }).distinct()
+                        .filter { ref -> recited.any { it.surah == ref.surah && it.ayah == ref.ayah } }
+                        .takeLast(MAX_HEARD)
                     u.copy(tracking = e.state, current = word, recited = recited, heardAyahs = heard)
                 }
                 p.contains(word.surah, word.ayah) -> {
-                    val skipped = skippedBefore(q, top.spanStart.toPos(), recited, firstLock = takeStart.let { t -> t == null || u.recited.none { it >= t } })
-                    val mistakes = u.mistakes
-                        // A local skip whose words were heard after all (the engine placed them late) comes off.
-                        .filterNot { it.id.startsWith(SKIP_ID) && it.at in recited }
+                    val skipped = skippedBefore(q, start, recited, firstLock = takeStart.let { t -> t == null || u.recited.none { it >= t } })
+                    // A local skip whose words were heard after all (the engine placed them late) comes off, and its ayah
+                    // counts as clean again when nothing else is marked in it.
+                    val gone = u.mistakes.filter { it.id.startsWith(SKIP_ID) && it.at in recited }
+                    val mistakes = u.mistakes - gone.toSet()
+                    val mistaken = u.mistakenAyahs - gone.map { it.at.ayahRef }.filter { ref -> mistakes.none { it.at.ayahRef == ref } }.toSet()
                     if (skipped != null && mistakes.none { it.at == skipped.at }) {
                         u.copy(
                             tracking = e.state, current = word, recited = recited, offPassage = null,
-                            mistakes = mistakes + skipped, mistakenAyahs = u.mistakenAyahs + skipped.at.ayahRef,
+                            mistakes = mistakes + skipped, mistakenAyahs = mistaken + skipped.at.ayahRef,
                         )
                     } else {
-                        u.copy(tracking = e.state, current = word, recited = recited, offPassage = null, mistakes = mistakes)
+                        u.copy(tracking = e.state, current = word, recited = recited, offPassage = null, mistakes = mistakes, mistakenAyahs = mistaken)
                     }
                 }
                 else -> {
@@ -563,7 +598,36 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val p = u.passage
         announce(u)
         if (e.state == "locked" && u.phase == Phase.LISTENING) checkHarakatOpen()
-        if (q != null && p != null && u.mode != ReciteMode.FREE && u.phase == Phase.LISTENING && reachedAyahs(u, q).size >= p.size) endOfPassage()
+        if (q != null && p != null && u.mode != ReciteMode.FREE && u.phase == Phase.LISTENING && nextAyah(u, q) == null && reachedAyahs(u, q).isNotEmpty()) endOfPassage()
+    }
+
+    /**
+     * Whether the lock [top] moves the reader somewhere new on too little: fewer than [CONFIRM_WORDS] words heard there
+     * (a short ayah heard whole is enough). Somewhere new is anywhere in free recitation before the first words are
+     * placed, or a jump of more than two words away from the word the reader was on; in memorization, outside the page,
+     * a start at a later ayah than the page's first, or a jump forward that would leave words unheard.
+     */
+    private fun unconfirmed(q: Quran, u: ReciteUi, top: TilawaEvent.Candidate): Boolean {
+        val start = top.spanStart.toPos()
+        val word = top.word.toPos()
+        if (word < start) return false
+        val span = Words.between(q, start, word)
+        if (span.size >= CONFIRM_WORDS) return false
+        val words = runCatching { q.ayah(word.surah, word.ayah).words.size }.getOrNull() ?: return false
+        if (start.ayah == word.ayah && start.surah == word.surah && start.word == 1 && word.word == words) return false
+        val p = u.passage
+        if (u.mode == ReciteMode.FREE || p == null) return jumped(q, u.current, start)
+        if (!p.contains(word.surah, word.ayah)) return true
+        val ts = takeStart ?: return false
+        if (u.recited.none { it >= ts }) return start.ayahRef != ts.ayahRef
+        return Words.skippedRun(q, ts, start, u.recited + span, minRun = 2).isNotEmpty()
+    }
+
+    /** Free recitation: whether a run starting at [start] is somewhere else than where the reader was ([cur]). */
+    private fun jumped(q: Quran, cur: WordPos?, start: WordPos): Boolean {
+        if (cur == null || start.surah != cur.surah) return true
+        if (start > cur) return Words.between(q, cur, start).size > 3
+        return start.ayah < cur.ayah - 1
     }
 
     /**
@@ -662,6 +726,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val u0 = _ui.value
         val p0 = u0.passage
         if (u0.mode != ReciteMode.FREE && p0 != null && !p0.contains(at.surah, at.ayah)) return
+        // Before the place the reader started at: those words weren't part of this take.
+        if (u0.mode != ReciteMode.FREE && p0 != null && takeStart?.let { at < it } == true) return
+        // The experimental tajweed notes are gone: only word mistakes count.
+        if (e.errorClass !in WORD_CLASSES) return
         // The reader went on past the page's last ayah into the next page: not a word added to this one.
         if (rolling && e.errorClass == "added_word" && p0 != null && at.surah == p0.surah && at.ayah == p0.toAyah) return
         if (e.errorClass in WORD_CLASSES) {
@@ -691,15 +759,6 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { u ->
             val p = u.passage
             if (u.mode != ReciteMode.FREE && p != null && !p.contains(at.surah, at.ayah)) return@update u
-            if (e.errorClass !in WORD_CLASSES) {
-                // A tajweed note: shown gently while the engine is sure of it, taken down when it isn't.
-                val left = u.tajweed.filterNot { it.id == e.id }
-                return@update if (e.state == "confirmed") {
-                    u.copy(tajweed = (left + Mistake(e.id, at, e.errorClass)).takeLast(MAX_TAJWEED))
-                } else {
-                    u.copy(tajweed = left)
-                }
-            }
             val shown = e.state == "confirmed" || (e.state == "suspected" && e.due)
             when {
                 shown -> u.copy(
@@ -709,8 +768,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     mistakenAyahs = u.mistakenAyahs + at.ayahRef,
                 )
                 // Corrected by the reader: it comes off the screen, but the ayah still wasn't clean this time.
-                e.state == "resolved" -> u.copy(mistakes = u.mistakes.filterNot { it.id == e.id })
-                e.state == "uncertain" -> {
+                e.state == "resolved" && e.errorClass !in RECOVERABLE -> u.copy(mistakes = u.mistakes.filterNot { it.id == e.id })
+                // Unclear, or a skip that was recovered (the words were heard after all): it never happened.
+                e.state == "uncertain" || e.state == "resolved" -> {
                     val left = u.mistakes.filterNot { it.id == e.id }
                     val ayahs = if (left.any { it.at.ayahRef == at.ayahRef }) u.mistakenAyahs else u.mistakenAyahs - at.ayahRef
                     u.copy(mistakes = left, mistakenAyahs = ayahs)
@@ -733,7 +793,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private fun nextAyah(u: ReciteUi, q: Quran): Int? {
         val p = u.passage ?: return null
         val reached = reachedAyahs(u, q)
-        return (p.fromAyah..p.toAyah).firstOrNull { it !in reached }
+        return ((u.startAyah ?: p.fromAyah).coerceIn(p.fromAyah, p.toAyah)..p.toAyah).firstOrNull { it !in reached }
     }
 
     /**
@@ -790,8 +850,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val lastWord = WordPos(p0.surah, p0.toAyah, q.ayah(p0.surah, p0.toAyah).words.size)
         val endMs = ring.total * 1000 / MicReader.RATE
         val replayMs = (firstSeen[lastWord] ?: (endMs - REPLAY_MS)).coerceIn(maxOf(0L, endMs - AUDIO_KEEP_S * 1000L + 1_000), endMs)
-        val page = savePage(_ui.value)
-        done = TakeSummary(done.solid + page.solid, done.total + page.total, done.mistakes + page.mistakes, done.graduated || page.graduated, done.tajweed + page.tajweed)
+        done += savePage(_ui.value)
         // A fresh page: what was shown for the last one goes; the take, its alerts and its tashkeel figures go on.
         alerted.clear()
         wasOff = false
@@ -817,7 +876,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         takeStart = WordPos(next.surah, next.fromAyah, 1)
         _ui.update { s ->
             ReciteUi(
-                passage = next, mode = s.mode, phase = Phase.LISTENING, silent = s.silent,
+                passage = next, mode = s.mode, phase = Phase.LISTENING, silent = s.silent, startAyah = next.fromAyah,
                 harakatOn = s.harakatOn, harakatRuns = s.harakatRuns, harakatLastMs = s.harakatLastMs, pagesDone = s.pagesDone + 1,
                 accurateOn = s.accurateOn, accurateRuns = s.accurateRuns, accurateLastMs = s.accurateLastMs,
             )
@@ -1291,25 +1350,36 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val u = _ui.value
         val p = u.passage
         if (u.mode == ReciteMode.FREE || p == null) {
-            val bad = u.mistakenAyahs.map { it.surah to it.ayah }
-            store.recordAyahs(bad, u.heardAyahs.filter { it !in u.mistakenAyahs }.map { it.surah to it.ayah })
-            _ui.update { it.copy(phase = Phase.IDLE, current = null, summary = TakeSummary(it.heardAyahs.size, it.heardAyahs.size, it.mistakenAyahs.size, false, it.tajweed.size)) }
+            val q = quran
+            val wrong = u.mistakeWords
+            val whole = if (q == null) emptyList() else u.heardAyahs.filter { ref ->
+                runCatching { WordPos(ref.surah, ref.ayah, q.ayah(ref.surah, ref.ayah).words.size) in u.recited }.getOrDefault(false)
+            }
+            val bad = u.mistakenAyahs.filter { it in u.heardAyahs }
+            store.recordAyahs(bad.map { it.surah to it.ayah }, whole.filter { it !in u.mistakenAyahs }.map { it.surah to it.ayah })
+            val words = u.recited.size + wrong.count { it !in u.recited }
+            val right = u.recited.count { it !in wrong }
+            _ui.update {
+                it.copy(
+                    phase = Phase.IDLE, current = null,
+                    summary = TakeSummary(whole.count { r -> r !in u.mistakenAyahs }, u.heardAyahs.size, bad.size, false, words, right),
+                )
+            }
             return
         }
         val page = savePage(u)
         val d = done
-        _ui.update {
-            it.copy(
-                phase = Phase.IDLE,
-                current = null,
-                summary = TakeSummary(d.solid + page.solid, d.total + page.total, d.mistakes + page.mistakes, d.graduated || page.graduated, d.tajweed + page.tajweed),
-            )
-        }
+        _ui.update { it.copy(phase = Phase.IDLE, current = null, summary = d + page) }
     }
 
-    /** Saves what this take did on the passage [u] shows (its portion's progress and each ayah's result). */
+    /**
+     * Saves what this take did on the passage [u] shows (its portion's progress and each ayah's result), and sums it up
+     * over the part of the page the reader went through: from the first word heard (or marked) to the last, so a take
+     * that starts mid-page or stops early isn't scored on ayahs it never reached.
+     */
     private fun savePage(u: ReciteUi): TakeSummary {
-        val p = u.passage ?: return TakeSummary(0, 0, 0, false, 0)
+        val p = u.passage ?: return TakeSummary(0, 0, 0, false)
+        val q = quran
         val reached = reachedAyahs(u)
         val mistaken = u.mistakenAyahs.filter { it.surah == p.surah }.map { it.ayah }.toSet()
         val today = Store.today()
@@ -1319,7 +1389,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val wrongHere = mistaken intersect (p.fromAyah..p.toAyah).toSet()
         store.recordAyahs(wrongHere.map { p.surah to it }, (reached - mistaken).map { p.surah to it }, today)
         val graduated = before.stage != Stage.REVIEW && after.stage == Stage.REVIEW
-        return TakeSummary((reached - mistaken).size, p.size, wrongHere.size, graduated, u.tajweed.size)
+        val marked = u.mistakeWords.filter { p.contains(it.surah, it.ayah) }.toSet()
+        val touched = u.recited.filter { p.contains(it.surah, it.ayah) } + marked
+        if (q == null || touched.isEmpty()) return TakeSummary(0, 0, 0, graduated)
+        val covered = Words.between(q, touched.minOrNull()!!, touched.maxOrNull()!!)
+        val right = covered.count { it in u.recited && it !in marked }
+        val ayahs = (touched.minOf { it.ayah }..touched.maxOf { it.ayah }).toSet()
+        return TakeSummary((reached intersect ayahs - mistaken).size, ayahs.size, (wrongHere intersect ayahs).size, graduated, covered.size, right)
     }
 
     override fun onCleared() {
@@ -1379,7 +1455,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         /** Audio handed to the next page's session when the page's last word wasn't placed (rare). */
         private const val REPLAY_MS = 2_000L
 
-        private const val MAX_TAJWEED = 20
+        /** Words heard in a new place before the page follows the reader there (see [unconfirmed]). */
+        private const val CONFIRM_WORDS = 3
+        /** Mistakes that end `resolved` when the words were heard after all, not because the reader corrected one. */
+        private val RECOVERABLE = setOf("omitted_word", "skipped_passage")
 
         /** Wrong and added words can be shown on suspicion; omissions wait for the engine (it needs to hear what follows). */
         private val EARLY_CLASSES = setOf("wrong_word", "added_word")
@@ -1389,19 +1468,19 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         /** Instant mode: a suspicion this clear (the engine's confidence in what it heard) shows with no wait at all. */
         private const val INSTANT_CONFIDENCE = 0.75
 
-        /** Word-level mistakes. Every other checker class is a pronunciation (tajweed) note. */
+        /** Word-level mistakes. Every other checker class is a pronunciation note, which Itqan doesn't ask for. */
         private val WORD_CLASSES = setOf("wrong_word", "omitted_word", "added_word", "skipped_passage")
 
         /**
          * Stricter and quicker than Tilawa's defaults: a mistake is confirmed as soon as the next word starts (instead of
          * 2.5 s later), with a lower confidence bar, and a mistake the reader corrects still counts against the ayah.
-         * With [tajweed], Tilawa's Pronunciation Mode is on too.
+         * Tilawa's experimental Pronunciation Mode stays off: the tashkeel checks do that job.
          */
-        fun policy(tajweed: Boolean) = SessionPolicy(
+        val POLICY = SessionPolicy(
             confirm = SessionPolicy.Confirm.AfterNextWord,
             minConfidence = 0.5,
             countSelfCorrections = true,
-            pronunciation = if (tajweed) SessionPolicy.Pronunciation.All else null,
+            pronunciation = null,
         )
     }
 }

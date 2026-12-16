@@ -24,8 +24,6 @@ data class Settings(
     val mistakeVibrate: Boolean = true,
     /** A soft tone the moment a mistake is caught while reciting. */
     val mistakeSound: Boolean = true,
-    /** Experimental: Tilawa's pronunciation checks (harakat, makharij, madd, shadda, ghunna...) shown as gentle notes. */
-    val tajweedCheck: Boolean = false,
     /** How firm the mistake vibration and tone are. */
     val alertStrength: AlertStrength = AlertStrength.STRONG,
     /** How soon a suspected wrong or added word is shown and announced. */
@@ -324,7 +322,6 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 putOpt("lastSeenVersion", s.lastSeenVersion)
                 put("mistakeVibrate", s.mistakeVibrate)
                 put("mistakeSound", s.mistakeSound)
-                put("tajweedCheck", s.tajweedCheck)
                 put("harakatCheck", s.harakatCheck)
                 put(HARAKAT_DEFAULT_ON, true)
                 put("alertStrength", s.alertStrength.name)
@@ -392,7 +389,6 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 lastSeenVersion = if (s.isNull("lastSeenVersion")) null else s.optString("lastSeenVersion"),
                 mistakeVibrate = s.optBoolean("mistakeVibrate", true),
                 mistakeSound = s.optBoolean("mistakeSound", true),
-                tajweedCheck = s.optBoolean("tajweedCheck", false),
                 // 1.0.8 turns the check on for everyone once; after that the reader's choice stands.
                 harakatCheck = if (s.has(HARAKAT_DEFAULT_ON)) s.optBoolean("harakatCheck", true) else true,
                 alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,

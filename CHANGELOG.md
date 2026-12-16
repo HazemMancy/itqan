@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.2
+
+- Recitation check, first part of the rework: start at any ayah of the page. The take begins where you begin, the ayahs before it are neither skipped nor mistakes, and Hide mode counts from there.
+- Free recitation shows only the words you have said, one at a time, not the whole ayah from its first word.
+- The page no longer jumps to another ayah on one word that sounds like it (a repeated phrase or a similar opening): a jump forward, a start at a later ayah, a place outside the page and every new place in free recitation now wait for three words heard there (a short ayah heard whole is enough).
+- The score after a take counts only the ayahs you went through, so a take that starts mid-page or stops early isn't scored against ayahs you never reached, and it shows how many words were read correctly, out of 100. A skip that turns out not to be one (the words were heard after all) no longer marks its ayah as wrong.
+- The experimental tajweed notes are gone, with their switch in Settings. The tashkeel checks stay as they were; one stronger model for recitation and tashkeel together comes in 1.9.0.
+
 ## 1.8.1
 
 - Whole-surah recitations: 14 recordings made a whole surah at a time, marked "whole surah" wherever they are listed, each playing a surah from its start to its end. Abdul Rashid Sufi in al-Susi from Abu 'Amr, Khalaf from Hamza and Hafs; Al-Husary in Qalun, al-Duri and Warsh as well as Hafs (murattal and mujawwad); Mahmoud Ali Al-Banna (murattal and mujawwad); Al-Minshawi (murattal, mujawwad, al-Mu'allim and the 1967 recording). Pick one in the reciter list, under "Whole surahs". The Mushaf's listen buttons then play the whole surah of the page, and the bar shows how much of a surah has downloaded the first time it plays.
