@@ -4,7 +4,7 @@ import android.content.Context
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The three qira'at poems, read from the app's assets (assets/mutun/*.tsv). Those files are built by
+ * The three qira'at poems, read from the app's assets (one .tsv per poem in assets/mutun). Those files are built by
  * .github/scripts/mutun.py from the sources kept whole on the resources branch (mutun/v1/): ash-Shatibiyya in
  * Dr. Ayman Suwaid's edition, and al-Durra and Tayyibat al-Nashr checked bayt by bayt against al-Zu'bi's print.
  */
@@ -36,6 +36,28 @@ object Mutun {
                 }
             }.toList()
         }
+    }
+
+    private val links = ConcurrentHashMap<String, Map<Long, IntArray>>()
+
+    /**
+     * The Shatibiyya bayts that mention a coloured word of riwaya [riwaya], keyed by [RiwayatData.diffKey]. Read from
+     * assets/mutun/shatibiyya_links.tsv, which lists only links that Ibn al-Qasih's commentary Siraj al-Qari settles
+     * (the commentary cites the ayah and the word and names this reader, and the bayt quotes the word), each checked by
+     * hand; the commentary is kept whole on the resources branch (sources/openiti) with the review (mutun/v1/links).
+     */
+    fun bayts(context: Context, riwaya: String): Map<Long, IntArray> = links.getOrPut(riwaya) {
+        val out = HashMap<Long, IntArray>()
+        context.assets.open("mutun/shatibiyya_links.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            for (line in lines) {
+                if (line.startsWith("#")) continue
+                val f = line.split('\t')
+                if (f.size < 3 || f[0] != riwaya) continue
+                val k = f[1].split(':').map { it.toInt() }
+                out[com.hazem.itqan.mushaf.RiwayatData.diffKey(k[0], k[1], k[2])] = f[2].split(',').map { it.toInt() }.toIntArray()
+            }
+        }
+        out
     }
 
     /** The text without its colour tags, for copying. */

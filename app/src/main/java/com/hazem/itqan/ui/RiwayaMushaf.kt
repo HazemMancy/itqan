@@ -85,6 +85,7 @@ import com.hazem.itqan.data.Store
 import com.hazem.itqan.listen.AyahPlayer
 import com.hazem.itqan.listen.SurahAudio
 import com.hazem.itqan.mushaf.MushafFonts
+import com.hazem.itqan.mutun.Mutun
 import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.mushaf.Riwaya
 import com.hazem.itqan.mushaf.RiwayaDiff
@@ -93,8 +94,10 @@ import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.ui.theme.LocalNightPage
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.ui.theme.QuranStyle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The Mushaf in the riwaya the reader chose: the default Hafs Mushaf, or one of the King Fahd Complex riwayat Mushafs
@@ -105,17 +108,18 @@ fun MushafHost(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passag
     val data by store.data.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf(false) }
     var mutun by rememberSaveable { mutableStateOf(false) }
+    var mutunBayt by rememberSaveable { mutableIntStateOf(0) }
     val riwaya = if (search == null) RiwayatData.of(data.settings.mushafRiwaya) else null
     if (mutun) {
-        androidx.activity.compose.BackHandler { mutun = false }
-        MutunScreen(onBack = { mutun = false })
+        androidx.activity.compose.BackHandler { mutun = false; mutunBayt = 0 }
+        MutunScreen(onBack = { mutun = false; mutunBayt = 0 }, startBayt = mutunBayt)
         return
     }
     if (riwaya == null) {
         MushafScreen(quran, store, onBack, onRecite, search, onPickRiwaya = { picking = true })
     } else {
         androidx.compose.runtime.key(riwaya.id) {
-            RiwayaMushafScreen(quran, store, riwaya, onBack, onPickRiwaya = { picking = true })
+            RiwayaMushafScreen(quran, store, riwaya, onBack, onPickRiwaya = { picking = true }, onBayt = { n -> mutunBayt = n; mutun = true })
         }
     }
     if (picking) {
@@ -189,7 +193,7 @@ private fun PickerRow(title: String, note: String, on: Boolean, onClick: () -> U
  * recording of the riwaya it says so. Reciting and tafsir stay with the Hafs Mushaf.
  */
 @Composable
-private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBack: () -> Unit, onPickRiwaya: () -> Unit) {
+private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBack: () -> Unit, onPickRiwaya: () -> Unit, onBayt: (Int) -> Unit) {
     val context = LocalContext.current
     val config = LocalConfiguration.current
     val data by store.data.collectAsStateWithLifecycle()
@@ -302,7 +306,14 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
     shown?.let { ref -> if (l != null) RiwayaAyahDialog(quran, l, ref) { shown = null } }
     shownWord?.let { w ->
         val d = l?.diffOf(w)
-        if (l != null && d != null) RiwayaDiffDialog(quran, l, w, d, onAyah = { shownWord = null; shown = AyahRef(w.surah, w.ayah) }) { shownWord = null }
+        val bayts by produceState<IntArray?>(null, w) {
+            value = withContext(Dispatchers.IO) { Mutun.bayts(context, riwaya.id)[RiwayatData.diffKey(w)] }
+        }
+        if (l != null && d != null) RiwayaDiffDialog(
+            quran, l, w, d, bayts,
+            onBayt = { n -> shownWord = null; onBayt(n) },
+            onAyah = { shownWord = null; shown = AyahRef(w.surah, w.ayah) },
+        ) { shownWord = null }
     }
     if (goTo && l != null) {
         AlertDialog(
@@ -569,7 +580,10 @@ private fun DiffLegend() {
  * vowels and signs differ.
  */
 @Composable
-private fun RiwayaDiffDialog(quran: Quran, loaded: RiwayatData.Loaded, word: MushafLayout.Word, diff: RiwayaDiff, onAyah: () -> Unit, onDismiss: () -> Unit) {
+private fun RiwayaDiffDialog(
+    quran: Quran, loaded: RiwayatData.Loaded, word: MushafLayout.Word, diff: RiwayaDiff, bayts: IntArray?,
+    onBayt: (Int) -> Unit, onAyah: () -> Unit, onDismiss: () -> Unit,
+) {
     val riwaya = loaded.riwaya
     val name = if (isArabic()) riwaya.nameAr else riwaya.nameEn
     val family = remember(loaded) { FontFamily(androidx.compose.ui.text.font.Typeface(loaded.face)) }
@@ -604,6 +618,18 @@ private fun RiwayaDiffDialog(quran: Quran, loaded: RiwayatData.Loaded, word: Mus
                     stringResource(if (diff.kind == 'L') R.string.riwaya_diff_kind_letters else R.string.riwaya_diff_kind_marks),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (bayts != null && bayts.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    HorizontalDivider(color = Palette.Line)
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        stringResource(R.string.riwaya_diff_bayt, bayts.joinToString(stringResource(R.string.riwaya_diff_bayt_and)) { num(it) }),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    bayts.forEach { n ->
+                        TextButton(onClick = { onBayt(n) }) { Text(stringResource(R.string.riwaya_diff_bayt_open, num(n)), color = Palette.GreenText) }
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onAyah) { Text(stringResource(R.string.riwaya_diff_ayah), color = Palette.GreenText) } },

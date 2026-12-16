@@ -344,6 +344,12 @@ if tap Mushaf; then
           if [ $found = 1 ]; then
             shot en-riwaya-diff; note "Warsh: tapping a coloured word shows the Hafs reading"
             grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 12 | while IFS= read -r l; do note "  $l"; done
+            ob=$(grep -o 'text="Open bayt [0-9]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
+            if [ -n "$ob" ] && tap "$ob"; then
+              sleep 2; shot en-riwaya-bayt; dump
+              if python3 .github/scripts/find_node.py /tmp/ui.xml Chapters >/dev/null; then note "Warsh: '$ob' opened the Shatibiyya at that bayt"
+              else note "WRONG: '$ob' didn't open the Shatibiyya"; hijri_bad=1; fi
+            else note "(this word has no Shatibiyya bayt link)"; fi
             adb shell input keyevent KEYCODE_BACK; sleep 1
           else note "WRONG: no tap on the Warsh page opened a word's Hafs reading"; hijri_bad=1; fi
         fi

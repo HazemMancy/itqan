@@ -180,7 +180,7 @@ object RiwayatData {
         return diffKey(word.surah, word.ayah, n)
     }
 
-    private fun diffKey(surah: Int, ayah: Int, word: Int) = surah * 1_000_000L + ayah * 1_000L + word
+    fun diffKey(surah: Int, ayah: Int, word: Int) = surah * 1_000_000L + ayah * 1_000L + word
 
     /** Copies the font [name] of the pack to [file] unless it's there whole already; false when it can't. */
     private fun font(db: android.database.sqlite.SQLiteDatabase, name: String, sha: String, file: File): Boolean {

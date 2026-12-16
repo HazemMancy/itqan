@@ -58,5 +58,23 @@ Mushafs says), so most of these come from Warsh and Qalun.
 ## What this does not claim
 
 The colours show where the Complex's two Mushafs differ, and the tap shows the two texts. They don't name the rule of the
-riwaya or the verse of the Shatibiyya behind it. A word whose reading the riwaya's Mushaf writes like Hafs (for example
+riwaya. The verse of the Shatibiyya is named only where the next section settles it. A word whose reading the riwaya's Mushaf writes like Hafs (for example
 where the riwaya has two ways and the Mushaf prints the one Hafs reads) is not coloured.
+
+## Links to the Shatibiyya
+
+A coloured word links to a bayt of ash-Shatibiyya (Suwaid's edition, assets/mutun/shatibiyya.tsv) only when Ibn
+al-Qasih's commentary Siraj al-Qari (OpenITI 0825AH, kept whole on the resources branch in sources/openiti) settles it:
+
+1. The commentary on that bayt (or on the bayts it explains together) cites the ayah of the word, as [surah: ayah].
+2. The words it quotes before that citation hold the coloured word, as the riwaya or as Hafs writes it, and not only a
+   small word such as ما، لا، من.
+3. The same sentence names this riwaya's reader (its rawi, its imam, or a group that holds him, such as الحرميان) and
+   doesn't name Hafs, 'Asim, the Kufans or all seven.
+4. The bayt itself quotes the word among its blue Quranic words.
+5. Every link that passed was then read by hand against the bayt and the commentary: of 664, 91 were dropped and 9
+   narrowed or moved to the right bayt (the commentary was about another word or another reader, the bayt covered the
+   word for another reason than its colour, or the word follows the general rule rather than the bayt). Each decision
+   and its reason is in mutun/v1/links/review.tsv on the resources branch; 573 links remain.
+
+Words with no link are listed, with the sources tried, in the review sheet made for this release.

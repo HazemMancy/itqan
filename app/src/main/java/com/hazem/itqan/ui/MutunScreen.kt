@@ -32,6 +32,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -65,9 +67,11 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MutunScreen(onBack: () -> Unit) {
+fun MutunScreen(onBack: () -> Unit, startBayt: Int = 0) {
     val context = LocalContext.current
     var bookName by rememberSaveable { mutableStateOf(Mutun.Book.SHATIBIYYA.name) }
+    // Opened from a coloured word of a riwaya Mushaf: the Shatibiyya at that bayt, which stays marked.
+    var marked by rememberSaveable { mutableIntStateOf(startBayt) }
     val book = Mutun.Book.valueOf(bookName)
     val items by produceState<List<Mutun.Item>?>(null, book) {
         value = withContext(Dispatchers.IO) { Mutun.load(context, book) }
@@ -78,6 +82,13 @@ fun MutunScreen(onBack: () -> Unit) {
     var chapters by remember { mutableStateOf(false) }
     val title = stringResource(bookTitle(book))
     val copied = stringResource(R.string.mutun_copied)
+    LaunchedEffect(items) {
+        val all = items ?: return@LaunchedEffect
+        if (book == Mutun.Book.SHATIBIYYA && marked > 0 && startBayt == marked) {
+            val i = all.indexOfFirst { it is Mutun.Item.Bayt && it.n == marked }
+            if (i >= 0) list.scrollToItem(maxOf(0, i - 1))
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -92,7 +103,7 @@ fun MutunScreen(onBack: () -> Unit) {
             Mutun.Book.values().forEach { b ->
                 FilterChip(
                     selected = b == book,
-                    onClick = { if (b != book) { bookName = b.name; scope.launch { list.scrollToItem(0) } } },
+                    onClick = { if (b != book) { bookName = b.name; marked = 0; scope.launch { list.scrollToItem(0) } } },
                     label = { Text(stringResource(bookShort(b))) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.GreenText),
                 )
@@ -116,7 +127,12 @@ fun MutunScreen(onBack: () -> Unit) {
                         is Mutun.Item.Bayt -> {
                             val plain = Mutun.plain(item.sadr) + " ... " + Mutun.plain(item.ajuz)
                             val ref = stringResource(R.string.mutun_ref, title, num(item.n))
-                            BaytRow(item, Modifier.combinedClickable(onClick = {}, onLongClick = { copyAyah(context, "$plain\n[$ref]", copied) }))
+                            val hit = book == Mutun.Book.SHATIBIYYA && item.n == marked
+                            BaytRow(
+                                item,
+                                Modifier.then(if (hit) Modifier.background(Palette.GreenTint) else Modifier)
+                                    .combinedClickable(onClick = {}, onLongClick = { copyAyah(context, "$plain\n[$ref]", copied) }),
+                            )
                         }
                     }
                 }

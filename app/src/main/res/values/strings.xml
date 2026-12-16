@@ -803,6 +803,9 @@
     <string name="riwaya_diff_kind_letters">الاختلاف في الحروف.</string>
     <string name="riwaya_diff_kind_marks">الحروف واحدة، والاختلاف في الحركات أو علامات الضبط.</string>
     <string name="riwaya_diff_ayah">الآية كاملة</string>
+    <string name="riwaya_diff_bayt">ذكر الإمام الشاطبي هذه الكلمة في حرز الأماني، البيت %1$s، كما بيّنه ابن القاصح في شرحه «سراج القارئ».</string>
+    <string name="riwaya_diff_bayt_and">" و"</string>
+    <string name="riwaya_diff_bayt_open">افتح البيت %1$s</string>
     <string name="mutun_row">المتون: الشاطبية والدرة والطيبة</string>
     <string name="mutun_row_note">نظم القراءات كما في طبعاته المحققة</string>
     <string name="mutun_title">متون القراءات</string>
