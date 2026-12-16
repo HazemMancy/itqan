@@ -38,8 +38,11 @@ object MushafLayout {
     private val MERGED = mapOf((37 to 130) to 3)
 
     sealed interface Line {
-        data class SurahTitle(val surah: Int) : Line
+        /** A surah title; [text] is its title as written in a riwaya Mushaf (null in the Hafs pages, drawn by glyph). */
+        data class SurahTitle(val surah: Int, val text: String? = null) : Line
         data object Basmala : Line
+        /** The basmala as written in a riwaya Mushaf, drawn in that Mushaf's own font. */
+        class RiwayaBasmala(val text: String) : Line
         data object Empty : Line
         class Text(val centered: Boolean, val words: List<Word>) : Line
     }
@@ -67,8 +70,13 @@ object MushafLayout {
                     number = raw.substring(1).toInt()
                     lines = ArrayList(LINES)
                 }
-                'S' -> lines += Line.SurahTitle(raw.substring(2).trim().toInt())
-                'B' -> lines += Line.Basmala
+                'S' -> {
+                    val rest = raw.substring(2).trim()
+                    val cut = rest.indexOf(' ')
+                    lines += if (cut < 0) Line.SurahTitle(rest.toInt())
+                    else Line.SurahTitle(rest.substring(0, cut).toInt(), rest.substring(cut + 1).trim())
+                }
+                'B' -> lines += if (raw.length > 2 && raw.substring(2).isNotBlank()) Line.RiwayaBasmala(raw.substring(2).trim()) else Line.Basmala
                 'E' -> lines += Line.Empty
                 'T', 'C' -> lines += Line.Text(
                     centered = raw[0] == 'C',

@@ -1,11 +1,11 @@
 name: Narrator links pack
 
-# Builds isnad-v2 (v1: the 1.7.1 build), the optional download that tells the hadith page which narrator each name of a chain is, and keeps
+# Builds isnad-v4 (v1: the 1.7.1 build, v2: 1.7.2, v3: a 1.8.0 trial with some wrong "ibn so-and-so" links, never used), the optional download that tells the hadith page which narrator each name of a chain is, and keeps
 # two copies of it in this repository (a prerelease and the branch "resources"). See .github/scripts/isnad.py: a name is
 # linked only when al-Mizzi's Tahdhib al-Kamal settles it (he and his neighbour in the chain list each other, or one lists the other and no one else by that name, in this
 # book); every other name is left unlinked.
-# Source: Tahdhib al-Kamal from the OpenITI corpus (https://github.com/OpenITI), CC BY-NC-SA 4.0, read at a pinned
-# commit; the chains from hadith-v1 and hadith-more-v1, the Taqrib from rijal-v1 (our own releases, checked by SHA-256).
+# Source: Tahdhib al-Kamal from the OpenITI corpus (https://github.com/OpenITI), CC BY-NC-SA 4.0, read from our full copy of it on the branch "resources" (a copy of
+# OpenITI/0750AH at the pinned commit below); the chains from hadith-v1 and hadith-more-v1, the Taqrib from rijal-v1 (our own releases, checked by SHA-256).
 # A published file is never replaced: the run stops if one is already published with other bytes.
 
 on:
@@ -33,10 +33,14 @@ jobs:
       - name: Download the sources at their pinned commits
         run: |
           mkdir -p src
+          # Tahdhib al-Kamal from our own full copy (branch "resources", sources/openiti), first checked against
+          # the SHA-256 of the copy and then against the SHA-256 of OpenITI's original file.
           f=0742Mizzi.TahdhibKamal.Shamela0003722-ara1.mARkdown
-          curl -fsSL --retry 5 -o src/kamal "https://raw.githubusercontent.com/OpenITI/0750AH/$A750/data/0742Mizzi/0742Mizzi.TahdhibKamal/$f"
-          echo "kamal OpenITI/0750AH@$A750 $f" > src/SOURCES.txt
+          curl -fsSL --retry 5 -o src/kamal.gz "https://raw.githubusercontent.com/${{ github.repository }}/resources/sources/openiti/$f.gz"
+          echo "0c58769a3c6b29095de20109495f0cfadd11017b1c6a85b0b2af20db4ad662af  src/kamal.gz" | sha256sum -c
+          gunzip -c src/kamal.gz > src/kamal
           echo "f4f26e71dd9c0c70ef09285fc0b4de8abe3fe586c0eddba19985155df175f58f  src/kamal" | sha256sum -c
+          echo "kamal OpenITI/0750AH@$A750 $f" > src/SOURCES.txt
           base="https://github.com/${{ github.repository }}/releases/download"
           curl -fsSL --retry 5 -o src/hadith-v1.db.gz "$base/hadith-v1/hadith-v1.db.gz"
           curl -fsSL --retry 5 -o src/hadith-more-v1.db.gz "$base/hadith-more-v1/hadith-more-v1.db.gz"
@@ -54,8 +58,8 @@ jobs:
           mkdir -p out
           read -r _ repo file < src/SOURCES.txt
           ISNAD_SOURCE="$file" ISNAD_COMMIT="$repo" python3 -I .github/scripts/isnad.py src/kamal src/hadith-v1.db \
-            src/hadith-more-v1.db src/rijal-v1.db out/isnad-v2.db out/isnad-report.txt "$(nproc)"
-          gzip -9 -n -c out/isnad-v2.db > out/isnad-v2.db.gz
+            src/hadith-more-v1.db src/rijal-v1.db out/isnad-v4.db out/isnad-report.txt "$(nproc)"
+          gzip -9 -n -c out/isnad-v4.db > out/isnad-v4.db.gz
           cat > out/SOURCE-LICENSE.txt <<'TXT'
           Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
           Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/).
@@ -63,17 +67,19 @@ jobs:
             0742Mizzi.TahdhibKamal (Tahdhib al-Kamal fi Asma' al-Rijal, al-Mizzi, ed. Bashar 'Awwad Ma'ruf)
           Changes: page and manuscript marks and footnote numbers removed; cut into entries; the names of the chains of
           hadith-v1 and hadith-more-v1 linked to an entry only where the entries' own lists of teachers and students
-          settle it (see .github/scripts/isnad.py); entries matched to the Taqrib of rijal-v1 where names and book
+          settle it, or where al-Mizzi's own words settle a kin word (abihi, jaddihi), a very long lineage or a
+          nisba he lists under one person only; a name "ibn so-and-so" kept only when it is the son of so-and-so or
+          al-Mizzi's own chapter of those known as "ibn so-and-so" names him (see .github/scripts/isnad.py); entries matched to the Taqrib of rijal-v1 where names and book
           symbols agree. Only the entries named in at least one chain are kept.
           TXT
           cp src/SOURCES.txt out/
-          ( cd out && sha256sum isnad-v2.db.gz isnad-v2.db > SHA256SUMS.txt && cat SHA256SUMS.txt && stat -c '%n %s' isnad-v2.db.gz isnad-v2.db | tee SIZES.txt )
+          ( cd out && sha256sum isnad-v4.db.gz isnad-v4.db > SHA256SUMS.txt && cat SHA256SUMS.txt && stat -c '%n %s' isnad-v4.db.gz isnad-v4.db | tee SIZES.txt )
 
       - name: Check the pack
         run: |
           python3 -I - <<'PY'
           import sqlite3
-          d = sqlite3.connect("out/isnad-v2.db")
+          d = sqlite3.connect("out/isnad-v4.db")
           links = d.execute("SELECT COUNT(*) FROM link").fetchone()[0]
           kamal = d.execute("SELECT COUNT(*) FROM kamal").fetchone()[0]
           mapped = d.execute("SELECT COUNT(*) FROM kamal WHERE narrator IS NOT NULL").fetchone()[0]
@@ -93,9 +99,9 @@ jobs:
           git fetch -q origin resources
           git worktree add -q res origin/resources
           empty=$(printf '' | sha256sum | cut -d' ' -f1)
-          tag=isnad-v2; dir=isnad/v2; name=isnad-v2.db.gz
+          tag=isnad-v4; dir=isnad/v4; name=isnad-v4.db.gz
           if ! gh api "repos/${{ github.repository }}/releases/tags/$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Narrator links v2" \
+            gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Narrator links v4" \
               --notes "Optional download of the Itqan app, built from the OpenITI corpus (CC BY-NC-SA 4.0) by .github/workflows/isnad.yml. The app checks its SHA-256. This is not an app release."
           fi
           want=$(grep " $name\$" out/SHA256SUMS.txt | cut -d' ' -f1)
@@ -109,14 +115,14 @@ jobs:
           cd res
           git add "$dir"
           if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
-          git commit -q -m "Narrator links v2 from al-Mizzi's Tahdhib al-Kamal (OpenITI)"
+          git commit -q -m "Narrator links v4 from al-Mizzi's Tahdhib al-Kamal (OpenITI)"
           git push -q origin HEAD:resources
 
       - name: Check every copy downloads and matches
         run: |
-          want=$(grep " isnad-v2.db.gz\$" out/SHA256SUMS.txt | cut -d' ' -f1)
-          for url in "https://github.com/${{ github.repository }}/releases/download/isnad-v2/isnad-v2.db.gz" \
-                     "https://raw.githubusercontent.com/${{ github.repository }}/resources/isnad/v2/isnad-v2.db.gz"; do
+          want=$(grep " isnad-v4.db.gz\$" out/SHA256SUMS.txt | cut -d' ' -f1)
+          for url in "https://github.com/${{ github.repository }}/releases/download/isnad-v4/isnad-v4.db.gz" \
+                     "https://raw.githubusercontent.com/${{ github.repository }}/resources/isnad/v4/isnad-v4.db.gz"; do
             for i in 1 2 3 4 5 6; do
               got=$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1) && [ "$got" = "$want" ] && break
               sleep 20

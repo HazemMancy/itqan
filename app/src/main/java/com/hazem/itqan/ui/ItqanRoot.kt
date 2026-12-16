@@ -75,6 +75,8 @@ fun ItqanRoot() {
     val store = remember { Store.get(context) }
     val data by store.data.collectAsStateWithLifecycle()
     val quran by produceState<Quran?>(null) { value = Quran.load(context) }
+    // The chosen listening speed holds wherever a recitation starts.
+    LaunchedEffect(Unit) { com.hazem.itqan.listen.AyahPlayer.setSpeed(store.current.settings.listenSpeed) }
 
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var overlay by rememberSaveable { mutableStateOf(Overlay.NONE) }
@@ -217,7 +219,7 @@ fun ItqanRoot() {
         Overlay.MUSHAF -> {
             SafeArea {
                 androidx.compose.runtime.key(mushafSearchTurn) {
-                    MushafScreen(q, store, onBack = { overlay = Overlay.NONE; mushafSearch = null }, onRecite = { mushafSearch = null; openRecite(it, false) }, search = mushafSearch)
+                    MushafHost(q, store, onBack = { overlay = Overlay.NONE; mushafSearch = null }, onRecite = { mushafSearch = null; openRecite(it, false) }, search = mushafSearch)
                 }
             }
             return

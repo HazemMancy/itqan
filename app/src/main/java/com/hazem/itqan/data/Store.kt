@@ -40,6 +40,8 @@ data class Settings(
     val reciter: String = "ar.husary",
     val ayahRepeat: Int = 3,
     val rangeRepeat: Int = 1,
+    /** Listening speed in tenths: 7 (×0.7) to 15 (×1.5), 10 for the reciter's own pace. */
+    val listenSpeed: Int = 10,
     /** The Mushaf shows two facing pages in landscape or on a tablet. */
     val mushafTwoPages: Boolean = true,
     /** In landscape or on a tablet: each page fills its width (scrolling down the page) instead of fitting whole. */
@@ -56,6 +58,11 @@ data class Settings(
     val accurateAgreed: Boolean = false,
     /** The Mushaf page last open. */
     val lastMushafPage: Int = 1,
+    /**
+     * The riwaya the Mushaf shows: "hafs" (the default Madinah Mushaf) or one of the King Fahd Complex riwayat Mushafs
+     * of [com.hazem.itqan.mushaf.RiwayatData] (downloaded on first use).
+     */
+    val mushafRiwaya: String = "hafs",
     /** Download the whole Mushaf (all page fonts) on its own; off once the reader pauses it. */
     val mushafAutoDownload: Boolean = true,
     /** The memorization goal, if one is set. */
@@ -321,6 +328,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("reciter", s.reciter)
                 put("ayahRepeat", s.ayahRepeat)
                 put("rangeRepeat", s.rangeRepeat)
+                put("listenSpeed", s.listenSpeed)
                 put("mushafTwoPages", s.mushafTwoPages)
                 put("mushafFitWidth", s.mushafFitWidth)
                 put("mushafNight", s.mushafNight)
@@ -329,6 +337,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("accurateOn", s.accurateCheck)
                 put("accurateAgreed", s.accurateAgreed)
                 put("lastMushafPage", s.lastMushafPage)
+                put("mushafRiwaya", s.mushafRiwaya)
                 put("mushafAutoDownload", s.mushafAutoDownload)
                 put("theme", s.theme.name)
                 put("salah", encodeSalah(s.salah))
@@ -385,6 +394,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 reciter = s.optString("reciter", "ar.husary").ifBlank { "ar.husary" },
                 ayahRepeat = s.optInt("ayahRepeat", 3).coerceIn(1, 20),
                 rangeRepeat = s.optInt("rangeRepeat", 1).coerceIn(1, 20),
+                listenSpeed = s.optInt("listenSpeed", 10).coerceIn(AyahSpeed.MIN, AyahSpeed.MAX),
                 mushafTwoPages = s.optBoolean("mushafTwoPages", true),
                 mushafFitWidth = s.optBoolean("mushafFitWidth", true),
                 mushafNight = s.optBoolean("mushafNight", false),
@@ -393,6 +403,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 accurateCheck = s.optBoolean("accurateOn", true),
                 accurateAgreed = s.optBoolean("accurateAgreed", false),
                 lastMushafPage = s.optInt("lastMushafPage", 1).coerceIn(1, Mushaf.PAGES),
+                mushafRiwaya = s.optString("mushafRiwaya", "hafs").ifBlank { "hafs" },
                 mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
                 theme = ThemeMode.entries.firstOrNull { it.name == s.optString("theme") } ?: ThemeMode.SYSTEM,
                 salah = decodeSalah(s.optJSONObject("salah") ?: JSONObject()),

@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
+import com.hazem.itqan.data.AyahSpeed
 import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
@@ -62,6 +63,7 @@ fun reciterName(r: Reciter): String = if (isArabic()) r.nameAr else r.nameEn
 /** Plays [ayahs] with the reciter and repeats from the settings. */
 fun playAyahs(context: android.content.Context, quran: Quran, store: Store, ayahs: List<AyahRef>) {
     val s = store.current.settings
+    AyahPlayer.setSpeed(s.listenSpeed)
     AyahPlayer.play(context, quran, AyahPlayer.Plan(ayahs, s.reciter, s.ayahRepeat, s.rangeRepeat))
 }
 
@@ -73,6 +75,7 @@ fun ListenDialog(quran: Quran, store: Store, passage: Passage, onDismiss: () -> 
     var reciter by remember { mutableStateOf(s.reciter) }
     var ayahRepeat by remember { mutableIntStateOf(s.ayahRepeat) }
     var rangeRepeat by remember { mutableIntStateOf(s.rangeRepeat) }
+    var speed by remember { mutableIntStateOf(s.listenSpeed) }
     var from by remember { mutableIntStateOf(passage.fromAyah) }
     var to by remember { mutableIntStateOf(passage.toAyah) }
     var pickReciter by remember { mutableStateOf(false) }
@@ -110,12 +113,15 @@ fun ListenDialog(quran: Quran, store: Store, passage: Passage, onDismiss: () -> 
                 Choices(listOf(1, 3, 5, 10), ayahRepeat) { ayahRepeat = it }
                 Label(stringResource(R.string.listen_range_repeat))
                 Choices(listOf(1, 2, 3, 5), rangeRepeat) { rangeRepeat = it }
+                Label(stringResource(R.string.listen_speed))
+                SpeedStepper(speed) { speed = it }
                 Text(stringResource(R.string.listen_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                store.updateSettings { it.copy(reciter = reciter, ayahRepeat = ayahRepeat, rangeRepeat = rangeRepeat) }
+                store.updateSettings { it.copy(reciter = reciter, ayahRepeat = ayahRepeat, rangeRepeat = rangeRepeat, listenSpeed = speed) }
+                AyahPlayer.setSpeed(speed)
                 val ayahs = (from..to).map { AyahRef(passage.surah, it) }
                 AyahPlayer.play(context, quran, AyahPlayer.Plan(ayahs, reciter, ayahRepeat, rangeRepeat))
                 onDismiss()
@@ -165,6 +171,23 @@ private fun Stepper(value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
     }
 }
 
+/** The speed, ×0.7 to ×1.5, a tenth at a time. */
+@Composable
+private fun SpeedStepper(value: Int, onChange: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Palette.Card, RoundedCornerShape(12.dp)).border(1.dp, Palette.Line, RoundedCornerShape(12.dp)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = { onChange(value - 1) }, enabled = value > AyahSpeed.MIN) { Text("−", style = MaterialTheme.typography.titleLarge, color = Palette.GreenText) }
+        Text(speedLabel(value), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        TextButton(onClick = { onChange(value + 1) }, enabled = value < AyahSpeed.MAX) { Text("+", style = MaterialTheme.typography.titleLarge, color = Palette.GreenText) }
+    }
+}
+
+/** "×1.0", in Arabic digits in Arabic. */
+@Composable
+fun speedLabel(tenths: Int): String = "×" + localDigits(AyahSpeed.label(tenths), isArabic()).let { if (isArabic()) it.replace('.', '٫') else it }
+
 @Composable
 private fun Choices(values: List<Int>, selected: Int, onPick: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -185,8 +208,10 @@ private fun Choices(values: List<Int>, selected: Int, onPick: (Int) -> Unit) {
 
 /** While a recitation plays: which ayah and repeat, and a Stop button. Shows playback errors too. */
 @Composable
-fun ListenBar(quran: Quran, showSurah: Boolean, modifier: Modifier = Modifier) {
+fun ListenBar(quran: Quran, store: Store, showSurah: Boolean, modifier: Modifier = Modifier) {
     val st by AyahPlayer.state.collectAsStateWithLifecycle()
+    val speed by AyahPlayer.speed.collectAsStateWithLifecycle()
+    var pickSpeed by remember { mutableStateOf(false) }
     when (val s = st) {
         is AyahPlayer.State.Playing -> Row(
             modifier
@@ -207,6 +232,23 @@ fun ListenBar(quran: Quran, showSurah: Boolean, modifier: Modifier = Modifier) {
                     color = Palette.GreenText,
                 )
                 if (s.rounds > 1) Text(stringResource(R.string.listen_round, num(s.round), num(s.rounds)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
+            Box {
+                TextButton(onClick = { pickSpeed = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+                    Text(speedLabel(speed), style = MaterialTheme.typography.labelLarge, color = Palette.GreenText)
+                }
+                androidx.compose.material3.DropdownMenu(expanded = pickSpeed, onDismissRequest = { pickSpeed = false }) {
+                    AyahSpeed.ALL.forEach { v ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(speedLabel(v), color = if (v == speed) Palette.GreenText else Palette.Ink) },
+                            onClick = {
+                                pickSpeed = false
+                                AyahPlayer.setSpeed(v)
+                                store.updateSettings { it.copy(listenSpeed = v) }
+                            },
+                        )
+                    }
+                }
             }
             IconButton(onClick = { AyahPlayer.stop() }, modifier = Modifier.background(Palette.Card, CircleShape)) {
                 Icon(ItqanIcons.Stop, contentDescription = stringResource(R.string.listen_stop), tint = Palette.GreenText)

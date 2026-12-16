@@ -39,7 +39,7 @@ class NarratorTest {
 
     private fun name(pos: Int, at: Int, len: Int, lead: Boolean = false) = ChainName(pos, at, len, lead, pos, "", null)
 
-    /** The words of Bukhari 1's chain as the narrator-links pack stores them (isnad-v2: at, len of each settled name). */
+    /** The words of Bukhari 1's chain as the narrator-links pack stores them (isnad-v4: at, len of each settled name). */
     @Test
     fun placesTheSettledNamesInTheText() {
         val links = listOf(name(0, 1, 5), name(1, 8, 1), name(2, 11, 4), name(3, 17, 4), name(4, 23, 4), name(5, 29, 3))

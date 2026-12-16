@@ -401,6 +401,7 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                         is MushafLayout.Line.SurahTitle -> drawTitle(canvas, title, line.surah, geo, row)
                         MushafLayout.Line.Basmala -> drawBasmala(canvas, title, geo, row)
                         MushafLayout.Line.Empty -> Unit
+                        is MushafLayout.Line.RiwayaBasmala -> Unit
                     }
                 }
             }

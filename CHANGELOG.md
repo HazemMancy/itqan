@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.0
+
+- The Mushaf in seven more riwayat, from the King Fahd Complex's own Mushafs: Shu'ba from 'Asim, Warsh and Qalun from Nafi', al-Bazzi and Qunbul from Ibn Kathir, al-Duri and al-Susi from Abu 'Amr. Tap the riwaya button beside the surah name to switch; Hafs stays the default. Each riwaya is about 0.6 MB, downloaded the first time it opens (or from Settings, Downloads) from Itqan's repository, with the Complex's own font and page layout, and checked against its SHA-256. Hold an ayah to copy or share it in that riwaya.
+- Recitation speed: ×0.7 to ×1.5, a tenth at a time, in the Listen dialog and on the bar while a recitation plays. The reciter's pitch stays the same, and the speed you choose is kept.
+- Narrators of the chains: some "ibn so-and-so" names were linked to the wrong man (a grandson, a brother or a namesake). Such a name now stays linked only when the narrator is the son of so-and-so, or al-Mizzi's own chapter of those known as "ibn so-and-so" names him; where that chapter names everyone it means, it alone decides. "His father" and "his grandfather" now follow the narrator's lineage as al-Mizzi gives it, and more long lineages and single-narrator nisbas are linked. Tahdhib al-Kamal is now read from Itqan's own copy. The narrator links pack (8 MB) downloads again once.
+- The surah name in the Mushaf's top bar stays on one line beside the riwaya button.
+- Five new recitations, ayah by ayah: Al-Husary (mujawwad), Al-Husary (al-Mu'allim), Abdul Basit (mujawwad), Al-Minshawi (mujawwad) and Mahmoud Ali Al-Banna. They download from Itqan's own repository, each ayah checked against its SHA-256, and can be downloaded whole from Settings > Downloads.
+- The whole-surah recordings (14, riwayat included) come in 1.8.1.
+
 ## 1.7.2
 
 - Narrators of the chains: a wider and safer reading of al-Mizzi's Tahdhib al-Kamal (both his teacher and student lists, and the chain's own "يعني" and "هو"). Confirmed names per book went from 58.5–73.8% to 74.6–86.1% (about 80% of all chain names in the nine books). A name is still coloured only when one narrator in al-Mizzi is the student of the man after him and the teacher of the man before him in that chain; every other name stays plain.

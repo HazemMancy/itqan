@@ -1,0 +1,449 @@
+package com.hazem.itqan.ui
+
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hazem.itqan.R
+import com.hazem.itqan.data.AyahText
+import com.hazem.itqan.data.Mushaf
+import com.hazem.itqan.data.Passage
+import com.hazem.itqan.data.Quran
+import com.hazem.itqan.data.SinglePack
+import com.hazem.itqan.data.Store
+import com.hazem.itqan.mushaf.MushafFonts
+import com.hazem.itqan.mushaf.MushafLayout
+import com.hazem.itqan.mushaf.Riwaya
+import com.hazem.itqan.mushaf.RiwayatData
+import com.hazem.itqan.recite.AyahRef
+import com.hazem.itqan.ui.theme.LocalNightPage
+import com.hazem.itqan.ui.theme.Palette
+import com.hazem.itqan.ui.theme.QuranStyle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+
+/**
+ * The Mushaf in the riwaya the reader chose: the default Hafs Mushaf, or one of the King Fahd Complex riwayat Mushafs
+ * ([RiwayatData]). A search from the Quran tab always opens the Hafs pages, where the search's ayahs are.
+ */
+@Composable
+fun MushafHost(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit, search: String? = null) {
+    val data by store.data.collectAsStateWithLifecycle()
+    var picking by remember { mutableStateOf(false) }
+    val riwaya = if (search == null) RiwayatData.of(data.settings.mushafRiwaya) else null
+    if (riwaya == null) {
+        MushafScreen(quran, store, onBack, onRecite, search, onPickRiwaya = { picking = true })
+    } else {
+        androidx.compose.runtime.key(riwaya.id) {
+            RiwayaMushafScreen(quran, store, riwaya, onBack, onPickRiwaya = { picking = true })
+        }
+    }
+    if (picking) {
+        RiwayaPicker(data.settings.mushafRiwaya, onDismiss = { picking = false }) { id ->
+            picking = false
+            store.updateSettings { it.copy(mushafRiwaya = id) }
+        }
+    }
+}
+
+/** The button in the Mushaf's top bar that names the riwaya shown ("حفص") and opens the choice of riwaya. */
+@Composable
+internal fun RiwayaButton(riwaya: Riwaya?, onClick: () -> Unit) {
+    val label = riwaya?.let { if (isArabic()) it.shortAr else it.shortEn } ?: stringResource(R.string.riwaya_hafs_short)
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 6.dp)) {
+        Text(label, color = Palette.GoldText, maxLines = 1)
+    }
+}
+
+/** The choice of riwaya: Hafs (always on the phone) and the seven King Fahd Complex Mushafs, each a small download. */
+@Composable
+private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { RiwayatData.RIWAYAT.forEach { it.pack.refresh(context) } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.riwaya_title)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 480.dp)) {
+                item {
+                    Text(stringResource(R.string.riwaya_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(bottom = 6.dp))
+                    PickerRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), current == RiwayatData.HAFS) { onPick(RiwayatData.HAFS) }
+                }
+                items(RiwayatData.RIWAYAT) { r ->
+                    val state by r.pack.state.collectAsStateWithLifecycle()
+                    val note = when (val s = state) {
+                        SinglePack.State.Ready -> stringResource(R.string.riwaya_ready)
+                        is SinglePack.State.Downloading -> stringResource(R.string.dl_state_running, num((s.fraction * 100).toInt().coerceIn(0, 100)))
+                        else -> stringResource(R.string.riwaya_download_size, num(r.pack.downloadMb))
+                    }
+                    PickerRow(if (isArabic()) r.nameAr else r.nameEn, note, current == r.id) {
+                        r.pack.ensure(context)
+                        onPick(r.id)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
+    )
+}
+
+@Composable
+private fun PickerRow(title: String, note: String, on: Boolean, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = if (on) Palette.GreenText else Palette.Ink)
+                Text(note, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
+            if (on) Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.GreenText)
+        }
+        HorizontalDivider(color = Palette.Line)
+    }
+}
+
+/**
+ * A riwaya Mushaf page by page, as the King Fahd Complex prints it: 604 pages of 15 lines in the Complex's font for
+ * that riwaya. It is for reading: holding (or tapping) an ayah shows it with buttons to copy or share it. Listening,
+ * reciting, tafsir and search stay with the Hafs Mushaf, whose text and audio they follow.
+ */
+@Composable
+private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBack: () -> Unit, onPickRiwaya: () -> Unit) {
+    val context = LocalContext.current
+    val config = LocalConfiguration.current
+    val data by store.data.collectAsStateWithLifecycle()
+    val wide = wideScreen(config)
+    val fit = wide && data.settings.mushafFitWidth
+    val night = data.settings.mushafNight
+    val packState by riwaya.pack.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { riwaya.pack.refresh(context) }
+    val loaded by produceState<RiwayatData.Loaded?>(null, packState) {
+        value = if (packState == SinglePack.State.Ready) RiwayatData.load(context, riwaya) else null
+    }
+    var page by rememberSaveable { mutableIntStateOf(store.current.settings.lastMushafPage.coerceIn(1, Mushaf.PAGES)) }
+    var shown by remember { mutableStateOf<AyahRef?>(null) }
+    var goTo by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val pager = rememberPagerState(initialPage = page - 1) { Mushaf.PAGES }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.distinctUntilChanged().collect { i ->
+            page = i + 1
+            if (store.current.settings.lastMushafPage != page) store.updateSettings { it.copy(lastMushafPage = page) }
+        }
+    }
+    val name = if (isArabic()) riwaya.nameAr else riwaya.nameEn
+    val surah = loaded?.surahOn(page)
+
+    CompositionLocalProvider(LocalNightPage provides night) {
+        Column(Modifier.fillMaxSize().background(if (night && Palette.dark) Color.Black else Palette.Cream)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = if (wide) 4.dp else 8.dp, vertical = if (wide) 0.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        surah?.let { stringResource(R.string.surah_name, surahLabel(quran.surah(it))) } ?: stringResource(R.string.riwaya_mushaf),
+                        style = if (wide) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                    )
+                    if (!wide) Text(stringResource(R.string.riwaya_of, name), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, maxLines = 1)
+                }
+                RiwayaButton(riwaya, onPickRiwaya)
+                if (wide) FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
+                NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
+                if (loaded != null) TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
+            }
+            val l = loaded
+            if (l == null) {
+                RiwayaDownload(riwaya, packState, Modifier.weight(1f).fillMaxWidth())
+            } else {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            if (fit) {
+                                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                                    RiwayaPage(l, i + 1, Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), fitWidth = true) { shown = it }
+                                }
+                            } else {
+                                RiwayaPage(l, i + 1, Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 4.dp)) { shown = it }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val l = loaded
+    shown?.let { ref -> if (l != null) RiwayaAyahDialog(quran, l, ref) { shown = null } }
+    if (goTo && l != null) {
+        AlertDialog(
+            onDismissRequest = { goTo = false },
+            title = { Text(stringResource(R.string.mushaf_goto_surah)) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                    items(quran.surahs) { s ->
+                        val p = l.surahPages[s.number - 1]
+                        Column(Modifier.fillMaxWidth().clickable {
+                            goTo = false
+                            page = p
+                            scope.launch { pager.scrollToPage(p - 1) }
+                        }) {
+                            Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(num(s.number) + ". " + surahLabel(s), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                Text(stringResource(R.string.mushaf_page, num(p)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                            }
+                            HorizontalDivider(color = Palette.Line)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { goTo = false }) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
+        )
+    }
+}
+
+/** The riwaya's Mushaf isn't on the phone yet: its size, the download and its progress. */
+@Composable
+private fun RiwayaDownload(riwaya: Riwaya, state: SinglePack.State, modifier: Modifier) {
+    val context = LocalContext.current
+    val name = if (isArabic()) riwaya.nameAr else riwaya.nameEn
+    Column(modifier.padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.riwaya_mushaf_of, name), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        when (state) {
+            is SinglePack.State.Downloading -> {
+                Text(
+                    if (state.unpacking) stringResource(R.string.dl_state_preparing)
+                    else stringResource(R.string.dl_state_running, num((state.fraction * 100).toInt().coerceIn(0, 100))),
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+                )
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(progress = { state.fraction }, color = Palette.GreenText, modifier = Modifier.fillMaxWidth(0.7f))
+            }
+            SinglePack.State.Ready -> CircularProgressIndicator(color = Palette.GreenText, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+            else -> {
+                Text(
+                    stringResource(R.string.riwaya_download_note, num(riwaya.pack.downloadMb)),
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, textAlign = TextAlign.Center,
+                )
+                if (state is SinglePack.State.Failed) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.riwaya_failed), style = MaterialTheme.typography.bodySmall, color = Palette.Red, textAlign = TextAlign.Center)
+                }
+                Spacer(Modifier.height(14.dp))
+                Button(onClick = { riwaya.pack.ensure(context) }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green)) {
+                    Icon(ItqanIcons.Download, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(if (state is SinglePack.State.Failed) R.string.retry else R.string.riwaya_download))
+                }
+            }
+        }
+    }
+}
+
+/** One page of a riwaya Mushaf: the 15 lines as printed, scaled to the space, with the page number below. */
+@Composable
+private fun RiwayaPage(loaded: RiwayatData.Loaded, page: Int, modifier: Modifier, fitWidth: Boolean = false, onAyah: (AyahRef) -> Unit) {
+    val night = LocalNightPage.current
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val tap by rememberUpdatedState(onAyah)
+    val pageLayout = loaded.pages[page - 1]
+    val face = loaded.face
+    Column(
+        modifier.background(Palette.page(night) { Palette.Card }, RoundedCornerShape(16.dp))
+            .border(1.dp, if (night) NightBorder else Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BoxWithConstraints(if (fitWidth) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth()) {
+            val w = constraints.maxWidth.toFloat()
+            val h = if (fitWidth) 0f else constraints.maxHeight.toFloat()
+            val geo = remember(pageLayout, face, w, h, fitWidth) { layoutPage(pageLayout, face, w, h, fitWidth) }
+            val ink = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face } }
+            val frame = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = MushafFonts.titles(context) } }
+            Canvas(
+                (if (fitWidth) Modifier.fillMaxWidth().height(with(density) { geo.height.toDp() }) else Modifier.fillMaxSize())
+                    .pointerInput(geo) {
+                        detectTapGestures(
+                            onLongPress = { pos -> geo.ayahAt(pos.x, pos.y)?.let { haptic.performHapticFeedback(HapticFeedbackType.LongPress); tap(it) } },
+                            onTap = { pos -> geo.ayahAt(pos.x, pos.y)?.let { tap(it) } },
+                        )
+                    },
+            ) {
+                Palette.page(night) {
+                    drawIntoCanvas { c ->
+                        val canvas = c.nativeCanvas
+                        ink.typeface = face
+                        for (row in geo.rows) {
+                            when (val line = row.line) {
+                                is MushafLayout.Line.Text -> {
+                                    ink.textSize = geo.textSize
+                                    for (p in row.words) {
+                                        ink.color = (if (p.word.marker) Palette.Marker else Palette.Ink).toArgb()
+                                        canvas.drawText(p.word.glyph, p.left, row.baseline, ink)
+                                    }
+                                }
+                                is MushafLayout.Line.SurahTitle -> drawRiwayaTitle(canvas, frame, ink, line.text ?: "", geo, row)
+                                is MushafLayout.Line.RiwayaBasmala -> drawRiwayaBasmala(canvas, ink, line.text, geo, row)
+                                MushafLayout.Line.Basmala -> Unit
+                                MushafLayout.Line.Empty -> Unit
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text(num(page), style = MaterialTheme.typography.labelMedium, color = Palette.page(night) { Palette.PageLabel })
+    }
+}
+
+/** A riwaya's surah title: the ornamented frame across the line, the title as that Mushaf writes it inside. */
+private fun drawRiwayaTitle(canvas: android.graphics.Canvas, frame: Paint, ink: Paint, text: String, geo: PageGeometry, row: PlacedRow) {
+    val glyph = MushafLayout.TITLE_FRAME.toString()
+    frame.textSize = 100f
+    val b = Rect()
+    frame.getTextBounds(glyph, 0, glyph.length, b)
+    val cx = geo.left + geo.width / 2f
+    val cy = row.top + row.height / 2f
+    var boxW = geo.width * 0.6f
+    var boxH = row.height * 0.6f
+    if (b.width() > 0 && b.height() > 0) {
+        val size = minOf(geo.width * 0.98f / b.width(), row.height * 0.92f / b.height()) * 100f
+        frame.textSize = size
+        frame.color = Palette.Frame.toArgb()
+        drawCentered(canvas, frame, glyph, cx, cy)
+        boxW = b.width() * size / 100f * 0.5f
+        boxH = b.height() * size / 100f * 0.62f
+    }
+    if (text.isEmpty()) return
+    ink.textSize = 100f
+    ink.getTextBounds(text, 0, text.length, b)
+    if (b.width() == 0 || b.height() == 0) return
+    ink.textSize = minOf(boxW / b.width(), boxH / b.height(), geo.textSize / 100f) * 100f
+    ink.color = Palette.Ink.toArgb()
+    drawCentered(canvas, ink, text, cx, cy)
+}
+
+/** A riwaya's basmala, in that Mushaf's font, in the middle of its line. */
+private fun drawRiwayaBasmala(canvas: android.graphics.Canvas, ink: Paint, text: String, geo: PageGeometry, row: PlacedRow) {
+    ink.textSize = 100f
+    val b = Rect()
+    ink.getTextBounds(text, 0, text.length, b)
+    if (b.width() == 0 || b.height() == 0) return
+    ink.textSize = minOf(geo.width * 0.7f / b.width() * 100f, row.height * 0.9f / b.height() * 100f, geo.textSize)
+    ink.color = Palette.Ink.toArgb()
+    drawCentered(canvas, ink, text, geo.left + geo.width / 2f, row.top + row.height / 2f)
+}
+
+/**
+ * An ayah of a riwaya Mushaf, as that Mushaf writes it, with buttons to copy or share it with its surah, number and
+ * riwaya: "… ﴿٥﴾" then "[سورة البقرة، الآية ٥، برواية ورش عن نافع]". The number is the riwaya's own count of the ayah.
+ */
+@Composable
+private fun RiwayaAyahDialog(quran: Quran, loaded: RiwayatData.Loaded, ref: AyahRef, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val riwaya = loaded.riwaya
+    val name = if (isArabic()) riwaya.nameAr else riwaya.nameEn
+    val text = remember(ref) { loaded.ayahText(ref.surah, ref.ayah) }
+    val body = text + " " + AyahText.number(ref.ayah)
+    val source = stringResource(R.string.riwaya_share_ref, surahLabel(quran.surah(ref.surah)), num(ref.ayah), name)
+    val full = "$body\n[$source]"
+    val copied = stringResource(R.string.ayah_copied)
+    val shareTitle = stringResource(R.string.ayah_share)
+    val family = remember(loaded) { FontFamily(androidx.compose.ui.text.font.Typeface(loaded.face)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.mushaf_ayah_title, surahLabel(quran.surah(ref.surah)), num(ref.ayah))) },
+        text = {
+            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.riwaya_of, name), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(6.dp))
+                Text(text, style = QuranStyle.copy(fontFamily = family, fontSize = 24.sp, lineHeight = 52.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            Row {
+                TextButton(onClick = { copyAyah(context, full, copied); onDismiss() }) {
+                    Icon(ItqanIcons.Copy, contentDescription = null, tint = Palette.GreenText)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.ayah_copy), color = Palette.GreenText)
+                }
+                TextButton(onClick = { shareAyah(context, full, shareTitle); onDismiss() }) {
+                    Icon(ItqanIcons.Share, contentDescription = null, tint = Palette.GreenText)
+                    Spacer(Modifier.width(6.dp))
+                    Text(shareTitle, color = Palette.GreenText)
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Palette.Muted) } },
+    )
+}

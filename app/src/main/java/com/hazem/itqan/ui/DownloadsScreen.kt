@@ -42,6 +42,7 @@ import com.hazem.itqan.data.SinglePack
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.hadith.HadithData
 import com.hazem.itqan.hadith.IsnadData
+import com.hazem.itqan.mushaf.RiwayatData
 import com.hazem.itqan.hadith.RijalData
 import com.hazem.itqan.hadith.RijalMore
 import com.hazem.itqan.hadith.SharhData
@@ -99,7 +100,7 @@ class DlEntry(
 
 /** Every resource the app downloads, in the sections of the Downloads page. */
 object Downloads {
-    private fun SinglePack.entry(key: String, title: @Composable () -> String) = DlEntry(
+    private fun SinglePack.entry(key: String, onDelete: ((Context) -> Unit)? = null, title: @Composable () -> String) = DlEntry(
         key, title, downloadMb,
         state.map {
             when (it) {
@@ -109,7 +110,7 @@ object Downloads {
                 is SinglePack.State.Failed -> Dl.Failed(it.message)
             }
         },
-        refresh = { refresh(it) }, start = { ensure(it) }, delete = { delete(it) },
+        refresh = { refresh(it) }, start = { ensure(it) }, delete = { c -> onDelete?.invoke(c) ?: delete(c) },
     )
 
     fun quran(context: Context, store: Store): List<DlEntry> {
@@ -128,6 +129,11 @@ object Downloads {
             },
             refresh = { MushafDownload.refresh(it) }, start = { MushafDownload.start(it) }, pause = { MushafDownload.pause(it) },
         ),
+    ) + RiwayatData.RIWAYAT.map { r ->
+        r.pack.entry("riwaya-${r.id}", onDelete = { c -> RiwayatData.delete(c, r) }) {
+            stringResource(R.string.dl_riwaya, if (isArabic()) r.nameAr else r.nameEn)
+        }
+    } + listOf(
         DlEntry(
             "engine", { stringResource(R.string.dl_engine) }, ReciteEngine.FIRST_DOWNLOAD_MB,
             ReciteEngine.state.map {
@@ -370,7 +376,7 @@ fun DownloadsScreen(quran: Quran, store: Store, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { askReciters = false },
             containerColor = Palette.Card,
-            title = { Text(stringResource(R.string.dl_reciters_confirm_title)) },
+            title = { Text(stringResource(R.string.dl_reciters_confirm_title, num(AyahPlayer.RECITERS.size))) },
             text = {
                 Text(
                     stringResource(R.string.dl_reciters_confirm, num(knownGb), localDigits("%.1f".format(java.util.Locale.US, freeGb), isArabic())),
