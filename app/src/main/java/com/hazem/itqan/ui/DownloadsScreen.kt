@@ -303,9 +303,11 @@ fun DownloadsScreen(quran: Quran, store: Store, onBack: () -> Unit) {
     var skipConsent by remember { mutableStateOf<(() -> Unit)?>(null) }
     var askReciters by remember { mutableStateOf(false) }
 
+    // Only the entries that ask for a licence first wait for it; the rest download straight away. Since 1.9.0 no entry
+    // asks (the accurate model is gone), and "first { it.consent }" on an empty match crashed the app here.
     fun downloadAll() {
-        val accurate = books.first { it.consent }
-        if (!agreed && states[accurate.key] != Dl.Ready) {
+        val needConsent = books.filter { it.consent && states[it.key] != Dl.Ready }
+        if (!agreed && needConsent.isNotEmpty()) {
             askConsent = { agreeAccurate(store, context); DownloadAll.run(context, books) }
             skipConsent = { DownloadAll.run(context, books.filter { !it.consent }) }
         } else DownloadAll.run(context, books)
