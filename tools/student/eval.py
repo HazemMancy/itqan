@@ -100,7 +100,7 @@ class Model:
         so.intra_op_num_threads = threads
         so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         self.sess = ort.InferenceSession(path, so, providers=["CPUExecutionProvider"])
-        self.kind = "hisnpad" if name.startswith("hisnpad") else "hisn" if name.startswith("hisn") else "muaalem" if name.startswith("muaalem") else "student"
+        self.kind = "hisnpad" if name.startswith("hisnpad") else "hisn" if name.startswith(("hisn", "app")) else "muaalem" if name.startswith("muaalem") else "student"
         self.inputs = {i.name: i for i in self.sess.get_inputs()}
         self.size_mb = os.path.getsize(path) / 1e6
 
@@ -328,7 +328,7 @@ def edits(a, b):
 # ------------------------------------------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--models", nargs="+", required=True, help="name=path; names start with hisn, hisnpad, muaalem, student or mix")
+    ap.add_argument("--models", nargs="+", required=True, help="name=path; names start with hisn, hisnpad, app (a model fed as the app feeds HisnLabs), muaalem, student or mix")
     ap.add_argument("--vocab")
     ap.add_argument("--quran")
     ap.add_argument("--clips", required=True)

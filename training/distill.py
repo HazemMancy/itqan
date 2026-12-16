@@ -1,44 +1,67 @@
-"""Distil Quran Muaalem (the teacher, ~600M weights) into a phone-sized student for Itqan.
+"""Distil Quran Muaalem (the teacher, ~600M weights) into a phone-sized student for Itqan: round 2.
 
-Teacher: the phoneme level of obadx/muaalem-model-v3_2 (Wav2Vec2-BERT encoder + Linear head), loaded the same way as
-tools/muaalem/export.py. Student: the encoder of tarteel-ai/whisper-base-ar-quran (Whisper base, ~20M weights, already
+Teacher: the phoneme level of obadx/muaalem-model-v3_2 (Wav2Vec2-BERT encoder + Linear head), the original model in
+full precision (float32), loaded from Itqan's own copy in the prerelease "muaalem-src-v1" (made by the workflow
+"Muaalem original copy"). Student: the encoder of tarteel-ai/whisper-base-ar-quran (Whisper base, ~20M weights, already
 tuned on Quran recitation, Apache 2.0) with a new Linear head over the teacher's phoneme vocabulary. Both give one frame
 every 20 ms, so the student learns the teacher's full per-frame distribution (KL divergence) plus a CTC loss on the
 teacher's best reading.
 
-Two stages, each resumable after a disconnect (everything is saved under --work, e.g. a Google Drive folder):
-  label   stream recitations from the Hugging Face dataset tarteel-ai/everyayah, run the teacher, save shards of
-          (audio, teacher log-probabilities) to --work/shards/shard-00000.pt ...
-  train   train the student on the shards, saving --work/ckpt/last.pt every --save-every steps
-  export  write --work/export/student-int8.onnx (+ fp32) and student-vocab.json for the app
-  all     label, then train, then export
+What changed from round 1 (student-src-v1):
+  - the teacher runs in float32, not float16, and comes from our repository, not from Hugging Face;
+  - the teacher always hears the clean recitation, and the student hears the same recitation made harder: background
+    noise of several kinds (white, pink, brown, hum, other voices), a phone line (narrow band, 8 kHz, mu-law), a small
+    room's echo, a quieter or louder voice, a higher or lower voice and a faster or slower reading, so it learns to give
+    the clean reading from noisy or phone audio;
+  - the student is fed exactly as the app feeds its tashkeel model (HarakatModel.kt): 0.4 s of silence on each side and
+    no padding to 30 s, up to 28 s of recitation; the training batch hides the padding between clips from attention, so
+    a clip alone reads the same as in a batch;
+  - more recitations and steps by default.
 
-The student takes Whisper log-mel features [1, 80, frames] (the same front end as Itqan's fast check, LogMel.kt) and
+Stages, each resumable after a disconnect (everything is saved under --work, e.g. a Google Drive folder):
+  label    stream recitations from the Hugging Face dataset tarteel-ai/everyayah, run the teacher, save shards of
+           (audio, teacher log-probabilities) to --work/shards/shard-00000.pt ...
+  train    train the student on the shards, saving --work/ckpt/last.pt every --save-every steps
+  export   write --work/export/student-int8.onnx (+ fp32) and student-vocab.json for the app
+  publish  upload --work/export as itqan-student-v2.zip to the prerelease "student-src-v2" (needs GITHUB_TOKEN)
+  all      label, then train, then export
+
+The student takes Whisper log-mel features [1, 80, frames] (the same front end as Itqan's tashkeel check, LogMel.kt) and
 returns log-probabilities [1, frames/2, vocab].
 
-python distill.py all --work /content/drive/MyDrive/itqan-distill --clips 20000
+python distill.py all --work /content/drive/MyDrive/itqan-distill-v2 --clips 30000 --steps 24000
 python distill.py all --work /tmp/smoke --smoke        # a few clips and steps, to check the code runs
 """
 import argparse
 import glob
+import hashlib
 import json
 import math
 import os
 import random
 import sys
+import tempfile
 import time
+import urllib.error
+import urllib.request
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 from torch import nn
 
+REPO = "HazemMancy/itqan"
+TEACHER_TAG = "muaalem-src-v1"
 TEACHER_ID = "obadx/muaalem-model-v3_2"
 TEACHER_REV = "5e1a7220bb4ff2f2db9072f4053cf2894c4255d3"
 STUDENT_ID = "tarteel-ai/whisper-base-ar-quran"
 DATASET_ID = "tarteel-ai/everyayah"
+PUBLISH_TAG = "student-src-v2"
 SR = 16000
-MAX_S = 20.0
+HOP = 160
+LEAD = 6400                      # 0.4 s of silence on each side, as HarakatModel.kt pads
+LEAD_FRAMES = LEAD // (2 * HOP)  # 20 output frames of 20 ms
+NOT_BLANK = -30.0                # log-probability of every other symbol in the silence frames' target
 
 
 def log(*a):
@@ -46,24 +69,95 @@ def log(*a):
 
 
 # ------------------------------------------------------------------------------------------------------------- teacher
-def load_teacher(device):
-    from huggingface_hub import snapshot_download
+def _get(url, dest, tries=5):
+    for k in range(tries):
+        try:
+            tmp = dest + ".tmp"
+            with urllib.request.urlopen(url, timeout=120) as r, open(tmp, "wb") as f:
+                while True:
+                    b = r.read(1 << 20)
+                    if not b:
+                        break
+                    f.write(b)
+            os.replace(tmp, dest)
+            return
+        except Exception as e:  # noqa: BLE001 - retried, then raised
+            if k == tries - 1:
+                raise
+            log("download failed (%s), trying again: %s" % (e, url))
+            time.sleep(5 * (k + 1))
+
+
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 22), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def fetch_teacher(cache):
+    """The original model's files from our prerelease, joined from their parts and checked against SHA256SUMS.txt."""
+    os.makedirs(cache, exist_ok=True)
+    base = "https://github.com/%s/releases/download/%s/" % (REPO, TEACHER_TAG)
+    _get(base + "SHA256SUMS.txt", os.path.join(cache, "SHA256SUMS.txt"))
+    _get(base + "PARTS.txt", os.path.join(cache, "PARTS.txt"))
+    sums = {}
+    for line in open(os.path.join(cache, "SHA256SUMS.txt"), encoding="utf-8"):
+        p = line.split()
+        if len(p) == 2:
+            sums[p[1].lstrip("*").lstrip("./")] = p[0]
+    parts = {}
+    for line in open(os.path.join(cache, "PARTS.txt"), encoding="utf-8"):
+        p = line.split()
+        if len(p) == 3:
+            parts[p[0]] = int(p[1])
+    for name, sha in sums.items():
+        path = os.path.join(cache, name)
+        ok = path + ".ok"
+        if os.path.exists(path) and os.path.exists(ok) and open(ok).read().strip() == sha:
+            continue
+        if name in parts:
+            with open(path + ".tmp", "wb") as out:
+                for k in range(parts[name]):
+                    piece = os.path.join(cache, "%s.part%02d" % (name, k))
+                    log("downloading", os.path.basename(piece))
+                    _get(base + os.path.basename(piece), piece)
+                    with open(piece, "rb") as f:
+                        for b in iter(lambda: f.read(1 << 22), b""):
+                            out.write(b)
+                    os.remove(piece)
+            os.replace(path + ".tmp", path)
+        else:
+            log("downloading", name)
+            _get(base + name, path)
+        got = _sha256(path)
+        if got != sha:
+            os.remove(path)
+            sys.exit("%s does not match its SHA-256 in %s (got %s)" % (name, TEACHER_TAG, got))
+        open(ok, "w").write(sha)
+    log("teacher files checked:", ", ".join(sorted(sums)))
+    return cache
+
+
+def load_teacher(device, src):
     from safetensors.torch import load_file
     from transformers import AutoFeatureExtractor, Wav2Vec2BertConfig, Wav2Vec2BertModel
 
-    src = snapshot_download(TEACHER_ID, revision=TEACHER_REV)
     cfg = json.load(open(os.path.join(src, "config.json")))
     known = Wav2Vec2BertConfig().to_dict()
     config = Wav2Vec2BertConfig(**{k: v for k, v in cfg.items() if k in known})
     state = load_file(os.path.join(src, "model.safetensors"))
     enc = Wav2Vec2BertModel(config)
-    enc.load_state_dict({k[len("wav2vec2_bert."):]: v for k, v in state.items() if k.startswith("wav2vec2_bert.")}, strict=False)
+    missing, _ = enc.load_state_dict(
+        {k[len("wav2vec2_bert."):]: v.float() for k, v in state.items() if k.startswith("wav2vec2_bert.")}, strict=False)
+    if missing:
+        log("teacher weights not in the file (left as initialised):", missing[:8], "..." if len(missing) > 8 else "")
     w, b = state["level_to_lm_head.phonemes.weight"], state["level_to_lm_head.phonemes.bias"]
     head = nn.Linear(w.shape[1], w.shape[0])
     head.weight.data, head.bias.data = w.float(), b.float()
-    dtype = torch.float16 if device == "cuda" else torch.float32
-    enc = enc.to(device, dtype).eval()
-    head = head.to(device, dtype).eval()
+    enc = enc.to(device, torch.float32).eval()
+    head = head.to(device, torch.float32).eval()
     fe = AutoFeatureExtractor.from_pretrained(src)
     raw = json.load(open(os.path.join(src, "vocab.json"), encoding="utf-8"))
     if isinstance(raw, dict) and isinstance(raw.get("phonemes"), dict):
@@ -76,13 +170,13 @@ def load_teacher(device):
     for name in ("[PAD]", "<pad>"):
         if isinstance(raw.get(name), int):
             blank = raw[name]
-    return enc, head, fe, vocab, blank, dtype
+    return enc, head, fe, vocab, blank
 
 
 @torch.no_grad()
-def teacher_logp(enc, head, fe, audio, device, dtype):
+def teacher_logp(enc, head, fe, audio, device):
     x = fe(audio, sampling_rate=SR, return_tensors="pt")
-    feats = x["input_features"].to(device, dtype)
+    feats = x["input_features"].to(device, torch.float32)
     mask = x.get("attention_mask")
     mask = mask.to(device) if mask is not None else None
     h = enc(input_features=feats, attention_mask=mask).last_hidden_state
@@ -91,20 +185,27 @@ def teacher_logp(enc, head, fe, audio, device, dtype):
 
 # ------------------------------------------------------------------------------------------------------------- student
 class Student(nn.Module):
-    """Whisper encoder of any length up to 30 s (the position table is cut to the input), plus a phoneme head."""
+    """Whisper encoder of any length up to 30 s (the position table is cut to the input), plus a phoneme head.
+    [lengths] (output frames of each clip in a batch) hides the batch padding from attention; one clip needs none."""
 
     def __init__(self, whisper_encoder, vocab_size):
         super().__init__()
         self.enc = whisper_encoder
         self.head = nn.Linear(whisper_encoder.config.d_model, vocab_size)
 
-    def forward(self, mel):                                  # mel: [B, 80, T]
+    def forward(self, mel, lengths=None):                     # mel: [B, 80, T]
         e = self.enc
         x = F.gelu(e.conv1(mel))
         x = F.gelu(e.conv2(x)).transpose(1, 2)               # [B, T/2, d]
         x = x + e.embed_positions.weight[: x.shape[1]]
+        mask = None
+        if lengths is not None:
+            n = x.shape[1]
+            pad = torch.arange(n, device=x.device)[None, :] >= lengths.to(x.device)[:, None]
+            mask = torch.zeros(x.shape[0], 1, n, n, device=x.device, dtype=x.dtype)
+            mask.masked_fill_(pad[:, None, None, :], -1e4)
         for layer in e.layers:
-            out = layer(x, attention_mask=None, layer_head_mask=None) if _takes_head_mask(layer) else layer(x, attention_mask=None)
+            out = layer(x, attention_mask=mask, layer_head_mask=None) if _takes_head_mask(layer) else layer(x, attention_mask=mask)
             x = out[0] if isinstance(out, (tuple, list)) else out
         x = e.layer_norm(x)
         return torch.log_softmax(self.head(x), -1)
@@ -122,14 +223,123 @@ def load_student(vocab_size):
     return Student(w.encoder, vocab_size), fe
 
 
-def whisper_mel(fe, audio):
-    """Whisper log-mel of [audio] at its own length (no padding to 30 s), even number of frames: [80, T]."""
-    m = fe(audio, sampling_rate=SR, return_tensors="np", padding="do_not_pad", truncation=False)["input_features"][0]
+def app_mel(fe, audio):
+    """What HarakatModel.kt gives the model: 0.4 s of silence on each side, Whisper log-mel at its own length (no padding
+    to 30 s, as LogMel.kt), an even number of frames: [80, T]."""
+    x = np.concatenate([np.zeros(LEAD, np.float32), audio.astype(np.float32), np.zeros(LEAD, np.float32)])
+    m = fe(x, sampling_rate=SR, return_tensors="np", padding="do_not_pad", truncation=False)["input_features"][0]
     return torch.from_numpy(m[:, : m.shape[1] // 2 * 2].copy())
 
 
+def app_target(lp, frames, blank):
+    """The teacher's frames placed where the student's output sees them: silence (blank) for the 0.4 s on each side."""
+    v = lp.shape[1]
+    sil = torch.full((1, v), NOT_BLANK)
+    sil[0, blank] = 0.0
+    body = lp[: max(0, frames - LEAD_FRAMES)]
+    tail = frames - LEAD_FRAMES - body.shape[0]
+    return torch.cat([sil.expand(LEAD_FRAMES, v), body, sil.expand(max(0, tail), v)])[:frames]
+
+
+# ---------------------------------------------------------------------------------------------------------- augmenting
+def _rms(x):
+    return float(np.sqrt(np.mean(np.asarray(x, np.float64) ** 2)) + 1e-9)
+
+
+def _coloured(n, rng, power):
+    """Noise with a 1/f^power spectrum: 0 white, 1 pink, 2 brown."""
+    w = rng.standard_normal(n)
+    if power == 0:
+        return w
+    f = np.fft.rfft(w)
+    k = np.arange(len(f), dtype=np.float64)
+    k[0] = 1.0
+    return np.fft.irfft(f / k ** (power / 2), n)
+
+
+def _band(x, lo, hi):
+    """Keeps lo..hi Hz, with soft edges of 100 Hz."""
+    n = len(x)
+    hz = np.fft.rfftfreq(n, 1 / SR)
+    g = np.clip((hz - (lo - 100)) / 100, 0, 1) * np.clip(((hi + 100) - hz) / 100, 0, 1)
+    g = 0.5 - 0.5 * np.cos(np.pi * g)
+    return np.fft.irfft(np.fft.rfft(x) * g, n)
+
+
+def _resample(x, n):
+    """Linear resampling to n samples."""
+    n = max(2, int(n))
+    return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x)
+
+
+def augment(audio, lp, rng, voices):
+    """The recitation the student hears; [lp] (the teacher's frames on the clean audio) follows any change of speed."""
+    if rng.random() < 0.25:                                    # a quarter of the clips stay clean
+        return audio, lp
+    x = audio.astype(np.float64)
+    # A faster or slower reading with a higher or lower voice (resampling changes both, as another reciter would).
+    if rng.random() < 0.35:
+        r = rng.uniform(0.88, 1.12)                           # r > 1: faster and higher
+        x = _resample(x, round(len(x) / r))
+        n = max(1, int(round(lp.shape[0] / r)))
+        lp = lp[np.clip(np.round(np.arange(n) * r).astype(int), 0, lp.shape[0] - 1)]
+    elif rng.random() < 0.12:                                  # a higher or lower voice at the same speed
+        try:
+            import librosa
+            x = librosa.effects.pitch_shift(x.astype(np.float32), sr=SR, n_steps=float(rng.uniform(-3, 3))).astype(np.float64)
+        except Exception:  # noqa: BLE001 - librosa missing or failed: this change is skipped
+            pass
+    level = _rms(x)
+    # A small room's echo.
+    if rng.random() < 0.3:
+        rt = rng.uniform(0.15, 0.7)
+        t = np.arange(int(rt * SR)) / SR
+        ir = rng.standard_normal(len(t)) * np.exp(-6.9 * t / rt)
+        ir[0] = 1.0 / rng.uniform(0.05, 0.3)
+        m = len(x) + len(ir)
+        wet = np.fft.irfft(np.fft.rfft(x, m) * np.fft.rfft(ir, m), m)[: len(x)]
+        x = wet * (level / _rms(wet))
+    # Background: noise of one kind, or other voices.
+    if rng.random() < 0.6:
+        kind = str(rng.choice(["white", "pink", "brown", "hum", "voices", "voices"]))
+        if kind == "voices" and voices:
+            noise = np.zeros(len(x))
+            for _ in range(int(rng.integers(1, 4))):
+                v = np.asarray(voices[int(rng.integers(len(voices)))], np.float64)
+                if len(v) < len(x):
+                    v = np.tile(v, len(x) // max(1, len(v)) + 1)
+                s = int(rng.integers(0, len(v) - len(x) + 1))
+                noise += v[s: s + len(x)] / _rms(v[s: s + len(x)])
+            snr = rng.uniform(5, 20)
+        elif kind == "hum":
+            t = np.arange(len(x)) / SR
+            f0 = float(rng.choice([50.0, 60.0]))
+            noise = sum(np.sin(2 * np.pi * f0 * h * t + rng.uniform(0, 6.3)) / h for h in (1, 2, 3, 5))
+            noise = noise + 0.3 * _coloured(len(x), rng, 1) * _rms(noise) / _rms(_coloured(len(x), rng, 1))
+            snr = rng.uniform(5, 25)
+        else:
+            noise = _coloured(len(x), rng, {"white": 0, "pink": 1, "brown": 2}.get(kind, 1))
+            snr = rng.uniform(0, 25)
+        x = x + noise * (_rms(x) / _rms(noise)) / 10 ** (snr / 20)
+    # A phone line: about 300-3400 Hz at 8 kHz, often mu-law 8-bit.
+    if rng.random() < 0.35:
+        x = _band(x, rng.uniform(200, 400), rng.uniform(3000, 3700))
+        x = _resample(_resample(x, len(x) // 2), len(x))
+        if rng.random() < 0.6:
+            peak = np.max(np.abs(x)) + 1e-9
+            y = np.clip(x / peak, -1, 1)
+            mu = 255.0
+            q = np.round(np.sign(y) * np.log1p(mu * np.abs(y)) / np.log1p(mu) * 127) / 127
+            x = np.sign(q) * ((1 + mu) ** np.abs(q) - 1) / mu * peak
+    elif rng.random() < 0.2:                                   # a cheap microphone: no highs
+        x = _band(x, 60, rng.uniform(3500, 7000))
+    # Quieter or louder.
+    x = x * 10 ** (rng.uniform(-14, 6) / 20)
+    return np.clip(x, -1, 1).astype(np.float32), lp
+
+
 # ---------------------------------------------------------------------------------------------------------------- data
-def stream_clips(n, seed, skip=0):
+def stream_clips(n, seed, max_s, skip=0):
     from datasets import Audio, load_dataset
     ds = load_dataset(DATASET_ID, split="train", streaming=True)
     ds = ds.cast_column("audio", Audio(sampling_rate=SR))
@@ -137,7 +347,7 @@ def stream_clips(n, seed, skip=0):
     k = 0
     for row in ds:
         a = np.asarray(row["audio"]["array"], dtype=np.float32)
-        if len(a) < SR or len(a) > MAX_S * SR:
+        if len(a) < SR or len(a) > max_s * SR:
             continue
         if k >= skip:
             yield k, a, row.get("reciter", ""), row.get("text", "")
@@ -155,12 +365,13 @@ def label(a):
     if start >= a.clips:
         log("labels already done:", len(done), "shards")
         return
-    enc, head, fe, vocab, blank, dtype = load_teacher(device)
-    json.dump({"vocab": vocab, "blank": blank}, open(os.path.join(a.work, "teacher-vocab.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    log("teacher on", device, "vocab", len(vocab), "blank", blank, "- starting at clip", start)
+    enc, head, fe, vocab, blank = load_teacher(device, fetch_teacher(a.teacher_cache))
+    json.dump({"vocab": vocab, "blank": blank, "teacher": "%s@%s float32 (from %s)" % (TEACHER_ID, TEACHER_REV, TEACHER_TAG)},
+              open(os.path.join(a.work, "teacher-vocab.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    log("teacher on", device, "in float32, vocab", len(vocab), "blank", blank, "- starting at clip", start)
     buf, t0 = [], time.time()
-    for k, audio, reciter, text in stream_clips(a.clips, a.seed, skip=start):
-        lp = teacher_logp(enc, head, fe, audio, device, dtype)
+    for k, audio, reciter, text in stream_clips(a.clips, a.seed, a.max_seconds, skip=start):
+        lp = teacher_logp(enc, head, fe, audio, device)
         buf.append({"audio": torch.from_numpy((np.clip(audio, -1, 1) * 32767).astype(np.int16)),
                     "logp": lp.half(), "reciter": reciter, "text": text})
         if len(buf) == a.shard_size:
@@ -176,35 +387,58 @@ def label(a):
 
 
 class Shards(torch.utils.data.IterableDataset):
-    def __init__(self, files, fe, seed):
-        self.files, self.fe, self.seed = files, fe, seed
+    """Endless whole batches: clips of similar length together (less padding), each made harder by [augment]."""
+
+    def __init__(self, files, fe, seed, blank, batch, aug=True):
+        self.files, self.fe, self.seed, self.blank, self.batch, self.aug = files, fe, seed, blank, batch, aug
 
     def __iter__(self):
-        rng = random.Random(self.seed + int(time.time()))
-        files = self.files[:]
-        rng.shuffle(files)
-        for f in files:
-            items = torch.load(f)
-            rng.shuffle(items)
-            for it in items:
-                audio = it["audio"].float().numpy() / 32767
-                mel = whisper_mel(self.fe, audio)
-                yield mel, it["logp"].float()
+        info = torch.utils.data.get_worker_info()
+        wid, nw = (info.id, info.num_workers) if info else (0, 1)
+        rng = random.Random(self.seed * 1000 + wid + int(time.time()))
+        nrng = np.random.default_rng(rng.randrange(1 << 30))
+        files = self.files[wid::nw] or self.files
+        voices, pool = [], []
+        while True:
+            files = files[:]
+            rng.shuffle(files)
+            for f in files:
+                items = torch.load(f)
+                rng.shuffle(items)
+                for it in items:
+                    audio = it["audio"].float().numpy() / 32767
+                    lp = it["logp"].float()
+                    x, lp = augment(audio, lp, nrng, voices) if self.aug else (audio, lp)
+                    voices.append(audio)
+                    del voices[:-24]
+                    mel = app_mel(self.fe, x)
+                    pool.append((mel, app_target(lp, mel.shape[1] // 2, self.blank)))
+                    if len(pool) >= self.batch * 8:
+                        pool.sort(key=lambda p: p[0].shape[1])
+                        groups = [pool[i: i + self.batch] for i in range(0, len(pool), self.batch)]
+                        rng.shuffle(groups)
+                        pool = []
+                        for g in groups:
+                            if len(g) == self.batch:
+                                yield collate(g, self.blank)
+                            else:
+                                pool += g
 
 
-def collate(batch):
+def collate(batch, blank):
     T = max(m.shape[1] for m, _ in batch)
-    F_ = max(l.shape[0] for _, l in batch)
-    mels = torch.stack([torch.full((80, T), float(m.min())) for m, _ in batch])  # pad with each clip's quietest value
-    tl = torch.zeros(len(batch), F_, batch[0][1].shape[1])
+    F_ = T // 2
+    V = batch[0][1].shape[1]
+    mels = torch.stack([torch.full((80, T), float(m.min())) for m, _ in batch])  # each clip's own silence level
+    tl = torch.full((len(batch), F_, V), NOT_BLANK)
+    tl[:, :, blank] = 0.0
     lens = torch.zeros(len(batch), dtype=torch.long)
-    mlen = torch.zeros(len(batch), dtype=torch.long)
     for i, (m, l) in enumerate(batch):
         mels[i, :, : m.shape[1]] = m
-        tl[i, : l.shape[0]] = l
-        lens[i] = l.shape[0]
-        mlen[i] = m.shape[1] // 2
-    return mels, tl, lens, mlen
+        n = min(l.shape[0], F_)
+        tl[i, :n] = l[:n]
+        lens[i] = n
+    return mels, tl, lens
 
 
 def train(a):
@@ -232,52 +466,60 @@ def train(a):
         opt.load_state_dict(s["opt"])
         step = s["step"]
         log("resumed at step", step)
+    elif a.init:
+        s = torch.load(a.init, map_location="cpu")
+        model.load_state_dict(s.get("model", s))
+        log("started from", a.init)
+    if step >= a.steps:
+        log("training already done:", step, "steps")
+        return
     sched = lambda st: min(1.0, (st + 1) / a.warmup) * max(0.05, 0.5 * (1 + math.cos(math.pi * min(1.0, st / a.steps))))
     scaler = torch.cuda.amp.GradScaler(enabled=device == "cuda")
-    dl = torch.utils.data.DataLoader(Shards(train_files, fe, a.seed), batch_size=a.batch, collate_fn=collate, num_workers=2 if device == "cuda" else 0)
+    dl = torch.utils.data.DataLoader(Shards(train_files, fe, a.seed, blank, a.batch, aug=not a.no_augment),
+                                     batch_size=None, num_workers=2 if device == "cuda" else 0)
     model.train()
     t0 = time.time()
-    while step < a.steps:
-        for mels, tl, lens, mlen in dl:
-            if step >= a.steps:
-                break
-            for g, base in zip(opt.param_groups, (a.lr, a.lr * 10)):
-                g["lr"] = base * sched(step)
-            mels, tl = mels.to(device), tl.to(device)
-            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=device == "cuda"):
-                lp = model(mels).float()                      # [B, T', V]
-            n = min(lp.shape[1], tl.shape[1])
-            frames = torch.minimum(torch.minimum(lens, mlen), torch.tensor(n)).to(device)
-            mask = (torch.arange(n, device=device)[None, :] < frames[:, None]).float()
-            # Soft targets: the teacher's whole distribution at each frame.
-            kl = (tl[:, :n].exp() * (tl[:, :n] - lp[:, :n])).sum(-1)
-            kl = (kl * mask).sum() / mask.sum()
-            # Hard targets: CTC on the teacher's best reading.
-            targets, tlen = [], []
-            for i in range(lp.shape[0]):
-                ids = tl[i, : frames[i]].argmax(-1).tolist()
-                seq = [x for j, x in enumerate(ids) if x != blank and (j == 0 or x != ids[j - 1])]
-                targets += seq
-                tlen.append(len(seq))
-            ctc = F.ctc_loss(lp[:, :n].transpose(0, 1), torch.tensor(targets, dtype=torch.long), frames.cpu(),
-                             torch.tensor(tlen), blank=blank, zero_infinity=True)
-            loss = kl + a.ctc_weight * ctc
-            opt.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
-            scaler.unscale_(opt)
-            nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            scaler.step(opt)
-            scaler.update()
-            step += 1
-            if step % 25 == 0 or step == 1:
-                log("step %d  kl %.3f  ctc %.3f  %.2f s/step" % (step, kl.item(), ctc.item(), (time.time() - t0) / 25))
-                t0 = time.time()
-            if step % a.save_every == 0 or step == a.steps:
-                torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step}, last + ".tmp")
-                os.replace(last + ".tmp", last)
-                log("checkpoint saved at step", step)
+    for mels, tl, lens in dl:
+        if step >= a.steps:
+            break
+        for g, base in zip(opt.param_groups, (a.lr, a.lr * 10)):
+            g["lr"] = base * sched(step)
+        mels, tl = mels.to(device), tl.to(device)
+        with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=device == "cuda"):
+            lp = model(mels, lens).float()                    # [B, T', V]
+        n = min(lp.shape[1], tl.shape[1])
+        frames = torch.clamp(lens, max=n).to(device)
+        mask = (torch.arange(n, device=device)[None, :] < frames[:, None]).float()
+        # Soft targets: the teacher's whole distribution at each frame.
+        kl = (tl[:, :n].exp() * (tl[:, :n] - lp[:, :n])).sum(-1)
+        kl = (kl * mask).sum() / mask.sum()
+        # Hard targets: CTC on the teacher's best reading.
+        targets, tlen = [], []
+        for i in range(lp.shape[0]):
+            seq = greedy(tl[i, : frames[i]].argmax(-1).tolist(), blank)
+            targets += seq
+            tlen.append(len(seq))
+        ctc = F.ctc_loss(lp[:, :n].transpose(0, 1), torch.tensor(targets, dtype=torch.long), frames.cpu(),
+                         torch.tensor(tlen), blank=blank, zero_infinity=True)
+        loss = kl + a.ctc_weight * ctc
+        opt.zero_grad(set_to_none=True)
+        scaler.scale(loss).backward()
+        scaler.unscale_(opt)
+        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        scaler.step(opt)
+        scaler.update()
+        step += 1
+        if step % 25 == 0 or step == 1:
+            log("step %d  kl %.3f  ctc %.3f  %.2f s/step" % (step, kl.item(), ctc.item(), (time.time() - t0) / 25))
+            t0 = time.time()
+        if step % a.save_every == 0 or step == a.steps:
+            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step}, last + ".tmp")
+            os.replace(last + ".tmp", last)
+            log("checkpoint saved at step", step)
+        if a.eval_every and step % a.eval_every == 0 and hold:
+            evaluate(model, fe, hold, blank, device)
     if hold:
-        evaluate(model, fe, hold, vocab, blank, device)
+        evaluate(model, fe, hold, blank, device)
 
 
 def greedy(ids, blank):
@@ -294,19 +536,29 @@ def edits(a, b):
 
 
 @torch.no_grad()
-def evaluate(model, fe, files, vocab, blank, device):
+def evaluate(model, fe, files, blank, device):
+    """Phoneme difference from the teacher on clips it never trained on, clean and made harder (always the same way)."""
     model.eval()
-    e = n = 0
-    for f in files:
-        for it in torch.load(f)[:200]:
-            mel = whisper_mel(fe, it["audio"].float().numpy() / 32767)[None].to(device)
-            s = greedy(model(mel)[0].argmax(-1).tolist(), blank)
-            t = greedy(it["logp"].float().argmax(-1).tolist(), blank)
-            e += edits(s, t)
-            n += max(1, len(t))
-    log("held-out phoneme difference from the teacher: %.2f%% (%d edits in %d phonemes)" % (100.0 * e / n, e, n))
+    res = []
+    for harder in (False, True):
+        rng = np.random.default_rng(12345)
+        e = n = 0
+        voices = []
+        for f in files:
+            for it in torch.load(f)[:150]:
+                audio = it["audio"].float().numpy() / 32767
+                lp = it["logp"].float()
+                x, lp = augment(audio, lp, rng, voices) if harder else (audio, lp)
+                voices.append(audio)
+                del voices[:-24]
+                s = greedy(model(app_mel(fe, x)[None].to(device))[0].argmax(-1).tolist(), blank)
+                t = greedy(lp.argmax(-1).tolist(), blank)
+                e += edits(s, t)
+                n += max(1, len(t))
+        res.append(100.0 * e / n)
+    log("held-out phoneme difference from the teacher: clean %.2f%%, harder %.2f%%" % tuple(res))
     model.train()
-    return e / n
+    return res
 
 
 def export(a):
@@ -323,32 +575,86 @@ def export(a):
     from onnxruntime.quantization import QuantType, quantize_dynamic
     int8 = os.path.join(out, "student-int8.onnx")
     quantize_dynamic(fp32, int8, weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul"], per_channel=True)
-    json.dump({"vocab": tv["vocab"], "blank": tv["blank"], "input": "whisper log-mel [1, 80, frames] at 100 frames/s",
-               "frame_ms": 20, "step": s["step"]}, open(os.path.join(out, "student-vocab.json"), "w", encoding="utf-8"),
-              ensure_ascii=False, indent=1)
+    json.dump({"vocab": tv["vocab"], "blank": tv["blank"], "teacher": tv.get("teacher", ""),
+               "input": "whisper log-mel [1, 80, frames] at 100 frames/s of the audio with 0.4 s of silence on each side "
+                        "(as HarakatModel.kt), at most 3000 frames",
+               "frame_ms": 20, "lead_ms": 400, "step": s["step"], "recipe": "round 2 (float32 teacher, noise and phone audio)"},
+              open(os.path.join(out, "student-vocab.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     import onnxruntime as ort
     sess = ort.InferenceSession(int8, providers=["CPUExecutionProvider"])
-    y = sess.run(None, {"mel": np.zeros((1, 80, 500), np.float32)})[0]
-    log("exported: int8 %.1f MB, fp32 %.1f MB, test output %s" % (os.path.getsize(int8) / 1e6, os.path.getsize(fp32) / 1e6, y.shape))
+    for t in (100, 3000):
+        y = sess.run(None, {"mel": np.zeros((1, 80, t), np.float32)})[0]
+        log("test output for %d frames: %s" % (t, y.shape))
+    log("exported: int8 %.1f MB, fp32 %.1f MB" % (os.path.getsize(int8) / 1e6, os.path.getsize(fp32) / 1e6))
+
+
+def publish(a):
+    """Uploads the export to the prerelease [PUBLISH_TAG] with a GitHub token that can write this repository's contents."""
+    import shutil
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if not token:
+        sys.exit("GITHUB_TOKEN is not set")
+    out = os.path.join(a.work, "export")
+    if not os.path.exists(os.path.join(out, "student-int8.onnx")):
+        sys.exit("no export yet: run the export stage first")
+    zp = shutil.make_archive(os.path.join(tempfile.gettempdir(), "itqan-student-v2"), "zip", out)
+    sha = _sha256(zp)
+    sums = os.path.join(tempfile.gettempdir(), "SHA256SUMS.txt")
+    open(sums, "w").write("%s  itqan-student-v2.zip\n" % sha)
+    hdr = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+
+    def call(method, url, data=None, ctype="application/json"):
+        req = urllib.request.Request(url, data=data, method=method, headers={**hdr, "Content-Type": ctype})
+        with urllib.request.urlopen(req, timeout=900) as r:
+            body = r.read()
+            return json.loads(body) if body else None
+
+    api = "https://api.github.com/repos/%s" % REPO
+    try:
+        rel = call("GET", "%s/releases/tags/%s" % (api, PUBLISH_TAG))
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        body = {"tag_name": PUBLISH_TAG, "target_commitish": "main", "prerelease": True,
+                "name": "Itqan student model, round 2 (training output)",
+                "body": "The phone-sized tashkeel model from training/distill.py round 2 (teacher: Quran Muaalem in float32 "
+                        "from muaalem-src-v1; noise and phone audio). The app uses it only if it beats the current model "
+                        "on the same test. A derivative of Quran Muaalem, under the Quran Muaalem License 1.0. This is "
+                        "not an app release."}
+        rel = call("POST", api + "/releases", json.dumps(body).encode())
+    for asset in rel.get("assets", []):
+        if asset["name"] in ("itqan-student-v2.zip", "SHA256SUMS.txt"):
+            call("DELETE", "%s/releases/assets/%d" % (api, asset["id"]))
+    up = rel["upload_url"].split("{")[0]
+    for path, name in ((zp, "itqan-student-v2.zip"), (sums, "SHA256SUMS.txt")):
+        with open(path, "rb") as f:
+            call("POST", "%s?name=%s" % (up, name), f.read(), "application/octet-stream")
+        log("uploaded", name)
+    log("done: https://github.com/%s/releases/tag/%s  (zip SHA-256 %s)" % (REPO, PUBLISH_TAG, sha))
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["label", "train", "export", "all"])
+    ap.add_argument("stage", choices=["label", "train", "export", "publish", "all"])
     ap.add_argument("--work", required=True)
-    ap.add_argument("--clips", type=int, default=20000)
+    ap.add_argument("--clips", type=int, default=30000)
+    ap.add_argument("--max-seconds", type=float, default=28.0)
     ap.add_argument("--shard-size", type=int, default=250)
-    ap.add_argument("--steps", type=int, default=12000)
-    ap.add_argument("--batch", type=int, default=16)
+    ap.add_argument("--steps", type=int, default=24000)
+    ap.add_argument("--batch", type=int, default=12)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--warmup", type=int, default=500)
     ap.add_argument("--ctc-weight", type=float, default=0.3)
     ap.add_argument("--save-every", type=int, default=250)
-    ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--eval-every", type=int, default=4000)
+    ap.add_argument("--seed", type=int, default=11)
+    ap.add_argument("--init", help="a checkpoint to start the student from (when --work has none yet)")
+    ap.add_argument("--no-augment", action="store_true", help="train on the clean recitation only")
+    ap.add_argument("--teacher-cache", default=os.path.join(tempfile.gettempdir(), "muaalem-src"))
     ap.add_argument("--smoke", action="store_true", help="a few clips and steps, to check the code")
     a = ap.parse_args()
     if a.smoke:
-        a.clips, a.shard_size, a.steps, a.batch, a.save_every, a.warmup = 6, 3, 2, 2, 1, 1
+        a.clips, a.shard_size, a.steps, a.batch, a.save_every, a.warmup, a.eval_every = 6, 3, 2, 2, 1, 1, 0
     os.makedirs(a.work, exist_ok=True)
     if a.stage in ("label", "all"):
         label(a)
@@ -356,6 +662,8 @@ def main():
         train(a)
     if a.stage in ("export", "all"):
         export(a)
+    if a.stage == "publish":
+        publish(a)
 
 
 if __name__ == "__main__":
