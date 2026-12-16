@@ -59,25 +59,51 @@ object NarratorProfile {
         return out
     }
 
+    private val KUNYA = setOf("أبو", "أبي", "أبا", "أم")
+    private val BIN = setOf("بن", "ابن", "بنت")
+    /** The second word of "عبد ربه", "عبد مناف" and the like, which make one name with "عبد". */
+    private val ABD_SECOND = setOf("ربه", "مناف", "شمس", "يزيد", "يغوث", "رب", "خير", "نهم", "عوف", "عمرو")
+    /** Divine names after "عبد" that end in ي like a nisba does. */
+    private val DIVINE_I = setOf("الغني", "الحي", "العلي", "القوي", "الولي")
+
+    /**
+     * Whether w[i] ("عبد" or "عبيد") makes one name with the word after it: "عبد الله", "عبد ربه", "عبيد الله". "عبيد"
+     * and "عبد" are also names on their own ("سعد بن عبيد الأنصاري", "يسار بن عبد أبو عزة", "أبو عبيد القاسم").
+     */
+    private fun compound(w: List<String>, i: Int): Boolean {
+        if (i + 1 >= w.size) return false
+        val x = w[i + 1]
+        if (w[i] == "عبيد") return x == "الله" || x == "الرحمن"
+        if (x.startsWith("ال") && x.length > 2) return x in DIVINE_I || !(x.endsWith("ي") || x.endsWith("ية"))
+        return w[i] == "عبد" && x in ABD_SECOND
+    }
+
     fun parts(name: String): Parts {
         val w = words(name)
         var kunya = ""
-        val k = w.indexOfFirst { it == "أبو" || it == "أبي" || it == "أبا" || it == "أم" }
+        // His own kunya: not "أبي حمزة" in "شعيب بن أبي حمزة" (his father's), and not "أبي" before "بن" (the name Ubayy).
+        val k = w.indices.firstOrNull { i ->
+            w[i] in KUNYA && !(i > 0 && (w[i - 1] in BIN || w[i - 1] == "عن")) && !(i + 1 < w.size && w[i + 1] in BIN)
+        } ?: -1
         if (k >= 0 && k + 1 < w.size) {
-            val take = if (w[k + 1] in setOf("عبد", "عبيد") && k + 2 < w.size) 3 else 2
+            val take = if (w[k + 1] in setOf("عبد", "عبيد") && compound(w, k + 1)) 3 else 2
             kunya = w.subList(k, k + take).joinToString(" ").replaceFirst(Regex("^(أبي|أبا) "), "أبو ")
         }
-        // The lineage: the first name, then "بن X" (X may be "عبد الله") as long as it goes on.
+        // The lineage: the first name, then "بن X" as long as it goes on. X may be two words: "عبد الله", or a kunya
+        // such as "أبي حمزة" ("أبي" alone is never a name here, except Ubayy: "بن أبي بن كعب").
         val nasab = ArrayList<String>()
-        if (w.isNotEmpty() && w[0] !in setOf("أبو", "أم", "أبي")) {
+        if (w.isNotEmpty() && (w[0] !in setOf("أبو", "أم", "أبي") || (w[0] == "أبي" && w.size > 1 && w[1] in BIN))) {
             var i = 0
-            nasab.add(w[0])
-            if (w[0] in setOf("عبد", "عبيد") && w.size > 1) { nasab.add(w[1]); i = 1 }
-            i++
-            while (i + 1 < w.size && (w[i] == "بن" || w[i] == "ابن" || w[i] == "بنت")) {
+            if (w[0] !in BIN) {
+                nasab.add(w[0])
+                if (w[0] in setOf("عبد", "عبيد") && compound(w, 0)) { nasab.add(w[1]); i = 1 }
+                i++
+            }
+            while (i + 1 < w.size && w[i] in BIN) {
                 nasab.add(w[i]); nasab.add(w[i + 1])
                 i += 2
-                if (nasab.last() in setOf("عبد", "عبيد") && i < w.size) { nasab.add(w[i]); i++ }
+                if (nasab.last() in setOf("أبي", "أبو", "أبا", "أم", "ذي") && i < w.size && w[i] !in BIN) { nasab.add(w[i]); i++ }
+                if (nasab.last() in setOf("عبد", "عبيد") && compound(w, i - 1)) { nasab.add(w[i]); i++ }
             }
         }
         val kunyaWords = kunya.split(' ').toSet()

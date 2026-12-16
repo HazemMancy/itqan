@@ -25,6 +25,19 @@ class SharhTest {
         val q = NarratorProfile.parts("محمد بن عمر بن عبد الله بن فيروز الباهلي مولاهم بن الرومي البصري")
         assertEquals("محمد بن عمر بن عبد الله بن فيروز", q.nasab)
         assertEquals(listOf("الباهلي", "مولاهم", "البصري"), q.nisbas)
+        // "أبي" after "بن" goes with the next word, and the father's kunya is not his own.
+        val s = NarratorProfile.parts("شعيب بن أبي حمزة الأموي مولاهم واسم أبيه دينار أبو بشر الحمصي")
+        assertEquals("شعيب بن أبي حمزة", s.nasab)
+        assertEquals("أبو بشر", s.kunya)
+        val y = NarratorProfile.parts("يحيى بن أبي كثير الطائي مولاهم أبو نصر اليمامي")
+        assertEquals("يحيى بن أبي كثير", y.nasab)
+        assertEquals("أبو نصر", y.kunya)
+        assertEquals("", NarratorProfile.parts("محمد بن أبي عمر العدني").kunya)
+        // Ubayy is a name, and "عبيد" alone is a name too.
+        assertEquals("محمد بن أبي بن كعب", NarratorProfile.parts("محمد بن أبي بن كعب الأنصاري أبو معاذ المدني").nasab)
+        assertEquals("سعد بن عبيد", NarratorProfile.parts("سعد بن عبيد الأنصاري").nasab)
+        assertEquals("أبو عبيد", NarratorProfile.parts("أبو عبيد القاسم بن سلام").kunya)
+        assertEquals("عبيد الله بن عبد الله بن عتبة", NarratorProfile.parts("عبيد الله بن عبد الله بن عتبة").nasab)
     }
 
     @Test

@@ -187,7 +187,7 @@ internal fun NarratorRow(n: Narrator, onOpen: (Int) -> Unit, background: Color =
             if (n.xref) Chip(stringResource(R.string.rijal_xref), Palette.Muted, Palette.Cream)
             if (n.rank.isNotBlank()) {
                 val (fg, bg) = levelColors(n.level)
-                Chip(n.rank.take(40), fg, bg)
+                Chip(shortRank(n.rank), fg, bg)
             }
             tabaqaLabel(n.tabaqa, arabic)?.let { Chip(it, Palette.Muted, Palette.Cream) }
             if (n.books.isNotEmpty()) Chip(n.books.joinToString(" "), Palette.GoldText, Palette.NextBg)
@@ -299,7 +299,7 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (e.rank.isNotBlank()) {
                             val (fg, bg) = levelColors(e.level)
-                            Chip(e.rank.take(40), fg, bg)
+                            Chip(e.rank, fg, bg)
                         }
                         tabaqaLabel(e.tabaqa, arabic)?.let { Chip(it, Palette.Muted, Palette.Cream) }
                         if (e.xref) Chip(stringResource(R.string.rijal_xref), Palette.Muted, Palette.Cream)
@@ -673,4 +673,11 @@ private fun PackSettingsRow(pack: SinglePack, title: String) {
             dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.hadith_delete_no), color = Palette.GreenText) } },
         )
     }
+}
+
+/** A ruling cut to fit a list row: whole words only, with "…" when something was left out (the page shows it all). */
+internal fun shortRank(rank: String, max: Int = 40): String {
+    if (rank.length <= max) return rank
+    val cut = rank.lastIndexOf(' ', max).takeIf { it > 0 } ?: max
+    return rank.substring(0, cut).trimEnd(' ', '،', ',') + "…"
 }
