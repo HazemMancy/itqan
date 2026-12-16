@@ -354,6 +354,43 @@ if tap Mushaf; then
           else note "WRONG: no tap on the Warsh page opened a word's Hafs reading"; hijri_bad=1; fi
         fi
         tap Warsh && tap "Qalun from Nafi'" && sleep 20 && shot en-riwaya-qalun
+        # A word linked to the Shatibiyya, at a known place: Qalun page 592 (al-Ghashiyah), "لاغية" opens the
+        # line after "لا تسمع"; Siraj al-Qari puts both at bayts 1108-1109.
+        if tap "Go to"; then
+          g=0
+          for i in $(seq 1 16); do
+            dump
+            if xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "88. Al-Ghashiyah"); then adb shell input tap $xy; g=1; break; fi
+            swipe 50 62 50 38; sleep 1
+          done
+          if [ $g = 1 ]; then
+            sleep 2; shot en-riwaya-qalun-592
+            ob=""
+            for y in 58 60 62 64 66 68 70 72 74 76 78 80; do
+              for x in 86 14; do
+                adb shell input tap $((W * x / 100)) $((H * y / 100)); sleep 1; dump
+                ob=$(grep -o 'text="Open bayt [0-9]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
+                [ -n "$ob" ] && break 2
+                if python3 .github/scripts/find_node.py /tmp/ui.xml "Read differently from Hafs" >/dev/null; then
+                  sleep 2; dump; ob=$(grep -o 'text="Open bayt [0-9]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
+                  [ -n "$ob" ] && break 2
+                fi
+                if python3 .github/scripts/find_node.py /tmp/ui.xml Close >/dev/null || python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null; then
+                  adb shell input keyevent KEYCODE_BACK; sleep 1
+                fi
+              done
+            done
+            if [ -n "$ob" ]; then
+              shot en-riwaya-bayt-dialog; note "Qalun 88: a linked word offers '$ob'"
+              grep -o 'text="Imam ash-Shatibi[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done
+              n=${ob##* }
+              tap "$ob"; sleep 2; shot en-riwaya-bayt; dump
+              if python3 .github/scripts/find_node.py /tmp/ui.xml Chapters >/dev/null && grep -q "text=\"$n\"" /tmp/ui.xml; then note "Qalun: '$ob' opened the Shatibiyya with bayt $n on screen"
+              else note "WRONG: '$ob' didn't open the Shatibiyya at bayt $n"; hijri_bad=1; fi
+              adb shell input keyevent KEYCODE_BACK; sleep 1
+            else note "WRONG: no word on Qalun page 592 offered a Shatibiyya bayt"; hijri_bad=1; fi
+          else note "WRONG: al-Ghashiyah not found in the Go to list"; hijri_bad=1; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+        fi
       else
         note "WRONG: the Warsh Mushaf didn't open within 90 s"; shot en-riwaya-not-ready; hijri_bad=1
       fi
