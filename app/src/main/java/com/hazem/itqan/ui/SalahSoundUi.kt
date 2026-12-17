@@ -244,12 +244,14 @@ private fun SoundDialog(
                         }) { Text(stringResource(R.string.sound_remove), color = Palette.Muted) }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(enabled = busy == null, onClick = { fileLauncher.launch(arrayOf("audio/*")) }) {
-                        Text(stringResource(R.string.sound_add_file), color = Palette.GreenText)
-                    }
-                    TextButton(enabled = busy == null, onClick = { askLink = true }) {
-                        Text(stringResource(R.string.sound_add_link), color = Palette.GreenText)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        TextButton(enabled = busy == null, onClick = { fileLauncher.launch(arrayOf("audio/*")) }) {
+                            Text(stringResource(R.string.sound_add_file), color = Palette.GreenText)
+                        }
+                        TextButton(enabled = busy == null, onClick = { askLink = true }) {
+                            Text(stringResource(R.string.sound_add_link), color = Palette.GreenText)
+                        }
                     }
                     busy?.let { p ->
                         if (p > 0f) CircularProgressIndicator(progress = { p }, modifier = Modifier.size(20.dp), color = Palette.Green, strokeWidth = 2.dp)
