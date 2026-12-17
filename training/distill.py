@@ -283,7 +283,7 @@ def _resample(x, n):
     return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x)
 
 
-def augment(audio, lp, rng, voices):
+def augment(audio, lp, rng, voices, phone_p=0.35):
     """The recitation the student hears; [lp] (the teacher's frames on the clean audio) follows any change of speed."""
     if rng.random() < 0.25:                                    # a quarter of the clips stay clean
         return audio, lp
@@ -334,7 +334,7 @@ def augment(audio, lp, rng, voices):
             snr = rng.uniform(0, 25)
         x = x + noise * (_rms(x) / _rms(noise)) / 10 ** (snr / 20)
     # A phone line: about 300-3400 Hz at 8 kHz, often mu-law 8-bit.
-    if rng.random() < 0.35:
+    if rng.random() < phone_p:
         x = _band(x, rng.uniform(200, 400), rng.uniform(3000, 3700))
         x = _resample(_resample(x, len(x) // 2), len(x))
         if rng.random() < 0.6:
@@ -432,6 +432,15 @@ class Sync:
             n += 1
         log("work from %s: %d files downloaded, %d there" % (self.tag, n, len(have)))
 
+    def keep(self, path, name):
+        """Uploads path under name unless the prerelease already has it (a copy kept before it is overwritten)."""
+        if name in self.assets():
+            return
+        up = self.release()["upload_url"].split("{")[0]
+        with open(path, "rb") as f:
+            self._call("POST", "%s?name=%s" % (up, name), f.read(), "application/octet-stream")
+        log("kept a copy of the checkpoint as", name, "in", self.tag)
+
     def push(self, work, force=()):
         """Uploads every work file the prerelease lacks or holds at another size, and those named in force."""
         have = self.assets()
@@ -527,8 +536,9 @@ def label(a, sync=None):
 class Shards(torch.utils.data.IterableDataset):
     """Endless whole batches: clips of similar length together (less padding), each made harder by [augment]."""
 
-    def __init__(self, files, fe, seed, blank, batch, aug=True):
+    def __init__(self, files, fe, seed, blank, batch, aug=True, phone_p=0.35):
         self.files, self.fe, self.seed, self.blank, self.batch, self.aug = files, fe, seed, blank, batch, aug
+        self.phone_p = phone_p
 
     def __iter__(self):
         info = torch.utils.data.get_worker_info()
@@ -546,7 +556,7 @@ class Shards(torch.utils.data.IterableDataset):
                 for it in items:
                     audio = it["audio"].float().numpy() / 32767
                     lp = it["logp"].float()
-                    x, lp = augment(audio, lp, nrng, voices) if self.aug else (audio, lp)
+                    x, lp = augment(audio, lp, nrng, voices, self.phone_p) if self.aug else (audio, lp)
                     voices.append(audio)
                     del voices[:-24]
                     mel = app_mel(self.fe, x)
@@ -605,6 +615,8 @@ def train(a, sync=None):
         opt.load_state_dict(s["opt"])
         step = s["step"]
         log("resumed at step", step)
+        if sync and a.phase_start and step == a.phase_start:
+            sync.keep(last, "ckpt-step%d.pt" % step)  # the finished earlier round, before this round overwrites it
     elif a.init:
         s = torch.load(a.init, map_location="cpu")
         model.load_state_dict(s.get("model", s))
@@ -612,9 +624,10 @@ def train(a, sync=None):
     if step >= a.steps:
         log("training already done:", step, "steps")
         return True
-    sched = lambda st: min(1.0, (st + 1) / a.warmup) * max(0.05, 0.5 * (1 + math.cos(math.pi * min(1.0, st / a.steps))))
+    sched = lambda st: schedule(st, a.steps, a.warmup, a.phase_start)
     scaler = torch.cuda.amp.GradScaler(enabled=device == "cuda")
-    dl = torch.utils.data.DataLoader(Shards(train_files, fe, a.seed, blank, a.batch, aug=not a.no_augment),
+    dl = torch.utils.data.DataLoader(Shards(train_files, fe, a.seed, blank, a.batch, aug=not a.no_augment,
+                                            phone_p=a.phone_p),
                                      batch_size=None, num_workers=2 if device == "cuda" else 0)
     model.train()
     t0 = time.time()
@@ -666,6 +679,13 @@ def train(a, sync=None):
     if hold:
         evaluate(model, fe, hold, blank, device)
     return True
+
+
+def schedule(st, steps, warmup, start=0):
+    """The learning-rate factor at step st: a warm-up, then a cosine down to 5%. With start > 0 (a further round that
+    goes on from a finished checkpoint), the warm-up and the cosine run again over the steps start..steps."""
+    st, steps = st - start, steps - start
+    return min(1.0, (st + 1) / warmup) * max(0.05, 0.5 * (1 + math.cos(math.pi * min(1.0, st / steps))))
 
 
 def greedy(ids, blank):
@@ -724,7 +744,7 @@ def export(a):
     json.dump({"vocab": tv["vocab"], "blank": tv["blank"], "teacher": tv.get("teacher", ""),
                "input": "whisper log-mel [1, 80, frames] at 100 frames/s of the audio with 0.4 s of silence on each side "
                         "(as HarakatModel.kt), at most 3000 frames",
-               "frame_ms": 20, "lead_ms": 400, "step": s["step"], "recipe": "round 2 (float32 teacher, noise and phone audio)"},
+               "frame_ms": 20, "lead_ms": 400, "step": s["step"], "recipe": "float32 teacher, noise and phone audio; phone share %.2f; continued from step %d" % (a.phone_p, a.phase_start)},
               open(os.path.join(out, "student-vocab.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     import onnxruntime as ort
     sess = ort.InferenceSession(int8, providers=["CPUExecutionProvider"])
@@ -743,10 +763,11 @@ def publish(a):
     out = os.path.join(a.work, "export")
     if not os.path.exists(os.path.join(out, "student-int8.onnx")):
         sys.exit("no export yet: run the export stage first")
-    zp = shutil.make_archive(os.path.join(tempfile.gettempdir(), "itqan-student-v2"), "zip", out)
+    tag, zname = a.publish_tag, "itqan-student-%s.zip" % a.publish_tag.rsplit("-", 1)[-1]
+    zp = shutil.make_archive(os.path.join(tempfile.gettempdir(), zname[:-4]), "zip", out)
     sha = _sha256(zp)
     sums = os.path.join(tempfile.gettempdir(), "SHA256SUMS.txt")
-    open(sums, "w").write("%s  itqan-student-v2.zip\n" % sha)
+    open(sums, "w").write("%s  %s\n" % (sha, zname))
     hdr = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
 
     def call(method, url, data=None, ctype="application/json"):
@@ -757,26 +778,26 @@ def publish(a):
 
     api = "https://api.github.com/repos/%s" % REPO
     try:
-        rel = call("GET", "%s/releases/tags/%s" % (api, PUBLISH_TAG))
+        rel = call("GET", "%s/releases/tags/%s" % (api, tag))
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise
-        body = {"tag_name": PUBLISH_TAG, "target_commitish": "main", "prerelease": True,
-                "name": "Itqan student model, round 2 (training output)",
-                "body": "The phone-sized tashkeel model from training/distill.py round 2 (teacher: Quran Muaalem in float32 "
+        body = {"tag_name": tag, "target_commitish": "main", "prerelease": True,
+                "name": "Itqan student model, %s (training output)" % tag,
+                "body": "The phone-sized tashkeel model from training/distill.py (teacher: Quran Muaalem in float32 "
                         "from muaalem-src-v1; noise and phone audio). The app uses it only if it beats the current model "
                         "on the same test. A derivative of Quran Muaalem, under the Quran Muaalem License 1.0. This is "
                         "not an app release."}
         rel = call("POST", api + "/releases", json.dumps(body).encode())
     for asset in rel.get("assets", []):
-        if asset["name"] in ("itqan-student-v2.zip", "SHA256SUMS.txt"):
+        if asset["name"] in (zname, "SHA256SUMS.txt"):
             call("DELETE", "%s/releases/assets/%d" % (api, asset["id"]))
     up = rel["upload_url"].split("{")[0]
-    for path, name in ((zp, "itqan-student-v2.zip"), (sums, "SHA256SUMS.txt")):
+    for path, name in ((zp, zname), (sums, "SHA256SUMS.txt")):
         with open(path, "rb") as f:
             call("POST", "%s?name=%s" % (up, name), f.read(), "application/octet-stream")
         log("uploaded", name)
-    log("done: https://github.com/%s/releases/tag/%s  (zip SHA-256 %s)" % (REPO, PUBLISH_TAG, sha))
+    log("done: https://github.com/%s/releases/tag/%s  (zip SHA-256 %s)" % (REPO, tag, sha))
 
 
 def main():
@@ -801,6 +822,10 @@ def main():
     ap.add_argument("--sync", help="a prerelease that keeps the work between machines, e.g. " + SYNC_TAG)
     ap.add_argument("--sync-every", type=int, default=1000, help="upload the checkpoint every this many steps")
     ap.add_argument("--stop-after", type=float, help="end cleanly after this many hours (before a session limit)")
+    ap.add_argument("--phase-start", type=int, default=0,
+                    help="a further round: the step of the finished checkpoint it goes on from (warm-up and cosine again)")
+    ap.add_argument("--phone-p", type=float, default=0.35, help="share of training clips that pass through a phone line")
+    ap.add_argument("--publish-tag", default=PUBLISH_TAG, help="the prerelease the publish stage uploads to")
     a = ap.parse_args()
     if a.smoke:
         a.clips, a.shard_size, a.steps, a.batch, a.save_every, a.warmup, a.eval_every = 6, 3, 2, 2, 1, 1, 0
