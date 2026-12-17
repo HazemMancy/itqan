@@ -178,9 +178,16 @@ if tap "Set place"; then
   done
   salah_shot en-prayer-settings-on
   # The sound for Fajr: the dialog with every choice.
-  dump
-  if xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Alert sound for each prayer"); then
-    for i in 1 2; do dump; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Fajr" 2) && break; swipe 50 70 50 55; sleep 1; done
+  # The switches above left the list scrolled down, so look back up first, then down.
+  found=0
+  for i in 1 2 3 4 5 6 7 8; do
+    dump
+    if python3 .github/scripts/find_node.py /tmp/ui.xml "Alert sound for each prayer" >/dev/null; then found=1; break; fi
+    if [ $i -le 5 ]; then swipe 50 40 50 75; else swipe 50 75 50 40; fi; sleep 1
+  done
+  if [ $found = 1 ]; then
+    xy=""
+    for i in 1 2 3; do dump; xy=$(python3 .github/scripts/find_below.py /tmp/ui.xml "Alert sound for each prayer" "Fajr") && break; xy=""; swipe 50 60 50 50; sleep 1; done
     if [ -n "$xy" ]; then
       adb shell input tap $xy; sleep 2; salah_shot en-prayer-sound
       if has_text 'Vibrate only' && has_text 'Add an adhan from a link'; then note "sound choices for Fajr shown"; else note "WRONG: the sound dialog for Fajr is missing choices"; salah_bad=1; fi
