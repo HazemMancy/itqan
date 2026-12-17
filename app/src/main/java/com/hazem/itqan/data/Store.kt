@@ -98,6 +98,22 @@ data class SalahSettings(
     /** A notification at each of the five prayers' times, for the prayers in [alertPrayers] (0 Fajr .. 4 Isha). */
     val prayerAlerts: Boolean = false,
     val alertPrayers: Set<Int> = setOf(0, 1, 2, 3, 4),
+    /**
+     * What each prayer's alert sounds like (0 Fajr .. 4 Isha): "default" (Android's notification sound), "adhan:<id>" (an
+     * adhan downloaded from Itqan's repo, see [com.hazem.itqan.salah.Adhans]), "ringtone:<uri>" (one of the phone's
+     * sounds), "file:<uri>" (an audio file the reader picked), "vibrate" or "silent".
+     */
+    val sounds: List<String> = List(5) { SOUND_DEFAULT },
+    /** Play a chosen adhan or sound even with the phone on silent or vibrate (otherwise it only vibrates, or stays quiet). */
+    val adhanWhenSilent: Boolean = false,
+    /**
+     * A live counter in the notification shade and on the lock screen: from [countdownBefore] minutes before each prayer in
+     * [countdownPrayers], counting down to the adhan, then counting up for [countdownAfter] minutes after it.
+     */
+    val countdown: Boolean = false,
+    val countdownPrayers: Set<Int> = setOf(0, 1, 2, 3, 4),
+    val countdownBefore: Int = 30,
+    val countdownAfter: Int = 30,
     /** The adhkar after the prayer, [afterMinutes] after each prayer's time. */
     val afterPrayer: Boolean = false,
     val afterMinutes: Int = 15,
@@ -113,6 +129,10 @@ data class SalahSettings(
     val wird: Boolean = false,
     val wirdMinutes: Int = 45,
 )
+
+const val SOUND_DEFAULT = "default"
+const val SOUND_VIBRATE = "vibrate"
+const val SOUND_SILENT = "silent"
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -272,6 +292,12 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("adjust", JSONArray(s.adjust))
             put("prayerAlerts", s.prayerAlerts)
             put("alertPrayers", JSONArray(s.alertPrayers.sorted()))
+            put("sounds", JSONArray(s.sounds))
+            put("adhanWhenSilent", s.adhanWhenSilent)
+            put("countdown", s.countdown)
+            put("countdownPrayers", JSONArray(s.countdownPrayers.sorted()))
+            put("countdownBefore", s.countdownBefore)
+            put("countdownAfter", s.countdownAfter)
             put("afterPrayer", s.afterPrayer)
             put("afterMinutes", s.afterMinutes)
             put("morningEvening", s.morningEvening)
@@ -298,6 +324,13 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 adjust = ints("adjust")?.takeIf { it.size == 6 }?.map { it.coerceIn(-30, 30) } ?: List(6) { 0 },
                 prayerAlerts = o.optBoolean("prayerAlerts", false),
                 alertPrayers = ints("alertPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4),
+                sounds = o.optJSONArray("sounds")?.let { a -> List(5) { a.optString(it, SOUND_DEFAULT).ifBlank { SOUND_DEFAULT } } }
+                    ?: List(5) { SOUND_DEFAULT },
+                adhanWhenSilent = o.optBoolean("adhanWhenSilent", false),
+                countdown = o.optBoolean("countdown", false),
+                countdownPrayers = ints("countdownPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4),
+                countdownBefore = o.optInt("countdownBefore", 30).coerceIn(5, 120),
+                countdownAfter = o.optInt("countdownAfter", 30).coerceIn(0, 120),
                 afterPrayer = o.optBoolean("afterPrayer", false),
                 afterMinutes = o.optInt("afterMinutes", 15).coerceIn(0, 60),
                 morningEvening = o.optBoolean("morningEvening", false),

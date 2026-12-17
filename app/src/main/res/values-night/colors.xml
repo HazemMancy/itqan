@@ -8,13 +8,4 @@
     <color name="cream">#111614</color>
     <color name="card">#1A211D</color>
     <color name="ink">#E9E4D6</color>
-    <!-- The home screen widget: deep green with gold, in light and dark. -->
-    <color name="wg_bg_start">#123A2E</color>
-    <color name="wg_bg_end">#06140F</color>
-    <color name="wg_text">#F4EEDD</color>
-    <color name="wg_muted">#93AEA1</color>
-    <color name="wg_gold">#E2BE63</color>
-    <color name="wg_gold_soft">#2EE2BE63</color>
-    <color name="wg_gold_line">#88E2BE63</color>
-    <color name="wg_line">#24F4EEDD</color>
 </resources>

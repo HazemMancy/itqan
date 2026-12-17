@@ -1,0 +1,167 @@
+package com.hazem.itqan.salah
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Build
+import android.os.IBinder
+import android.os.VibrationEffect
+import android.os.Vibrator
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import com.hazem.itqan.R
+import com.hazem.itqan.data.Store
+
+/**
+ * Plays the adhan, or the sound the reader chose for a prayer, while its notification shows a Stop button. It runs only
+ * for the length of the recording. With the phone on silent or vibrate it stays quiet or vibrates, unless the reader
+ * asked for the adhan even then. If the sound can't be played (the file was deleted, say), the notification falls back
+ * to Android's own notification sound.
+ */
+class AdhanService : Service() {
+    companion object {
+        private const val ACTION_PLAY = "com.hazem.itqan.ADHAN_PLAY"
+        private const val ACTION_STOP = "com.hazem.itqan.ADHAN_STOP"
+
+        /** Starts the adhan for prayer [prayer] (0..4) due at [at]; false when Android doesn't allow it now. */
+        fun start(context: Context, prayer: Int, at: Long, sound: Uri): Boolean = try {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, AdhanService::class.java).setAction(ACTION_PLAY)
+                    .putExtra("prayer", prayer).putExtra("at", at).setData(sound),
+            )
+            true
+        } catch (e: Exception) {
+            false
+        }
+
+        /** Stops an adhan that is playing (the Stop button, or swiping the notification away). */
+        fun stopIntent(context: Context, prayer: Int): PendingIntent = PendingIntent.getService(
+            context, 140 + prayer, Intent(context, AdhanService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    private var player: MediaPlayer? = null
+    private var focus: AudioFocusRequest? = null
+    private var prayer = -1
+    private var at = 0L
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP || intent == null) {
+            finish(fallback = false)
+            return START_NOT_STICKY
+        }
+        // A new adhan replaces one still playing.
+        release()
+        prayer = intent.getIntExtra("prayer", 0).coerceIn(0, 4)
+        at = intent.getLongExtra("at", System.currentTimeMillis())
+        val sound = intent.data
+        ServiceCompat.startForeground(
+            this, SalahAlarms.prayerNotificationId(prayer), notification(playing = true),
+            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0,
+        )
+        val s = Store.get(this).current.settings.salah
+        val am = getSystemService(AudioManager::class.java)
+        val quiet = am.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
+            getSystemService(android.app.NotificationManager::class.java).currentInterruptionFilter >
+            android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+        if (quiet && !s.adhanWhenSilent) {
+            if (am.ringerMode == AudioManager.RINGER_MODE_VIBRATE) vibrate()
+            finish(fallback = false)
+            return START_NOT_STICKY
+        }
+        if (sound == null || !play(sound)) finish(fallback = true)
+        return START_NOT_STICKY
+    }
+
+    private fun play(sound: Uri): Boolean = try {
+        val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        if (Build.VERSION.SDK_INT >= 26) {
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(attrs)
+                .setOnAudioFocusChangeListener { if (it == AudioManager.AUDIOFOCUS_LOSS) finish(fallback = false) }
+                .build()
+            focus = req
+            getSystemService(AudioManager::class.java).requestAudioFocus(req)
+        }
+        player = MediaPlayer().apply {
+            setAudioAttributes(attrs)
+            setDataSource(this@AdhanService, sound)
+            setOnCompletionListener { finish(fallback = false) }
+            setOnErrorListener { _, _, _ -> finish(fallback = true); true }
+            setOnPreparedListener { it.start() }
+            prepareAsync()
+        }
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun vibrate() {
+        val v = if (Build.VERSION.SDK_INT >= 31) getSystemService(android.os.VibratorManager::class.java).defaultVibrator
+        else @Suppress("DEPRECATION") getSystemService(Vibrator::class.java)
+        v?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 300, 500, 300, 500), -1))
+    }
+
+    private fun notification(playing: Boolean): Notification {
+        val n = SalahAlarms.prayerNotification(
+            this,
+            if (playing) SalahAlarms.CHANNEL_PRAYER_ADHAN else SalahAlarms.CHANNEL_PRAYER_SILENT,
+            prayer, java.time.Instant.ofEpochMilli(at),
+        )
+        if (playing) {
+            n.addAction(0, getString(R.string.adhan_stop), stopIntent(this, prayer))
+                .setDeleteIntent(stopIntent(this, prayer))
+                .setOngoing(true)
+                .setTimeoutAfter(0)
+        }
+        return n.build()
+    }
+
+    @Synchronized
+    private fun finish(fallback: Boolean) {
+        val had = prayer >= 0
+        release()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        if (had) {
+            // The prayer's notification stays, quiet; or, if the chosen sound couldn't play, with Android's own sound.
+            val n = if (fallback) SalahAlarms.prayerNotification(this, SalahAlarms.CHANNEL_PRAYER, prayer, java.time.Instant.ofEpochMilli(at))
+            else SalahAlarms.prayerNotification(this, SalahAlarms.CHANNEL_PRAYER_SILENT, prayer, java.time.Instant.ofEpochMilli(at))
+            if (SalahAlarms.allowedToNotify(this)) {
+                @Suppress("MissingPermission")
+                NotificationManagerCompat.from(this).notify(SalahAlarms.prayerNotificationId(prayer), n.build())
+            }
+        }
+        prayer = -1
+        stopSelf()
+    }
+
+    private fun release() {
+        player?.runCatching { stop() }
+        player?.release()
+        player = null
+        focus?.let { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
+        focus = null
+    }
+
+    override fun onDestroy() {
+        release()
+        super.onDestroy()
+    }
+}

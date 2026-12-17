@@ -8,7 +8,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /** What an alarm is for. */
-enum class EventKind { PRAYER, AFTER_PRAYER, MORNING, EVENING, SLEEP, DHIKR, WIRD, REFRESH }
+/** COUNTER: the prayer counter in the notification shade starts, turns from counting down to counting up, or ends. */
+enum class EventKind { PRAYER, COUNTER, AFTER_PRAYER, MORNING, EVENING, SLEEP, DHIKR, WIRD, REFRESH }
 
 /** One moment something is due: a reminder, or (for the home screen widget) a new "next prayer". [prayer] 0..4. */
 data class SalahEvent(val at: Instant, val kind: EventKind, val prayer: Int = -1)
@@ -43,6 +44,11 @@ object Events {
                 val t = Salah.times(lat, lon, date, method, s.hanafi, s.adjust, ramadan(date))
                 Salah.PRAYERS.forEachIndexed { p, i ->
                     if (s.prayerAlerts && p in s.alertPrayers) out += SalahEvent(t[i], EventKind.PRAYER, p)
+                    if (s.countdown && p in s.countdownPrayers) {
+                        out += SalahEvent(t[i].minus(Duration.ofMinutes(s.countdownBefore.toLong())), EventKind.COUNTER, p)
+                        out += SalahEvent(t[i], EventKind.COUNTER, p)
+                        out += SalahEvent(t[i].plus(Duration.ofMinutes(s.countdownAfter.toLong())), EventKind.COUNTER, p)
+                    }
                     if (s.afterPrayer) out += SalahEvent(t[i].plus(Duration.ofMinutes(s.afterMinutes.toLong())), EventKind.AFTER_PRAYER, p)
                 }
                 if (s.morningEvening) {
@@ -81,6 +87,32 @@ object Events {
             val date = today.plusDays(d)
             val t = Salah.times(lat, lon, date, Salah.method(s), s.hanafi, s.adjust, ramadan(date))
             Salah.PRAYERS.forEachIndexed { p, i -> if (t[i].isAfter(now)) return p to t[i] }
+        }
+        return null
+    }
+
+    /**
+     * The prayer whose counter shows now, if any: from [SalahSettings.countdownBefore] minutes before its time (counting
+     * down) to [SalahSettings.countdownAfter] minutes after it (counting up). Its index 0..4, its time, and true once the
+     * time has come.
+     */
+    fun counterNow(s: SalahSettings, now: Instant, ramadan: (LocalDate) -> Boolean = { false }): Triple<Int, Instant, Boolean>? {
+        if (!s.countdown) return null
+        val lat = s.lat ?: return null
+        val lon = s.lon ?: return null
+        val zone = Salah.zone(s)
+        val today = now.atZone(zone).toLocalDate()
+        val before = Duration.ofMinutes(s.countdownBefore.toLong())
+        val after = Duration.ofMinutes(s.countdownAfter.toLong())
+        for (d in -1L..1L) {
+            val date = today.plusDays(d)
+            val t = Salah.times(lat, lon, date, Salah.method(s), s.hanafi, s.adjust, ramadan(date))
+            Salah.PRAYERS.forEachIndexed { p, i ->
+                if (p !in s.countdownPrayers) return@forEachIndexed
+                val at = t[i]
+                if (!now.isBefore(at.minus(before)) && now.isBefore(at)) return Triple(p, at, false)
+                if (!now.isBefore(at) && now.isBefore(at.plus(after))) return Triple(p, at, true)
+            }
         }
         return null
     }

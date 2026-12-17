@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen widget before Android 12, in dark mode: a deep green card with gold. -->
+<resources>
+    <color name="wg_surface">#16201C</color>
+    <color name="wg_card">#1F2B26</color>
+    <color name="wg_text">#EDE7D6</color>
+    <color name="wg_muted">#9DB1A6</color>
+    <color name="wg_accent">#E2BE63</color>
+    <color name="wg_container">#4A3F1E</color>
+    <color name="wg_on_container">#F6E4B0</color>
+</resources>

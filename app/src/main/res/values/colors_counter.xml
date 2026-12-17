@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The prayer counter's clock: green while counting down to the adhan, red while counting up after it. -->
+<resources>
+    <color name="counter_down">#1E7A57</color>
+    <color name="counter_up">#D93025</color>
+</resources>

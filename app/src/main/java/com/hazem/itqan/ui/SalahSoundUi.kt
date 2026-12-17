@@ -1,0 +1,288 @@
+package com.hazem.itqan.ui
+
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hazem.itqan.R
+import com.hazem.itqan.data.SOUND_DEFAULT
+import com.hazem.itqan.data.SOUND_SILENT
+import com.hazem.itqan.data.SOUND_VIBRATE
+import com.hazem.itqan.data.SalahSettings
+import com.hazem.itqan.salah.Adhans
+import com.hazem.itqan.salah.Salah
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Under "Prayer alerts": one row per prayer with the sound it makes, and the switch for playing it on a silent phone.
+ * Tapping a row opens [SoundDialog].
+ */
+@Composable
+internal fun PrayerSoundRows(s: SalahSettings, set: ((SalahSettings) -> SalahSettings) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(-1) }
+    Spacer(Modifier.height(6.dp))
+    Text(stringResource(R.string.sound_title), style = MaterialTheme.typography.bodyMedium)
+    Salah.PRAYERS.forEachIndexed { p, i ->
+        if (p !in s.alertPrayers) return@forEachIndexed
+        Row(
+            Modifier.fillMaxWidth().clickable { editing = p }.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(Salah.NAMES[i]), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(soundLabel(s.sounds[p]), style = MaterialTheme.typography.bodySmall, color = Palette.GreenText, maxLines = 1)
+        }
+    }
+    SwitchRow(stringResource(R.string.sound_when_silent), stringResource(R.string.sound_when_silent_sub), s.adhanWhenSilent) { on ->
+        set { it.copy(adhanWhenSilent = on) }
+    }
+    if (editing >= 0) {
+        SoundDialog(editing, s.sounds[editing], onDismiss = { editing = -1 }) { value, all ->
+            set { it.copy(sounds = if (all) List(5) { value } else it.sounds.toMutableList().also { l -> l[editing] = value }) }
+        }
+    }
+}
+
+/** What a sound setting is called: the adhan's name, the ringtone's title or the file's name. */
+@Composable
+internal fun soundLabel(value: String): String {
+    val context = LocalContext.current
+    val arabic = isArabic()
+    val fallback = when {
+        value == SOUND_VIBRATE -> stringResource(R.string.sound_vibrate)
+        value == SOUND_SILENT -> stringResource(R.string.sound_silent)
+        value.startsWith("adhan:") -> Adhans.byId(value.removePrefix("adhan:"))?.name(arabic) ?: stringResource(R.string.sound_default)
+        value.startsWith("ringtone:") -> stringResource(R.string.sound_ringtone)
+        value.startsWith("file:") -> stringResource(R.string.sound_file)
+        else -> stringResource(R.string.sound_default)
+    }
+    val name by produceState<String?>(null, value) {
+        this.value = withContext(Dispatchers.IO) { uriName(context, value) }
+    }
+    return name ?: fallback
+}
+
+private fun uriName(context: Context, value: String): String? = runCatching {
+    when {
+        value.startsWith("ringtone:") ->
+            RingtoneManager.getRingtone(context, Uri.parse(value.removePrefix("ringtone:")))?.getTitle(context)
+        value.startsWith("file:") -> context.contentResolver.query(
+            Uri.parse(value.removePrefix("file:")), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null,
+        )?.use { c -> if (c.moveToFirst()) c.getString(0)?.substringBeforeLast('.') else null }
+        else -> null
+    }
+}.getOrNull()
+
+private fun soundUri(context: Context, value: String): Uri? = when {
+    value.startsWith("adhan:") -> Adhans.uri(context, value.removePrefix("adhan:"))
+    value.startsWith("ringtone:") -> Uri.parse(value.removePrefix("ringtone:"))
+    value.startsWith("file:") -> Uri.parse(value.removePrefix("file:"))
+    value == SOUND_DEFAULT -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+    else -> null
+}
+
+/**
+ * The sound for one prayer: Android's notification sound, an Itqan adhan (downloaded from our repository), one of the
+ * phone's sounds, any audio file on the phone, vibration only, or silent. "Listen" plays the choice here; "All
+ * prayers" gives every prayer the same sound.
+ */
+@Composable
+private fun SoundDialog(prayer: Int, current: String, onDismiss: () -> Unit, onPick: (String, Boolean) -> Unit) {
+    val context = LocalContext.current
+    val arabic = isArabic()
+    var choice by rememberSaveable { mutableStateOf(current) }
+    var all by rememberSaveable { mutableStateOf(false) }
+    val preview = remember { mutableStateOf<MediaPlayer?>(null) }
+    fun stopPreview() {
+        preview.value?.runCatching { stop(); release() }
+        preview.value = null
+    }
+    DisposableEffect(Unit) { onDispose { stopPreview() } }
+
+    val ringtoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        @Suppress("DEPRECATION")
+        val uri = r.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        if (uri != null) choice = "ringtone:$uri"
+    }
+    val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            // Keep the right to read the file after the phone restarts, so the alert can play it at prayer time.
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            choice = "file:$uri"
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sound_for, stringResource(Salah.NAMES[Salah.PRAYERS[prayer]]))) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                SoundOption(stringResource(R.string.sound_default), choice == SOUND_DEFAULT) { choice = SOUND_DEFAULT }
+                for (a in Adhans.ALL) {
+                    val st by Adhans.state(context, a).collectAsStateWithLifecycle()
+                    val id = "adhan:${a.id}"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            SoundOption(a.name(arabic), choice == id, enabled = st == Adhans.State.Ready) { choice = id }
+                        }
+                        when (val x = st) {
+                            Adhans.State.Ready -> {}
+                            is Adhans.State.Downloading -> CircularProgressIndicator(
+                                progress = { x.fraction }, modifier = Modifier.size(22.dp), color = Palette.Green, strokeWidth = 2.dp,
+                            )
+                            else -> TextButton(onClick = { Adhans.download(context, a) }) {
+                                Text(
+                                    stringResource(if (x is Adhans.State.Failed) R.string.sound_retry else R.string.sound_download, num(((a.bytes + 500_000) / 1_000_000).coerceAtLeast(1))),
+                                    color = Palette.GreenText,
+                                )
+                            }
+                        }
+                    }
+                }
+                SoundOption(
+                    if (choice.startsWith("ringtone:")) soundLabel(choice) else stringResource(R.string.sound_pick_ringtone),
+                    choice.startsWith("ringtone:"),
+                ) {
+                    ringtoneLauncher.launch(
+                        Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
+                            .putExtra(
+                                RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                                if (choice.startsWith("ringtone:")) Uri.parse(choice.removePrefix("ringtone:")) else null,
+                            ),
+                    )
+                }
+                SoundOption(
+                    if (choice.startsWith("file:")) soundLabel(choice) else stringResource(R.string.sound_pick_file),
+                    choice.startsWith("file:"),
+                ) { fileLauncher.launch(arrayOf("audio/*")) }
+                SoundOption(stringResource(R.string.sound_vibrate), choice == SOUND_VIBRATE) { choice = SOUND_VIBRATE }
+                SoundOption(stringResource(R.string.sound_silent), choice == SOUND_SILENT) { choice = SOUND_SILENT }
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val uri = soundUri(context, choice)
+                    if (uri != null) {
+                        val playing = preview.value != null
+                        TextButton(onClick = {
+                            if (playing) stopPreview() else {
+                                stopPreview()
+                                preview.value = runCatching {
+                                    MediaPlayer().apply {
+                                        setAudioAttributes(
+                                            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
+                                        )
+                                        setDataSource(context, uri)
+                                        setOnCompletionListener { stopPreview() }
+                                        setOnPreparedListener { it.start() }
+                                        prepareAsync()
+                                    }
+                                }.getOrNull()
+                            }
+                        }) { Text(stringResource(if (playing) R.string.sound_stop else R.string.sound_listen), color = Palette.GreenText) }
+                    }
+                    Row(
+                        Modifier.clickable { all = !all }.background(if (all) Palette.Green else Palette.Line, RoundedCornerShape(50))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) { Text(stringResource(R.string.sound_all), style = MaterialTheme.typography.labelMedium, color = if (all) Color.White else Palette.Ink) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { stopPreview(); onPick(choice, all); onDismiss() }) { Text(stringResource(R.string.sound_save), color = Palette.GreenText) }
+        },
+        dismissButton = {
+            TextButton(onClick = { stopPreview(); onDismiss() }) { Text(stringResource(R.string.cancel), color = Palette.Muted) }
+        },
+    )
+}
+
+@Composable
+private fun SoundOption(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = if (enabled) onClick else null, enabled = enabled, colors = RadioButtonDefaults.colors(selectedColor = Palette.Green))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = if (enabled) Palette.Ink else Palette.Muted)
+    }
+}
+
+/**
+ * The counter in the notification shade: from [SalahSettings.countdownBefore] minutes before each chosen prayer it
+ * counts down, and from the adhan it counts up for [SalahSettings.countdownAfter] minutes. It works on Android 8 and
+ * up, on the lock screen too; on Android 16 it also shows as a chip in the status bar.
+ */
+@Composable
+internal fun CounterRows(
+    s: SalahSettings,
+    noPlace: Boolean,
+    set: ((SalahSettings) -> SalahSettings) -> Unit,
+    turnOn: ((SalahSettings) -> SalahSettings) -> Unit,
+) {
+    SwitchRow(
+        stringResource(R.string.counter_setting),
+        stringResource(if (noPlace) R.string.salah_needs_place else R.string.counter_setting_sub),
+        s.countdown,
+    ) { on -> if (on) turnOn { it.copy(countdown = true) } else set { it.copy(countdown = false) } }
+    if (!s.countdown) return
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Salah.PRAYERS.forEachIndexed { p, i ->
+            val on = p in s.countdownPrayers
+            Box(
+                Modifier
+                    .weight(1f)
+                    .background(if (on) Palette.Green else Palette.Line, RoundedCornerShape(50))
+                    .clickable { set { it.copy(countdownPrayers = if (on) it.countdownPrayers - p else it.countdownPrayers + p) } }
+                    .padding(vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(stringResource(Salah.NAMES[i]), style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Palette.Ink, maxLines = 1) }
+        }
+    }
+    Stepper(stringResource(R.string.counter_before), s.countdownBefore, 5, 120, step = 5) { v -> set { it.copy(countdownBefore = v) } }
+    Stepper(stringResource(R.string.counter_after), s.countdownAfter, 0, 120, step = 5) { v -> set { it.copy(countdownAfter = v) } }
+}
