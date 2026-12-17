@@ -78,7 +78,7 @@ jobs:
           for name, text, rank, died, xref in r.execute("SELECT name, text, rank, died, xref FROM narrator"):
               if xref:
                   continue
-              bad += (not name) or (not text.startswith(name)) or name.split()[-1:] == ["ال"] or (rank and rank not in text) or (died and died not in text)
+              bad += bool((not name) or (not text.startswith(name)) or name.split()[-1:] == ["ال"] or (rank and rank not in text) or (died and died not in text))
           assert bad == 0, bad
           t = r.execute("SELECT name, rank FROM narrator WHERE num = '8426'").fetchone()
           print("Abu Hurayra:", t)
