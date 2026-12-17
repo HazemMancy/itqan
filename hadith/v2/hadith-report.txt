@@ -1,0 +1,11 @@
+corrections applied: 3563 in 3103 hadiths
+  comma-in-name: 923
+  lost-letter: 60
+  lost-letter-context: 16
+  name: 6
+  namepart: 228
+  particle: 360
+  real: 1966
+  tahwil: 4
+hadiths changed: 3103
+size: 56762368 bytes

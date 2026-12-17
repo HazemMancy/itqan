@@ -1,0 +1,3 @@
+hadith-v2 is hadith-v1 (texts of github.com/fawazahmed0/hadith-api, The Unlicense) with the corrections listed in
+hadith_fixes.tsv. The corrected words are read from copies of the printed editions in the OpenITI corpus
+(https://github.com/OpenITI), Creative Commons Attribution-NonCommercial-ShareAlike 4.0; hadith_editions.tsv names them.

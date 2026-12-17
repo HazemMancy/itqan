@@ -1,0 +1,5 @@
+hadiths corrected: 3103
+links in them kept in place: 14726
+links moved: 835
+links dropped because their words were corrected: 140
+links in all: 285925

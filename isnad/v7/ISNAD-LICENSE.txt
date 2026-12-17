@@ -1,0 +1,3 @@
+isnad-v7 is isnad-v6 (built from al-Mizzi's Tahdhib al-Kamal in the OpenITI corpus, https://github.com/OpenITI,
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0) with its links moved to the corrected texts of hadith-v2;
+links whose words were corrected are left out. Shared under the same licence.
