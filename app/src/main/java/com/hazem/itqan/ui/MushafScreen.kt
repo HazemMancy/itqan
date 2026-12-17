@@ -1,5 +1,6 @@
 package com.hazem.itqan.ui
 
+import com.hazem.itqan.data.AyahText
 import androidx.activity.compose.BackHandler
 import com.hazem.itqan.tafsir.TafsirData
 import kotlinx.coroutines.Dispatchers
@@ -699,11 +700,15 @@ private fun ReflowText(quran: Quran, page: Int, playing: AyahRef?, onTap: (AyahR
     val hold by rememberUpdatedState(LocalAyahHold.current)
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
+    // The Mushaf's pause marks (waqf signs, the sakta and the sajda sign); the page waits for them so it is fitted once.
+    val context = LocalContext.current
+    val marks by produceState<Map<Long, Map<Int, String>>?>(null) { value = AyahText.load(context) }
+    val loaded = marks ?: return
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth
         val h = constraints.maxHeight
         val night = LocalNightPage.current
-        val layout = remember(page, w, h, night) { fitPage(quran, ayahs, measurer, density, w, h, night) }
+        val layout = remember(page, w, h, night, loaded) { fitPage(quran, ayahs, loaded, measurer, density, w, h, night) }
         val playRange = playing?.let { ref -> layout.layoutInput.text.getStringAnnotations(AYAH_TAG, 0, layout.layoutInput.text.length).firstOrNull { it.item == "${ref.surah}:${ref.ayah}" } }
         val highlight = remember(layout, playRange) { playRange?.let { layout.getPathForRange(it.start, it.end) } }
         val top = ((h - layout.size.height) / 2f).coerceAtLeast(0f)
@@ -737,6 +742,7 @@ private fun ReflowText(quran: Quran, page: Int, playing: AyahRef?, onTap: (AyahR
 private fun fitPage(
     quran: Quran,
     ayahs: List<Ayah>,
+    marks: Map<Long, Map<Int, String>>,
     measurer: androidx.compose.ui.text.TextMeasurer,
     density: androidx.compose.ui.unit.Density,
     w: Int,
@@ -745,7 +751,7 @@ private fun fitPage(
 ): TextLayoutResult {
     val style = QuranStyle.copy(textDirection = TextDirection.Rtl, textAlign = TextAlign.Justify, color = Palette.page(night) { Palette.Ink })
     fun measure(size: Float): TextLayoutResult =
-        measurer.measure(pageText(quran, ayahs, size), style.copy(fontSize = size.sp, lineHeight = (size * 1.9f).sp), constraints = Constraints(maxWidth = w.coerceAtLeast(1)), density = density)
+        measurer.measure(pageText(quran, ayahs, marks, size), style.copy(fontSize = size.sp, lineHeight = (size * 1.9f).sp), constraints = Constraints(maxWidth = w.coerceAtLeast(1)), density = density)
     val key = Triple(ayahs.first().surah * 1000 + ayahs.first().number, w, h)
     fitted[key]?.let { return measure(it) }
     var lo = 10f
@@ -771,7 +777,7 @@ private val fitted = object : LinkedHashMap<Triple<Int, Int, Int>, Float>(64, 0.
 }
 
 /** The page's text: a title and the basmala where a surah starts, then the ayahs with their end markers. */
-private fun pageText(quran: Quran, ayahs: List<Ayah>, size: Float): AnnotatedString = buildAnnotatedString {
+private fun pageText(quran: Quran, ayahs: List<Ayah>, marks: Map<Long, Map<Int, String>>, size: Float): AnnotatedString = buildAnnotatedString {
     val center = ParagraphStyle(textAlign = TextAlign.Center, lineHeight = (size * 2.1f).sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     val body = ParagraphStyle(textAlign = TextAlign.Justify, textDirection = TextDirection.Rtl)
     var open = false
@@ -796,7 +802,7 @@ private fun pageText(quran: Quran, ayahs: List<Ayah>, size: Float): AnnotatedStr
             open = true
         }
         pushStringAnnotation(AYAH_TAG, "${a.surah}:${a.number}")
-        append(a.text)
+        append(AyahText.text(a, marks))
         append(" ")
         withStyle(SpanStyle(color = Palette.GoldText)) { append(ayahMarker(a.number)) }
         pop()

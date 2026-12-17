@@ -59,4 +59,20 @@ class QuranSearchTest {
         assertTrue(refs("كتب").none { it == "2:2" }) // ٱلْكِتَٰبُ: كتب is not at its start
         assertEquals(0, QuranSearch.search(quran, "  ").total)
     }
+
+    /** The Mushaf's pause marks show in the results, after their words, and don't break a search across them. */
+    @Test
+    fun resultsShowTheSaktaAndSajdaSigns() {
+        val f = listOf("src/main/assets/quran/waqf.txt", "app/src/main/assets/quran/waqf.txt").map(::File).first { it.exists() }
+        val marks = HashMap<Long, HashMap<Int, String>>()
+        f.readLines().forEach { l ->
+            val p = l.split('|')
+            if (p.size == 4) marks.getOrPut(p[0].toLong() * 1000 + p[1].toInt()) { HashMap() }[p[2].toInt()] = p[3]
+        }
+        val sakta = QuranSearch.search(quran, "من مرقدنا", marks).hits.first { it.surah == 36 && it.ayah == 52 }
+        assertTrue(sakta.text.contains("مَّرْقَدِنَا ۜ"))
+        val across = QuranSearch.search(quran, "وقيل من راق", marks).hits.first { it.surah == 75 && it.ayah == 27 }
+        assertTrue(across.text.contains("مَنْ ۜ رَاقٍ"))
+        assertTrue(QuranSearch.search(quran, "واسجد واقترب", marks).hits.first { it.surah == 96 && it.ayah == 19 }.text.endsWith("۩"))
+    }
 }

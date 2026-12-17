@@ -36,8 +36,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import com.hazem.itqan.R
+import com.hazem.itqan.data.AyahText
 import com.hazem.itqan.data.Mushaf
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.QuranSearch
@@ -61,6 +63,7 @@ internal fun QuranSearchContent(
     onPick: (AyahRef) -> Unit,
 ) {
     val arabic = isArabic()
+    val context = LocalContext.current
     BackHandler(onBack = onBack)
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (query.isBlank()) runCatching { focus.requestFocus() } }
@@ -69,7 +72,8 @@ internal fun QuranSearchContent(
         value = null
         if (query.isBlank()) return@produceState
         delay(250)
-        value = withContext(Dispatchers.Default) { if (index != null) QuranSearch.search(index, query) else QuranSearch.search(quran, query) }
+        val marks = if (index == null) AyahText.load(context) else emptyMap()
+        value = withContext(Dispatchers.Default) { if (index != null) QuranSearch.search(index, query) else QuranSearch.search(quran, query, marks) }
     }
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         Row(Modifier.padding(start = 8.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {

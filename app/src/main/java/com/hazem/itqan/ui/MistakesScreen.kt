@@ -1,5 +1,9 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.runtime.getValue
+import com.hazem.itqan.data.AyahText
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -83,6 +87,8 @@ fun MistakesScreen(quran: Quran, store: Store, progress: Progress, onBack: () ->
 
 @Composable
 private fun WeakRow(quran: Quran, surah: Int, ayah: Int, stat: AyahStat, onRecite: () -> Unit, onKnown: () -> Unit) {
+    val context = LocalContext.current
+    val marks by produceState(emptyMap<Long, Map<Int, String>>()) { value = AyahText.load(context) }
     ItqanCard(padding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -97,7 +103,7 @@ private fun WeakRow(quran: Quran, surah: Int, ayah: Int, stat: AyahStat, onRecit
             Chip(num(stat.mistakes), Palette.GoldText, Palette.NextBg)
         }
         Text(
-            quran.ayah(surah, ayah).text,
+            AyahText.text(quran.ayah(surah, ayah), marks),
             style = QuranStyle.copy(fontSize = 19.sp, lineHeight = 38.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Start),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
