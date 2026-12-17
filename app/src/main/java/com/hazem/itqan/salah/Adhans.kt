@@ -15,10 +15,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The adhan recordings Itqan offers: built into the app ([Adhan.raw]), or kept whole in our own repository with its
- * licence and downloaded from there when the reader picks it, checked by size and SHA-256. A recording goes in this list only once its file and its
- * licence have been checked; until then the list is empty and the settings offer only the phone's sounds and the
- * reader's own files.
+ * Adhan recordings kept in our own repository and downloaded from there, checked by size and SHA-256. Itqan ships no
+ * adhan of its own (Hazem, Dec 17): the list is empty, every prayer starts on the phone's usual notification sound, and
+ * the reader adds any adhan they like from a file or a link ([MyAdhans]), or picks a phone sound, vibration or silence.
  */
 object Adhans {
     data class Adhan(
@@ -30,8 +29,6 @@ object Adhans {
         val url: String = "",
         val bytes: Long = 0,
         val sha256: String = "",
-        /** A recording built into the app (res/raw), ready without a download. */
-        val raw: Int = 0,
     ) {
         fun name(arabic: Boolean) = if (arabic) nameAr else nameEn
     }
@@ -55,7 +52,6 @@ object Adhans {
 
     private fun flow(context: Context, a: Adhan): MutableStateFlow<State> = synchronized(states) {
         states.getOrPut(a.id) {
-            if (a.raw != 0) return@getOrPut MutableStateFlow(State.Ready)
             val f = file(context, a)
             MutableStateFlow(if (f.isFile && f.length() == a.bytes) State.Ready else State.Missing)
         }
@@ -66,14 +62,13 @@ object Adhans {
     /** The file to play for "adhan:<id>", or null when it isn't on the phone whole. */
     fun uri(context: Context, id: String): Uri? {
         val a = byId(id) ?: return null
-        if (a.raw != 0) return Uri.parse("android.resource://${context.packageName}/${a.raw}")
         val f = file(context, a)
         return if (f.isFile && f.length() == a.bytes) Uri.fromFile(f) else null
     }
 
     fun download(context: Context, a: Adhan) {
         val flow = flow(context, a)
-        if (a.raw != 0 || flow.value is State.Downloading || flow.value == State.Ready) return
+        if (flow.value is State.Downloading || flow.value == State.Ready) return
         flow.value = State.Downloading(0f)
         scope.launch {
             val part = File(dir(context), "${a.id}.part")

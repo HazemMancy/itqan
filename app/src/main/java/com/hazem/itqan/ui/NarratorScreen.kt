@@ -43,7 +43,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,6 +60,9 @@ import com.hazem.itqan.hadith.IsnadData
 import com.hazem.itqan.hadith.KamalEntry
 import com.hazem.itqan.hadith.Narrator
 import com.hazem.itqan.hadith.NarratorProfile
+import com.hazem.itqan.hadith.HijriYears
+import com.hazem.itqan.hadith.RijalSymbols
+import com.hazem.itqan.hadith.TaqribYears
 import com.hazem.itqan.hadith.RijalData
 import com.hazem.itqan.hadith.RijalEntry
 import com.hazem.itqan.hadith.RijalMore
@@ -69,37 +76,6 @@ import kotlinx.coroutines.withContext
  * Narrator biographies (Ibn Hajar's Taqrib al-Tahdhib) and the second hadith pack, shown inside the hadith tab:
  * the search page "narrators", one entry "narrator:<id>", and a hadith's chain "isnad:<hadith id>".
  */
-
-/** Ibn Hajar's symbols, as he explains them in the introduction of the Taqrib. */
-private val SYMBOLS = mapOf(
-    "خ" to ("البخاري في صحيحه" to "al-Bukhari, Sahih"),
-    "خت" to ("البخاري تعليقًا" to "al-Bukhari, without a full chain"),
-    "بخ" to ("البخاري في الأدب المفرد" to "al-Bukhari, al-Adab al-Mufrad"),
-    "عخ" to ("البخاري في خلق أفعال العباد" to "al-Bukhari, Khalq Af'al al-'Ibad"),
-    "ر" to ("البخاري في جزء القراءة" to "al-Bukhari, Juz' al-Qira'a"),
-    "ي" to ("البخاري في رفع اليدين" to "al-Bukhari, Raf' al-Yadayn"),
-    "م" to ("مسلم" to "Muslim"),
-    "مق" to ("مسلم في مقدمة صحيحه" to "Muslim, introduction"),
-    "د" to ("أبو داود" to "Abu Dawud"),
-    "مد" to ("أبو داود في المراسيل" to "Abu Dawud, al-Marasil"),
-    "صد" to ("أبو داود في فضائل الأنصار" to "Abu Dawud, Fada'il al-Ansar"),
-    "خد" to ("أبو داود في الناسخ" to "Abu Dawud, al-Nasikh"),
-    "قد" to ("أبو داود في القدر" to "Abu Dawud, al-Qadar"),
-    "ف" to ("أبو داود في التفرد" to "Abu Dawud, al-Tafarrud"),
-    "ل" to ("أبو داود في المسائل" to "Abu Dawud, al-Masa'il"),
-    "كد" to ("أبو داود في مسند مالك" to "Abu Dawud, Musnad Malik"),
-    "ت" to ("الترمذي" to "al-Tirmidhi"),
-    "تم" to ("الترمذي في الشمائل" to "al-Tirmidhi, al-Shama'il"),
-    "س" to ("النسائي" to "al-Nasa'i"),
-    "سي" to ("النسائي في عمل اليوم والليلة" to "al-Nasa'i, 'Amal al-Yawm wa al-Layla"),
-    "عس" to ("النسائي في مسند علي" to "al-Nasa'i, Musnad 'Ali"),
-    "كن" to ("النسائي في مسند مالك" to "al-Nasa'i, Musnad Malik"),
-    "ق" to ("ابن ماجه" to "Ibn Majah"),
-    "فق" to ("ابن ماجه في التفسير" to "Ibn Majah, Tafsir"),
-    "ع" to ("الستة" to "all six books"),
-    "4" to ("أصحاب السنن الأربعة" to "the four Sunan"),
-    "تمييز" to ("ليست له رواية في هذه الكتب، ذُكر للتمييز" to "no narration in these books, listed to tell him apart"),
-)
 
 private val ORDINALS = listOf(
     "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة",
@@ -285,6 +261,11 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
             return@Column
         }
         val parts = remember(e.id) { NarratorProfile.parts(e.name) }
+        val diedYears by produceState(emptyList<HijriYears.Phrase>(), e.id) {
+            value = withContext(Dispatchers.IO) { TaqribYears.of(context, e.id, e.died) }
+        }
+        val yearLabel = yearLabel(arabic)
+        val quiet = Palette.Muted
         val tahdhib = more.firstOrNull { it.book == "tahdhib" }
         val kashif = more.firstOrNull { it.book == "kashif" }
         SelectionContainer { LazyColumn(
@@ -329,19 +310,11 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                                     Text(e.rank, style = MaterialTheme.typography.titleSmall, color = fg)
                                 }
                             }
-                            if (e.died.isNotBlank()) Fact(stringResource(R.string.rijal_died)) { Value(e.died) }
-                            if (e.books.isNotEmpty()) Fact(stringResource(R.string.rijal_books)) {
-                                e.books.forEach { s ->
-                                    val name = SYMBOLS[s]?.let { if (arabic) it.first else it.second }
-                                    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Chip(s, Palette.GoldText, Palette.NextBg)
-                                        if (name != null) {
-                                            Spacer(Modifier.width(8.dp))
-                                            Text(name, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
-                                        }
-                                    }
-                                }
+                            if (e.died.isNotBlank()) Fact(stringResource(R.string.rijal_died)) {
+                                val shown = remember(e.died, diedYears, yearLabel, quiet) { withYears(e.died, diedYears, yearLabel, quiet).text }
+                                Value(shown)
                             }
+                            if (e.books.isNotEmpty()) Fact(stringResource(R.string.rijal_books)) { SymbolKey(e.books, RijalSymbols.Book.TAQRIB, arabic) }
                             Text(stringResource(R.string.ncard_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                         }
                     }
@@ -360,12 +333,13 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                     if (kashif != null) item(key = "kashif") {
                         SourceCard(stringResource(R.string.ns_kashif), stringResource(R.string.rijal_kashif_name), kashif.text + "\n[" + "الكاشف للذهبي" + "]") {
                             Emphasised(kashif.text, e.name)
+                            SymbolKeyToggle(RijalSymbols.kashifTail(kashif.text), RijalSymbols.Book.KASHIF, arabic)
                         }
                     }
                     if (tahdhib != null) item(key = "tahdhib") {
                         val t = remember(tahdhib.text) { NarratorProfile.tahdhib(tahdhib.text) }
                         SourceCard(stringResource(R.string.ns_tahdhib), stringResource(R.string.rijal_tahdhib_name), tahdhib.text + "\n[" + "تهذيب التهذيب لابن حجر" + "]") {
-                            Emphasised(t.sayings.ifBlank { tahdhib.text }, e.name)
+                            Emphasised(t.sayings.ifBlank { tahdhib.text }, e.name, years = true)
                             if (t.teachers.isNotBlank()) Expandable(stringResource(R.string.ns_teachers), t.teachers)
                             if (t.students.isNotBlank()) Expandable(stringResource(R.string.ns_students), t.students)
                         }
@@ -378,7 +352,15 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                             stringResource(R.string.rijal_taqrib_name),
                             listOfNotNull(e.num.takeIf { it.isNotBlank() }?.let { stringResource(R.string.rijal_num, localDigits(it, arabic)) }, e.section.takeIf { it.isNotBlank() }).joinToString(" · "),
                             text,
-                        ) { Text(e.text, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink)) }
+                        ) {
+                            val shown = remember(e.text, e.died, diedYears, yearLabel, quiet) {
+                                val at = if (e.died.isBlank()) -1 else e.text.indexOf(e.died)
+                                val inText = if (at < 0) emptyList() else diedYears.map { it.copy(start = it.start + at, end = it.end + at) }
+                                withYears(e.text, inText, yearLabel, quiet).text
+                            }
+                            Text(shown, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink))
+                            SymbolKeyToggle(e.books, RijalSymbols.Book.TAQRIB, arabic)
+                        }
                     }
                     if (!moreReady) item(key = "morepack2") { RijalMorePackCard() }
                     if (tahdhib != null) item(key = "s-tahdhib") {
@@ -388,7 +370,7 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                         ).joinToString(" · ")
                         val cite = "تهذيب التهذيب لابن حجر" + (if (tahdhib.num.isNotBlank()) "، رقم " + localDigits(tahdhib.num, true) else "") +
                             com.hazem.itqan.hadith.SharhData.pages(tahdhib.firstPage, tahdhib.lastPage, true).let { if (it.isBlank()) "" else "، $it" }
-                        SourceCard(stringResource(R.string.rijal_tahdhib_name), where, tahdhib.text + "\n[" + cite + "]") { Expandable(null, tahdhib.text, 400) }
+                        SourceCard(stringResource(R.string.rijal_tahdhib_name), where, tahdhib.text + "\n[" + cite + "]") { Expandable(null, tahdhib.text, 400, years = true) }
                     }
                     kamal?.let { k -> item(key = "s-kamal") { KamalCard(k, arabic) } }
                     if (kashif != null) item(key = "s-kashif") {
@@ -396,7 +378,10 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
                             stringResource(R.string.rijal_kashif_name),
                             kashif.num.takeIf { it.isNotBlank() }?.let { stringResource(R.string.ns_num, localDigits(it, arabic)) } ?: "",
                             kashif.text + "\n[" + "الكاشف للذهبي" + (if (kashif.num.isNotBlank()) "، رقم " + localDigits(kashif.num, true) else "") + "]",
-                        ) { Text(kashif.text, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink)) }
+                        ) {
+                            Text(kashif.text, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink))
+                            SymbolKeyToggle(RijalSymbols.kashifTail(kashif.text), RijalSymbols.Book.KASHIF, arabic)
+                        }
                     }
                 }
                 NarratorTab.NOTES -> item(key = "notes") { DisableSelection { NoteEditor("n${e.id}", R.string.notes_narrator_hint) } }
@@ -407,8 +392,96 @@ internal fun NarratorPage(id: Int, onBack: () -> Unit, onSearch: (String) -> Uni
 }
 
 @Composable
-private fun Value(text: String) {
+private fun Value(text: String) = Value(AnnotatedString(text))
+
+@Composable
+private fun Value(text: AnnotatedString) {
     Text(text, style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 32.sp, color = Palette.Ink))
+}
+
+/** "%s هـ" or "%s AH", with the year in the app's digits. */
+@Composable
+private fun yearLabel(arabic: Boolean): (Int) -> String {
+    val format = stringResource(R.string.year_ah)
+    return remember(format, arabic) { { y: Int -> format.format(localDigits(y.toString(), arabic)) } }
+}
+
+/** [text] as shown, and where a place in [text] lands in it. */
+private class WithYears(val text: AnnotatedString, private val ends: IntArray, private val adds: IntArray) {
+    fun at(i: Int): Int {
+        var shift = 0
+        for (k in ends.indices) if (ends[k] <= i) shift += adds[k]
+        return i + shift
+    }
+}
+
+/** [text] with "(١٠١ هـ)" after each of [years], in a quieter colour; the book's words themselves are unchanged. */
+private fun withYears(text: String, years: List<HijriYears.Phrase>, label: (Int) -> String, color: Color): WithYears {
+    val sorted = years.filter { it.end in 1..text.length }.distinctBy { it.end }.sortedBy { it.end }
+    val ends = IntArray(sorted.size)
+    val adds = IntArray(sorted.size)
+    val shown = buildAnnotatedString {
+        var at = 0
+        sorted.forEachIndexed { i, y ->
+            append(text, at, y.end)
+            val add = " (" + label(y.value) + ")"
+            withStyle(SpanStyle(color = color)) { append(add) }
+            ends[i] = y.end
+            adds[i] = add.length
+            at = y.end
+        }
+        append(text, at, text.length)
+    }
+    return WithYears(shown, ends, adds)
+}
+
+/** Each symbol with what it stands for, by the introduction of [book] (or the one named beside it). */
+@Composable
+private fun SymbolKey(symbols: List<String>, book: RijalSymbols.Book, arabic: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        symbols.forEach { s ->
+            val m = RijalSymbols.meaning(book, s)
+            Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Chip(s, Palette.GoldText, Palette.NextBg)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    if (m != null) {
+                        Text(if (arabic) m.ar else m.en, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
+                        when (m.from) {
+                            RijalSymbols.From.OWN -> Unit
+                            RijalSymbols.From.TAHDHIB_TAHDHIB -> Text(stringResource(R.string.sym_from_tahdhib), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                            RijalSymbols.From.KASHIF_EDITORS -> Text(stringResource(R.string.sym_from_kashif_editors), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                        }
+                    } else {
+                        Text(stringResource(R.string.sym_unexplained), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                    }
+                }
+            }
+        }
+        Text(
+            stringResource(
+                when (book) {
+                    RijalSymbols.Book.TAQRIB -> R.string.sym_from_taqrib
+                    RijalSymbols.Book.KAMAL -> R.string.sym_from_kamal
+                    RijalSymbols.Book.KASHIF -> R.string.sym_from_kashif
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
+        )
+    }
+}
+
+/** A button under a source's text that opens the key to the symbols its entry ends with. */
+@Composable
+private fun SymbolKeyToggle(symbols: List<String>, book: RijalSymbols.Book, arabic: Boolean) {
+    if (symbols.isEmpty()) return
+    var open by rememberSaveable(symbols.joinToString(" "), book) { mutableStateOf(false) }
+    TextButton(onClick = { open = !open }) {
+        Text(stringResource(R.string.sym_key), color = Palette.GoldText, style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.width(4.dp))
+        Icon(ItqanIcons.Expand, contentDescription = null, tint = Palette.GoldText, modifier = Modifier.size(18.dp))
+    }
+    if (open) SymbolKey(symbols, book, arabic)
 }
 
 @Composable
@@ -441,13 +514,16 @@ private fun SourceCard(title: String, where: String?, copy: String?, content: @C
 
 /** A text with the critics' names in bold gold, so their sayings are easy to find. */
 @Composable
-private fun Emphasised(text: String, own: String = "") {
+private fun Emphasised(text: String, own: String = "", years: Boolean = false) {
     val gold = Palette.GoldText
-    val shown = remember(text, own, gold) {
-        androidx.compose.ui.text.buildAnnotatedString {
-            append(text)
+    val quiet = Palette.Muted
+    val label = yearLabel(isArabic())
+    val shown = remember(text, own, gold, years, label, quiet) {
+        val w = withYears(text, if (years) HijriYears.explicit(text) else emptyList(), label, quiet)
+        buildAnnotatedString {
+            append(w.text)
             NarratorProfile.critics(text, own).forEach {
-                addStyle(androidx.compose.ui.text.SpanStyle(color = gold, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), it.first, it.last + 1)
+                addStyle(SpanStyle(color = gold, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), w.at(it.first), w.at(it.last) + 1)
             }
         }
     }
@@ -456,8 +532,11 @@ private fun Emphasised(text: String, own: String = "") {
 
 /** A long text that opens on its first lines ([title] as a button when given). */
 @Composable
-private fun Expandable(title: String?, text: String, keep: Int = 0) {
+private fun Expandable(title: String?, text: String, keep: Int = 0, years: Boolean = false) {
     var open by rememberSaveable(text) { mutableStateOf(false) }
+    val quiet = Palette.Muted
+    val label = yearLabel(isArabic())
+    val shown = remember(text, years, label, quiet) { withYears(text, if (years) HijriYears.explicit(text) else emptyList(), label, quiet).text }
     if (title != null) {
         TextButton(onClick = { open = !open }) {
             Text(title, color = Palette.GoldText, style = MaterialTheme.typography.labelLarge)
@@ -467,9 +546,9 @@ private fun Expandable(title: String?, text: String, keep: Int = 0) {
         if (open) Text(text, style = TextStyle(fontFamily = Mushaf, fontSize = 18.sp, lineHeight = 34.sp, color = Palette.Ink))
         return
     }
-    val long = text.length > keep + 100
+    val long = shown.length > keep + 100
     Text(
-        if (open || !long) text else text.take(keep).substringBeforeLast(' ') + " …",
+        if (open || !long) shown else shown.subSequence(0, shown.text.take(keep).lastIndexOf(' ').let { if (it <= 0) keep else it }) + AnnotatedString(" …"),
         style = TextStyle(fontFamily = Mushaf, fontSize = 19.sp, lineHeight = 36.sp, color = Palette.Ink),
     )
     if (long) TextButton(onClick = { open = !open }) {
@@ -597,18 +676,7 @@ internal fun KamalPage(id: Int, onBack: () -> Unit, onNarrator: (Int) -> Unit) {
                     Text(k.name, style = MaterialTheme.typography.titleLarge, color = Palette.Ink)
                     if (k.syms.isNotEmpty()) {
                         Spacer(Modifier.height(10.dp))
-                        Fact(stringResource(R.string.rijal_books)) {
-                            k.syms.forEach { s ->
-                                val name = SYMBOLS[s]?.let { if (arabic) it.first else it.second }
-                                Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Chip(s, Palette.GoldText, Palette.NextBg)
-                                    if (name != null) {
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(name, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
-                                    }
-                                }
-                            }
-                        }
+                        Fact(stringResource(R.string.rijal_books)) { SymbolKey(k.syms, RijalSymbols.Book.KAMAL, arabic) }
                     }
                 }
             }
@@ -633,7 +701,10 @@ internal fun KamalCard(k: KamalEntry, arabic: Boolean) {
         stringResource(R.string.kamal_name),
         if (k.num > 0) stringResource(R.string.ns_num, localDigits(k.num.toString(), arabic)) else null,
         k.text + "\n[" + cite + "]",
-    ) { Expandable(null, k.text, 600) }
+    ) {
+        Expandable(null, k.text, 600, years = true)
+        SymbolKeyToggle(k.syms, RijalSymbols.Book.KAMAL, arabic)
+    }
 }
 
 /** In the settings: the second hadith pack and the narrator pack, each on the phone or not, and deleting it. */

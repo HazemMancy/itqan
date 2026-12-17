@@ -866,4 +866,12 @@
     <string name="sound_add_too_big">The file is larger than 40 MB</string>
     <string name="sound_add_network">Couldn\'t download it. Check the link and the connection, then try again.</string>
     <string name="sound_add_not_audio">This isn\'t an audio file the phone can play</string>
+    <string name="sym_key">What the symbols mean</string>
+    <string name="sym_from_taqrib">The symbols as Ibn Hajar explains them in the introduction of Taqrib al-Tahdhib.</string>
+    <string name="sym_from_kamal">The symbols as al-Mizzi explains them in the introduction of Tahdhib al-Kamal.</string>
+    <string name="sym_from_kashif">The symbols as al-Dhahabi explains them in the introduction of al-Kashif.</string>
+    <string name="sym_from_tahdhib">From Ibn Hajar\'s introduction to Tahdhib al-Tahdhib; the Taqrib\'s introduction doesn\'t list it.</string>
+    <string name="sym_from_kashif_editors">From the introduction of al-Kashif\'s editors, Muhammad \'Awwama and Ahmad Muhammad Nimr al-Khatib; al-Dhahabi doesn\'t list it.</string>
+    <string name="sym_unexplained">The book\'s introduction doesn\'t explain this symbol.</string>
+    <string name="year_ah">%1$s AH</string>
 </resources>

@@ -885,4 +885,12 @@
     <string name="sound_add_too_big">الملف أكبر من ٤٠ م.ب</string>
     <string name="sound_add_network">تعذّر التنزيل، تأكد من الرابط والإنترنت ثم حاول مرة أخرى</string>
     <string name="sound_add_not_audio">هذا ليس ملفا صوتيا يستطيع الهاتف تشغيله</string>
+    <string name="sym_key">معاني الرموز</string>
+    <string name="sym_from_taqrib">معاني الرموز من مقدمة ابن حجر في تقريب التهذيب.</string>
+    <string name="sym_from_kamal">معاني الرموز من مقدمة المزي في تهذيب الكمال.</string>
+    <string name="sym_from_kashif">معاني الرموز من مقدمة الذهبي في الكاشف.</string>
+    <string name="sym_from_tahdhib">من مقدمة ابن حجر في تهذيب التهذيب، فلم يذكره في مقدمة التقريب.</string>
+    <string name="sym_from_kashif_editors">من مقدمة محققَي الكاشف محمد عوامة وأحمد محمد نمر الخطيب، فلم يذكره الذهبي في مقدمته.</string>
+    <string name="sym_unexplained">لم يُشرح هذا الرمز في مقدمة الكتاب.</string>
+    <string name="year_ah">%1$s هـ</string>
 </resources>
