@@ -5,3 +5,4 @@ audit-3	al-Nawawi's Forty	sharh	Ibn Daqiq al-'Id's commentary not added (Ibn Raj
 audit-4	al-Nawawi's Forty, al-Qudsi Forty, al-Dehlawi's Forty	texts	words not yet compared with a printed edition	none yet	not started	find an edition copy and compare
 audit-5	al-Dehlawi's Forty	text	Persian letters in the Arabic text to check	none yet	not started	compare with a printed copy
 audit-6	all hadith books	numbering and grades	hadith numbers and grading words not yet checked against the printed editions	none yet	not started	compare numbers and grades per book
+audit-7	the six books and al-Muwatta	tashkeel	the vowel marks were never compared with a vowelled printed edition: every OpenITI copy of these editions is unvowelled	OpenITI copies (unvowelled)	vowels shown as in our source	find a vowelled printed copy and compare letter by letter

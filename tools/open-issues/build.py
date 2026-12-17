@@ -79,6 +79,20 @@ write("hadith-dropped-fixes", "تصحيحات أحاديث تُركت بعد إ�
       [dict(book=x[0], place=f"hadith {x[1]}", open=f"ours «{x[3]}» edition «{x[4]}»", sources_tried=x[7],
             status=f"our text kept: {x[6]}", next="decide each with the printed page") for x in r])
 
+# 5b. Hadiths whose wording differs from the printed edition and that no earlier sheet listed
+HERE = os.path.dirname(os.path.abspath(__file__))
+pd = []
+for line in open(os.path.join(HERE, "matn-print-diffs.tsv"), encoding="utf-8"):
+    if line.startswith("#") or not line.strip():
+        continue
+    book, num, diff, against = (line.rstrip("\n").split("\t") + [""] * 4)[:4]
+    pd.append(dict(book=book, place=f"hadith {num}", open=f"ours | print: {diff}",
+                   sources_tried=("the copy of the edition our text follows (ShamAY0033960)" if against == "maknaz"
+                                  else "both copies of the printed edition in .github/scripts/hadith_editions.tsv"),
+                   status="our text shown, no mark", next="read the printed page; fix or confirm ours"))
+write("hadith-print-diffs", "أحاديث يخالف لفظها الطبعة المطبوعة ولم تكن في قائمة", "Hadiths whose wording differs from the printed edition, not listed before",
+      pd, note="found by a fresh comparison on Dec 17; many are spelling only (ان لا / الا)")
+
 # 6. Narrator links hidden
 h, r = rows(R3, "روابط رواة أُخفيت")
 write("hidden-links", "روابط رواة أُخفيت لعدم التأكد", "Narrator links hidden as unconfirmed",
@@ -109,17 +123,20 @@ h, r = rows(R3, "كتب بلا شرح")
 write("no-sharh", "كتب حديث بلا شرح", "Hadith books with no commentary",
       [dict(book=x[0], place="", open=x[2], sources_tried=x[4], status=x[3], next="a complete digital copy") for x in r])
 
-# 11. Hand-kept items: audit steps not yet done, known bugs
+# 11. Hand-kept items: Quran items, audit steps not yet done, known bugs
 hand = []
 for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hand.tsv"), encoding="utf-8"):
     if line.startswith("#") or not line.strip():
         continue
     kind, book, place, what, tried, status, nxt = (line.rstrip("\n").split("\t") + [""] * 7)[:7]
     hand.append((kind, dict(book=book, place=place, open=what, sources_tried=tried, status=status, next=nxt)))
+write("quran", "بنود نص القرآن والمصاحف", "Quran and Mushaf text items", [d for k, d in hand if k == "quran"])
 write("audit", "خطوات مراجعة لم تتم بعد", "Audit steps not done yet", [d for k, d in hand if k == "audit"])
 write("bugs", "أخطاء معروفة في التطبيق", "Known bugs in the app", [d for k, d in hand if k == "bug"])
 write("other", "بنود أخرى مفتوحة", "Other open items", [d for k, d in hand if k == "other"])
 
+FIRST = ["quran.tsv", "hadith-unsettled.tsv", "hadith-dropped-fixes.tsv", "hadith-print-diffs.tsv", "bugs.tsv"]
+summary.sort(key=lambda s: FIRST.index(s[3]) if s[3] in FIRST else len(FIRST))
 total = sum(s[2] for s in summary)
 md = ["# Open issues", "",
       f"Every open item in Itqan, in one list. Built by `tools/open-issues/build.py` on {datetime.date.today().isoformat()}.",
@@ -130,7 +147,7 @@ for i, (ar, en, n, fn, note) in enumerate(summary, 1):
 md += [f"| | **المجموع** | **Total** | **{total}** | | |", "",
        "Each file lists one item per row: id, book, place, what is open, the sources already tried, the status in the app, and the next step.",
        "Files ending in .tsv.gz are gzip-compressed because they are long.", "",
-       "Order of work: known bugs, then single readings and hidden links, then the audit steps, then hadith wordings, then narrator years, then tashkeel and the Shatibiyya links.", ""]
+       "Order of work: the Quran text first, then the wording of the hadiths (unsettled, dropped and newly found), then known bugs, then single readings and hidden links, then the audit steps, then narrator years, then tashkeel and the Shatibiyya links.", ""]
 open(os.path.join(out, "OPEN-ISSUES.md"), "w", encoding="utf-8").write("\n".join(md))
 for s in summary:
     print(s[2], s[1])
