@@ -2,7 +2,7 @@ name: Student model check
 
 # Compares the tashkeel models on real recitation (tools/student/eval.py): HisnLabs Tajweed v2 (current fast check),
 # Quran Muaalem int4 (current accurate check) and the distilled student from the "student-src-v1" prerelease, on
-# clean, noisy and phone-like audio, and times them on ARM (closer to a phone) and x86. The reports go to the
+# clean, noisy and phone-like audio, plus the second student (student-src-v2, fed as the app feeds HisnLabs), and times them on ARM (closer to a phone) and x86. The reports go to the
 # ci-screens release as student-eval-*.txt and student-speed-*.txt.
 
 on:
@@ -17,6 +17,7 @@ permissions:
 
 env:
   STUDENT_SHA256: 9520a7cf73eb7ce7ae82ff18ae4adc441e20ed948a2ff2293f852a0ec2f13fb6
+  STUDENT2_SHA256: 56a6fed8f94e95d7a7eae3fc5b66f7d039a65f14aca16cd9aafa90dc797b27d4
 
 jobs:
   accuracy:
@@ -41,6 +42,9 @@ jobs:
           curl -fsSL --retry 4 -o student.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v1/itqan-student.zip
           echo "$STUDENT_SHA256  student.zip" | sha256sum -c -
           mkdir -p student && unzip -q student.zip -d student
+          curl -fsSL --retry 4 -o student2.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v2/itqan-student-v2.zip
+          echo "$STUDENT2_SHA256  student2.zip" | sha256sum -c -
+          mkdir -p student2 && unzip -q student2.zip -d student2
           base=https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1
           curl -fsSL --retry 4 -o muaalem.onnx "$base/muaalem-int4-b128.onnx"
           curl -fsSL --retry 4 -o sums.txt "$base/SHA256SUMS.txt"
@@ -52,7 +56,7 @@ jobs:
       - name: Compare
         run: |
           python tools/student/eval.py --title "${{ matrix.variant }}:" \
-            --models muaalem=muaalem.onnx hisn=hisn.onnx student-int8=student/student-int8.onnx student-fp32=student/student-fp32.onnx hisnpad=hisn.onnx mix=hisn.onnx+student/student-int8.onnx \
+            --models muaalem=muaalem.onnx hisn=hisn.onnx student-int8=student/student-int8.onnx app-v2-int8=student2/student-int8.onnx app-v2-fp32=student2/student-fp32.onnx \
             --vocab student/student-vocab.json --quran app/src/main/assets/quran/quran-uthmani.txt \
             --clips clips --list clips/list.txt --threads 4 --out student-eval-${{ matrix.variant }}.txt 2> err.txt || {
             tail -n 15 err.txt | while read -r line; do echo "::error title=${{ matrix.variant }}::$line"; done
@@ -91,6 +95,9 @@ jobs:
           curl -fsSL --retry 4 -o student.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v1/itqan-student.zip
           echo "$STUDENT_SHA256  student.zip" | sha256sum -c -
           mkdir -p student && unzip -q student.zip -d student
+          curl -fsSL --retry 4 -o student2.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v2/itqan-student-v2.zip
+          echo "$STUDENT2_SHA256  student2.zip" | sha256sum -c -
+          mkdir -p student2 && unzip -q student2.zip -d student2
           curl -fsSL --retry 4 -o muaalem.onnx https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1/muaalem-int4-b128.onnx
           curl -fsSL --retry 4 -o hisn.onnx https://github.com/HazemMancy/itqan/releases/download/resources-v1/tajweed-v2-int8.onnx
           mkdir -p clips
@@ -101,7 +108,7 @@ jobs:
       - name: Time
         run: |
           python tools/student/eval.py --speed --title "${{ matrix.os }}:" \
-            --models student-int8=student/student-int8.onnx student-fp32=student/student-fp32.onnx hisn=hisn.onnx muaalem=muaalem.onnx \
+            --models app-v2-int8=student2/student-int8.onnx app-v2-fp32=student2/student-fp32.onnx student-int8=student/student-int8.onnx hisn=hisn.onnx muaalem=muaalem.onnx \
             --clips clips --out student-speed-${{ matrix.os }}.txt
           echo "::notice title=Speed (${{ matrix.os }})::$(sed 's/%/%25/g' student-speed-${{ matrix.os }}.txt | awk '{printf "%s%s", (NR>1 ? "%0A" : ""), $0}')"
       - name: Publish
