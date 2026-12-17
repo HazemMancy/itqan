@@ -50,22 +50,22 @@ data class SimilarHadith(val hadith: Hadith, val score: Int)
  * The hadith books: an optional download (about 12 MB, 57 MB once unpacked) of a SQLite database built by this
  * repository's workflow "Hadith data" from the Hadith API by fawazahmed0 (public domain, Unlicense), its texts then
  * corrected against the printed edition of each book by the workflow "Hadith texts v2" (.github/scripts/hadith_fixes.tsv).
- * The same file is kept in two places in our repository, the prerelease "hadith-v2" and the branch "resources"; the app tries them in turn
+ * The same file is kept in two places in our repository, the prerelease "hadith-v3" and the branch "resources"; the app tries them in turn
  * and checks the SHA-256 of what it gets.
  */
 object HadithData {
     private val MIRRORS = listOf(
-        "https://github.com/HazemMancy/itqan/releases/download/hadith-v2/hadith-v2.db.gz",
-        "https://raw.githubusercontent.com/HazemMancy/itqan/resources/hadith/v2/hadith-v2.db.gz",
+        "https://github.com/HazemMancy/itqan/releases/download/hadith-v3/hadith-v3.db.gz",
+        "https://raw.githubusercontent.com/HazemMancy/itqan/resources/hadith/v3/hadith-v3.db.gz",
     )
-    const val GZ_SHA256 = "d1ea734baff536b615878c4ab714bb4bd172bbeec5191973e557625d378c7d8b"
-    const val GZ_BYTES = 12_167_926L
-    const val DB_SHA256 = "bf83acf721b90c4e1e76ea429937699e29da23666d3b51d74380dbbc0ee60fc7"
-    const val DB_BYTES = 56_762_368L
+    const val GZ_SHA256 = "7d4ddd7c13724e32ad63fbddeae16f19239e9e833dc7ab990076bc7182c92000"
+    const val GZ_BYTES = 12_169_331L
+    const val DB_SHA256 = "baf8bde93ca02b0384fae9b1172d50821e37a9e915a84f9a07e4793f4454d2a1"
+    const val DB_BYTES = 56_774_656L
     /** Sizes shown before the download: the download and the space it takes on the phone, in megabytes. */
     const val DOWNLOAD_MB = 12
     const val DISK_MB = 57
-    private const val NAME = "hadith-v2.db"
+    private const val NAME = "hadith-v3.db"
     private const val TRIES = 4
 
     /**
