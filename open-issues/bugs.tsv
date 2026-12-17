@@ -1,0 +1,4 @@
+id	book	place	open	sources_tried	status	next
+bugs-1	Prayer settings	place name	a place set while the app was in English stays in English in the Arabic screens		open	store the place in both languages
+bugs-2	Mushaf	download banner	after Download all, the banner can read 604/604 (100%) while another pack is still downloading		open	count only the pack being shown
+bugs-3	UI test on GitHub	walk-through	one run of the screen walk-through failed with \"Pixel Launcher isn't responding\" and passed on the re-run; cause not found	run 50058708466	open	find why the emulator launcher stops

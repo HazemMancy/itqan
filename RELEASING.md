@@ -24,7 +24,7 @@ Keep a private backup of the keystore and its passwords. If the key is lost, exi
 ## Each release
 
 1. Raise `itqan.versionName` in `gradle.properties` (for example `1.0.1`). The versionCode is derived from it.
-2. Add a `## 1.0.1` section to `CHANGELOG.md`. Its text becomes the release notes that the app shows.
+2. Add a `## 1.0.1` section to `CHANGELOG.md`. Its text becomes the release notes that the app shows. End it with one line on the open-issues list (`OPEN-ISSUES.md`): how many items are open now, how many this release closed, by type. Rebuild the list first with `python3 tools/open-issues/build.py REVIEW_DIR .`.
 3. Merge to `main`. (Pushing a `v1.0.1` tag also works.)
 4. The **Release** workflow sees that 1.0.1 has no release yet, runs the tests, builds and signs `itqan-1.0.1.apk`, writes `itqan-1.0.1.apk.sha256` and publishes the GitHub release with both files.
 
