@@ -84,8 +84,13 @@ data class Settings(
 data class SalahSettings(
     val lat: Double? = null,
     val lon: Double? = null,
-    /** The place's name as shown, and its country code (for the default method). */
+    /**
+     * The place's name as it was shown when it was set, and its country code (for the default method). [placeAr] and
+     * [placeEn] hold the city's Arabic and English names, so the name follows the app's language; see [placeName].
+     */
     val place: String = "",
+    val placeAr: String = "",
+    val placeEn: String = "",
     val country: String = "",
     val cityTz: String? = null,
     /** The place comes from the phone's location (true) or a city picked from the list (false). */
@@ -290,6 +295,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
             s.lat?.let { put("lat", it) }
             s.lon?.let { put("lon", it) }
             put("place", s.place)
+            put("placeAr", s.placeAr)
+            put("placeEn", s.placeEn)
             put("country", s.country)
             putOpt("cityTz", s.cityTz)
             put("fromGps", s.fromGps)
@@ -324,6 +331,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 lat = if (o.has("lat")) o.optDouble("lat").takeIf { !it.isNaN() } else null,
                 lon = if (o.has("lon")) o.optDouble("lon").takeIf { !it.isNaN() } else null,
                 place = o.optString("place", ""),
+                placeAr = o.optString("placeAr", ""),
+                placeEn = o.optString("placeEn", ""),
                 country = o.optString("country", ""),
                 cityTz = if (o.isNull("cityTz")) null else o.optString("cityTz").ifBlank { null },
                 fromGps = o.optBoolean("fromGps", true),
@@ -601,3 +610,9 @@ object GoalPlan {
         return out
     }
 }
+
+/** The place's name in the app's language: the city's Arabic or English name, or [SalahSettings.place] for a place set before 1.9.6. */
+fun SalahSettings.placeName(arabic: Boolean): String = (if (arabic) placeAr else placeEn).ifBlank { place }
+
+fun SalahSettings.placeName(context: android.content.Context): String =
+    placeName(context.resources.configuration.locales[0].language == "ar")

@@ -13,6 +13,7 @@ import android.widget.RemoteViews
 import com.hazem.itqan.R
 import com.hazem.itqan.data.HijriDate
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.placeName
 import com.hazem.itqan.salah.Events
 import com.hazem.itqan.salah.Salah
 import com.hazem.itqan.salah.SalahAlarms
@@ -103,7 +104,7 @@ object SalahWidget {
         val zone = Salah.zone(s)
         val today = now.atZone(zone).toLocalDate()
         v.setTextViewText(R.id.widget_hijri, localDigits(HijriDate.of(today).format(arabic), arabic))
-        if (size != Size.SMALL) v.setTextViewText(R.id.widget_place, s.place)
+        if (size != Size.SMALL) v.setTextViewText(R.id.widget_place, s.placeName(arabic))
         if (size == Size.LARGE) {
             val f = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", if (arabic) Locale("ar") else Locale.ENGLISH)
             v.setTextViewText(R.id.widget_greg, localDigits(today.format(f), arabic))

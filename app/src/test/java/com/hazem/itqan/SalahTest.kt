@@ -5,6 +5,7 @@ import com.hazem.itqan.data.AppData
 import com.hazem.itqan.data.SalahSettings
 import com.hazem.itqan.data.Settings
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.placeName
 import com.hazem.itqan.salah.Cities
 import com.hazem.itqan.salah.EventKind
 import com.hazem.itqan.salah.Events
@@ -136,6 +137,16 @@ class SalahTest {
             adhanWhenSilent = true, countdown = true, countdownPrayers = setOf(1, 3), countdownBefore = 45, countdownAfter = 10,
         )
         assertEquals(sounds, Store.decode(Store.encode(AppData(settings = Settings(salah = sounds)))).settings.salah)
+    }
+
+    @Test fun placeNameFollowsLanguage() {
+        // A place set from English kept "Cairo" in the Arabic screens before 1.9.6.
+        val both = cairo.copy(place = "Cairo", placeAr = "القاهرة", placeEn = "Cairo")
+        assertEquals("القاهرة", both.placeName(true))
+        assertEquals("Cairo", both.placeName(false))
+        assertEquals(both, Store.decode(Store.encode(AppData(settings = Settings(salah = both)))).settings.salah)
+        // A place saved before 1.9.6 shows as it was saved until the prayer screen fills in both names.
+        assertEquals("القاهرة", cairo.placeName(false))
     }
 
     @Test fun prayerCounter() {

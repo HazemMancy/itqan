@@ -21,6 +21,7 @@ import com.hazem.itqan.data.SOUND_DEFAULT
 import com.hazem.itqan.data.SOUND_SILENT
 import com.hazem.itqan.data.SOUND_VIBRATE
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.placeName
 import com.hazem.itqan.widget.SalahWidget
 import java.time.Instant
 import java.time.LocalDate
@@ -206,7 +207,7 @@ object SalahAlarms {
     fun prayerNotification(context: Context, channel: String, prayer: Int, at: Instant): NotificationCompat.Builder {
         val s = Store.get(context).current.settings.salah
         val name = context.getString(Salah.NAMES[Salah.PRAYERS[prayer]])
-        val text = listOf(timeText(context, at, Salah.zone(s)), s.place).filter { it.isNotBlank() }.joinToString(" · ")
+        val text = listOf(timeText(context, at, Salah.zone(s)), s.placeName(context)).filter { it.isNotBlank() }.joinToString(" · ")
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.notif_prayer_title, name))
