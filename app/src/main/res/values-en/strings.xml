@@ -803,6 +803,12 @@
     <string name="mutun_note">Footnote: %1$s</string>
     <string name="mutun_chapters">Chapters</string>
     <string name="mutun_goto">Bayt</string>
+    <string name="mutun_search">Search</string>
+    <string name="mutun_search_title">Search the three poems</string>
+    <string name="mutun_search_hint">One or more words, no vowels needed</string>
+    <string name="mutun_search_count">Bayts found: %1$s</string>
+    <string name="mutun_search_none">No bayt holds these words.</string>
+    <string name="mutun_search_more">The first %1$s are shown; add a word to narrow the search.</string>
     <string name="mutun_goto_title">Go to bayt</string>
     <string name="mutun_goto_range">Bayt number (%1$s to %2$s)</string>
     <string name="mutun_go">Go</string>

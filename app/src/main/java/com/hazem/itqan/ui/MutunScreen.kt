@@ -72,6 +72,11 @@ fun MutunScreen(onBack: () -> Unit, startBayt: Int = 0) {
     var bookName by rememberSaveable { mutableStateOf(Mutun.Book.SHATIBIYYA.name) }
     // Opened from a coloured word of a riwaya Mushaf: the Shatibiyya at that bayt, which stays marked.
     var marked by rememberSaveable { mutableIntStateOf(startBayt) }
+    // The book of the marked bayt: the Shatibiyya when opened from a riwaya Mushaf, or the book of a search result.
+    var markedBook by rememberSaveable { mutableStateOf(Mutun.Book.SHATIBIYYA.name) }
+    // A search result to scroll to once its book is loaded.
+    var pending by remember { mutableIntStateOf(if (startBayt > 0) startBayt else 0) }
+    var searching by remember { mutableStateOf(false) }
     val book = Mutun.Book.valueOf(bookName)
     val items by produceState<List<Mutun.Item>?>(null, book) {
         value = withContext(Dispatchers.IO) { Mutun.load(context, book) }
@@ -82,11 +87,12 @@ fun MutunScreen(onBack: () -> Unit, startBayt: Int = 0) {
     var chapters by remember { mutableStateOf(false) }
     val title = stringResource(bookTitle(book))
     val copied = stringResource(R.string.mutun_copied)
-    LaunchedEffect(items) {
+    LaunchedEffect(items, pending) {
         val all = items ?: return@LaunchedEffect
-        if (book == Mutun.Book.SHATIBIYYA && marked > 0 && startBayt == marked) {
-            val i = all.indexOfFirst { it is Mutun.Item.Bayt && it.n == marked }
+        if (pending > 0 && book.name == markedBook) {
+            val i = all.indexOfFirst { it is Mutun.Item.Bayt && it.n == pending }
             if (i >= 0) list.scrollToItem(maxOf(0, i - 1))
+            pending = 0
         }
     }
 
@@ -97,6 +103,7 @@ fun MutunScreen(onBack: () -> Unit, startBayt: Int = 0) {
             if (book == Mutun.Book.SHATIBIYYA && items != null) {
                 TextButton(onClick = { chapters = true }) { Text(stringResource(R.string.mutun_chapters), color = Palette.GreenText) }
             }
+            TextButton(onClick = { searching = true }) { Text(stringResource(R.string.mutun_search), color = Palette.GreenText) }
             if (items != null) TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mutun_goto), color = Palette.GreenText) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -127,7 +134,7 @@ fun MutunScreen(onBack: () -> Unit, startBayt: Int = 0) {
                         is Mutun.Item.Bayt -> {
                             val plain = Mutun.plain(item.sadr) + " ... " + Mutun.plain(item.ajuz)
                             val ref = stringResource(R.string.mutun_ref, title, num(item.n))
-                            val hit = book == Mutun.Book.SHATIBIYYA && item.n == marked
+                            val hit = book.name == markedBook && item.n == marked
                             BaytRow(
                                 item,
                                 Modifier.then(if (hit) Modifier.background(Palette.GreenTint) else Modifier)
@@ -165,6 +172,18 @@ fun MutunScreen(onBack: () -> Unit, startBayt: Int = 0) {
             dismissButton = { TextButton(onClick = { goTo = false }) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
         )
     }
+    if (searching) {
+        MutunSearch(
+            onPick = { b, n ->
+                searching = false
+                marked = n
+                markedBook = b.name
+                pending = n
+                if (b != book) bookName = b.name
+            },
+            onDismiss = { searching = false },
+        )
+    }
     if (chapters && all != null) {
         val heads = remember(all) { all.withIndex().filter { it.value is Mutun.Item.Heading } }
         AlertDialog(
@@ -191,6 +210,62 @@ fun MutunScreen(onBack: () -> Unit, startBayt: Int = 0) {
         )
     }
 }
+
+/**
+ * Search by words in the three poems at once: each result shows its poem, its bayt number and its text, and a tap opens
+ * the poem at that bayt, marked.
+ */
+@Composable
+private fun MutunSearch(onPick: (Mutun.Book, Int) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var query by rememberSaveable { mutableStateOf("") }
+    val results by produceState<List<Pair<Mutun.Book, Mutun.Item.Bayt>>?>(emptyList(), query) {
+        val q = query
+        value = if (Mutun.searchForm(q).length < 2) emptyList() else withContext(Dispatchers.Default) {
+            Mutun.Book.values().flatMap { b -> Mutun.search(Mutun.load(context, b), q).map { b to it } }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.mutun_search_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it.take(60) }, singleLine = true,
+                    label = { Text(stringResource(R.string.mutun_search_hint)) }, modifier = Modifier.fillMaxWidth(),
+                )
+                val r = results
+                if (r != null && Mutun.searchForm(query).length >= 2) {
+                    Text(
+                        if (r.isEmpty()) stringResource(R.string.mutun_search_none) else stringResource(R.string.mutun_search_count, num(r.size)),
+                        style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(top = 6.dp),
+                    )
+                    LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                        itemsIndexed(r.take(MAX_RESULTS), key = { _, it -> it.first.name + it.second.n }) { _, (b, bayt) ->
+                            Column(Modifier.fillMaxWidth().clickable { onPick(b, bayt.n) }.padding(vertical = 8.dp)) {
+                                Text(
+                                    stringResource(R.string.mutun_ref, stringResource(bookShort(b)), num(bayt.n)),
+                                    style = MaterialTheme.typography.labelMedium, color = Palette.GoldText,
+                                )
+                                Text(
+                                    Mutun.plain(bayt.sadr) + " ... " + Mutun.plain(bayt.ajuz),
+                                    style = QuranStyle.copy(fontSize = 17.sp, lineHeight = 32.sp),
+                                )
+                            }
+                            HorizontalDivider(color = Palette.Line)
+                        }
+                    }
+                    if (r.size > MAX_RESULTS) {
+                        Text(stringResource(R.string.mutun_search_more, num(MAX_RESULTS)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Palette.Muted) } },
+    )
+}
+
+private const val MAX_RESULTS = 200
 
 /** One bayt: its number, the sadr (from the right) and the ajuz (to the left), then any note under it. */
 @Composable

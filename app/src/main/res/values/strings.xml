@@ -822,6 +822,12 @@
     <string name="mutun_note">حاشية: %1$s</string>
     <string name="mutun_chapters">الأبواب</string>
     <string name="mutun_goto">بيت</string>
+    <string name="mutun_search">بحث</string>
+    <string name="mutun_search_title">البحث في المتون الثلاثة</string>
+    <string name="mutun_search_hint">كلمة أو أكثر، بلا تشكيل</string>
+    <string name="mutun_search_count">عدد الأبيات: %1$s</string>
+    <string name="mutun_search_none">لا يوجد بيت فيه هذه الكلمات.</string>
+    <string name="mutun_search_more">تظهر أول %1$s نتيجة؛ زد كلمة لتضييق البحث.</string>
     <string name="mutun_goto_title">اذهب إلى البيت</string>
     <string name="mutun_goto_range">رقم البيت (%1$s إلى %2$s)</string>
     <string name="mutun_go">اذهب</string>
