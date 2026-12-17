@@ -109,6 +109,7 @@ fun HadithScreen() {
         withContext(Dispatchers.IO) {
             com.hazem.itqan.hadith.RijalData.PACK.ensureIfReplaced(context)
             com.hazem.itqan.hadith.IsnadData.PACK.ensureIfReplaced(context)
+            HadithData.MORE.ensureIfReplaced(context)
         }
     }
     val state by HadithData.state.collectAsState()
