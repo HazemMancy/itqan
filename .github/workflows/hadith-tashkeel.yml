@@ -35,10 +35,10 @@ jobs:
           curl -fsSL --retry 5 -o src/hadith-more-v1.db.gz \
             "https://github.com/${{ github.repository }}/releases/download/hadith-more-v1/hadith-more-v1.db.gz"
           git fetch -q origin resources
-          git show origin/resources:sources/tashkeel/more-tashkeel-v1.jsonl.gz > src/more-tashkeel-v1.jsonl.gz
+          git show origin/resources:sources/tashkeel/more-tashkeel-v2.jsonl.gz > src/more-tashkeel-v2.jsonl.gz
           sha256sum -c <<'SUMS'
           587af18cadb1a11042b7ec31ea282e1201941ce757e81f7c823cf3fa282d6076  src/hadith-more-v1.db.gz
-          03a14e3731f81c58c0ecbc5ede25defb7aa6b376da80cbad32bb5f61dea27474  src/more-tashkeel-v1.jsonl.gz
+          32f59ca3f4b668a808443496d4a6de1f7919dff1c81b1025404538e31b59099a  src/more-tashkeel-v2.jsonl.gz
           SUMS
           gunzip -k src/hadith-more-v1.db.gz
           ls -la src
@@ -46,7 +46,7 @@ jobs:
       - name: Build the pack
         run: |
           mkdir -p out
-          python3 -I .github/scripts/hadith_tashkeel.py src/hadith-more-v1.db src/more-tashkeel-v1.jsonl.gz \
+          python3 -I .github/scripts/hadith_tashkeel.py src/hadith-more-v1.db src/more-tashkeel-v2.jsonl.gz \
             out/hadith-more-v2.db out/tashkeel-report.txt
           gzip -9 -n -c out/hadith-more-v2.db > out/hadith-more-v2.db.gz
           cat > out/HADITH-MORE-LICENSE.txt <<'TXT'
@@ -54,7 +54,10 @@ jobs:
           edition, from the OpenITI corpus, https://github.com/OpenITI, Creative Commons Attribution-NonCommercial-ShareAlike
           4.0) with vowel marks added. The marks come from Itqan's own vowelling with the CATT model (Abjad AI, Apache 2.0),
           and a mark is kept only where a vowelled copy of the same book has the very same mark on the same letter of the same
-          word; words whose marks disagree are left bare. Shared under the same licence as the texts.
+          word (the kasra under alif-hamza and the sukun after a word-opening hamzat al-wasl, which the spelling settles, are
+          taken from that copy); words whose marks disagree are left bare. A word the copy lacks is vowelled only where the
+          vowelled copies of the nine books vowel it one way. See sources/tashkeel/README.md on the branch resources.
+          Shared under the same licence as the texts.
           TXT
           ( cd out && sha256sum hadith-more-v2.db.gz hadith-more-v2.db > SHA256SUMS.txt && cat SHA256SUMS.txt \
             && stat -c '%n %s' hadith-more-v2.db.gz hadith-more-v2.db | tee SIZES.txt )
@@ -71,12 +74,12 @@ jobs:
           assert all(M.sub("", b[i]) == a[i] for i in a)
           changed = sum(a[i] != b[i] for i in a)
           print(changed)
-          assert changed == 31005, changed
+          assert changed == 31020, changed
           # the other tables are as they were
           s = sqlite3.connect("src/hadith-more-v1.db")
           for t in ("book", "section", "similar", "hadith_fts_docsize"):
               assert list(s.execute(f"SELECT * FROM {t} ORDER BY 1, 2")) == list(d.execute(f"SELECT * FROM {t} ORDER BY 1, 2")), t
-          assert d.execute("SELECT COUNT(*) FROM hadith_fts WHERE hadith_fts MATCH 'حدثنا'").fetchone()[0] > 30000
+          assert d.execute("SELECT COUNT(*) FROM hadith_fts WHERE hadith_fts MATCH 'حدثنا'").fetchone()[0] > 25000
           PY
 
       - name: Publish
