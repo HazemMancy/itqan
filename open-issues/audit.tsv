@@ -1,0 +1,7 @@
+id	book	place	open	sources_tried	status	next
+audit-1	Musnad Ahmad	all hadiths	words not yet compared with the printed edition (Risala ed.), as the six books were in 1.9.3	tashkeel compared only	not started	compare with both OpenITI copies of the Risala edition
+audit-2	Sunan al-Darimi	all hadiths	words not yet compared with the printed edition (Dar al-Ta'sil), as the six books were in 1.9.3	tashkeel compared only	not started	compare with the OpenITI copy of that edition
+audit-3	al-Nawawi's Forty	sharh	Ibn Daqiq al-'Id's commentary not added (Ibn Rajab's was added in 1.9.3)	OpenITI Shamela0011244	not started	copy into the repo and link hadith by hadith
+audit-4	al-Nawawi's Forty, al-Qudsi Forty, al-Dehlawi's Forty	texts	words not yet compared with a printed edition	none yet	not started	find an edition copy and compare
+audit-5	al-Dehlawi's Forty	text	Persian letters in the Arabic text to check	none yet	not started	compare with a printed copy
+audit-6	all hadith books	numbering and grades	hadith numbers and grading words not yet checked against the printed editions	none yet	not started	compare numbers and grades per book
