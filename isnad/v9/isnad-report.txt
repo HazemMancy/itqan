@@ -1,0 +1,7 @@
+heading 3653: عبيد الله بن عتبة بن مسعود الباهلي -> عبيد الله بن عبد الله بن عتبة بن مسعود الهذلي (al-Mizzi's same heading (أخو عون بن عبد الله بن عتبة); Taqrib 4309; al-Kashif; Tuhfat al-Ashraf)
+heading 3639: عبيد الله سعيد بن يحيى -> عبيد الله بن سعيد بن يحيى (Taqrib 4296 (عبيد الله بن سعيد بن يحيى اليشكري); al-Kashif and Tahdhib al-Tahdhib (عبيد الله بن سعيد))
+heading 533: أشهب بن عبد العزير -> أشهب بن عبد العزيز (al-Mizzi elsewhere in the book (19 times); Tahdhib al-Tahdhib; al-Kashif; Taqrib)
+heading 1483: حماد بن أبي سلميان -> حماد بن أبي سليمان (al-Mizzi elsewhere in the book (82 times); Tahdhib al-Tahdhib; al-Kashif; Taqrib)
+heading 606: أيوب بن بشر بن كعب -> أيوب بن بشير بن كعب (al-Mizzi's heading 7776 and elsewhere in the book; Tahdhib al-Tahdhib; al-Kashif; Taqrib 604)
+link hadith 21922 pos 4: عبيد الله بن عبد الله بن عتبه -> kamal 4675 (Tirmidhi 1750: Tuhfat al-Ashraf 3782; al-Mizzi lists Salim Abu al-Nadr (ت) among his students)
+link hadith 22855 pos 2: ابي فروه يزيد بن سنان -> kamal 8374 (Tirmidhi 2694: Tuhfat al-Ashraf (قران بن تمام عن أبي فروة يزيد بن سنان الرهاوي); al-Mizzi lists both (ت))

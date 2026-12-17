@@ -1,0 +1,3 @@
+isnad-v9 is isnad-v8 (built from al-Mizzi's Tahdhib al-Kamal in the OpenITI corpus, https://github.com/OpenITI,
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0) with the heading corrections of kamal_fixes.tsv and
+the links of isnad_restores.tsv. Shared under the same licence.
