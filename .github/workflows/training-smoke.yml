@@ -27,10 +27,31 @@ jobs:
         run: |
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q "transformers>=4.46" "datasets>=2.19,<4" safetensors onnx onnxruntime huggingface_hub soundfile librosa
+      - name: ffmpeg (the phone codecs)
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
       - name: Smoke run
         run: |
           set -o pipefail
           cd training && python distill.py all --work /tmp/smoke --smoke 2>&1 | tee /tmp/smoke.log
+          grep -q "phone codecs from ffmpeg: opus" /tmp/smoke.log
+      - name: The dataset's ayah texts match the Quran text (so the test's ayahs can be kept out)
+        run: |
+          cd training && python - <<'PY'
+          import glob, torch, distill
+          sk = {}
+          for line in open("../app/src/main/assets/quran/quran-uthmani.txt", encoding="utf-8"):
+              p = line.rstrip("\n").split("|")
+              if len(p) == 3:
+                  sk.setdefault(distill.skeleton(p[2]), p[0] + ":" + p[1])
+          items = [it for f in sorted(glob.glob("/tmp/smoke/shards/shard-*.pt")) for it in torch.load(f)]
+          hits = 0
+          for it in items:
+              k = distill.skeleton(it.get("text") or "")
+              print(sk.get(k, "no match"), "|", (it.get("text") or "")[:60])
+              hits += k in sk
+          print("matched %d of %d" % (hits, len(items)))
+          assert hits == len(items), "a dataset text did not match any ayah"
+          PY
       - name: Carry the work between machines (a throwaway prerelease)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
