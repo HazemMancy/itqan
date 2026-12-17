@@ -300,23 +300,35 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
   adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1 || true
   adb shell cmd uimode night yes >/dev/null 2>&1 || true
   counter_on() { adb shell dumpsys notification --noredact | tr -d '\r' | grep -q "channel=prayer_counter"; }
-  phase=before
-  for step in 1 2 3 4 5 6; do
+  # Which way it counts, from the debug build's log line at the last refresh.
+  counter_phase() { adb logcat -d -s ItqanCounter:I | tr -d '\r' | grep -o "before\|after" | tail -n 1; }
+  # Clears the other notifications so the counter is on top, photographs it closed, opens it and photographs it again.
+  counter_shots() {
+    adb shell cmd statusbar expand-notifications; sleep 3
+    tap "Clear all" >/dev/null || true
+    adb shell cmd statusbar expand-notifications; sleep 3
+    salah_shot ar-dark-counter-$1
+    if tap "Expand" >/dev/null; then sleep 2; salah_shot ar-dark-counter-$1-open; fi
+    adb shell cmd statusbar collapse; sleep 1
+  }
+  got_before=0; got_after=0
+  adb logcat -c
+  for step in 1 2 3 4 5 6 7 8; do
     read -r n_alarms next_ms < <(salah_alarms)
     [ "${next_ms:-0}" -gt 0 ] || break
-    if [ $phase = after ]; then adb shell date "$(date -u -d @$((next_ms / 1000 + 75)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1
+    # Alternate: just past the next alarm, which starts a counter or the adhan, then a bit further on.
+    if [ $((step % 2)) = 0 ]; then adb shell date "$(date -u -d @$((next_ms / 1000 + 75)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1
     else adb shell date "$(date -u -d @$((next_ms / 1000 + 20)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1; fi
     sleep 8
-    if counter_on; then
-      adb shell cmd statusbar expand-notifications; sleep 3
-      salah_shot ar-dark-counter-$phase
-      adb shell cmd statusbar collapse; sleep 1
-      note "prayer counter shown ($phase the adhan)"
-      [ $phase = after ] && break
-      phase=after
-    fi
+    counter_on || continue
+    phase=$(counter_phase)
+    [ -n "$phase" ] || continue
+    if [ $phase = before ] && [ $got_before = 0 ]; then counter_shots before; got_before=1; note "prayer counter shown (before the adhan)"; fi
+    if [ $phase = after ] && [ $got_after = 0 ]; then counter_shots after; got_after=1; note "prayer counter shown (after the adhan)"; fi
+    [ $got_before = 1 ] && [ $got_after = 1 ] && break
   done
-  [ $phase = after ] || note "the prayer counter never showed while the clock moved"
+  [ $got_before = 1 ] || note "the counter before the adhan never showed while the clock moved"
+  [ $got_after = 1 ] || note "the counter after the adhan never showed while the clock moved"
   adb shell cmd uimode night no >/dev/null 2>&1 || true
   adb shell cmd locale set-app-locales $PKG --locales "" >/dev/null 2>&1 || true
   if adb shell dumpsys notification --noredact | grep -q "pkg=$PKG.*" && adb shell dumpsys notification --noredact | grep -q "channel=\(prayer\|adhkar\)"; then note "reminders shown when the clock reached them"; else note "WRONG: no reminder shown when the clock reached the alarm"; salah_bad=1; fi
