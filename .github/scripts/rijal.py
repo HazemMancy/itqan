@@ -134,7 +134,7 @@ def fields(text, xref):
     if xref:
         name = core.split(" هو ", 1)[0] if " هو " in core else core
         return name.strip(" ."), "", 0, 0, "", books
-    m = RANK.search(core)
+    m = RANK.search(core, 1)  # from the second letter: an entry opens with the name ("مستور بن عباد")
     rank = ""
     name = core
     if m:
