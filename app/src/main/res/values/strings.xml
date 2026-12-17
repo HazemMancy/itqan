@@ -856,6 +856,9 @@
     <string name="counter_title">%1$s، %2$s</string>
     <string name="counter_open">افتح إتقان</string>
     <string name="counter_hide">إخفاء</string>
+    <string name="counter_adhan_at">الأذان %s</string>
+    <string name="counter_label_before">باقي على الأذان</string>
+    <string name="counter_label_after">مضى على الأذان</string>
     <string name="channel_counter">عدّاد الصلاة</string>
     <string name="channel_counter_desc">العدّ قبل الصلاة وبعدها، بلا صوت</string>
     <string name="channel_prayer_adhan">الأذان</string>

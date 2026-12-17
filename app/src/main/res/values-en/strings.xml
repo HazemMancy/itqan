@@ -837,6 +837,9 @@
     <string name="counter_title">%1$s, %2$s</string>
     <string name="counter_open">Open Itqan</string>
     <string name="counter_hide">Hide</string>
+    <string name="counter_adhan_at">Adhan at %s</string>
+    <string name="counter_label_before">until the adhan</string>
+    <string name="counter_label_after">since the adhan</string>
     <string name="channel_counter">Prayer counter</string>
     <string name="channel_counter_desc">The count before and after each prayer, without sound</string>
     <string name="channel_prayer_adhan">Adhan</string>

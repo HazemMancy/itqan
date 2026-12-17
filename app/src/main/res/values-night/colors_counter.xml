@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="counter_down">#7FD3AE</color>
-    <color name="counter_up">#F28B82</color>
+    <color name="counter_before">#F28B82</color>
+    <color name="counter_after">#81C995</color>
+    <color name="counter_before_bg">#3D2624</color>
+    <color name="counter_after_bg">#203A2A</color>
 </resources>

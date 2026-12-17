@@ -295,6 +295,30 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
   adb shell cmd statusbar expand-notifications; sleep 2
   salah_shot en-notifications
   adb shell cmd statusbar collapse; sleep 1
+  # The prayer counter, in Arabic and dark mode as most readers see it: once while it counts down to the adhan (red,
+  # minus) and once after the adhan (green, plus). The clock is moved to each next alarm until the counter shows.
+  adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1 || true
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  counter_on() { adb shell dumpsys notification --noredact | tr -d '\r' | grep -q "channel=prayer_counter"; }
+  phase=before
+  for step in 1 2 3 4 5 6; do
+    read -r n_alarms next_ms < <(salah_alarms)
+    [ "${next_ms:-0}" -gt 0 ] || break
+    if [ $phase = after ]; then adb shell date "$(date -u -d @$((next_ms / 1000 + 75)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1
+    else adb shell date "$(date -u -d @$((next_ms / 1000 + 20)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1; fi
+    sleep 8
+    if counter_on; then
+      adb shell cmd statusbar expand-notifications; sleep 3
+      salah_shot ar-dark-counter-$phase
+      adb shell cmd statusbar collapse; sleep 1
+      note "prayer counter shown ($phase the adhan)"
+      [ $phase = after ] && break
+      phase=after
+    fi
+  done
+  [ $phase = after ] || note "the prayer counter never showed while the clock moved"
+  adb shell cmd uimode night no >/dev/null 2>&1 || true
+  adb shell cmd locale set-app-locales $PKG --locales "" >/dev/null 2>&1 || true
   if adb shell dumpsys notification --noredact | grep -q "pkg=$PKG.*" && adb shell dumpsys notification --noredact | grep -q "channel=\(prayer\|adhkar\)"; then note "reminders shown when the clock reached them"; else note "WRONG: no reminder shown when the clock reached the alarm"; salah_bad=1; fi
   read -r n_alarms next_ms < <(salah_alarms)
   note "after the reminders: $n_alarms alarm, next at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo"

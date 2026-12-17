@@ -21,7 +21,7 @@ import java.time.Instant
 
 /**
  * The prayer counter: one quiet notification, in the shade and on the lock screen, from some minutes before a prayer
- * (counting down to the adhan) to some minutes after it (counting up, in red, with a "+"). Android counts the seconds
+ * (counting down to the adhan, in red, with a minus) to some minutes after it (counting up, in green, with a plus). Android counts the seconds
  * itself; the app only posts it at the start, turns it round at the adhan and takes it away at the end, by the same
  * single alarm as the reminders ([Events.counterNow], [SalahAlarms]).
  */
@@ -88,13 +88,19 @@ object PrayerCounter {
         } else {
             val v = RemoteViews(context.packageName, R.layout.notif_counter)
             v.setTextViewText(R.id.counter_line1, line1)
-            v.setTextViewText(R.id.counter_prayer, title)
-            v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else null, true)
+            v.setTextViewText(R.id.counter_prayer, name)
+            v.setTextViewText(R.id.counter_time, context.getString(R.string.counter_adhan_at, SalahAlarms.timeText(context, at, zone)))
+            // Before the adhan: a minus, in red. After it: a plus, in green.
+            v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else "\u2212%s", true)
             v.setChronometerCountDown(R.id.counter_clock, !up)
-            val color = if (up) R.color.counter_up else R.color.counter_down
+            v.setTextViewText(R.id.counter_label, context.getString(if (up) R.string.counter_label_after else R.string.counter_label_before))
+            v.setInt(R.id.counter_pill, "setBackgroundResource", if (up) R.drawable.counter_pill_after else R.drawable.counter_pill_before)
+            val color = if (up) R.color.counter_after else R.color.counter_before
             // Android 12+ looks the colour up when it draws, so it follows the shade's light or dark mode.
-            if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(R.id.counter_clock, "setTextColor", color)
-            else v.setTextColor(R.id.counter_clock, context.getColor(color))
+            for (id in intArrayOf(R.id.counter_clock, R.id.counter_label)) {
+                if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(id, "setTextColor", color)
+                else v.setTextColor(id, context.getColor(color))
+            }
             b.setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(v)
                 .setCustomBigContentView(v)
