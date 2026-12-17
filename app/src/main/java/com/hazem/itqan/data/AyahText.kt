@@ -31,6 +31,9 @@ object AyahText {
         m.also { marks = it }
     }
 
+    /** The pause marks of one ayah, by word number (from 1), or null when it has none. */
+    fun marksOf(marks: Map<Long, Map<Int, String>>, surah: Int, ayah: Int): Map<Int, String>? = marks[key(surah, ayah)]
+
     /** The ayah's words, each followed by its pause mark if it has one. */
     fun text(ayah: Ayah, marks: Map<Long, Map<Int, String>>): String {
         val at = marks[key(ayah.surah, ayah.number)] ?: return ayah.text

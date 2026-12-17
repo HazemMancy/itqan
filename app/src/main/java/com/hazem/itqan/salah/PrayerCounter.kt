@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.hazem.itqan.BuildConfig
 import com.hazem.itqan.R
 import com.hazem.itqan.data.HijriDate
 import com.hazem.itqan.data.Store
@@ -21,7 +22,7 @@ import java.time.Instant
 
 /**
  * The prayer counter: one quiet notification, in the shade and on the lock screen, from some minutes before a prayer
- * (counting down to the adhan) to some minutes after it (counting up, in red, with a "+"). Android counts the seconds
+ * (counting down to the adhan, in red, with a minus) to some minutes after it (counting up, in green, with a plus). Android counts the seconds
  * itself; the app only posts it at the start, turns it round at the adhan and takes it away at the end, by the same
  * single alarm as the reminders ([Events.counterNow], [SalahAlarms]).
  */
@@ -86,18 +87,29 @@ object PrayerCounter {
                 .setChronometerCountDown(!up)
                 .addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
         } else {
-            val v = RemoteViews(context.packageName, R.layout.notif_counter)
-            v.setTextViewText(R.id.counter_line1, line1)
-            v.setTextViewText(R.id.counter_prayer, title)
-            v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else null, true)
-            v.setChronometerCountDown(R.id.counter_clock, !up)
-            val color = if (up) R.color.counter_up else R.color.counter_down
-            // Android 12+ looks the colour up when it draws, so it follows the shade's light or dark mode.
-            if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(R.id.counter_clock, "setTextColor", color)
-            else v.setTextColor(R.id.counter_clock, context.getColor(color))
+            // Closed: the prayer, its adhan time and the count. Open: the place and the Hijri date too, and what the count counts.
+            fun views(layout: Int, big: Boolean) = RemoteViews(context.packageName, layout).also { v ->
+                if (big) v.setTextViewText(R.id.counter_line1, line1)
+                v.setTextViewText(R.id.counter_prayer, name)
+                val adhan = context.getString(R.string.counter_adhan_at, SalahAlarms.timeText(context, at, zone))
+                v.setTextViewText(R.id.counter_time, if (big) adhan else listOf(adhan, s.placeName(arabic)).filter { it.isNotBlank() }.joinToString(" · "))
+                // Before the adhan: a minus, in red. After it: a plus, in green.
+                v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else "\u2212%s", true)
+                v.setChronometerCountDown(R.id.counter_clock, !up)
+                if (big) v.setTextViewText(R.id.counter_label, context.getString(if (up) R.string.counter_label_after else R.string.counter_label_before))
+                v.setInt(R.id.counter_pill, "setBackgroundResource", if (up) R.drawable.counter_pill_after else R.drawable.counter_pill_before)
+                val color = if (up) R.color.counter_after else R.color.counter_before
+                // Android 12+ looks the colour up when it draws, so it follows the shade's light or dark mode.
+                for (id in if (big) intArrayOf(R.id.counter_clock, R.id.counter_label) else intArrayOf(R.id.counter_clock)) {
+                    if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(id, "setTextColor", color)
+                    else v.setTextColor(id, context.getColor(color))
+                }
+            }
             b.setStyle(NotificationCompat.DecoratedCustomViewStyle())
-                .setCustomContentView(v)
-                .setCustomBigContentView(v)
+                .setCustomContentView(views(R.layout.notif_counter, false))
+                .setCustomBigContentView(views(R.layout.notif_counter_big, true))
+            // For the screen check on GitHub, which photographs the counter before and after the adhan.
+            if (BuildConfig.DEBUG) android.util.Log.i("ItqanCounter", if (up) "after" else "before")
         }
         @Suppress("MissingPermission")
         nm.notify(ID, b.build())

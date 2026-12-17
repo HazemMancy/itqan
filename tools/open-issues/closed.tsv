@@ -1,0 +1,5 @@
+# Items closed since the list began. type	words found in the item's place and what is open	release	how
+quran	the sakta sign is missing	1.9.7	the sakta sign shows after its word on every screen that shows the ayah text
+quran	the line mark over the sajda word	1.9.7	the sajda sign ۩ shows at the end of each sajda ayah on every screen that shows the ayah text; the line itself is a new item
+hidden-links	hadith 1750	1.9.7	link restored to عبيد الله بن عبد الله بن عتبة (Tuhfat al-Ashraf 3782; al-Mizzi lists the student)
+hidden-links	hadith 2694	1.9.7	link restored to أبي فروة يزيد بن سنان الرهاوي (Tuhfat al-Ashraf; al-Mizzi lists both)

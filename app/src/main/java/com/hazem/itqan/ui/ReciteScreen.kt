@@ -1,5 +1,6 @@
 package com.hazem.itqan.ui
 
+import com.hazem.itqan.data.AyahText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.width
@@ -628,6 +629,10 @@ private fun AyahWords(
     onlyHeard: Boolean = false,
 ) {
     val haraka = ui.harakaWords
+    // The Mushaf's pause marks (waqf signs, the sakta and the sajda sign) after their words; shown only, never recited.
+    val context = LocalContext.current
+    val allMarks by produceState(emptyMap<Long, Map<Int, String>>()) { value = AyahText.load(context) }
+    val marks = AyahText.marksOf(allMarks, ayah.surah, ayah.number)
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         ayah.words.forEachIndexed { i, word ->
             val pos = WordPos(ayah.surah, ayah.number, i + 1)
@@ -644,6 +649,7 @@ private fun AyahWords(
                 suspect = pos in ui.suspects,
                 onTap = onTap?.let { { it(pos) } },
             )
+            marks?.get(i + 1)?.let { Text(it, style = style.copy(color = Palette.Muted)) }
         }
         if (!onlyHeard || WordPos(ayah.surah, ayah.number, ayah.words.size) in ui.recited) {
             Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.GreenText else Palette.Gold))
@@ -893,6 +899,8 @@ private fun MistakeDialog(
 /** Recited from outside the chosen passage: shows what was recognised and where to start again. */
 @Composable
 private fun OffPassageCard(quran: Quran, passage: Passage, at: WordPos, onRetry: () -> Unit) {
+    val context = LocalContext.current
+    val offMarks by produceState(emptyMap<Long, Map<Int, String>>()) { value = AyahText.load(context) }
     val ayah = runCatching { quran.ayah(at.surah, at.ayah) }.getOrNull()
     Column(
         Modifier
@@ -911,7 +919,7 @@ private fun OffPassageCard(quran: Quran, passage: Passage, at: WordPos, onRetry:
         if (ayah != null) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 Text(
-                    ayah.text + " " + ayahMarker(ayah.number),
+                    AyahText.text(ayah, offMarks) + " " + ayahMarker(ayah.number),
                     style = QuranStyle.copy(fontSize = 20.sp, lineHeight = 40.sp, color = MistakeRed),
                     maxLines = 3,
                 )

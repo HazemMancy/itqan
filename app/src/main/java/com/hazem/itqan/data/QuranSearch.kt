@@ -24,10 +24,17 @@ object QuranSearch {
     class Index internal constructor(internal val entries: List<Entry>)
 
     @Volatile private var hafs: Index? = null
+    @Volatile private var hafsMarked: Index? = null
 
     private fun entries(quran: Quran): Index = hafs ?: synchronized(this) {
         hafs ?: index(quran.surahs.flatMap { s -> quran.ayahsOf(s.number) }.map { a -> Triple(a.surah, a.number, a.text) })
             .also { hafs = it }
+    }
+
+    /** Hafs with the Mushaf's pause marks after their words (see [AyahText]), so the results show them; the marks are not searched. */
+    private fun marked(quran: Quran, marks: Map<Long, Map<Int, String>>): Index = hafsMarked ?: synchronized(this) {
+        hafsMarked ?: index(quran.surahs.flatMap { s -> quran.ayahsOf(s.number) }.map { a -> Triple(a.surah, a.number, AyahText.text(a, marks)) })
+            .also { hafsMarked = it }
     }
 
     /** An index of other ayahs: (surah, ayah, text as that Mushaf writes it), in the Mushaf's order. */
@@ -84,6 +91,10 @@ object QuranSearch {
 
     /** The ayahs with [query], in the Mushaf's order: the first [limit] of them, and how many there are. */
     fun search(quran: Quran, query: String, limit: Int = 300): Result = search(entries(quran), query, limit)
+
+    /** The same search, with the results showing the Mushaf's pause marks ([marks] from [AyahText.load]). */
+    fun search(quran: Quran, query: String, marks: Map<Long, Map<Int, String>>, limit: Int = 300): Result =
+        if (marks.isEmpty()) search(quran, query, limit) else search(marked(quran, marks), query, limit)
 
     /** The same search in [index]. */
     fun search(index: Index, query: String, limit: Int = 300): Result {
