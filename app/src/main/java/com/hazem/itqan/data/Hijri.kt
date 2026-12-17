@@ -6,8 +6,9 @@ import android.icu.util.TimeZone
 import java.time.LocalDate
 
 /**
- * A date in the Umm al-Qura calendar, Saudi Arabia's official Hijri calendar ([month] is 1 to 12). As on Saudi
- * calendars, the date changes at midnight with the civil day.
+ * A Hijri date ([month] is 1 to 12). [of] gives the date by the official month announcements for the reader's country
+ * (see [HijriMonths]); [ummAlQura] the Umm al-Qura calendar alone. As on printed calendars, the date changes at midnight
+ * with the civil day.
  */
 data class HijriDate(val year: Int, val month: Int, val day: Int) {
     /** "4 رجب 1448 هـ" or "4 Rajab 1448 AH", with Western digits (the caller localizes them). */
@@ -24,8 +25,13 @@ data class HijriDate(val year: Int, val month: Int, val day: Int) {
             "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qa'dah", "Dhu al-Hijjah",
         )
 
+        /** The date of the civil day [date] by the announced months and the reader's choice in the prayer settings. */
+        fun of(date: LocalDate, s: SalahSettings? = null): HijriDate = runCatching {
+            HijriMonths.of(date, s ?: HijriMonths.settings())
+        }.getOrElse { ummAlQura(date) }
+
         /** The Umm al-Qura date of the civil day [date] (Android's ICU calendar, which carries the official table). */
-        fun of(date: LocalDate): HijriDate {
+        fun ummAlQura(date: LocalDate): HijriDate {
             val cal = IslamicCalendar(TimeZone.GMT_ZONE)
             cal.calculationType = IslamicCalendar.CalculationType.ISLAMIC_UMALQURA
             // Noon of that day, so no time zone shift can move it to the day before or after.

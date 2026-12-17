@@ -847,4 +847,14 @@
     <string name="channel_prayer_silent">Prayer times (silent)</string>
     <string name="channel_prayer_silent_desc">The prayer time alert without sound or vibration</string>
     <string name="adhan_stop">Stop the adhan</string>
+    <string name="hijri_title">Hijri date</string>
+    <string name="hijri_auto">Auto</string>
+    <string name="hijri_egypt">Egypt</string>
+    <string name="hijri_saudi">Saudi</string>
+    <string name="hijri_calendar">Calendar</string>
+    <string name="hijri_auto_sub">By your place: in Egypt, Dar al-Ifta\'s crescent announcement; elsewhere, Saudi Arabia\'s official announcement. It updates by itself each month.</string>
+    <string name="hijri_egypt_sub">Dar al-Ifta\'s monthly crescent announcement in Egypt. It updates by itself.</string>
+    <string name="hijri_saudi_sub">The Umm al-Qura calendar and the Supreme Court\'s crescent announcements. It updates by itself.</string>
+    <string name="hijri_calendar_sub">The computed Umm al-Qura calendar alone, without sighting announcements.</string>
+    <string name="hijri_adjust">Adjust the date (days)</string>
 </resources>

@@ -866,4 +866,14 @@
     <string name="channel_prayer_silent">مواقيت الصلاة (صامت)</string>
     <string name="channel_prayer_silent_desc">تنبيه دخول الوقت بلا صوت ولا اهتزاز</string>
     <string name="adhan_stop">إيقاف الأذان</string>
+    <string name="hijri_title">التاريخ الهجري</string>
+    <string name="hijri_auto">تلقائي</string>
+    <string name="hijri_egypt">مصر</string>
+    <string name="hijri_saudi">السعودية</string>
+    <string name="hijri_calendar">التقويم</string>
+    <string name="hijri_auto_sub">حسب مكانك: في مصر بإعلان دار الإفتاء المصرية لرؤية الهلال، وفي غيرها بالإعلان الرسمي في السعودية. يتحدّث تلقائيا مع كل شهر.</string>
+    <string name="hijri_egypt_sub">بإعلان دار الإفتاء المصرية لرؤية الهلال كل شهر، ويتحدّث تلقائيا.</string>
+    <string name="hijri_saudi_sub">بتقويم أم القرى وإعلانات المحكمة العليا لرؤية الهلال، ويتحدّث تلقائيا.</string>
+    <string name="hijri_calendar_sub">بتقويم أم القرى المحسوب وحده، بلا إعلانات الرؤية.</string>
+    <string name="hijri_adjust">تعديل التاريخ (أيام)</string>
 </resources>

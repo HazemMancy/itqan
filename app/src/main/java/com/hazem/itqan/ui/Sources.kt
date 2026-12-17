@@ -106,6 +106,13 @@ internal val SOURCES: List<SourceItem> = listOf(
         "https://github.com/batoulapps/adhan-java",
     ),
     SourceItem(
+        "التاريخ الهجري",
+        "أول كل شهر هجري كما أعلنته دار الإفتاء المصرية في بيان رؤية الهلال (مصر)، وكما نشرته جريدة أم القرى الرسمية من تقويم أم القرى وبيانات المحكمة العليا (السعودية). تُحفظ الشهور مع رابط كل بيان في مستودع التطبيق على GitHub، ويقرؤها التطبيق من هناك. وبين الإعلانات يكمل بتقويم أم القرى في مكتبة ICU في أندرويد.",
+        "Hijri date",
+        "The first day of each Hijri month as announced by Egypt's Dar al-Ifta in its crescent statement, and as published in the official Umm al-Qura gazette from the Umm al-Qura calendar and the Supreme Court's statements (Saudi Arabia). The months, each with its statement's link, are kept in this app's GitHub repository and read from there. Between announcements the date carries on by the Umm al-Qura calendar in Android's ICU library.",
+        "https://www.dar-alifta.org",
+    ),
+    SourceItem(
         "الخطوط والمكتبات",
         "خط Amiri Quran وخط IBM Plex Sans Arabic (رخصة SIL Open Font License 1.1)، ومكتبات AndroidX وJetpack Compose وKotlin (رخصة Apache 2.0).",
         "Fonts and libraries",

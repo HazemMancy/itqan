@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "updated": "2026-12-17T10:30:00Z",
+  "countries": {
+    "EG": [
+      {"year": 1448, "month": 7, "start": "2026-12-10", "source": "https://www.dar-alifta.org/ar/articles/details/12627/"}
+    ],
+    "SA": [
+      {"year": 1448, "month": 1, "start": "2026-06-16", "source": "https://uqn.gov.sa/news/official-statements/4001201"}
+    ]
+  }
+}

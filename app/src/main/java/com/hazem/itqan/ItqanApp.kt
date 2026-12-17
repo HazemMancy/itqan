@@ -3,6 +3,7 @@ package com.hazem.itqan
 import android.app.Application
 import android.content.ComponentCallbacks2
 import androidx.appcompat.app.AppCompatDelegate
+import com.hazem.itqan.data.HijriMonths
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.data.ThemeMode
 import com.hazem.itqan.harakat.AccurateModel
@@ -10,6 +11,7 @@ import com.hazem.itqan.recite.ReciteEngine
 import com.hazem.itqan.reminder.Reminder
 import com.hazem.itqan.salah.SalahAlarms
 import com.hazem.itqan.update.Updater
+import com.hazem.itqan.widget.SalahWidget
 
 class ItqanApp : Application() {
     override fun onCreate() {
@@ -17,6 +19,9 @@ class ItqanApp : Application() {
         applyTheme(Store.get(this).current.settings.theme)
         Reminder.createChannel(this)
         SalahAlarms.createChannels(this)
+        HijriMonths.init(this)
+        // The newest announced Hijri months, from our repository; the widget and the counter show the new date at once.
+        HijriMonths.refresh(this) { SalahWidget.update(this); SalahAlarms.schedule(this) }
         // Re-arms the next prayer or adhkar reminder (one alarm at a time), off the main thread.
         Thread { runCatching { SalahAlarms.schedule(this) } }.start()
         Updater.restore(this)

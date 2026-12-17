@@ -259,6 +259,9 @@ class SalahAlarmReceiver : BroadcastReceiver() {
         Thread {
             try {
                 SalahAlarms.fire(context.applicationContext)
+                com.hazem.itqan.data.HijriMonths.refresh(context.applicationContext) {
+                    com.hazem.itqan.widget.SalahWidget.update(context.applicationContext)
+                }
             } finally {
                 done.finish()
             }
@@ -276,6 +279,9 @@ class SalahRescheduleReceiver : BroadcastReceiver() {
         Thread {
             try {
                 SalahAlarms.fire(context.applicationContext)
+                com.hazem.itqan.data.HijriMonths.refresh(context.applicationContext) {
+                    com.hazem.itqan.widget.SalahWidget.update(context.applicationContext)
+                }
             } finally {
                 done.finish()
             }

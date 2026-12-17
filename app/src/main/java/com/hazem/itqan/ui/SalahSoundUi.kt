@@ -53,6 +53,7 @@ import com.hazem.itqan.data.SOUND_VIBRATE
 import com.hazem.itqan.data.SalahSettings
 import com.hazem.itqan.salah.Adhans
 import com.hazem.itqan.salah.Salah
+import com.hazem.itqan.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

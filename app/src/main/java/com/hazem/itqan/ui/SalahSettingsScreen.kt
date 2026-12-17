@@ -221,6 +221,8 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                 if (Salah.method(s) == PrayerMethod.UMM_AL_QURA) InlineNote(stringResource(R.string.salah_ramadan_note))
             }
 
+            HijriCard(s) { set(it) }
+
             // Reminders
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.salah_reminders), style = MaterialTheme.typography.titleSmall)
@@ -335,7 +337,7 @@ private fun MethodRow(label: String, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Segmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun Segmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().background(Palette.Line, RoundedCornerShape(50)).padding(3.dp)) {
         labels.forEachIndexed { i, label ->
             val on = i == selected

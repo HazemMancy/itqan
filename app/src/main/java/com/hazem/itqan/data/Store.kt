@@ -114,6 +114,12 @@ data class SalahSettings(
     val countdownPrayers: Set<Int> = setOf(0, 1, 2, 3, 4),
     val countdownBefore: Int = 30,
     val countdownAfter: Int = 30,
+    /**
+     * Whose month announcements set the Hijri date ([com.hazem.itqan.data.HijriMonths]): "auto" (Egypt's Dar al-Ifta in
+     * Egypt, Saudi Arabia's elsewhere), "EG", "SA", or "UQ" (the Umm al-Qura calendar alone); and days added to it.
+     */
+    val hijriSource: String = "auto",
+    val hijriAdjust: Int = 0,
     /** The adhkar after the prayer, [afterMinutes] after each prayer's time. */
     val afterPrayer: Boolean = false,
     val afterMinutes: Int = 15,
@@ -298,6 +304,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("countdownPrayers", JSONArray(s.countdownPrayers.sorted()))
             put("countdownBefore", s.countdownBefore)
             put("countdownAfter", s.countdownAfter)
+            put("hijriSource", s.hijriSource)
+            put("hijriAdjust", s.hijriAdjust)
             put("afterPrayer", s.afterPrayer)
             put("afterMinutes", s.afterMinutes)
             put("morningEvening", s.morningEvening)
@@ -331,6 +339,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 countdownPrayers = ints("countdownPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4),
                 countdownBefore = o.optInt("countdownBefore", 30).coerceIn(5, 120),
                 countdownAfter = o.optInt("countdownAfter", 30).coerceIn(0, 120),
+                hijriSource = o.optString("hijriSource", "auto").takeIf { it in setOf("auto", "EG", "SA", "UQ") } ?: "auto",
+                hijriAdjust = o.optInt("hijriAdjust", 0).coerceIn(-2, 2),
                 afterPrayer = o.optBoolean("afterPrayer", false),
                 afterMinutes = o.optInt("afterMinutes", 15).coerceIn(0, 60),
                 morningEvening = o.optBoolean("morningEvening", false),
