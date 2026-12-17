@@ -1,0 +1,101 @@
+name: Sharh of al-Nawawi's Forty (Ibn Rajab)
+
+# Builds sharh-ibnrajab-v5: Ibn Rajab's Jami' al-'Ulum wa-l-Hikam (edition of Shu'ayb al-Arna'ut and Ibrahim Bajis,
+# Mu'assasat al-Risala), linked commentary by commentary to al-Nawawi's Forty in hadith-v3, confirmed links only (see
+# .github/scripts/sharh_rajab.py). Source: the OpenITI corpus (https://github.com/OpenITI), CC BY-NC-SA 4.0, read at a
+# pinned commit and checked by SHA-256; a copy is kept on the branch "resources" under sources/openiti. Two copies of the
+# pack are kept in this repository (a prerelease and the branch "resources"). A published file is never replaced: the
+# run stops if one is already published with other bytes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-sharh5]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sharh
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      A800: 5510794124fa4810c19e67582b38260e98b6baea
+      FILE: 0795IbnRajabHanbali.JamicCulumWaHikam.Shamela0004268-ara1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the source and hadith-v3
+        run: |
+          mkdir -p src
+          curl -fsSL --retry 5 -o "src/$FILE" \
+            "https://raw.githubusercontent.com/OpenITI/0800AH/$A800/data/0795IbnRajabHanbali/0795IbnRajabHanbali.JamicCulumWaHikam/$FILE"
+          curl -fsSL --retry 5 -o src/hadith-v3.db.gz \
+            "https://github.com/${{ github.repository }}/releases/download/hadith-v3/hadith-v3.db.gz"
+          sha256sum -c <<SUMS
+          d7a6fe821b0ee4614dc583426ea86aece244888aee22900b90f260386eed5a03  src/$FILE
+          7d4ddd7c13724e32ad63fbddeae16f19239e9e833dc7ab990076bc7182c92000  src/hadith-v3.db.gz
+          SUMS
+          gunzip -k src/hadith-v3.db.gz
+          ls -la src
+
+      - name: Build the pack
+        run: |
+          mkdir -p out
+          SHARH_SOURCE="$FILE" SHARH_COMMIT="0800AH@$A800" python3 -I .github/scripts/sharh_rajab.py "src/$FILE" \
+            src/hadith-v3.db out/sharh-ibnrajab-v5.db out/sharh-ibnrajab-report.txt
+          gzip -9 -n -c out/sharh-ibnrajab-v5.db > out/sharh-ibnrajab-v5.db.gz
+          cat > out/SOURCE-LICENSE.txt <<TXT
+          Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
+          Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/), and shared
+          under the same licence: $FILE (Jami' al-'Ulum wa-l-Hikam, Ibn Rajab al-Hanbali, edition of Shu'ayb al-Arna'ut
+          and Ibrahim Bajis, Mu'assasat al-Risala), OpenITI/0800AH at commit $A800.
+          TXT
+          ( cd out && sha256sum sharh-ibnrajab-v5.db.gz sharh-ibnrajab-v5.db > SHA256SUMS.txt && cat SHA256SUMS.txt \
+            && stat -c '%n %s' sharh-ibnrajab-v5.db.gz sharh-ibnrajab-v5.db | tee SIZES.txt )
+
+      - name: Check the pack
+        run: |
+          python3 -I - <<'PY'
+          import sqlite3
+          d = sqlite3.connect("out/sharh-ibnrajab-v5.db")
+          h = sqlite3.connect("src/hadith-v3.db")
+          ids = [r[0] for r in h.execute("SELECT id FROM hadith WHERE book = (SELECT id FROM book WHERE key = 'nawawi') ORDER BY id")]
+          rows = d.execute("SELECT hadith, how, num FROM entry ORDER BY hadith").fetchall()
+          print(len(rows))
+          assert [r[0] for r in rows] == ids and len(ids) == 42
+          assert all(r[1] == "n" and r[2] == str(k + 1) for k, r in enumerate(rows))
+          assert d.execute("SELECT COUNT(*) FROM entry WHERE LENGTH(body) < 2000").fetchone()[0] == 0
+          PY
+
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin resources
+          git worktree add -q res origin/resources
+          empty=$(printf '' | sha256sum | cut -d' ' -f1)
+          tag=sharh-v5; name=sharh-ibnrajab-v5.db.gz
+          if ! gh api "repos/${{ github.repository }}/releases/tags/$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Sharh packs v5" \
+              --notes "Optional download of the Itqan app, built by .github/workflows/sharh-rajab.yml. The app checks its SHA-256. This is not an app release."
+          fi
+          want=$(grep " $name\$" out/SHA256SUMS.txt | cut -d' ' -f1)
+          if got=$(curl -fsSL "https://github.com/${{ github.repository }}/releases/download/$tag/$name" 2>/dev/null | sha256sum | cut -d' ' -f1) \
+              && [ "$got" != "$empty" ] && [ "$got" != "$want" ]; then
+            echo "::error::$tag/$name is already published with other bytes; use a new name"; exit 1
+          fi
+          gh release upload "$tag" "out/$name" out/SHA256SUMS.txt out/SIZES.txt out/SOURCE-LICENSE.txt out/sharh-ibnrajab-report.txt --clobber
+          mkdir -p res/sharh/v5 res/sources/openiti
+          cp "out/$name" out/SHA256SUMS.txt out/SIZES.txt out/SOURCE-LICENSE.txt out/sharh-ibnrajab-report.txt res/sharh/v5/
+          gzip -9 -n -c "src/$FILE" > "res/sources/openiti/$FILE.gz"
+          cd res
+          git add --sparse sharh/v5 "sources/openiti/$FILE.gz" 2>/dev/null || git add sharh/v5 "sources/openiti/$FILE.gz"
+          if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
+          git commit -q -m "Sharh of al-Nawawi's Forty: Ibn Rajab (sharh v5)"
+          git push -q origin HEAD:resources

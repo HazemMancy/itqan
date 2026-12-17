@@ -5,7 +5,8 @@ import com.hazem.itqan.data.SinglePack
 
 /**
  * One commentary (sharh) on one of the hadith books: an optional download of its own, built by the workflow
- * "Sharh and narrator packs" and kept in our repository (the prerelease "sharh-v4" and the branch "resources").
+ * "Sharh and narrator packs" (or, for Ibn Rajab, "Sharh of al-Nawawi's Forty") and kept in our repository (the prereleases
+ * "sharh-v4" and "sharh-v5" and the branch "resources").
  * [bookKey] is the hadith book it explains.
  */
 class SharhBook(
@@ -43,12 +44,14 @@ data class SharhEntry(
 data class SharhFound(val book: SharhBook, val entry: SharhEntry, val variant: Boolean = false)
 
 object SharhData {
-    private fun pack(key: String, gzBytes: Long, gzSha: String, bytes: Long, sha: String, downloadMb: Int, diskMb: Int) = SinglePack(
+    private fun pack(
+        key: String, gzBytes: Long, gzSha: String, bytes: Long, sha: String, downloadMb: Int, diskMb: Int, v: Int = 4,
+    ) = SinglePack(
         folder = "sharh-$key",
-        name = "sharh-$key-v4.db",
+        name = "sharh-$key-v$v.db",
         mirrors = listOf(
-            "https://github.com/HazemMancy/itqan/releases/download/sharh-v4/sharh-$key-v4.db.gz",
-            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/sharh/v4/sharh-$key-v4.db.gz",
+            "https://github.com/HazemMancy/itqan/releases/download/sharh-v$v/sharh-$key-v$v.db.gz",
+            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/sharh/v$v/sharh-$key-v$v.db.gz",
         ),
         gzBytes = gzBytes, gzSha256 = gzSha, bytes = bytes, sha256 = sha, downloadMb = downloadMb, diskMb = diskMb,
     )
@@ -88,6 +91,11 @@ object SharhData {
             "baji", "malik", "المنتقى شرح الموطأ", "al-Muntaqa (on the Muwatta)", "أبو الوليد الباجي", "Abu al-Walid al-Baji",
             pack("baji", 2_284_317L, "a528c1e8948f02719d1a606ade7c818ece477a1a98f4e3fe3e2c4635f21a4b0b",
                 10_694_656L, "b04f132dd676ced50b3fe02582ee4f280d23960dbdce69b3024aaa5e3cd5f5cc", 2, 11),
+        ),
+        SharhBook(
+            "ibnrajab", "nawawi", "جامع العلوم والحكم", "Jami' al-'Ulum wa-l-Hikam", "ابن رجب الحنبلي", "Ibn Rajab al-Hanbali",
+            pack("ibnrajab", 392_239L, "5dbe6a7d89f91cd7f78f570bc34ab47426d357abcb5a4aa69c1a92c73b41b5e2",
+                1_622_016L, "17302a8f4b424e5e7f1442bc05f312082dcd98d191445de380a3ed441dde25fe", 1, 2, v = 5),
         ),
     )
 

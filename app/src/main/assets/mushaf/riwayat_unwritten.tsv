@@ -1,0 +1,8 @@
+#	what	Words read differently from Hafs that the Complex's Mushaf of the riwaya writes the same as its Hafs Mushaf, so the pack's diff table cannot hold them. Each is stated in the Shatibiyya and checked in a commentary and in the Nashr.
+#	columns	riwaya, surah:ayah:word in the riwaya's Mushaf (word counted from 1), Hafs word, Hafs surah:ayah, Shatibiyya bayt(s) (mutun/shatibiyya.tsv numbering), note in Arabic, note in English
+#	proof	Shatibiyya 281 "ويس أظهر عن فتى حقه بدا ... ونون وفيه الخلف عن ورشهم خلا"; Siraj al-Qari (Ibn al-Qasih), on this bayt: izhar for Hafs, Hamza, Ibn Kathir, Abu Amr and Qalun, Warsh two ways in Nun, "وتعين للباقين الإدغام فيهما"; al-Nashr, Ibn al-Jazari, idgham kinds 15 and 16 (OpenITI 0833IbnJazari.Nashr.Shamela0022642).
+#	why	The Complex's Shu'ba and Warsh Mushafs print no shadda on these waws (sources/kfgqpc on branch resources), so the word-by-word comparison finds no difference.
+shuba	36:2:1	وَٱلۡقُرۡءَانِ	36:2	281	يُدغم شعبة نون «يسٓ» في الواو بعدها، ويُظهرها حفص.	Shu'ba merges the nun of «Ya Sin» into the waw after it; Hafs reads it clearly.
+warsh	36:1:2	وَٱلۡقُرۡءَانِ	36:2	281	يُدغم ورش نون «يسٓ» في الواو بعدها، ويُظهرها حفص.	Warsh merges the nun of «Ya Sin» into the waw after it; Hafs reads it clearly.
+shuba	68:1:2	وَٱلۡقَلَمِ	68:1	281	يُدغم شعبة نون «نٓ» في الواو بعدها، ويُظهرها حفص.	Shu'ba merges the nun of «Nun» into the waw after it; Hafs reads it clearly.
+warsh	68:1:2	وَٱلۡقَلَمِ	68:1	281	لورش في نون «نٓ» عند الواو بعدها وجهان: الإدغام والإظهار، ويُظهرها حفص.	Warsh has two ways in the nun of «Nun» before the waw: merging it and reading it clearly; Hafs reads it clearly.

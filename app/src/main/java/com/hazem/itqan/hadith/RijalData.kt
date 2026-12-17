@@ -27,20 +27,21 @@ data class Narrator(
 
 /**
  * Narrator biographies: Taqrib al-Tahdhib by Ibn Hajar al-'Asqalani (ed. Muhammad 'Awwama), an optional download built by
- * the workflow "Hadith and narrator packs" from the OpenITI corpus (CC BY-NC-SA 4.0).
+ * the workflow "Narrator pack (Taqrib)" (rijal.yml) from the OpenITI corpus (CC BY-NC-SA 4.0); v2 keeps every ruling whole
+ * and corrects the slips of the copy listed in rijal_fixes.tsv.
  */
 object RijalData {
     val PACK = SinglePack(
         folder = "rijal",
-        name = "rijal-v1.db",
+        name = "rijal-v2.db",
         mirrors = listOf(
-            "https://github.com/HazemMancy/itqan/releases/download/rijal-v1/rijal-v1.db.gz",
-            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/rijal/v1/rijal-v1.db.gz",
+            "https://github.com/HazemMancy/itqan/releases/download/rijal-v2/rijal-v2.db.gz",
+            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/rijal/v2/rijal-v2.db.gz",
         ),
-        gzBytes = 917_661L,
-        gzSha256 = "9d5fe4626ac88813b1a62502191acba56670296de027a82d60fd58e4d3b4a6cd",
+        gzBytes = 913_507L,
+        gzSha256 = "9e54d9678bbcf5c90917ace9d9b924664ab762278bbc2c14b5ef63ae8cc7d1d9",
         bytes = 4_603_904L,
-        sha256 = "2e66c2bb8807946a27d84cdda7b2713b6082107d96c0da65a1e1608f0fda127b",
+        sha256 = "b35f282665912e85e50d1e2baabab3e882e34c226ed145db042fc7073cf8bdf4",
         downloadMb = 1,
         diskMb = 5,
     )

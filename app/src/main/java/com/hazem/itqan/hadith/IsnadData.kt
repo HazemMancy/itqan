@@ -31,15 +31,15 @@ data class KamalEntry(val id: Int, val num: Int, val name: String, val syms: Lis
 object IsnadData {
     val PACK = SinglePack(
         folder = "isnad",
-        name = "isnad-v5.db",
+        name = "isnad-v8.db",
         mirrors = listOf(
-            "https://github.com/HazemMancy/itqan/releases/download/isnad-v5/isnad-v5.db.gz",
-            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/isnad/v5/isnad-v5.db.gz",
+            "https://github.com/HazemMancy/itqan/releases/download/isnad-v8/isnad-v8.db.gz",
+            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/isnad/v8/isnad-v8.db.gz",
         ),
-        gzBytes = 7_601_304L,
-        gzSha256 = "821ee706dceeeb542a6d3f0fb1a7771493f7f0691f3e72bbc54be18b695abe8f",
-        bytes = 31_379_456L,
-        sha256 = "1d8f4a43ac847efe0dd54212e95e9592acacef999ca22ddf96f1fe6512392918",
+        gzBytes = 7_613_858L,
+        gzSha256 = "ec7c0b3076118e3b5f1d6c9ac6782dbccc103b340c4d8a155cd07401eeaed98b",
+        bytes = 31_522_816L,
+        sha256 = "4fd1bb8ca11161f1448b7771574496b1ea5b84bae5e142e6dbedb3ba0a970a22",
         downloadMb = 8,
         diskMb = 31,
     )

@@ -1,0 +1,126 @@
+name: Narrator pack (Taqrib)
+
+# Builds rijal-v2, the Taqrib al-Tahdhib of Ibn Hajar (ed. Muhammad Awwama) for the narrator pages, and keeps two copies
+# of it in this repository (a prerelease and the branch "resources"). See .github/scripts/rijal.py.
+# v1 (hadith-more.yml) cut a ruling at 80 letters and a name at "ال" of "الصحابي"; v2 reads the whole ruling and
+# corrects the slips of the copy listed in .github/scripts/rijal_fixes.tsv, each with its evidence (al-Mizzi's
+# Tahdhib al-Kamal, or other printed copies of the Taqrib). The ids are those of v1, so the packs that link to it
+# (isnad, rijal-more) stay valid.
+# Source: OpenITI (https://github.com/OpenITI), CC BY-NC-SA 4.0, read from our full copy of the file on the branch
+# "resources" (a copy of OpenITI/0875AH at the pinned commit below), checked by SHA-256.
+# A published file is never replaced: the run stops if one is already published with other bytes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-rijal2]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rijal
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      A875: 84bcccb29e25e83b29d8a662c20a088d0d278a43
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the source
+        run: |
+          mkdir -p src
+          f=0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1.completed
+          curl -fsSL --retry 5 -o src/taqrib.gz "https://raw.githubusercontent.com/${{ github.repository }}/resources/sources/openiti/$f.gz"
+          echo "c15d784d857f3d43dc83699c6ed184734a34b67276b5383acbae6be51035f7ee  src/taqrib.gz" | sha256sum -c
+          gunzip -c src/taqrib.gz > src/taqrib.md
+          echo "178d493bd150032bc64a81ed4397d7e4a828209ee690deed283c1e63cada4637  src/taqrib.md" | sha256sum -c
+          curl -fsSL --retry 5 -o src/rijal-v1.db.gz "https://github.com/${{ github.repository }}/releases/download/rijal-v1/rijal-v1.db.gz"
+          echo "9d5fe4626ac88813b1a62502191acba56670296de027a82d60fd58e4d3b4a6cd  src/rijal-v1.db.gz" | sha256sum -c
+          gunzip -k src/rijal-v1.db.gz
+
+      - name: Build the pack
+        run: |
+          mkdir -p out
+          OPENITI_COMMIT="0875AH@$A875" python3 -I .github/scripts/rijal.py src/taqrib.md out/rijal-v2.db out/rijal-report.txt
+          gzip -9 -n -c out/rijal-v2.db > out/rijal-v2.db.gz
+          cat > out/SOURCE-LICENSE.txt <<'TXT'
+          Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
+          Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+          This pack is shared under the same licence. File:
+            0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1 (Taqrib al-Tahdhib, ed. Muhammad Awwama, 1406/1986)
+          Changes: page and manuscript marks and footnote markers removed; split into entries; verdicts, generations
+          and book symbols read out of the text automatically; a final hamza written on a dotless ya (يخطىء) written
+          ئ; the slips of the copy listed in rijal_fixes.tsv corrected, each with its evidence.
+          TXT
+          cp .github/scripts/rijal_fixes.tsv out/
+          ( cd out && sha256sum rijal-v2.db.gz rijal-v2.db > SHA256SUMS.txt && cat SHA256SUMS.txt && stat -c '%n %s' rijal-v2.db.gz rijal-v2.db | tee SIZES.txt )
+
+      - name: Check the pack
+        run: |
+          python3 -I - <<'PY'
+          import sqlite3
+          r = sqlite3.connect("out/rijal-v2.db")
+          v1 = sqlite3.connect("src/rijal-v1.db")
+          e = r.execute("SELECT COUNT(*) FROM narrator WHERE xref = 0").fetchone()[0]
+          assert e > 8400, e
+          w = r.execute("SELECT COUNT(*) FROM narrator_fts WHERE narrator_fts MATCH 'وكيع بن الجراح'").fetchone()[0]
+          assert w >= 1, w
+          a = r.execute("SELECT id, num, xref FROM narrator ORDER BY id").fetchall()
+          b = v1.execute("SELECT id, num, xref FROM narrator ORDER BY id").fetchall()
+          assert a == b, "ids differ from v1"
+          bad = 0
+          for name, text, rank, died, xref in r.execute("SELECT name, text, rank, died, xref FROM narrator"):
+              if xref:
+                  continue
+              bad += bool((not name) or (not text.startswith(name)) or name.split()[-1:] == ["ال"] or (rank and rank not in text) or (died and died not in text))
+          assert bad == 0, bad
+          t = r.execute("SELECT name, rank FROM narrator WHERE num = '8426'").fetchone()
+          print("Abu Hurayra:", t)
+          assert t[0] == "أبو هريرة الدوسي" and len(t[1]) > 80, t
+          print("narrators", e, dict(r.execute("SELECT k, v FROM meta")))
+          PY
+
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin resources
+          git worktree add -q res origin/resources
+          empty=$(printf '' | sha256sum | cut -d' ' -f1)
+          tag=rijal-v2; dir=rijal/v2; name=rijal-v2.db.gz
+          if ! gh api "repos/${{ github.repository }}/releases/tags/$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Taqrib al-Tahdhib v2" \
+              --notes "Optional download of the Itqan app, built from the OpenITI corpus (CC BY-NC-SA 4.0) by .github/workflows/rijal.yml. The app checks its SHA-256. This is not an app release."
+          fi
+          want=$(grep " $name\$" out/SHA256SUMS.txt | cut -d' ' -f1)
+          if got=$(curl -fsSL "https://github.com/${{ github.repository }}/releases/download/$tag/$name" 2>/dev/null | sha256sum | cut -d' ' -f1) \
+              && [ "$got" != "$empty" ] && [ "$got" != "$want" ]; then
+            echo "::error::$tag/$name is already published with other bytes; use a new name"; exit 1
+          fi
+          gh release upload "$tag" "out/$name" out/SHA256SUMS.txt out/SIZES.txt out/SOURCE-LICENSE.txt out/rijal_fixes.tsv out/rijal-report.txt --clobber
+          mkdir -p "res/$dir"
+          cp "out/$name" out/SHA256SUMS.txt out/SIZES.txt out/SOURCE-LICENSE.txt out/rijal_fixes.tsv "res/$dir/"
+          cd res
+          git add "$dir"
+          if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
+          git commit -q -m "Taqrib al-Tahdhib pack v2 (whole rulings, corrected slips)"
+          git push -q origin HEAD:resources
+
+      - name: Check every copy downloads and matches
+        run: |
+          want=$(grep " rijal-v2.db.gz\$" out/SHA256SUMS.txt | cut -d' ' -f1)
+          for url in "https://github.com/${{ github.repository }}/releases/download/rijal-v2/rijal-v2.db.gz" \
+                     "https://raw.githubusercontent.com/${{ github.repository }}/resources/rijal/v2/rijal-v2.db.gz"; do
+            for i in 1 2 3 4 5 6; do
+              got=$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1) && [ "$got" = "$want" ] && break
+              sleep 20
+            done
+            echo "$url $got"
+            [ "$got" = "$want" ]
+          done

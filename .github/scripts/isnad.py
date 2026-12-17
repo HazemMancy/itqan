@@ -162,6 +162,12 @@ SLIPS = [("وشعبة بن المسيب (ع)", "وسعيد بن المسيب (ع
 STUDENTS_FIXED = []
 
 
+def first_sentence(body):
+    """The opening sentence of an entry's paragraphs, joined: the copy breaks a paragraph at a page ("مولى أنس /
+    بن مالك"). It ends at the first full stop, or where the list of teachers begins."""
+    return re.split(r"\.\s|\.$|\s(?:روى|روت) عن", " ".join(body), 1)[0].strip()
+
+
 def entries(path):
     out, cur = [], None
     seen = {old: 0 for old, _ in SLIPS}
@@ -194,8 +200,18 @@ def entries(path):
             e["name"] = e["name"] + " " + " ".join(pre)
         elif pre and re.search(r"(?:\bبن|\bابن|ويقال:?|،)$", e["name"].strip()):
             # the heading breaks off in the middle of the lineage: it goes on to the end of the first sentence
-            e["name"] = e["name"].strip() + " " + re.split(r"\.\s|\.$", pre[0], 1)[0][:250]
+            sentence = re.split(r"\.\s|\.$", pre[0], 1)[0]
+            e["name"] = e["name"].strip() + " " + sentence[:250]
+            # the page shows the whole sentence, which a page break in the copy can carry on into the next
+            # paragraph; matching reads the first 250 letters as before
+            whole = first_sentence(e["body"])
+            e["tail"] = whole[250:] if whole.startswith(sentence[:250]) else sentence[250:]
         e["name"] = e["name"].replace("النخعفي", "النخعي")  # a slip in the copy (Alqama b. Qays)
+        if e["body"] and "tail" not in e and re.search(
+                r"(?:\bبن|\bابن|\bبنت|\bأبو|\bأبي|\bأم|ويقال:?|وقيل:?|،)$", e["name"].strip()):
+            # still broken off (a long first paragraph, or one that runs on into "روى عن"): the page shows the
+            # heading to the end of that paragraph's first sentence; matching keeps the name as it was
+            e["tail"] = " " + first_sentence(e["body"])
         # A slip of the copy in 13 entries (Aslam mawla 'Umar among them): the list of students opens "روى عن:" as
         # the list of teachers did. Al-Mizzi always gives the teachers, then the students, so in an entry with two
         # paragraphs so opened and none opened "روى عنه", the second is the students.
@@ -300,6 +316,24 @@ def item_parse(s):
         kin = "بن " + ws[1]
         ws = ws[2:]
     return kin, ws
+
+
+def heading(e):
+    """The name as the page shows it: al-Mizzi's whole first sentence, with the other forms of the name after it
+    ("وقيل: ..."). proper_name cuts it shorter for matching, before "ابن عم" or "أخو"; shown, that cut left headings
+    such as "عبد الله بن عباس ... أبو العباس المدني، ابن"."""
+    t = re.sub(r"\s+", " ", e["name"] + e.get("tail", ""))
+    parts = re.split(r"\.\s*", t)
+    keep = [parts[0]]
+    for p in parts[1:]:
+        if re.match(r"^(وقيل|ويقال|قيل|يقال)\b", p):
+            keep.append(p)
+        else:
+            break
+    t = ". ".join(keep)
+    t = re.sub(r"\s+([،,])", r"\1", t)  # "البصري ، مولى": the space before a comma, left by a footnote mark
+    t = re.sub(r"،(?:\s*،)+", "،", t)  # "عبيدة، ، ويقال": the comma left on both sides of a mark
+    return t.strip(" ،,.")
 
 
 def proper_name(t):
@@ -1440,7 +1474,7 @@ def main(kamal_md, hadith_db, more_db, rijal_db, out_db, report_path, workers="4
     for i in used:
         e = allx[i]
         db.execute("INSERT INTO kamal VALUES (?, ?, ?, ?, ?, ?)",
-                   (i, e["num"], proper_name(e["name"]).strip(" ،,."), " ".join(e["syms"]), tmap.get(i), e["text"]))
+                   (i, e["num"], heading(e), " ".join(e["syms"]), tmap.get(i), e["text"]))
     db.executemany("INSERT INTO link VALUES (?, ?, ?, ?, ?, ?)", links)
     db.executemany("INSERT INTO chain VALUES (?, ?)", lengths)
     for k in ("source", "commit"):

@@ -83,6 +83,38 @@ object Mutun {
         return out
     }
 
+    /**
+     * The bayts of [items] whose text holds every word of [query], as written without vowels: harakat, shadda, sukun,
+     * tanween, small letters and tatweel are left out on both sides, and the forms of alif (أ إ آ ٱ), of ya (ى), of
+     * ta marbuta (ة) and the seats of hamza are read as one, so "ابدلا" finds "أَبْدَلَا".
+     */
+    fun search(items: List<Item>, query: String): List<Item.Bayt> {
+        val words = searchForm(query).split(' ').filter { it.isNotEmpty() }
+        if (words.isEmpty()) return emptyList()
+        return items.filterIsInstance<Item.Bayt>().filter { b ->
+            val t = searchForm(plain(b.sadr) + " " + plain(b.ajuz))
+            words.all { t.contains(it) }
+        }
+    }
+
+    /** [s] in the bare form that [search] compares. */
+    fun searchForm(s: String): String {
+        val out = StringBuilder(s.length)
+        for (c in s) {
+            when (c) {
+                in '\u064B'..'\u065F', '\u0670', in '\u06D6'..'\u06ED', '\u0640', '\u200C', '\u200D', '\u200F' -> {}
+                'أ', 'إ', 'آ', 'ٱ', 'ٲ', 'ٳ' -> out.append('ا')
+                'ى', 'ے', 'ئ' -> out.append('ي')
+                'ؤ' -> out.append('و')
+                'ة' -> out.append('ه')
+                'ء' -> {}
+                ' ', '\t', '\n', '\u00A0', '.', '،', ':', '(', ')', '«', '»', '-', '؛', '!', '؟' -> if (out.isNotEmpty() && out.last() != ' ') out.append(' ')
+                else -> out.append(c)
+            }
+        }
+        return out.toString().trim()
+    }
+
     private val TAGS = Regex("""\{/?[qr]\}""")
     private val TAG_LIST = listOf("{q}", "{/q}", "{r}", "{/r}")
 }

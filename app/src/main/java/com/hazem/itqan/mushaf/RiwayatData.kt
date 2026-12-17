@@ -16,7 +16,19 @@ import kotlinx.coroutines.withContext
  * sign (madd, sila, imala, tasheel...). [hafs] is the Hafs word (or words) at that place, empty where Hafs has none;
  * [hafsSurah]:[hafsAyah] the Hafs ayah it is in (the riwaya may count ayahs differently).
  */
-class RiwayaDiff(val kind: Char, val hafs: String, val hafsSurah: Int, val hafsAyah: Int)
+class RiwayaDiff(
+    val kind: Char,
+    val hafs: String,
+    val hafsSurah: Int,
+    val hafsAyah: Int,
+    /**
+     * For a difference the riwaya's Mushaf does not show in its writing (assets mushaf/riwayat_unwritten.tsv): what is
+     * read differently, in Arabic and in English, and the Shatibiyya bayts that state it. Null for the pack's own rows.
+     */
+    val noteAr: String? = null,
+    val noteEn: String? = null,
+    val bayts: IntArray? = null,
+)
 
 /**
  * A riwaya Mushaf of the King Fahd Glorious Quran Printing Complex: its 604 pages of 15 lines as printed, in the
@@ -44,12 +56,17 @@ class Riwaya(
  */
 object RiwayatData {
     const val HAFS = "hafs"
-    private const val BASE = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/riwayat/v2/"
+    private const val BASE = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/riwayat/"
 
-    private fun pack(id: String, gzBytes: Long, gzSha256: String, bytes: Long, sha256: String) = SinglePack(
+    /**
+     * Pack [version] 3 (Warsh and Qunbul) is version 2 with the twelve words that the Complex's files write wrongly
+     * corrected, each with its proof (riwayat/v3/RIWAYAT-FIXES.md in the repository's resources branch); the other
+     * riwayat have no correction and stay at version 2.
+     */
+    private fun pack(id: String, gzBytes: Long, gzSha256: String, bytes: Long, sha256: String, version: Int = 2) = SinglePack(
         folder = "riwayat/$id",
-        name = "riwayat-$id-v2.db",
-        mirrors = listOf("${BASE}riwayat-$id-v2.db.gz"),
+        name = "riwayat-$id-v$version.db",
+        mirrors = listOf("${BASE}v$version/riwayat-$id-v$version.db.gz"),
         gzBytes = gzBytes,
         gzSha256 = gzSha256,
         bytes = bytes,
@@ -60,10 +77,10 @@ object RiwayatData {
 
     val RIWAYAT: List<Riwaya> = listOf(
         Riwaya("shuba", "شعبة", "Shu'ba", "شعبة عن عاصم", "Shu'ba from 'Asim", pack("shuba", 786_371L, "198bf14c8c2e4ac7dd9d3e1cc0e4a261f3f78b49a7c855d34a0c614bc06a094d", 3_092_480L, "701441945ddfe61525bac288408ca01d34318caa513851ea5b0f8139aafe1760")),
-        Riwaya("warsh", "ورش", "Warsh", "ورش عن نافع", "Warsh from Nafi'", pack("warsh", 978_236L, "ee150c450d39f278b59d65243b81118acfa4f7c6fbbb4318674c511c469565d7", 3_563_520L, "cdf54b83100cae991e787908dbd3d2a75ce5d12df5cf3e07816c5f7c13c9599e")),
+        Riwaya("warsh", "ورش", "Warsh", "ورش عن نافع", "Warsh from Nafi'", pack("warsh", 977_092L, "01922f627525bee9f5267b894b4066732d21df4fed0f9d2243c1e977e350fb4e", 3_563_520L, "c86c97962687c96eca4403f13da2c5df24e96af4156d79b312df78bcc8665cd9", version = 3)),
         Riwaya("qalun", "قالون", "Qalun", "قالون عن نافع", "Qalun from Nafi'", pack("qalun", 876_506L, "a1a4abee1578866aa7aa74a8eb77d2b3a4d373aabe130f6ce2f61188f1e23132", 3_325_952L, "4f74f400c9b428c8c76d8079b8fdba9a78ba67ad726036f2b46ea85b137e8f78")),
         Riwaya("bazzi", "البزي", "al-Bazzi", "البزي عن ابن كثير", "al-Bazzi from Ibn Kathir", pack("bazzi", 1_026_858L, "b1b32f7f91b31098cd0b2d88d68874a310b38e1a31bd2f19764058cb4ac460bf", 3_710_976L, "9bfca16951cd3bd85ead545329ff0540e51efedde4d9c88f4f24b43d121397a2")),
-        Riwaya("qunbul", "قنبل", "Qunbul", "قنبل عن ابن كثير", "Qunbul from Ibn Kathir", pack("qunbul", 1_026_235L, "328ee2d68364fe1dc469b39f6e91fce67c55b99da5f9c2796ed7e3c88e2703fb", 3_710_976L, "a5a0a2ec53f4efe340c1da4638babbc01c21d373ec2849e349e327875d4eff8d")),
+        Riwaya("qunbul", "قنبل", "Qunbul", "قنبل عن ابن كثير", "Qunbul from Ibn Kathir", pack("qunbul", 1_026_797L, "0af70bc666eb959365baa1913f765a243af03ed2d995e53729d2e24c2f439471", 3_710_976L, "f22bf8cb8e56d193bb60ee87b47fd475c7aba52a99529292b0151b4a20a1ce9b", version = 3)),
         Riwaya("duri", "الدوري", "al-Duri", "الدوري عن أبي عمرو", "al-Duri from Abu 'Amr", pack("duri", 855_250L, "caced2c958c7381020e16d527cabae4bc7f0f495df9258a5fe433e2fe9bc5ff5", 3_239_936L, "723a0f7ffda6ebb42f5a2833a225fed4dac8c603f7c7dce5a6d602cca1922687")),
         Riwaya("susi", "السوسي", "al-Susi", "السوسي عن أبي عمرو", "al-Susi from Abu 'Amr", pack("susi", 978_813L, "f1800128c9238f958bffaa42fb7ff773d7d7b4895a9b36c5037ceea452e0b803", 3_547_136L, "1eef473cc0e9715e6de8787e7d40d01b4d09d417f17d7ba3a30926b24e44c5ef")),
     )
@@ -217,6 +234,7 @@ object RiwayatData {
                 )
             }
         }
+        for ((k, d) in unwritten(context, riwaya.id)) diffs[k] = d
         val text = StringBuilder(1 shl 20)
         db.rawQuery("SELECT layout FROM page ORDER BY n", null).use { c ->
             while (c.moveToNext()) text.append(c.getString(0)).append('\n')
@@ -224,6 +242,27 @@ object RiwayatData {
         val pages = MushafLayout.parse(text.toString())
         if (pages.size != MushafLayout.PAGE_COUNT) return null
         return Loaded(riwaya, pages, Typeface.createFromFile(font), meta["ayahs"]?.toIntOrNull() ?: 0, diffs, hafsFace)
+    }
+
+    /**
+     * The differences from Hafs of [riwaya] that its Mushaf writes like the Hafs Mushaf (the idgham of the nun of يس and
+     * ن into the waw after it, for Shu'ba and Warsh), from assets mushaf/riwayat_unwritten.tsv, by [diffKey].
+     */
+    private fun unwritten(context: Context, riwaya: String): Map<Long, RiwayaDiff> {
+        val out = HashMap<Long, RiwayaDiff>()
+        context.assets.open("mushaf/riwayat_unwritten.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            for (line in lines) {
+                if (line.startsWith("#")) continue
+                val f = line.split('\t')
+                if (f.size < 7 || f[0] != riwaya) continue
+                val k = f[1].split(':').map { it.toInt() }
+                val h = f[3].split(':').map { it.toInt() }
+                out[diffKey(k[0], k[1], k[2])] = RiwayaDiff(
+                    'M', f[2], h[0], h[1], f[5], f[6], f[4].split(',').map { it.trim().toInt() }.toIntArray(),
+                )
+            }
+        }
+        return out
     }
 
     /** Deletes the riwaya's pack and its font from the phone. */

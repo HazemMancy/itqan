@@ -783,6 +783,7 @@
     <string name="riwaya_diff_not_in_hafs">Not in the riwaya of Hafs</string>
     <string name="riwaya_diff_kind_letters">The letters differ.</string>
     <string name="riwaya_diff_kind_marks">The letters are the same; the vowels or the reading signs differ.</string>
+    <string name="riwaya_diff_unwritten">The Complex\'s Mushaf of this riwaya does not show this difference in its writing; it is taken from the Shatibiyya and its commentaries.</string>
     <string name="riwaya_diff_ayah">Whole ayah</string>
     <string name="riwaya_diff_bayt">Imam ash-Shatibi mentions this word in Hirz al-Amani, bayt %1$s, as Ibn al-Qasih shows in his commentary Siraj al-Qari.</string>
     <string name="riwaya_diff_bayt_and">" and "</string>
@@ -802,6 +803,12 @@
     <string name="mutun_note">Footnote: %1$s</string>
     <string name="mutun_chapters">Chapters</string>
     <string name="mutun_goto">Bayt</string>
+    <string name="mutun_search">Search</string>
+    <string name="mutun_search_title">Search the three poems</string>
+    <string name="mutun_search_hint">One or more words, no vowels needed</string>
+    <string name="mutun_search_count">Bayts found: %1$s</string>
+    <string name="mutun_search_none">No bayt holds these words.</string>
+    <string name="mutun_search_more">The first %1$s are shown; add a word to narrow the search.</string>
     <string name="mutun_goto_title">Go to bayt</string>
     <string name="mutun_goto_range">Bayt number (%1$s to %2$s)</string>
     <string name="mutun_go">Go</string>

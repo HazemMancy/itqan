@@ -1,0 +1,3381 @@
+# Corrections to the hadith texts of hadith-v1 (github.com/fawazahmed0/hadith-api), applied by hadith_fix.py. One row per change.
+# Authority for the words: the printed edition named for each book in hadith_editions.tsv, read in two OpenITI copies of it
+# (Shamela and JK). Abu Dawud is the exception: our text follows the Maknaz print, so a change is made there only where the
+# Maknaz copy and both copies of Muhyi al-Din's edition agree. A change is listed only when
+#   three copies: both copies of the edition agree against our text, and the Islam Ware text (a separate digital copy, used
+#     only for this comparison and not kept or published here) has the same words there; or
+#   other copies: the edition and at least two further copies of the book in hadith_editions.tsv agree and none supports our text.
+# A narrator's name replaced by another (class name) was decided by Tahdhib al-Kamal, Tahdhib al-Tahdhib, al-Taqrib and al-Kashif.
+# Differences only in spelling (hamza seats, final ya and alif), in the honorific formulas and in Tirmidhi's grading words are
+# not changed here. Words the edition adds are written as it prints them, without vowels.
+# lost-letter rows repair the letters shown in v1 as the replacement character: lost-letter where all three copies agree on
+# the letter, lost-letter-context where the word was read from its context and the copies.
+# Every row was then checked again in its own place: after the change, the new words with up to three words on each side
+# must be found in the same hadith of both edition copies, and between the same neighbours the edition must not have our
+# old words. Rows that failed, deletions at the very start or end of a hadith (where the copies' hadith boundaries differ),
+# and rows read by hand as a misplaced match were left out. A word in braces that the edition lacks is removed with its braces.
+# Not changed either, because the edition copies may follow another manuscript: removing two or more of our words (a
+# narrator, a phrase) unless they are a repeat of the words beside them or the end of a name the edition writes shorter,
+# moving a phrase, or any change that makes a name point to another narrator or drops a middle part of a name, unless the
+# chains of al-Mizzi's Tuhfat al-Ashraf (both copies) read it the edition's way.
+# comma-in-name rows remove a comma that v1 puts inside a name (see hadith_fix.py for how they were chosen).
+# Positions count characters of the v1 text. start = end is an insertion after the word that ends there.
+# id	start	end	v1 text	new text	class	evidence
+4	431	431		زملوني	real	three copies
+86	677	685	قَرِيبًا	قريب	real	three copies
+88	370	375	بِهَا		real	three copies
+98	333	343	النِّسَاءَ		real	three copies
+112	541	546	وَلاَ	ولم	real	three copies
+122	379	384	قَالَ		particle	three copies
+160	293	303	فَيُحْسِنُ	يحسن	real	three copies
+185	395	401	يَدَهُ		real	three copies
+186	560	571	مَرَّتَيْنِ		real	three copies
+199	659	669	بِيَدَيْهِ	به	real	three copies
+240	737	742	إِذَا		real	three copies
+265	533	545	ثُمَّ غَسَلَ	وغسل	real	three copies
+272	332	336	أَنْ	أنه	particle	three copies
+273	332	336	أَنْ	أنه	particle	three copies
+283	474	485	الْمُؤْمِنَ	المسلم	real	three copies
+313	210	210		عن النبي صلى الله عليه وسلم	real	three copies
+344	875	885	لِصَوْتِهِ	بصوته	real	three copies
+344	2258	2274	السَّطِيحَتَيْنِ	سطيحتين	real	three copies
+362	240	247	وَقَالَ	ويقال	real	three copies
+373	328	339	وَائْتُونِي	وأتوني	real	three copies
+401	686	700	فَلْيَتَحَرَّى	فليتحر	real	three copies
+401	740	749	يُسَلِّمْ	ليسلم	real	three copies
+423	306	314	حَوْلَهُ	معه	real	three copies
+449	156	160	أَنْ		particle	three copies
+460	122	130	أُنْزِلَ	أنزلت	real	three copies
+466	317	325	يُضِيآنِ	يضيئان	real	three copies
+512	279	283	قَدْ	لقد	real	three copies
+703	490	497	فَاتِنٌ	فاتنا	real	three copies
+722	273	283	{إِلَيْهِ}		real	three copies
+723	273	283	{إِلَيْهِ}		real	three copies
+731	486	495	ثَلاَثَةً	ثلاثا	real	three copies
+766	275	282	بِطُولِ	بطولى	real	three copies
+805	335	345	فَأَنْصَتَ	فأنصب	real	three copies
+809	2781	2796	وَالْمَوَاثِيقَ	والميثاق	real	three copies
+809	3681	3688	تَمَنَّ	من	real	three copies
+817	183	191	عَاقِدُو	عاقدوا	real	three copies
+837	363	369	��َلاَ	وَلاَ	lost-letter-context	lost letter
+862	654	664	يُؤْذِنُهُ	يأذنه	real	three copies
+878	32	32		قال	particle	three copies
+878	249	264	وَهُوَ يَمْكُثُ	ويمكث هو	real	three copies
+878	309	316	قَالَتْ	قال	particle	three copies
+878	419	419		أحد من	real	three copies
+899	558	563	ثُمَّ	رواه أبان بن صالح عن مجاهد عن طاوس عن أبي هريرة	real	three copies
+899	572	577	حَقٌّ	قال النبي صلى الله عليه وسلم لله تعالى	real	three copies
+899	598	598		حق	real	three copies
+900	558	563	ثُمَّ	رواه أبان بن صالح عن مجاهد عن طاوس عن أبي هريرة	real	three copies
+900	572	577	حَقٌّ	قال النبي صلى الله عليه وسلم لله تعالى	real	three copies
+900	598	598		حق	real	three copies
+904	499	511	أُخْرِجَكُمْ	أحرجكم	real	three copies
+934	220	220		قم	real	three copies
+1018	169	174	جَاءَ	جاءه	real	three copies
+1023	655	655		أبو عبد الله	particle	three copies
+1023	822	829	فَقَالَ	قال	particle	three copies
+1044	32	32		قال	particle	three copies
+1096	153	153		بن ربيعة	namepart	three copies
+1107	102	102		بن ربيعة	namepart	three copies
+1112	573	582	بَيْنَهَا	بينهما	real	three copies
+1122	481	489	يَسْجُدُ	سجد	real	three copies
+1142	141	146	كَانَ	كانت	real	three copies
+1157	398	403	حَقٌّ	حقا	real	three copies
+1157	417	422	حَقٌّ	حقا	real	three copies
+1158	601	601		له	particle	three copies
+1163	281	288	ثَمَانَ	ثماني	real	three copies
+1204	62	62		السلولي	real	three copies
+1217	582	593	رَأَيْتُنِي	رأيت	real	three copies
+1228	257	261	بِمَ	بما	real	three copies
+1247	399	414	نَزَلَ فَدَخَلَ	دخل	real	three copies
+1247	1391	1407	أَنْزَلَ الآيَةَ	أنزلها	real	three copies
+1248	399	414	نَزَلَ فَدَخَلَ	دخل	real	three copies
+1248	1391	1407	أَنْزَلَ الآيَةَ	أنزلها	real	three copies
+1321	286	296	{إِلَيْهِ}		real	three copies
+1325	150	157	أَنَّهُ		particle	three copies
+1331	528	537	عَلَيْهَا		real	three copies
+1353	997	1007	حَدَّثَنَا	حدثني	particle	three copies
+1354	997	1007	حَدَّثَنَا	حدثني	particle	three copies
+1372	754	762	فَغُفِرَ	يغفر	real	three copies
+1380	397	397		هذا	real	three copies
+1392	2917	2923	آكِلُو	آكلوا	real	three copies
+1404	57	62	ابْنِ	محمد بن	real	three copies
+1410	880	880		من الله	real	three copies
+1462	1748	1748		شياه	real	three copies
+1466	659	669	{تُؤْخَذُ}		real	three copies
+1489	694	701	طَيِّئٍ	طيء	real	three copies
+1490	694	701	طَيِّئٍ	طيء	real	three copies
+1562	245	245		ذي	real	three copies
+1567	703	703		لله	real	three copies
+1630	260	268	عَلَيْهِ	عليها	real	three copies
+1671	403	411	فَخَرَحَ	فخرج	real	three copies
+1683	416	423	رَجُلاً		real	three copies
+1756	130	137	عَ��ْدِ	عَبْدِ	lost-letter	lost letter
+1770	681	689	تَطُوفِي	تطوفين	real	three copies
+1774	128	128		قال	particle	three copies
+1783	414	422	أَرْبَعً	أربعا	real	three copies
+1784	414	422	أَرْبَعً	أربعا	real	three copies
+1799	495	498	فِي	من	real	three copies
+1800	495	498	فِي	من	real	three copies
+1829	340	348	يَضْحَكُ	تضحك	real	three copies
+1832	1132	1140	مِنْكُمْ	أمنكم	real	three copies
+1855	249	256	وَكَانَ	كان	real	three copies
+1869	233	241	نَغْزُوا	نغزو	real	three copies
+1876	160	168	فَأَمَرَ	وأمر	real	three copies
+1898	382	389	أُمِّهِ	أبيه	real	three copies
+1935	318	318		غير	real	three copies
+1938	223	232	{جُنُبًا}		real	three copies
+1967	322	322		لا	real	three copies
+1986	387	387		كل	real	three copies
+1987	268	271	لِي		real	three copies
+1988	54	54		بن عبد الله	namepart	three copies
+1988	68	68		الحذاء	real	three copies
+1991	626	633	ثَابِثٌ	ثابت	real	three copies
+1992	83	83		بن شيبة	namepart	three copies
+1992	263	263		يعني	real	three copies
+2002	259	259		ذلك	real	three copies
+2015	60	60		بن أبي عبيد	namepart	three copies
+2020	360	360		فصلى	real	three copies
+2021	293	302	غَيْرِهَا	غيره	real	three copies
+2030	241	241		الأواخر	real	three copies
+2043	215	215		إلى	real	three copies
+2049	579	586	الْغَدِ	الغداة	real	three copies
+2070	725	725		هذا	real	three copies
+2075	255	255		في	real	three copies
+2098	312	317	وَلاَ	لا	real	three copies
+2107	40	40		قال	particle	three copies
+2134	204	213	يَبِيعُهُ	يبعه	real	three copies
+2139	305	314	يُئْوُوهُ	يؤووه	real	three copies
+2157	231	231		من تمر	real	three copies
+2158	224	231	يَبِيعُ	يبع	real	three copies
+2158	287	294	يَبِيعُ	يبع	real	three copies
+2206	263	263		رسول الله صلى الله عليه وسلم	real	three copies
+2211	184	189	أَنَّ	أنه قال	particle	three copies
+2213	284	288	أَوْ	وإن	real	three copies
+2216	184	192	تَزْهُوَ	يزهو	real	three copies
+2233	231	239	يَهُودًا	يهود	real	three copies
+2247	144	144		فأمر بمحاجمه فكسرت	real	three copies
+2272	278	286	عَلِمْتُ	عملت	real	three copies
+2282	910	917	فَإِنَّ		real	three copies
+2283	1748	1754	ذَلِكَ		real	three copies
+2296	185	185		اليهود	real	three copies
+2297	185	185		اليهود	real	three copies
+2318	1374	1374		لهم	real	three copies
+2319	1374	1374		لهم	real	three copies
+2324	271	280	لِلنَّاسِ	لناس	real	three copies
+2335	569	572	مَا	وما	real	three copies
+2338	20	20		بن مقاتل	namepart	three copies
+2372	452	456	َلاَ	فلا	real	three copies
+2373	674	678	َلاَ	فلا	real	three copies
+2376	373	387	أَرْسَلْتِيهَا	أرسلتها	real	three copies
+2382	1128	1133	َمَنْ	فمن	real	three copies
+2432	536	536		بعتبة	real	three copies
+2435	56	66	حَدَّثَنَا	حدثني	particle	three copies
+2437	348	357	حَوْلَهَا	حولا	real	three copies
+2439	350	360	تُعْتَرَفِ	تعرف	real	three copies
+2450	399	404	قَالَ	وقال	particle	three copies
+2453	292	292		يقول	particle	three copies
+2455	146	153	سَمِعَا	سمع	real	three copies
+2480	5667	5685	تِسْعٌ وَعِشْرُونَ	تسعا وعشرين	real	three copies
+2487	184	184		قال	particle	three copies
+2517	563	563		ذلك	real	three copies
+2518	563	563		ذلك	real	three copies
+2529	183	183		قال	particle	three copies
+2529	428	428		به	particle	three copies
+2535	312	312		مال	real	three copies
+2544	209	218	فَأَضَلَّ	فضل	real	three copies
+2549	275	275		لنا	real	three copies
+2583	524	524		فضله	real	three copies
+2591	362	368	بُعِثَ	بعثت	real	three copies
+2593	1633	1645	فَأَرْسَلْنَ	فأرسلت	real	three copies
+2604	458	472	أَعْطَيْتِيهَا	أعطيتها	real	three copies
+2613	609	615	حَتَّى	حين	real	three copies
+2616	373	373		معي	real	three copies
+2624	570	577	فَكَسَا	فكساها	real	three copies
+2648	290	298	تَشْتَرِ	تشتره	real	three copies
+2655	309	315	خَيْرٌ	خيرا	real	three copies
+2670	290	297	قُلْنَا	قلن	real	three copies
+2673	2089	2103	سَيَفْقِدُونِي	سيفقدونني	real	three copies
+2673	8581	8581		الوحي	real	three copies
+2684	602	606	بِهِ	بها	real	three copies
+2699	1005	1008	بِي	به	real	three copies
+2703	604	613	فَشَتَمَا	فشتمه	real	three copies
+2723	708	713	عَلَى	إلى	real	three copies
+2724	708	713	عَلَى	إلى	real	three copies
+2735	196	203	يَبِيعُ	يبع	real	three copies
+2736	317	317		يا	real	three copies
+2737	317	317		يا	real	three copies
+2743	271	276	قَالَ	قالا	particle	three copies
+2743	3344	3349	آتِهِ	آتيه	real	three copies
+2743	3830	3836	بَظْرَ	ببظر	real	three copies
+2743	5967	5972	آتِهِ	آتيه	real	three copies
+2743	6547	6552	آتِهِ	آتيه	real	three copies
+2744	271	276	قَالَ	قالا	particle	three copies
+2744	3344	3349	آتِهِ	آتيه	real	three copies
+2744	3830	3836	بَظْرَ	ببظر	real	three copies
+2744	5967	5972	آتِهِ	آتيه	real	three copies
+2744	6547	6552	آتِهِ	آتيه	real	three copies
+2768	20	20		بن سلام	namepart	three copies
+2781	251	258	وَكَانَ		real	three copies
+2782	420	420		به	particle	three copies
+2784	542	547	وَلاَ	لا	real	three copies
+2849	323	346	فَأَنْزِلِ السَّكِينَةَ	فأنزلن سكينة	real	three copies
+2854	835	835		إلا آكلة الخضر	real	three copies
+2859	274	274		الناس	real	three copies
+2881	111	121	النَّبِيَّ	رسول الله	real	three copies
+2910	360	368	اللَّه��	اللَّه	lost-letter	lost letter
+2936	266	273	سَاحِلِ	ساحة	real	three copies
+2943	306	311	حِينَ	حتى	real	three copies
+2949	389	396	وَائْتِ	وأت	real	three copies
+2951	431	440	خَرَّقَهُ	حرقه	real	three copies
+2952	1481	1481		إليه	real	three copies
+2952	5943	5951	أَنْ لاَ	ألا	real	three copies
+2953	1481	1481		إليه	real	three copies
+2953	5943	5951	أَنْ لاَ	ألا	real	three copies
+2970	343	343		بل	real	three copies
+2977	456	456		خطيبا	real	three copies
+2978	456	456		خطيبا	real	three copies
+2995	512	519	مِنْهَا	منه	real	three copies
+3019	115	127	مَرَّ��َيْنِ	مَرَّتَيْنِ	lost-letter	lost letter
+3043	495	495		لتملنه	real	three copies
+3070	536	547	يُئْوُوهُمْ	يؤووهم	real	three copies
+3097	521	533	فَأَلْقَاهَا	فألقاه	real	three copies
+3104	1290	1298	فَأَمَّا	وأما	real	three copies
+3105	1290	1298	فَأَمَّا	وأما	real	three copies
+3106	2484	2498	أَعْطَاكُمُوهُ	أعطاكموها	real	three copies
+3107	368	374	مِنْهُ	به	real	three copies
+3113	819	819		رسول الله صلى الله عليه وسلم	real	three copies
+3118	236	236		بخاتم النبي صلى الله عليه وسلم	real	three copies
+3129	243	243		إنما	real	three copies
+3141	577	577		بني	real	three copies
+3146	189	189		بن عمر	namepart	three copies
+3146	224	232	كَثِيرًا	كثيرة	real	three copies
+3149	1023	1030	عَلَىَّ	عني	real	three copies
+3150	276	276		لقد	real	three copies
+3153	1394	1394		حدثنا	particle	three copies
+3154	1048	1048		فقمت فقال رسول الله صلى الله عليه وسلم ما لك يا أبا قتادة فاقتصصت عليه القصة	real	three copies
+3154	1198	1198		لا	real	three copies
+3155	1061	1061		شيئا	real	three copies
+3159	1208	1221	وَتَرْجِعُونَ	وترجعوا	real	three copies
+3176	1481	1487	أْمُرْ	فمر	real	three copies
+3176	1591	1591		منه	real	three copies
+3177	1481	1487	أْمُرْ	فمر	real	three copies
+3177	1591	1591		منه	real	three copies
+3180	599	609	تَدْعُونِي	تدعونني	real	three copies
+3183	564	571	ثَمَانَ	ثماني	real	three copies
+3185	365	369	دَمٍ	دمه	real	three copies
+3185	671	684	أَتَحْلِفُونَ	تحلفون	real	three copies
+3194	642	653	فَعَلَى مَا	فعلام	real	three copies
+3207	235	242	كَانَتْ	وكانت	real	three copies
+3258	876	876		إلى	real	three copies
+3258	882	889	تُرَاهُ	أراه	real	three copies
+3259	189	189		قال	particle	three copies
+3268	261	275	يَتَرَاءَيُونَ	يتراءون	real	three copies
+3272	400	403	فِي	من	real	three copies
+3279	778	787	وَتَنْهَى	وتنهانا	real	three copies
+3292	388	400	فَحُلُّوهُمْ	فخلوهم	real	three copies
+3295	225	237	{اللَّهُمَّ}		real	three copies
+3300	124	124		عن	particle	three copies
+3316	322	328	ذَهَبَ	ذهبت	real	three copies
+3316	352	364	فَحُلُّوهُمْ	فخلوهم	real	three copies
+3316	471	475	.���	.	lost-letter-context	lost letter
+3340	437	444	فَبِمَا	فبم	real	three copies
+3345	375	379	أَمْ		real	three copies
+3352	367	373	بِمَنْ	بم	real	three copies
+3360	668	674	رَجُلٌ	رجلا	real	three copies
+3360	705	711	أَلْفٌ	ألفا	real	three copies
+3373	347	361	وَيُنْفِدُهُمُ	وينفذهم	real	three copies
+3374	406	406		قال	particle	three copies
+3374	578	578		ولكنه	real	three copies
+3375	406	406		قال	particle	three copies
+3375	578	578		ولكنه	real	three copies
+3376	1054	1059	إِذًا	إذن	real	three copies
+3376	5452	5459	فَقَالَ	قال	particle	three copies
+3377	3422	3427	إِذًا	إذن	real	three copies
+3377	3674	3679	عَلَى	عن	real	three copies
+3380	325	325		لما	real	three copies
+3382	596	596		عليكم	real	three copies
+3384	282	282		بالشك	real	three copies
+3385	326	326		ارموا	real	three copies
+3389	269	276	قُوَّةٍ	قومه	real	three copies
+3391	500	505	كَانَ	كانت	real	three copies
+3397	269	269		عائشة	real	three copies
+3397	295	295		كذا	real	three copies
+3403	320	328	فَنَادَى	فناداه	real	three copies
+3406	248	252	بِهِ	بي	real	three copies
+3406	278	278		هو	real	three copies
+3412	965	965		أثر	real	three copies
+3413	4579	4586	يُقَصُّ	لقص	real	three copies
+3431	271	271		النهار	real	three copies
+3436	439	446	إِحْدَى	أحد	real	three copies
+3442	221	221		به	particle	three copies
+3448	301	312	فَجَاءَتْهُ	جاءته	real	three copies
+3451	769	775	عَيْنِ	العين	real	three copies
+3452	769	775	عَيْنِ	العين	real	three copies
+3459	782	796	إِلَى قَوْلِهِ	إن تعذبهم فإنهم عبادك وإن تغفر لهم فإنك أنت	real	three copies
+3470	173	186	{الْمُصَلِّي}		real	three copies
+3478	225	234	بَيْنَمَا	بينا	real	three copies
+3487	205	212	فَقَالَ	فقالوا	real	three copies
+3488	208	208		آية	real	three copies
+3498	360	360		فيه	real	three copies
+3499	360	360		فيه	real	three copies
+3511	374	374		قال أبو عبد الله	particle	three copies
+3511	445	445		لأنها	real	three copies
+3515	208	208		عليهم	real	three copies
+3531	320	320		قال	particle	three copies
+3541	32	32		قال	particle	three copies
+3542	32	32		قال	particle	three copies
+3552	399	399		له	particle	three copies
+3559	528	528		وقبض	real	three copies
+3607	216	216		لهم	real	three copies
+3629	1923	1932	الشَّمْشُ	الشمس	real	three copies
+3636	800	800		به	particle	three copies
+3656	217	217		له	particle	three copies
+3657	217	217		له	particle	three copies
+3662	218	218		حديثا	real	three copies
+3665	390	402	يَضْرِبُونَا	يضربوننا	real	three copies
+3666	1861	1873	يَطْلُبُونَا	يطلبوننا	real	three copies
+3670	180	186	وَلَوْ	لو	real	three copies
+3671	19	19		بن أسد	namepart	three copies
+3677	126	126		بن عوف	namepart	three copies
+3681	2241	2241		بن الجراح	namepart	three copies
+3682	2241	2241		بن الجراح	namepart	three copies
+3693	64	64		بن	namepart	three copies
+3693	540	556	بِأُمِّي وَأَبِي	بأبي وأمي	real	three copies
+3694	476	476		عمر	real	three copies
+3699	329	329		بن أبي طالب	namepart	three copies
+3709	827	838	انْكَشَفَتْ	انكشف	real	three copies
+3712	223	228	قَالَ	فقالوا	real	three copies
+3714	2069	2079	مَنِيَّتِي	ميتتي	real	three copies
+3714	2754	2754		فجعلوا	real	three copies
+3714	4908	4908		أحدا	real	three copies
+3714	6011	6020	وَتُرَدَّ	ويرد	real	three copies
+3716	727	727		الراية	real	three copies
+3717	488	488		ذلك	real	three copies
+3720	151	151		قال	particle	three copies
+3721	340	345	عَلَى	عن	real	three copies
+3743	332	337	هَذَا	وهذا	real	three copies
+3743	835	835		بن الحسين	namepart	three copies
+3747	350	360	فَقَالُ��ا	فَقَالُوا	lost-letter	lost letter
+3747	589	589		فيهم	real	three copies
+3751	98	98		بن مسلم	namepart	three copies
+3752	595	602	فَإِذَا	وإذا	real	three copies
+3753	595	602	فَإِذَا	وإذا	real	three copies
+3756	658	658		يعني	real	three copies
+3756	777	785	يَعْلَمُ	يعلمه	real	three copies
+3763	186	186		بن علي	namepart	three copies
+3780	221	221		أصاب	real	three copies
+3785	48	48		قال	particle	three copies
+3785	304	304		سائر	real	three copies
+3795	216	216		بن عوف	namepart	three copies
+3796	884	890	فِيهَا	إليها	real	three copies
+3805	29	29		الطلحي	real	three copies
+3810	63	63		معاوية بن قرة	real	three copies
+3820	53	53		بن هلال	namepart	three copies
+3820	405	410	قَالَ	وقال	particle	three copies
+3824	269	269		من أهل الكتاب	real	three copies
+3825	122	127	قَالَ		particle	three copies
+3827	430	430		على مثله	real	three copies
+3830	357	357		بن أبي طالب	namepart	three copies
+3841	95	95		بن عقبة	namepart	three copies
+3850	650	660	فَأَخَذَتْ	فأخذته	real	three copies
+3857	59	59		بن بلال	namepart	three copies
+3866	222	222		بمكة	real	three copies
+3867	297	297		يا رسول الله	real	three copies
+3870	342	342		إلا بالحق	real	three copies
+3881	947	947		نائم	real	three copies
+3894	65	65		بن هارون	namepart	three copies
+3902	702	710	أُوتِيتُ	أعيد ثم أتيت	real	three copies
+3902	3615	3619	مَنْ	ممن	real	three copies
+3907	569	578	تَأْتُونَ	تأتوا	real	three copies
+3917	51	51		بن عبادة	namepart	three copies
+3920	508	508		إذا	real	three copies
+3920	5055	5065	النِّطَاقِ	النطاقين	real	three copies
+3920	5617	5625	يَذْهَبُ	تذهب	real	three copies
+3926	1260	1260		وأبي بكر	real	three copies
+3926	3296	3302	حَاشَا	حاشى لله ما كان ليسلم قال أفرأيتم إن أسلم قالوا حاشى	real	three copies
+3942	122	122		بن الزبير	namepart	three copies
+3942	159	159		بن الخيار	namepart	three copies
+3943	188	193	ابْنَ	عبد الله بن	real	three copies
+3943	444	444		وغوغاءهم	real	three copies
+3943	546	546		والسلامة	real	three copies
+3952	144	144		المدينة	real	three copies
+3968	213	213		إني	real	three copies
+3970	19	19		بن إبراهيم	namepart	three copies
+3981	562	562		بن ربيعة	namepart	three copies
+3985	38	38		الدورقي	real	three copies
+3985	120	120		بن عباد	namepart	three copies
+3986	90	90		السلولي	real	three copies
+3990	93	93		بن العوام	namepart	three copies
+3991	735	742	وَكَّلَ	ووكل	real	three copies
+3999	302	302		الغنوي	real	three copies
+3999	316	316		بن العوام	namepart	three copies
+4004	20	20		بن إبراهيم	namepart	three copies
+4006	21	21		بن سعيد	namepart	three copies
+4010	161	161		نحوه	real	three copies
+4031	1141	1141		كان	real	three copies
+4037	380	380		به	particle	three copies
+4040	281	281		بن سعيد	namepart	three copies
+4049	2300	2306	عَمِلَ		real	three copies
+4050	2300	2306	عَمِلَ		real	three copies
+4053	1027	1040	فَارْهَنُونِي	ارهنوني	real	three copies
+4053	2149	2156	وَجَاءَ	جاء	real	three copies
+4055	129	129		بن عازب	namepart	three copies
+4056	181	181		بن عازب	namepart	three copies
+4063	105	105		بن الأرت	namepart	three copies
+4069	807	811	لَكَ	لي	real	three copies
+4082	1167	1174	وَكَانَ	وكانت	real	three copies
+4088	407	407		بن عدي	namepart	three copies
+4088	1628	1628		أن	particle	three copies
+4089	135	135		قال	particle	three copies
+4091	439	439		بن أبي طالب	namepart	three copies
+4092	211	219	اشْتَدَّ	واشتد	real	three copies
+4093	296	303	أَبُوكَ	أبواك	real	three copies
+4095	654	662	جَابِرًا	جابر بن عبد الله	real	three copies
+4096	654	662	جَابِرًا	جابر بن عبد الله	real	three copies
+4102	1804	1815	أَسْتَحِدَّ	ليستحد	real	three copies
+4102	2865	2873	وَبَعَثَ	وبعثت	real	three copies
+4106	1087	1092	ابْنُ	يزيد بن	real	three copies
+4113	247	247		سنة	real	three copies
+4113	323	323		سنة	real	three copies
+4119	205	205		وبلغت القلوب الحناجر	real	three copies
+4122	188	188		بن عازب	namepart	three copies
+4128	266	271	قَالَ	وقال	particle	three copies
+4136	354	363	الَّذِينَ	الذي	real	three copies
+4140	113	113		قال	particle	three copies
+4147	833	833		مثله	real	three copies
+4149	335	335		أولئك	real	three copies
+4152	683	695	رَكْعَتَيْنِ	ركعتان	real	three copies
+4157	2628	2637	وَاللَّهِ	ووالله	real	three copies
+4157	3456	3456		له	particle	three copies
+4157	11436	11436		عصبة منكم	real	three copies
+4161	438	438		بن عقبة	namepart	three copies
+4188	331	331		تجري من تحتها الأنهار	real	three copies
+4196	1295	1295		أبي	particle	three copies
+4197	1295	1295		أبي	particle	three copies
+4198	301	301		يبايعنك	real	three copies
+4208	397	409	فَأَمَرَهُمْ	فأمر لهم	real	three copies
+4210	711	720	الْيَوْمُ	واليوم	real	three copies
+4215	322	322		أتاه	real	three copies
+4221	789	789		يا	real	three copies
+4222	185	190	قَالَ	فقال	particle	three copies
+4223	409	419	أَحَدُهُمْ	أحد	real	three copies
+4225	144	144		بن أبي طالب	namepart	three copies
+4225	306	306		به	particle	three copies
+4230	356	362	وسلم��	وسلم	lost-letter	lost letter
+4232	307	307		لحوم	real	three copies
+4235	249	249		الأهلية	real	three copies
+4250	778	783	بَلَى	بل	real	three copies
+4258	166	174	وَلَمَّا	لما	real	three copies
+4260	343	348	كُلُّ	أكل	real	three copies
+4260	472	488	{وَالصَّاعَيْنِ}		real	three copies
+4261	343	348	كُلُّ	أكل	real	three copies
+4261	472	488	{وَالصَّاعَيْنِ}		real	three copies
+4267	419	419		لك	real	three copies
+4267	634	634		بن أبي طالب رضي الله عنه	real	three copies
+4288	70	70		بن أبي عبيد	namepart	three copies
+4290	21	21		بن سعيد	namepart	three copies
+4290	1683	1688	قَالَ	فقال	particle	three copies
+4290	1886	1886		وقد كفروا بما جاءكم من الحق	real	three copies
+4291	310	315	ابْنَ	سعيد بن	real	three copies
+4291	375	375		بن عبد الله أخبره	namepart	three copies
+4292	54	65	أَخْبَرَنِي	أخبرنا	particle	three copies
+4296	2656	2656		بن الوليد رضي الله عنه	real	three copies
+4310	467	467		في	real	three copies
+4310	541	541		في دين الله أفواجا	real	three copies
+4311	401	401		إنه	particle	three copies
+4318	511	518	يُغْرَى	يقر	real	three copies
+4318	953	953		صلاة	real	three copies
+4320	65	76	أَخْبَرَنِي	أخبرنا	particle	three copies
+4333	535	535		بن الحارث	namepart	three copies
+4337	616	616		بن الخطاب	namepart	three copies
+4339	869	879	فَانْزِع��	فَانْزِع	lost-letter	lost letter
+4345	164	172	أَخْبَرَ	أخبره	real	three copies
+4353	1393	1408	رَسُولُ اللَّهِ	النبي	real	three copies
+4360	545	556	رَاحِلَتِهِ	راحلتي	real	three copies
+4361	545	556	رَاحِلَتِهِ	راحلتي	real	three copies
+4362	35	35		هو النرسي	real	three copies
+4363	696	706	عَلَيْكُمْ	عليهم	real	three copies
+4375	166	177	بِالْبَحْرِ	باليمن	real	three copies
+4377	744	755	أَعْضَائِهِ	أضلاعه	real	three copies
+4379	275	275		عليها	real	three copies
+4381	341	348	فَرِيءَ	فرئي	real	three copies
+4388	607	607		فترك	real	three copies
+4389	293	293		الأمر	real	three copies
+4390	293	293		الأمر	real	three copies
+4404	191	196	قَالَ		particle	three copies
+4423	350	350		ورضيت لكم الإسلام دينا	real	three copies
+4431	1600	1600		والله	real	three copies
+4434	1034	1045	الْغَزْوَةِ	الغزاة	real	three copies
+4434	11907	11907		والأنصار	real	three copies
+4458	770	770		بن أبي طالب	namepart	three copies
+4458	1280	1286	لَهُمْ	بهم	real	three copies
+4465	777	777		فأمره	real	three copies
+4468	754	754		بن الخطاب	namepart	three copies
+4468	915	919	مَنْ	فمن	real	three copies
+4468	1635	1635		علمت	real	three copies
+4469	754	754		بن الخطاب	namepart	three copies
+4469	915	919	مَنْ	فمن	real	three copies
+4469	1635	1635		علمت	real	three copies
+4470	754	754		بن الخطاب	namepart	three copies
+4470	915	919	مَنْ	فمن	real	three copies
+4470	1635	1635		علمت	real	three copies
+4486	78	78		بن الحارث	namepart	three copies
+4490	408	408		لما يحييكم	real	three copies
+4496	693	693		بإذن الله	real	three copies
+4512	342	356	إِلَى قَوْلِهِ	من شعائر الله فمن حج البيت أو اعتمر فلا جناح عليه	real	three copies
+4513	95	100	قَالَ		particle	three copies
+4521	358	373	فَلْيُطْعِمَانِ	فيطعمان	real	three copies
+4523	364	364		قال أبو عبد الله	particle	three copies
+4529	1403	1403		فإن بغت إحداهما على الأخرى فقاتلوا التي تبغي حتى تفيء	real	three copies
+4529	1631	1643	يُعَذِّبُوهُ	يعذبونه	real	three copies
+4530	1403	1403		فإن بغت إحداهما على الأخرى فقاتلوا التي تبغي حتى تفيء	real	three copies
+4530	1631	1643	يُعَذِّبُوهُ	يعذبونه	real	three copies
+4531	1403	1403		فإن بغت إحداهما على الأخرى فقاتلوا التي تبغي حتى تفيء	real	three copies
+4531	1631	1643	يُعَذِّبُوهُ	يعذبونه	real	three copies
+4537	402	402		أنه	particle	three copies
+4549	258	268	حَدَّثَنَا		particle	three copies
+4551	344	352	صَلَّوُا	صلى	real	three copies
+4562	20	20		بن منصور	namepart	three copies
+4582	1131	1141	تُؤْذِينَا	تؤذنا	real	three copies
+4582	2024	2040	فَيُعَصِّبُونَهُ	فيعصبوه	real	three copies
+4583	618	618		بما أتوا ويحبون أن يحمدوا بما لم يفعلوا	real	three copies
+4585	456	466	��للَّيْلِ	اللَّيْلِ	lost-letter	lost letter
+4591	266	271	مَالِ	والي	real	three copies
+4604	142	147	ِلاَّ	إلا	real	three copies
+4607	400	400		تبتغون	real	three copies
+4612	465	465		عهد	real	three copies
+4639	649	665	يُسَيِّبُونَهُمْ	يسيبونها	real	three copies
+4641	851	851		وأنت على كل شيء شهيد	real	three copies
+4648	256	256		له إسحاق ويعقوب	real	three copies
+4650	284	292	لِذَلِكَ	ولذلك	real	three copies
+4654	329	329		في	real	three copies
+4656	1157	1165	تَارِكُو	تاركون	real	three copies
+4656	1193	1201	تَارِكُو	تاركون	real	three copies
+4661	488	488		السلم والسلم والسلام واحد	real	three copies
+4666	902	913	يَقْتُلُوهُ	يقتلونه	real	three copies
+4666	923	933	يُوثِقُوهُ	يوثقونه	real	three copies
+4669	450	456	رالآنَ	الآن	real	three copies
+4685	129	135	أَب��ي	أَبي	lost-letter	lost letter
+4686	172	172		بن أبي	namepart	three copies
+4689	532	532		قوله	real	three copies
+4690	87	99	وَحَدَّثَنَا	حدثنا	particle	three copies
+4692	107	117	حَدَّثَنَا	وحدثنا	particle	three copies
+4694	662	662		والأنصار	real	three copies
+4700	533	544	افْتَعَلْتَ	افتعلك	real	three copies
+4701	809	809		ألا لعنة الله على الظالمين	real	three copies
+4708	250	259	أَلْفَيَا	وألفيا	real	three copies
+4711	801	801		إذا	real	three copies
+4717	1785	1792	فُزِّعَ	فرغ	real	three copies
+4719	464	464		إذا دعاكم لما يحييكم	real	three copies
+4728	3019	3019		قط	real	three copies
+4731	266	266		كان	real	three copies
+4731	287	296	{كَانُوا}		real	three copies
+4734	262	262		يا فلان اشفع	real	three copies
+4740	657	657		وفجرنا خلالهما نهرا يقول بينهما	real	three copies
+4741	1458	1465	جَاوَزَ	جاوزا	real	three copies
+4741	2311	2320	عَلَّمَكَ	علمكه	real	three copies
+4741	2668	2679	فَحَمَلُوهُ	فحملوهم	real	three copies
+4743	1808	1808		قال	particle	three copies
+4743	2441	2441		في	real	three copies
+4744	105	105		بن مرة	namepart	three copies
+4744	120	120		بن سعد	namepart	three copies
+4755	461	461		ليلا	real	three copies
+4755	635	647	تَوَقَّعُوهُ	توقعوا	real	three copies
+4766	5774	5783	عَلَيْهَا		real	three copies
+4781	241	244	لاَ	ولا	real	three copies
+4801	413	413		لا	real	three copies
+4808	218	218		بنت جحش رضي الله عنها	real	three copies
+4812	581	581		له	particle	three copies
+4820	224	229	ابْنِ	يونس بن	real	three copies
+4840	812	821	تَعُودُوا	تعودون	real	three copies
+4846	325	330	لَهَا	له	real	three copies
+4846	508	512	لَكِ		real	three copies
+4854	25	25		بن مسلمة	namepart	three copies
+4855	391	397	تِلْكَ		real	three copies
+4860	700	707	أُعْطِي	نعطي	real	three copies
+4861	166	171	أَبَا	أبو	real	three copies
+4864	69	69		بن عمارة	namepart	three copies
+4866	518	525	عَذَابٌ	عذابي	real	three copies
+4875	19	19		بن إبراهيم	namepart	three copies
+4876	200	200		قال	particle	three copies
+4881	18	18		بن عبد الله	namepart	three copies
+4898	312	323	لَمْ تُبْقِ	لن تبقي	real	three copies
+4905	419	428	يُضَيِّفُ	يضيفه	real	three copies
+4906	1776	1776		أولياء	real	three copies
+4906	1992	1997	وَمَا	ما	real	three copies
+4907	60	60		بن سعد	namepart	three copies
+4912	68	68		قال	particle	three copies
+4916	269	275	وَلَوْ	ولئن	real	three copies
+4927	87	87		هو يعلى بن حكيم الثقفي	real	three copies
+4928	315	319	عَنْ	على	real	three copies
+4929	490	490		ثم	real	three copies
+4929	557	570	تَظَاهَرَتَ��	تَظَاهَرَتَا	lost-letter	lost letter
+4931	506	506		الماء	real	three copies
+4933	49	49		بن موسى	namepart	three copies
+4936	361	372	بِالْجُرُفِ	بالجوف	real	three copies
+4942	619	619		قم فأنذر	real	three copies
+4950	235	243	وَفَوْقَ	أو فوق	real	three copies
+4951	29	29		بن غياث	namepart	three copies
+4954	317	327	الْقُرْآنَ		real	three copies
+4988	338	345	فَدَعَا	فدعاه	real	three copies
+5000	263	263		الوحي	real	three copies
+5003	105	105		بن سعيد	namepart	three copies
+5003	389	399	وَعَلَيْهِ	عليه	real	three copies
+5004	1106	1106		به	particle	three copies
+5008	630	630		والمجاهدون	real	three copies
+5013	154	154		الأعلى	real	three copies
+5016	267	267		فيه	real	three copies
+5018	136	136		بن مسعود	namepart	three copies
+5022	141	141		بن مالك	namepart	three copies
+5023	385	396	نَنْسَأْهَا	ننسها	real	three copies
+5029	97	97		بن عازب	namepart	three copies
+5030	635	635		بي	real	three copies
+5038	108	108		بن مالك	namepart	three copies
+5038	127	127		الأشعري	real	three copies
+5042	100	100		بن عبد الرحمن	namepart	three copies
+5047	202	221	وَلِرَسُولِ اللَّهِ	ولرسوله	real	three copies
+5059	147	147		بئس	real	three copies
+5061	96	96		بن الزبير	namepart	three copies
+5064	546	546		فإن علينا أن نجمعه في صدرك	real	three copies
+5075	50	50		بن موسى	namepart	three copies
+5085	194	202	أَنْ لاَ	ألا	real	three copies
+5085	319	327	أَنْ لاَ	ألا	real	three copies
+5085	398	406	أَنْ لاَ	ألا	real	three copies
+5086	247	256	فَخَلَيَا	فخلوا	real	three copies
+5092	203	211	وَلَيْسَ	ليس	real	three copies
+5093	675	675		إليها	real	three copies
+5095	243	243		بن مظعون	namepart	three copies
+5100	488	495	بِكْرًا	أبكرا	real	three copies
+5100	520	527	ثَيِّبٌ	ثيبا	real	three copies
+5103	212	220	صَالِحُو	صالح	real	three copies
+5104	657	664	دُونَهُ	دونها	real	three copies
+5113	179	187	أَنْ لاَ	ألا	real	three copies
+5118	450	454	لَمْ	ألم	real	three copies
+5118	499	499		به	particle	three copies
+5119	105	113	أَنْ لاَ	ألا	real	three copies
+5121	169	178	تَزَوَّجُ	تتزوج	real	three copies
+5123	304	307	مَا	من	real	three copies
+5125	581	581		عني	real	three copies
+5128	334	334		لك	real	three copies
+5138	192	192		رسول	real	three copies
+5139	192	192		رسول	real	three copies
+5142	824	824		له	particle	three copies
+5148	1091	1100	لَيَالِيَ	ليال	real	three copies
+5161	256	264	أَنْ لاَ	ألا	real	three copies
+5161	795	795		أن تنكحوهن	real	three copies
+5162	95	95		بن سعد رضي الله عنه	real	three copies
+5162	464	471	عِنْدِي		real	three copies
+5177	19	19		بن أبي المغراء	namepart	three copies
+5178	49	54	ابْنُ	عبد الله بن	real	three copies
+5179	171	171		سنين	real	three copies
+5188	568	578	��َمَالِكَ	وَمَالِكَ	lost-letter	lost letter
+5199	208	215	ذِرَاعٌ	كراع	real	three copies
+5200	344	349	كَانَ	وكان	real	three copies
+5210	3147	3152	قَالَ	وقال	particle	three copies
+5212	223	223		على	real	three copies
+5212	1710	1716	وَقَدْ	قد	real	three copies
+5212	5329	5337	فَارِسًا	فارس	real	three copies
+5218	1577	1583	وَلَوْ	لو	real	three copies
+5227	11	16	ابْنُ	محمد بن	real	three copies
+5248	389	394	قَالَ	قالوا	real	three copies
+5256	342	352	عَلَيْكُمُ	لكم	real	three copies
+5270	276	283	لَوْلاَ	ولولا	real	three copies
+5296	7	12	ابْنِ	أيوب بن	real	three copies
+5305	236	236		ذلك	real	three copies
+5305	428	428		به	particle	three copies
+5329	364	364		رسول الله صلى الله عليه وسلم	real	three copies
+5331	369	369		قد	particle	three copies
+5342	102	102		وسليمان بن يسار	real	three copies
+5342	112	129	سَمِعَهُ يَذْكُرُ	سمعهما يذكران	real	three copies
+5342	317	317		بن الحكم	namepart	three copies
+5343	102	102		وسليمان بن يسار	real	three copies
+5343	112	129	سَمِعَهُ يَذْكُرُ	سمعهما يذكران	real	three copies
+5343	317	317		بن الحكم	namepart	three copies
+5346	190	198	تَرَيْنَ	تري	real	three copies
+5347	190	198	تَرَيْنَ	تري	real	three copies
+5353	688	696	غَيْرَهُ	غيرك	real	three copies
+5384	253	253		يكون	real	three copies
+5396	778	786	تَوَلَّى	فولى	real	three copies
+5400	51	51		بن عبد الله	namepart	three copies
+5407	329	329		قط	real	three copies
+5428	1219	1224	ابْنُ	محمد بن	real	three copies
+5435	268	273	قَالَ	وقال	particle	three copies
+5435	353	362	الْخُبْزِ	خبز	real	three copies
+5446	761	761		لها	real	three copies
+5473	138	138		يقول	particle	three copies
+5488	831	831		قد	particle	three copies
+5495	110	110		بن عامر الضبي	namepart	three copies
+5504	243	255	كَلْبٌ ضَارٍ	كلبا ضاريا	real	three copies
+5505	208	213	ضَارٍ	ضاريا	real	three copies
+5515	35	35		الجعفي	real	three copies
+5520	229	238	عَلَى مَا	علام	real	three copies
+5521	808	808		منها	real	three copies
+5521	1113	1119	عَظْمٌ	فعظم	real	three copies
+5524	38	38		المقدمي	real	three copies
+5525	277	277		به	particle	three copies
+5526	476	476		به	particle	three copies
+5546	273	282	وَلُحُومِ	وعن لحوم	real	three copies
+5556	236	236		سبيل	real	three copies
+5567	11	16	ابْنُ	محمد بن	real	three copies
+5572	423	433	أَبَلَغَتِ	بلغت	real	three copies
+5573	207	207		إن	particle	three copies
+5573	1202	1202		هذا	real	three copies
+5583	240	240		به	particle	three copies
+5591	233	246	قَالَ وَهَذَا	قالوا هذا	real	three copies
+5591	354	354		أبا	real	three copies
+5606	426	433	أَنَسًا	أنس بن مالك	real	three copies
+5614	279	286	قَالَتْ	قال	particle	three copies
+5618	226	232	عَمَّا	عم	real	three copies
+5620	145	145		الساعدي	real	three copies
+5639	463	471	قَائِمًا	قياما	real	three copies
+5671	252	259	تُوعَكُ	لتوعك	real	three copies
+5683	229	229		وعكا شديدا	real	three copies
+5683	288	295	تُوعَكُ	لتوعك	real	three copies
+5686	725	736	تُغَيِّرُوا	تغبروا	real	three copies
+5690	266	266		بيدي	real	three copies
+5704	273	273		في	real	three copies
+5704	337	346	وَأَنْهَى	وأنا أنهى	real	three copies
+5707	330	330		الثالثة	real	three copies
+5707	338	338		اسقه عسلا ثم أتاه فقال قد	real	three copies
+5728	1349	1349		بها	real	three copies
+5733	646	646		إنما قال	real	three copies
+5734	392	392		له	particle	three copies
+5752	189	194	بِمَا	بم	real	three copies
+5778	62	72	حَدَّثَنَا	حدثني	particle	three copies
+5782	172	172		بن الزبير	namepart	three copies
+5783	1119	1133	أَسْتَخْرِجُهُ	استخرجته	real	three copies
+5793	665	676	فَيَأْتِيهِ	فيأتيها	real	three copies
+5794	47	52	ابْنُ	محمد بن	real	three copies
+5807	297	308	يَتَجَلَّلُ	يتجلجل	real	three copies
+5808	272	272		إذ	real	three copies
+5814	384	384		منه	real	three copies
+5814	421	421		به	particle	three copies
+5814	740	740		ولا تقم على قبره	real	three copies
+5825	155	155		ناس	real	three copies
+5825	174	179	نَاسٌ		real	three copies
+5825	1205	1205		وأمي	real	three copies
+5830	167	167		أن يلبسها	real	three copies
+5841	283	283		أن	particle	three copies
+5843	1084	1084		له	particle	three copies
+5844	224	237	وَبِيَمِينِهِ	ويمينه	real	three copies
+5856	185	190	ابْنِ	البراء بن	real	three copies
+5858	215	215		بن أبي طالب	namepart	three copies
+5861	1823	1832	حُجَرِهَا	حجرهن	real	three copies
+5861	1981	1981		لي فأذن	real	three copies
+5863	422	435	فَأَلْبَسَهَا	فألبسنيها	real	three copies
+5867	349	360	وَمَيَاثِرِ	والمياثر	real	three copies
+5870	101	106	ابْنِ	عبد الله بن	real	three copies
+5894	176	182	جَعَلَ	وجعل	real	three copies
+5898	224	224		قال أبو عبد الله	particle	three copies
+5902	668	673	قَالَ	وقال	particle	three copies
+5905	622	631	بِثَمَانٍ		real	three copies
+5919	393	402	تَابَعَهُ	قال	real	three copies
+5955	282	287	قَالَ	وقال	particle	three copies
+5985	95	104	الأَشَرُّ	شر	real	three copies
+5990	266	266		الناس	real	three copies
+5990	328	328		ثم	real	three copies
+5990	364	364		ثم	real	three copies
+5994	220	228	وَمَنْعَ	ومنعا	real	three copies
+6007	217	225	سُجْنَةٌ	شجنة	real	three copies
+6010	162	169	وَقَالَ	قال	particle	three copies
+6012	396	407	فَزَجَرَنِي	فزبرني	real	three copies
+6018	533	540	اللَّهُ	لله	real	three copies
+6019	33	33		البهراني	real	three copies
+6020	256	256		قلت	real	three copies
+6020	266	271	قَالَ		particle	three copies
+6048	156	166	حَدَّثَنَا	ح وحدثنا	particle	three copies
+6074	326	335	كَبِيرَةٍ	كبير	real	three copies
+6087	11	16	ابْنُ	يحيى بن	real	three copies
+6088	329	341	الْمَجَانَةِ	المجاهرة	real	three copies
+6096	23	23		بن موسى	namepart	three copies
+6114	70	81	حَدَّثَكُمُ	أحدثكم	real	three copies
+6135	238	238		أخاه	real	three copies
+6148	93	93		عن	particle	three copies
+6149	398	405	أَنَّهُ	وأنه	real	three copies
+6159	664	664		يعني	real	three copies
+6160	664	664		يعني	real	three copies
+6164	11	16	ابْنُ	محمد بن	real	three copies
+6166	387	387		بها	real	three copies
+6190	2282	2290	أَنْذَرَ	أنذره	real	three copies
+6191	627	635	وَصَوْمُ	وصوموا	real	three copies
+6219	633	640	يَقُولُ	ويقول	real	three copies
+6241	420	429	تَثَاوَبَ	تثاءب	real	three copies
+6243	596	596		والفضل	real	three copies
+6245	317	317		وفلان	real	three copies
+6255	43	43		بن إبراهيم	namepart	three copies
+6255	441	449	خَرَجَتْ	فخرجت	real	three copies
+6260	923	923		بن خصيفة	namepart	three copies
+6270	127	127		بن كعب	namepart	three copies
+6283	150	150		قال	particle	three copies
+6296	476	476		إلي	real	three copies
+6300	595	600	إِذَا	فإذا	real	three copies
+6301	595	600	إِذَا	فإذا	real	three copies
+6313	277	277		قال أبو عبد الله	particle	three copies
+6323	163	163		بن مسعود	namepart	three copies
+6326	172	172		لي	real	three copies
+6326	342	349	وَجْهِي	نفسي	real	three copies
+6326	421	440	رَغْبَةً وَرَهْبَةً	رهبة ورغبة	real	three copies
+6327	111	111		بن اليمان	namepart	three copies
+6331	241	247	غَسَلَ	فغسل	real	three copies
+6336	456	462	وَمَنْ	من	real	three copies
+6344	241	246	قَالَ	قالوا	real	three copies
+6344	525	525		به	particle	three copies
+6354	233	233		إن شئت	real	three copies
+6360	211	211		يقول	particle	three copies
+6360	320	325	رَبُّ	ورب	real	three copies
+6368	384	384		فيشركهم	real	three copies
+6377	888	888		هذا	real	three copies
+6389	117	117		بن سعد	namepart	three copies
+6390	327	327		وفتنة القبر	real	three copies
+6397	688	688		في	real	three copies
+6398	202	202		به	particle	three copies
+6401	235	235		قال	particle	three copies
+6406	212	212		أنه	particle	three copies
+6406	1227	1227		بن سعد	namepart	three copies
+6408	53	53		بن أبي عبد الله	namepart	three copies
+6408	521	521		عليهم	real	three copies
+6409	110	115	قَالَ		particle	three copies
+6414	451	460	وَخَطَاىَ	وخطاياي	real	three copies
+6415	195	195		يوم	real	three copies
+6422	255	255		ربه	real	three copies
+6423	1255	1255		يا رب	real	three copies
+6432	55	55		بن سعيد	namepart	three copies
+6434	225	232	فَقَالَ	قال	particle	three copies
+6436	92	92		بن مالك	namepart	three copies
+6440	843	843		رسول الله صلى الله عليه وسلم	real	three copies
+6442	123	123		الخدري	real	three copies
+6442	1075	1082	الَّذِي	كالذي	real	three copies
+6448	221	221		بن عفان	namepart	three copies
+6467	785	785		يا	real	three copies
+6485	108	108		الليثي	real	three copies
+6485	129	129		الخدري	real	three copies
+6496	136	136		الخدري	real	three copies
+6496	351	351		لكم	real	three copies
+6496	1138	1138		الخدري	real	three copies
+6507	195	205	نَعُدُّهَا	لنعدها	real	three copies
+6507	248	248		من	real	three copies
+6508	32	32		الألهاني الحمصي	real	three copies
+6510	132	132		الخدري	real	three copies
+6512	1054	1054		علي	real	three copies
+6517	35	35		بن كرامة	namepart	three copies
+6532	158	170	وَالأَعْرَجِ	وعبد الرحمن الأعرج	real	three copies
+6537	307	315	بَ��ِيرٍ	بَعِيرٍ	lost-letter	lost letter
+6541	270	270		غرلا	real	three copies
+6541	495	507	أُصَيْحَابِي	أصحابي	real	three copies
+6543	300	310	تَرْضَوْنَ	أترضون	real	three copies
+6545	597	597		ذلك	real	three copies
+6545	663	669	أَلْفٌ	ألفا	real	three copies
+6545	722	732	فِي يَدِهِ	بيده	real	three copies
+6545	865	875	فِي يَدِهِ	بيده	real	three copies
+6557	246	246		الجنة	real	three copies
+6559	212	224	إِذَا دَخَلَ	يدخل	real	three copies
+6560	190	190		يا أهل الجنة	real	three copies
+6563	426	429	يَا	ويا	real	three copies
+6564	242	242		تبارك وتعالى	real	three copies
+6564	293	303	يَقُولُونَ	فيقولون	real	three copies
+6565	485	485		إنها	real	three copies
+6569	195	195		ألفا	real	three copies
+6571	23	23		به	particle	three copies
+6580	1147	1147		لي	real	three copies
+6586	558	558		فيرجع	real	three copies
+6599	406	406		سحقه	real	three copies
+6602	40	40		الحزامي	real	three copies
+6614	20	20		بن إبراهيم	namepart	three copies
+6615	20	20		بن إبراهيم	namepart	three copies
+6627	478	491	وَيُكَذِّبُهُ	أو يكذبه	real	three copies
+6629	403	410	قَدَّرَ	قدره	real	three copies
+6639	150	150		به	particle	three copies
+6648	437	446	وَائْذَنْ	وأذن	real	three copies
+6649	437	446	وَائْذَنْ	وأذن	real	three copies
+6662	397	405	أَثَرَةٍ	أثارة	real	three copies
+6670	741	746	هَذَا	هذه	real	three copies
+6683	582	582		خير	real	three copies
+6685	333	333		فكبر	real	three copies
+6701	327	334	صَارَتْ	صار	real	three copies
+6703	926	926		والناس	real	three copies
+6703	1660	1660		فأكلوا حتى شبعوا ثم خرجوا ثم قال ائذن لعشرة	real	three copies
+6705	281	287	َعَلَى	وعلى	real	three copies
+6705	322	328	َقَالَ	فقال	particle	three copies
+6732	278	286	إِنَّمَا	فإنما	real	three copies
+6737	273	277	عَنْ	من	real	three copies
+6743	1411	1425	أَعْطَاكُمُوهُ	أعطاكموها	real	three copies
+6743	1657	1665	بِذَلِكَ	بذاك	real	three copies
+6744	237	247	وَمُؤْنَةِ	ومئونة	real	three copies
+6749	20	20		بن غيلان	namepart	three copies
+6755	295	304	عَلَيْهَا	لها	real	three copies
+6762	431	431		ولكل	real	three copies
+6772	240	240		ذلك	real	three copies
+6780	585	585		بن زمعة	namepart	three copies
+6797	275	275		السارق	real	three copies
+6800	570	570		عليكم	real	three copies
+6806	104	104		بن أبي كثير	namepart	three copies
+6806	305	313	يُقْطَعُ	تقطع اليد	real	three copies
+6807	75	75		بن عروة	namepart	three copies
+6816	347	347		ولا تزنوا	real	three copies
+6817	491	491		الإبل	real	three copies
+6835	541	541		له	particle	three copies
+6840	817	817		به	particle	three copies
+6841	817	817		به	particle	three copies
+6845	1713	1723	عَجَّلْنَا	عجلت	real	three copies
+6845	2312	2312		ثم	real	three copies
+6845	3643	3643		قد	particle	three copies
+6845	4144	4150	إِلاَّ		real	three copies
+6845	5415	5415		قد	particle	three copies
+6852	122	122		بن عتبة	namepart	three copies
+6853	122	122		بن عتبة	namepart	three copies
+6862	365	365		هل	real	three copies
+6869	18	18		بن عبد الله	namepart	three copies
+6871	396	396		رجلا	real	three copies
+6876	335	335		خشية	real	three copies
+6878	56	56		بن سعيد	namepart	three copies
+6880	631	631		ذلك	real	three copies
+6881	631	631		ذلك	real	three copies
+6884	188	188		لي	real	three copies
+6887	790	794	أَنْ	ما	real	three copies
+6889	95	95		بن عمر	namepart	three copies
+6905	538	538		خير	real	three copies
+6914	321	321		قد	particle	three copies
+6915	967	967		أحدا	real	three copies
+6917	348	352	أَنْ	أنك	real	three copies
+6919	308	316	الْحَبَّ	الحبة	real	three copies
+6923	160	167	وَقَالَ	فقال	particle	three copies
+6924	160	167	وَقَالَ	فقال	particle	three copies
+6927	293	304	قَتَلَتْهَا	فقتلتها	real	three copies
+6927	446	446		أن	particle	three copies
+6931	264	271	يُوجَدُ	ليوجد	real	three copies
+6934	840	846	جُزِيَ	جوزي	real	three copies
+6937	85	85		بن موسى	namepart	three copies
+6939	306	306		لا تعذبوا بعذاب الله	real	three copies
+6940	1135	1147	تَذَاكَرْنَا	تذاكرا	real	three copies
+6947	512	520	حُدَّاثُ	أحداث	real	three copies
+6950	638	638		ثم	real	three copies
+6956	220	220		ما	real	three copies
+6971	20	20		بن نصر	namepart	three copies
+6974	525	533	تَخْبِطُ	فتخبط	real	three copies
+6974	881	889	بِسَنَةٍ	بستة	real	three copies
+6975	525	533	تَخْبِطُ	فتخبط	real	three copies
+6975	881	889	بِسَنَةٍ	بستة	real	three copies
+6983	169	169		قال	particle	three copies
+6984	230	230		إلي	real	three copies
+6990	375	375		به	particle	three copies
+6997	1091	1091		بيع المسلم	real	three copies
+6999	1059	1059		فأخذني	real	three copies
+6999	1198	1198		علم الإنسان	real	three copies
+6999	2465	2470	بِمَا	بمثل ما	real	three copies
+7001	213	213		الصادقة	real	three copies
+7026	186	186		أنه	particle	three copies
+7028	253	253		من	real	three copies
+7034	352	352		وما كان من النبوة فإنه لا يكذب	real	three copies
+7045	801	810	يُقْبِلاَ	يقبلان	real	three copies
+7046	801	810	يُقْبِلاَ	يقبلان	real	three copies
+7058	233	240	رُؤْيَا	رؤياي	real	three copies
+7059	770	770		صورة	real	three copies
+7059	808	818	حَدَّثَنِي	حدثنا	particle	three copies
+7060	228	228		إن	particle	three copies
+7063	796	803	اعْبُرْ	اعبرها	real	three copies
+7063	1188	1188		به	particle	three copies
+7064	2899	2905	نَوْرِ	لون	real	three copies
+7064	4063	4063		لي	real	three copies
+7083	202	202		فيها	real	three copies
+7094	76	76		بن محمد	namepart	three copies
+7101	701	707	هَدْىٍ	هديي	real	three copies
+7102	73	79	قَالاَ	قال	particle	three copies
+7107	325	330	سُوءِ	سوأى	real	three copies
+7111	259	259		يا رسول الله	real	three copies
+7113	170	170		إذ	real	three copies
+7113	806	814	أَعْلَمُ	يعلم	real	three copies
+7156	749	749		في النار	real	three copies
+7157	166	166		هذا	real	three copies
+7159	40	40		بن سعيد	namepart	three copies
+7162	428	428		قد	particle	three copies
+7163	135	135		لي	real	three copies
+7163	422	422		عن	particle	three copies
+7165	398	398		بن جعفر	namepart	three copies
+7168	183	183		علينا	real	three copies
+7171	20	20		بن منصور	namepart	three copies
+7173	54	54		بن خالد	namepart	three copies
+7174	277	282	هَذَا	لهذا	real	three copies
+7177	305	310	فِيهِ	عليه	real	three copies
+7178	530	530		من	real	three copies
+7186	344	344		على	real	three copies
+7187	43	43		بن سعد	namepart	three copies
+7188	48	48		الأويسي	real	three copies
+7188	73	73		بن سعد	namepart	three copies
+7189	209	214	عَلَى	إلى	real	three copies
+7189	503	503		بن أبي بردة	namepart	three copies
+7197	125	131	هِنْدَ	هندا	real	three copies
+7203	147	147		بن عبد الله	namepart	three copies
+7203	240	240		له	particle	three copies
+7205	107	107		يحدث	real	three copies
+7208	1554	1554		في	real	three copies
+7220	241	241		الله عبد	particle	three copies
+7224	283	288	قَالَ	فقال	particle	three copies
+7232	162	169	عَلَىَّ	علينا	real	three copies
+7232	365	365		فذهبت	real	three copies
+7244	216	226	لأُقَاتِلُ	أقاتل	real	three copies
+7245	227	227		علي	real	three copies
+7263	131	131		بن الحويرث	namepart	three copies
+7273	399	407	وَشَهِدَ	وشهده	real	three copies
+7278	180	180		الناس	real	three copies
+7278	741	741		منه	real	three copies
+7283	366	377	وَالْقَوْمِ	أو القوم	real	three copies
+7288	193	203	نَغَشَكُمْ	نعشكم	real	three copies
+7304	590	590		هذا	real	three copies
+7304	843	854	فَأَجَبْنَا	فأجبناه	real	three copies
+7318	208	208		فيه	real	three copies
+7319	58	62	عَنْ	أخبرنا	particle	three copies
+7320	744	751	قَالَتْ	فقالت	particle	three copies
+7321	135	135		العجلاني	real	three copies
+7321	376	383	وَعَابَ	وعابها	real	three copies
+7324	526	526		به	particle	three copies
+7363	213	219	رَفَعَ	ورفع	real	three copies
+7369	38	38		المقرئ المكي	real	three copies
+7369	59	59		بن شريح	namepart	three copies
+7373	350	350		لها	real	three copies
+7373	413	413		من	real	three copies
+7375	397	401	لَهُ	لهن	real	three copies
+7376	465	473	أُخْبِرَ	فأخبر	real	three copies
+7381	171	171		البجلي	real	three copies
+7382	295	295		قال أبو عبد الله	particle	three copies
+7386	49	49		بن سعد	namepart	three copies
+7386	242	242		ما قالوا	real	three copies
+7387	378	388	عَا��ِشَةُ	عَائِشَةُ	lost-letter	lost letter
+7389	332	340	مُعَاذًا	معاذ بن جبل إلى	real	three copies
+7389	347	347		أهل	real	three copies
+7394	762	762		ما هذا	real	three copies
+7401	147	147		لا يزال	real	three copies
+7421	201	205	هُوَ	وهو	real	three copies
+7423	55	55		بن زيد	namepart	three copies
+7427	432	439	شَفِّعْ	اشفع	real	three copies
+7437	276	293	قَالَتْ عَائِشَةُ	قال أنس	real	three copies
+7449	138	138		الخدري	real	three copies
+7449	775	788	فَتَغَضَّبَتْ	فتغيظت	real	three copies
+7449	1149	1161	فَيَأْمَنِّي	فيأمنني	real	three copies
+7456	54	54		بن سعد	namepart	three copies
+7456	1382	1382		في جهنم	real	three copies
+7456	1735	1735		في صورة غير صورته التي رأوه فيها أول مرة	real	three copies
+7464	1423	1423		له	particle	three copies
+7472	400	400		كان	real	three copies
+7472	407	412	كَانَ		real	three copies
+7484	251	251		يقول	particle	three copies
+7497	250	250		غدا	real	three copies
+7498	905	912	فُزِّعَ	فرغ	real	three copies
+7503	367	367		بهم	real	three copies
+7507	359	366	وَقَالَ	فقال	particle	three copies
+7517	537	545	وَلَكِنْ	ولكني	real	three copies
+7524	871	871		قال	particle	three copies
+7527	232	232		البناني	real	three copies
+7527	1564	1564		منها	real	three copies
+7527	2534	2546	فَحَدَّثَنَا	فحدثناه	real	three copies
+7527	3255	3255		المحامد	real	three copies
+7534	131	136	ابْنَ	أنس بن	real	three copies
+7534	1994	1994		أذفر	real	three copies
+7534	2090	2090		به	particle	three copies
+7549	334	334		مخافة	real	three copies
+7549	615	615		يلق أثاما يضاعف له العذاب	real	three copies
+7560	471	476	عَلَى	إلى	real	three copies
+7562	708	708		عصبة منكم	real	three copies
+7572	486	499	ف��قَذِرْتُهُ	فقَذِرْتُهُ	lost-letter	lost letter
+7600	277	284	وَزَادَ	وزادا	real	three copies
+7669	928	941	فَحَدَّثْتُهُ	فحدثت	real	three copies
+7720	597	606	وَكَافِرٌ	كافر	real	three copies
+7751	324	328	هَلْ	وهل	real	three copies
+7793	1114	1121	ن��فْسٌ	نفْسٌ	lost-letter	lost letter
+7843	830	835	إِذًا	إذن	real	three copies
+7847	640	645	إِذًا	إذن	real	three copies
+7885	519	524	وَلاَ	فلا	real	three copies
+7889	963	967	مَ��	مَا	lost-letter-context	lost letter
+7901	2471	2471		هذا	real	three copies
+7968	1324	1328	يْنٍ	عين	real	three copies
+8234	471	478	شُئُونَ	شؤون	real	three copies
+8234	935	942	شُئُونَ	شؤون	real	three copies
+8416	2305	2310	قَالَ	فقال	particle	three copies
+8421	472	479	إِنَّهُ	وإنه	real	three copies
+8474	297	302	إِذًا	إذن	real	three copies
+8619	137	143	عَبْدُ	عبيد	real	three copies
+8667	301	309	نَزَلَتْ	نزل	real	three copies
+8724	775	781	وَهُوَ	هو	real	three copies
+8823	1673	1682	وَاللَّهُ	الله	real	three copies
+8966	58	63	ابْنُ	يزيد بن	real	three copies
+8987	466	471	أَمَا	أم	real	three copies
+8993	624	632	بِه��نَّ	بِهنَّ	lost-letter	lost letter
+9208	3146	3154	وَأَخَذَ	وأخذه	real	three copies
+9232	381	390	يُسَلِّمَ	تسلم	real	three copies
+9254	202	202		قال	particle	three copies
+9281	156	161	قَالَ	قالا	particle	three copies
+9302	62	67	قَالَ	قالا	particle	three copies
+9401	616	624	أَصْرِفُ	أضرب	real	three copies
+9401	663	670	عَنْهَا	عليها	real	three copies
+9414	1086	1092	سَجَدَ		real	other copies
+9470	236	251	أَنَّحَدَّثَاهُ	أن عبد الله بن عمر وأبا هريرة حدثاه	real	three copies
+9510	650	650		بصلاة	real	three copies
+9545	109	125	أَنَّحَدَّثَهُمْ	أن أنس بن مالك حدثهم	real	three copies
+9546	233	246	أَنَّجُمُعَةٍ	أن رجلا دخل المسجد يوم جمعة	real	three copies
+9552	361	369	أَقْبَلَ	وأقبل	real	three copies
+9620	111	125	أَنَّحَدَّثَهُ	أن سالما حدثه	real	three copies
+9666	275	283	يُصَلِّي	تصلي	real	three copies
+9668	337	343	خَيْرٌ	خيرا	real	three copies
+9668	460	465	شَرٌّ	شرا	real	three copies
+9829	254	262	مُوسَى��	مُوسَى	lost-letter	lost letter
+9837	1118	1118		ح	tahwil	other copies
+9888	668	678	وَرُئِينَا	ورأينا	real	three copies
+9950	149	154	قَالَ	قالا	particle	three copies
+10045	179	193	يَسْأَلاَنِهَا	ليسألانها	real	three copies
+10091	358	369	وَأَ��ْطِرْ	وَأَفْطِرْ	lost-letter	lost letter
+10180	308	313	إِذًا	إذن	real	three copies
+10195	882	888	قُلْتُ	فقلت	real	three copies
+10210	221	229	أَنَّصلى	أن النبي صلى	real	three copies
+10218	227	235	أَنَّصلى	أن النبي صلى	real	three copies
+10233	215	227	أَنَّاللَّهِ	أن رسول الله	real	three copies
+10286	105	120	أَنَّأَخْبَرَهُ	أن سالم بن عبد الله أخبره	real	three copies
+10313	358	358		جميعا	real	three copies
+10313	374	382	جَمِيعًا		real	three copies
+10334	275	283	تُقْتَلَ	يقتل	real	three copies
+10383	1611	1620	فَتُصِيبُ	فيصيب	real	three copies
+10384	578	587	فَتُصِيبُ	فيصيب	real	three copies
+10454	1215	1224	طَوَا��ًا	طَوَافًا	lost-letter	lost letter
+10456	505	505		إذا	real	three copies
+10457	358	363	إِذًا	إذن	real	three copies
+10465	743	743		قد	particle	three copies
+10482	265	271	هَذِهِ	هذا	real	three copies
+10509	517	523	عَشْرَ	عشرة	real	three copies
+10529	226	240	أَنَّحَدَّثَهُ	أن أباه حدثه	real	three copies
+10573	105	120	أَنَّأَخْبَرَهُ	أن عبيد الله بن عبد الله بن عمر أخبره	real	three copies
+10694	400	414	لَتُعْطِينِيهِ	لتعطينه	real	three copies
+10788	333	343	نَقْرَأُهُ	نقرؤه	real	three copies
+10797	1275	1283	يُخْبَطَ	تخبط	real	three copies
+10825	230	238	يُفْتَحُ	تفتح	real	three copies
+10825	369	377	يُفْتَحُ	تفتح	real	three copies
+10825	509	517	يُفْتَحُ	تفتح	real	three copies
+10907	103	115	أَنَّفَقَالَ	أن عمر بن عبيد الله أراد أن يزوج طلحة بن عمر بنت شيبة بن جبير فأرسل إلى أبان بن عثمان يحضر ذلك وهو أمير الحج فقال	real	three copies
+10947	1734	1748	مَلَّكْتُكَهَا	ملكتها	real	three copies
+10961	98	105	ثَابِثٍ	ثابت	real	three copies
+10963	1361	1361		قد	particle	three copies
+10968	1940	1945	َتَّى	حتى	real	three copies
+10971	25	25		حدثنا أبي	particle	three copies
+11045	102	113	أَخْبَرَنَا	أخبرني	particle	three copies
+11047	110	124	أَنَّحَدَّثَهُ	أن محمد بن شهاب كتب يذكر أن عروة حدثه	real	three copies
+11084	236	244	أَنَّصلى	أن رسول الله صلى	real	three copies
+11095	547	552	إِذًا	إذن	real	three copies
+11151	356	364	أَنْلَهُ	أن أسأله هيبة له	real	three copies
+11157	477	484	فَإِذَا	فإن	real	three copies
+11163	182	182		الله بن عبد	real	three copies
+11183	241	251	أَنَّقَالَ	أن الليث قال	real	three copies
+11227	229	237	أَنَّصلى	أن أعرابيا أتى رسول الله صلى	real	three copies
+11229	272	283	شُرَكَاؤُهُ	شركاءه	real	three copies
+11253	216	226	نَقْرَأُهُ	نقرؤه	real	three copies
+11303	336	345	يُئْوُوهُ	يؤووه	real	three copies
+11386	56	56		أبي	particle	three copies
+11436	244	253	أَنَّوسلم	أن النبي صلى الله عليه وسلم	real	three copies
+11441	118	120	لا		real	three copies
+11543	978	989	الْفِ��َّةُ	الْفِضَّةُ	lost-letter	lost letter
+11581	236	249	أَنَّسَمِعْتُ	أن أبا هريرة قال سمعت	real	three copies
+11589	110	124	أَنَّحَدَّثَهُ	أن أباه حدثه	real	three copies
+11622	116	116		حديث	real	three copies
+11717	501	508	تَعَالَ	تعالى	real	three copies
+11805	138	142	بْنُ		namepart	three copies
+11831	379	387	الزَّانِ	الزاني	real	three copies
+11884	773	787	فَاشْتَدَدْنَا	واشتددنا	real	three copies
+11911	110	119	أَنَّوسلم	أن النبي صلى الله عليه وسلم	real	three copies
+11954	617	624	فَقَالَ	قال	particle	three copies
+12015	353	353		اثني عشر بعيرا	real	three copies
+12035	2412	2417	فِيهِ	فيها	real	three copies
+12036	244	252	أَنَّصلى	أن فاطمة والعباس أتيا أبا بكر يلتمسان ميراثهما من رسول الله صلى	real	three copies
+12043	1209	1216	كَذَاكَ	كفاك	real	three copies
+12047	235	244	أَنَّالله	أن يهود بني النضير وقريظة حاربوا رسول الله صلى الله	real	three copies
+12062	1586	1591	مِن��	مِن	lost-letter-context	lost letter
+12076	1168	1168		وشيبة	real	three copies
+12121	418	418		وقال	particle	three copies
+12123	999	1014	فَحَصَرْنَاهُمْ	فحاصرناهم	real	three copies
+12133	8500	8513	حَلَّيْتُهُمْ	حلأتهم	real	three copies
+12162	79	83	بْنِ	عن	real	three copies
+12180	852	862	حَدَّثَنَا	وحدثنا	particle	other copies
+12181	852	862	حَدَّثَنَا	وحدثنا	particle	other copies
+12186	243	254	أَنَّإِنِّي	أن عبيد الله بن زياد دخل على معقل بن يسار في مرضه فقال له معقل إني	real	three copies
+12220	246	255	أَنَّعليه	أن رسول الله صلى الله عليه	real	three copies
+12262	330	335	أَلاَ	أن لا	real	three copies
+12397	216	223	أَبِيكَ	أخيك	real	three copies
+12399	193	198	بِمَا	بم	real	three copies
+12404	370	379	أُعَانِهِ	أعانيه	real	three copies
+12445	228	237	أَنَّالله	أن رسول الله صلى الله	real	three copies
+12530	329	332	فِي		real	three copies
+12558	699	712	وَيَحْمِلُونَ	ويجملون	real	three copies
+12586	324	334	اكْفَأْهَا	اكفئها	real	three copies
+12594	354	361	فَنَهَا	فنهاه	real	three copies
+12702	101	112	أَخْبَرَنَا	أخبرني	particle	three copies
+12751	115	130	أَنَّحَدَّثَاهُ	أن عبد الرحمن بن كعب بن مالك وعبد الله بن كعب حدثاه	real	three copies
+12775	114	128	أَنَّحَدَّثَهُ	أن يعقوب بن عبد الله بن أبي طلحة الأنصاري حدثه	real	three copies
+12811	797	808	فَأَطْفِئِي	فأطفئ	real	three copies
+12842	539	549	حَدَّثَنَا	حدثني	particle	three copies
+12928	230	239	أَنَّوسلم	أن النبي صلى الله عليه وسلم	real	three copies
+12961	81	81		عن أبيه	real	three copies
+12969	11	21	إِسْح��اقُ	إِسْحاقُ	lost-letter-context	lost letter
+12970	11	21	إِسْح��اقُ	إِسْحاقُ	lost-letter-context	lost letter
+12999	374	385	جَوْنِيَّةٌ	حويتية	real	three copies
+13011	372	389	أَنَّحَدِيثِهِمَا	أن وكيعا وشعبة في حديثهما	real	three copies
+13082	475	486	تَنْظُرُنِي	تنتظرني	real	three copies
+13083	105	120	أَنَّأَخْبَرَهُ	أن سهل بن سعد الأنصاري أخبره	real	three copies
+13097	372	381	أَنَّعليه	أن أصحاب النبي صلى الله عليه	real	three copies
+13120	63	71	سَمِعْتُ	وسمعت	real	three copies
+13125	241	250	أَنَّالله	أن رسول الله صلى الله	real	three copies
+13129	191	203	وَحَدَّثَنَا	حدثنا	particle	three copies
+13148	55	59	عَنْ	حدثنا	particle	three copies
+13152	57	67	حَدَّثَنَا	وحدثنا	particle	three copies
+13152	158	168	حَدَّثَنِي	وحدثني	particle	three copies
+13214	442	453	سَقَيْت��هُ	سَقَيْتهُ	lost-letter	lost letter
+13331	81	93	وَحَدَّثَنَا	وحدثني	particle	three copies
+13565	103	118	أَنَّأَخْبَرَهُ	أن أبا سلمة بن عبد الرحمن أخبره	real	three copies
+13597	2020	2027	نَبْغِي	نبغ	real	three copies
+13599	3085	3093	وَ��َلَى	وَعَلَى	lost-letter	lost letter
+13665	497	497		له	particle	three copies
+13668	170	171	ح		tahwil	three copies
+13696	274	274		في	real	three copies
+13700	140	140		أبي	particle	three copies
+13704	323	332	��َدِيثًا	حَدِيثًا	lost-letter	lost letter
+13732	883	888	صَارَ	سار	real	three copies
+13741	256	270	أَنَّحَدَّثَهُ	أن المسور بن مخرمة حدثه	real	three copies
+13793	537	541	لَهُ		particle	three copies
+13798	47	58	حَدَّثَ��َا	حَدَّثَنَا	lost-letter	lost letter
+13802	238	247	أَنَّوسلم	أن النبي صلى الله عليه وسلم	real	three copies
+13843	863	871	يُسْئَلُ	يسأل	real	three copies
+13879	218	223	قَالَ	وقال	particle	three copies
+13893	26	34	رَافِ��ٍ	رَافِعٍ	lost-letter	lost letter
+13935	239	239		الناس	real	three copies
+14059	505	512	وَادْعُ	فادع	real	three copies
+14097	299	299		يدعه	real	three copies
+14110	408	417	تُرَمِّمُ	ترمرم	real	three copies
+14124	500	515	أَنَّأَخْبَرَهُ	أن عروة بن الزبير أخبره	real	three copies
+14188	188	194	يُلِدَ	يولد	real	three copies
+14227	239	250	أَنَّحَمَلَ	أن عبد الله بن عمرو مار بنا إلى الحج فالقه فسائله فإنه قد حمل	real	three copies
+14265	111	120	أَنَّعليه	أن رسول الله صلى الله عليه	real	three copies
+14412	848	857	وَاعْمَلْ	اعمل	real	three copies
+14427	356	356		ذلك	real	three copies
+14427	362	368	ذَلِكَ		real	three copies
+14434	102	107	قَالَ	قالا	particle	three copies
+14442	3132	3140	تَبُوكًا	تبوك	real	three copies
+14443	3132	3140	تَبُوكًا	تبوك	real	three copies
+14476	293	304	سَمَوَاتِهِ	سماواته	real	three copies
+14477	292	303	سَمَوَاتِهِ	سماواته	real	three copies
+14478	714	719	وَفِي	في	real	three copies
+14518	377	390	وَتَصْرَعُهَا	تصرعها	real	three copies
+14557	71	81	حَدَّثَنَا	حدثني	particle	three copies
+14575	533	544	يُلْهَمُونَ	تلهمون	real	three copies
+14580	523	535	تَبْتَئِسُوا	تبأسوا	real	three copies
+14617	443	452	لَتُوجَدُ	ليوجد	real	three copies
+14630	1628	1639	يَتْبَعُونَ	يبتغون	real	three copies
+14678	389	392	فِي	على	real	three copies
+14680	530	540	بِعَامَّةٍ	عامة	real	three copies
+14680	784	794	بِعَامَّةٍ	عامة	real	three copies
+14715	86	86		ح	tahwil	other copies
+14761	239	248	أَنَّالله	أن عبد الله بن عمر قال انطلق رسول الله صلى الله	real	three copies
+14766	110	110		ح	tahwil	other copies
+14825	34	44	حَدَّثَنَا	حدثني	particle	three copies
+14856	378	393	رَسُولِ اللَّهِ	الرسول	real	three copies
+14859	965	970	إِذَا	إذ	real	three copies
+14898	9490	9497	��َجُلٌ	رَجُلٌ	lost-letter-context	lost letter
+14906	331	339	أَنْ لاَ	ألا	real	three copies
+14906	1420	1428	أَنْ لاَ	ألا	real	three copies
+14907	256	264	أَنْ لاَ	ألا	real	three copies
+14908	178	186	أَنْ لاَ	ألا	real	three copies
+14908	451	459	أَنْ لاَ	ألا	real	three copies
+15555	289	299	ي��مِينِهِ	يمِينِهِ	lost-letter	lost letter
+15681	579	585	اب��نِ	ابنِ	lost-letter	lost letter
+15914	232	237	بْ��ِ	بْنِ	lost-letter	lost letter
+16779	523	531	��َقَالَ	فَقَالَ	lost-letter-context	lost letter
+17104	976	981	��َنْ	أَنْ	lost-letter-context	lost letter
+17379	244	251	يَوْ��ِ	يَوْمِ	lost-letter	lost letter
+17645	390	397	مِنْ��ُ	مِنْهُ	lost-letter	lost letter
+17953	590	599	يَنْ��ِلُ	يَنْزِلُ	lost-letter	lost letter
+18154	215	223	اللّ��هِ	اللّهِ	lost-letter	lost letter
+18500	118	123	ع��نْ	عنْ	lost-letter	lost letter
+19847	99	109	عَائ��شَةَ	عَائشَةَ	lost-letter	lost letter
+20224	393	398	هَذَا		real	other copies
+20258	212	222	حَدَّثَنَا	وحدثنا	particle	three copies
+20261	425	430	رَوَى	رواه	real	three copies
+20273	855	867	بْنِ دِثَارٍ		namepart	three copies
+20300	978	987	فإِن لَمْ	فلم	real	three copies
+20343	524	532	يَقْرَإِ	تقرأ	real	three copies
+20359	593	602	عَلَيْ��ِ	عَلَيْهِ	lost-letter	lost letter
+20370	267	274	بِلاَلٌ		real	three copies
+20514	1667	1676	��ُلُّهَا	كُلُّهَا	lost-letter	lost letter
+20519	736	742	قَدْرَ		real	three copies
+20520	1225	1234	الطُّوَلِ	الطوال	real	three copies
+20610	2239	2239		هذا	real	three copies
+20628	289	293	بِـْ	بقل	real	three copies
+20656	851	858	فَخَرَّ	خر	real	three copies
+20661	644	653	فَرَوَاهُ	فروى	real	three copies
+20741	1306	1322	بِـ (اقْتَرَبَتِ	بقاف واقتربت	real	three copies
+20742	412	423	اقْتَرَبَتِ	واقتربت	real	three copies
+20773	392	403	وَوُجُوهُمْ	ووجوههم	real	three copies
+20773	476	484	رَكْعَةً		real	three copies
+20775	85	92	عَمَّنْ	عن من	real	three copies
+20827	305	317	عَلَى ذَلِكَ	كذلك	real	three copies
+20827	1416	1423	فَقَالَ	قال	particle	three copies
+20830	287	287		كل	real	three copies
+20830	543	550	أُمِّهِ	أبيه	real	other copies
+20835	898	906	صَدَقَةٌ		real	three copies
+20847	555	559	عَنْ	وعن	particle	three copies
+20851	918	922	مِنَ		real	three copies
+20861	230	230		يقول	particle	three copies
+20861	705	711	فَمَنْ	ومن	real	three copies
+20870	531	531		و	real	three copies
+20875	664	669	وَلاَ	لا	real	three copies
+20875	1096	1112	بْنُ مُعَاوِيَةَ		namepart	three copies
+20886	296	300	عَنْ	في	real	three copies
+20907	179	190	بْنِ أَنَسٍ		namepart	three copies
+20915	123	130	سَعِيدٍ		real	three copies
+20916	114	126	بْنِ مَالِكٍ		namepart	three copies
+20921	250	262	الْخُدْرِيِّ		real	three copies
+20922	657	657		إلا	real	three copies
+20948	223	230	صِيَامِ		real	three copies
+20960	164	178	الزِّمَّانِيِّ		real	three copies
+20962	277	284	فَقَالَ	قال	particle	three copies
+20963	258	274	وَقَدِ اخْتَلَفَ	واختلف	real	three copies
+20975	48	59	الضَّبِّيُّ		real	three copies
+20975	311	320	يُ��ْطِرْ	يُفْطِرْ	lost-letter	lost letter
+20980	593	599	عَنْهُ	له	particle	three copies
+20982	1728	1733	قَالَ	وقال	particle	three copies
+20986	109	129	بْنِ أَبِي عَرُوبَةَ		namepart	three copies
+20986	580	586	بَعْضِ		real	three copies
+21002	216	231	بِمُلْتَمِسِهَا	ملتمسها	real	three copies
+21013	1086	1091	إِلَى		real	three copies
+21013	1187	1194	قَضَاءِ		real	three copies
+21014	1270	1279	سُفْيَانَ		real	three copies
+21016	530	546	بْنِ الْخَطَّابِ		namepart	three copies
+21017	1030	1042	بْنُ سَعِيدٍ		namepart	three copies
+21018	22	34	بْنُ سَعِيدٍ		namepart	three copies
+21023	331	339	ثَلاَثًا	ثلاثة	real	three copies
+21023	1043	1046	لاَ	لم	real	three copies
+21033	1390	1393	فِي		real	three copies
+21040	186	193	فَقَالَ	قال	particle	three copies
+21048	416	425	وَقَالُوا	قالوا	real	three copies
+21055	521	539	بِأَكْلِ الصَّيْدِ	بالصيد	real	three copies
+21055	623	635	أَبُو عِيسَى	الشافعي	real	three copies
+21055	685	695	وَأَفْسَرُ	وأقيس	real	three copies
+21058	407	412	قَالَ	فقال	particle	three copies
+21060	204	223	بْنِ عَبْدِ اللَّهِ		namepart	three copies
+21077	446	459	بْنِ مُطْعِمٍ		namepart	three copies
+21077	1008	1008		أيضا	real	three copies
+21098	561	570	مُحَمَّدٌ		real	three copies
+21121	462	477	بْنُ عُيَيْنَةَ		namepart	three copies
+21127	68	79	الْقَطَّانُ		real	three copies
+21145	264	269	قَالَ		particle	three copies
+21159	233	237	عَنْ	من	real	three copies
+21167	761	766	بِهَا		real	three copies
+21184	176	188	الْخُدْرِيِّ		real	three copies
+21185	610	628	قَالَ أَبُو عِيسَى		particle	three copies
+21194	250	257	أَحَدًا		real	three copies
+21198	1649	1657	يُنْقَصُ	يقصر	real	three copies
+21203	492	509	الصِّفَاقُ لَيْسَ	الصفاء وليس	real	three copies
+21208	68	79	الأَسَدِيُّ		real	three copies
+21212	784	789	ألَّا	ولا	real	three copies
+21215	22	34	بْنُ سَعِيدٍ		namepart	three copies
+21218	665	672	وَهَذَا	هذا	real	three copies
+21219	269	276	فَقَالَ	قال	particle	three copies
+21221	97	108	بْنِ حَرْبٍ		namepart	three copies
+21224	1279	1279		بن زيد	namepart	three copies
+21233	487	504	بْنُ إِسْمَاعِيلَ		namepart	three copies
+21238	990	1002	بِالصَّلاَةِ	في الصلاة	real	three copies
+21247	860	860		له	particle	three copies
+21249	188	200	فَسَمِعْتُهُ	سمعته	real	three copies
+21252	44	55	بْنُ سَعْدٍ		namepart	three copies
+21252	703	724	لِلْحَدِيثِ الأَوَّلِ	للأول	real	three copies
+21257	283	287	لا��	لا	lost-letter	lost letter
+21259	563	578	بْنِ الأَسْقَعِ		namepart	three copies
+21259	694	709	الْخَوْلاَنِيِّ		real	three copies
+21270	437	441	لَهُ		particle	three copies
+21274	476	483	حَدِيثٌ		real	three copies
+21276	419	428	سُفْيَانَ		real	three copies
+21283	324	329	آنَتْ	أتت	real	three copies
+21285	125	138	الأَسْلَمِيِّ		real	three copies
+21295	392	400	وَأَنَسٍ		real	three copies
+21302	82	94	بْنِ مَالِكٍ		namepart	three copies
+21305	696	699	لاَ		real	three copies
+21311	33	45	الْمَعْنِيُّ		real	three copies
+21313	1042	1048	اتّقوا	واتقوا	real	three copies
+21313	1710	1716	بَعْضُ		real	three copies
+21316	357	369	وَقَدْ رَوَى	رواه	real	three copies
+21320	279	297	قَالَ أَبُو عِيسَى		particle	other copies
+21322	1159	1173	وَتَزَوَّجَهَا	فتزوجها	real	three copies
+21325	296	304	فَذَلِكَ	فذاك	real	three copies
+21326	237	243	فَإِنْ	وإن	real	three copies
+21328	470	477	هَكَذَا	وهكذا	real	three copies
+21335	365	368	لاَ	ولا	real	three copies
+21339	297	303	إِنِّي		real	three copies
+21344	797	802	فَلاَ	ولا	real	three copies
+21345	414	418	لَمْ	فلم	real	three copies
+21372	820	826	أَلاَّ	فلا	real	three copies
+21377	844	855	الْقَطَّانُ		real	three copies
+21378	1024	1030	لِمَنِ	من	real	three copies
+21387	341	346	ابْنِ	بني	real	three copies
+21387	496	501	ابْنِ	بني	real	three copies
+21400	230	242	لِتَكْتَفِئَ	لتكفئ	real	three copies
+21403	356	362	ذَلِكَ		real	three copies
+21408	469	481	الثَّوْرِيِّ		real	three copies
+21410	903	921	فَقَالَ " أَطْعِمْ	إطعام	real	three copies
+21412	601	606	قَالَ	فقال	particle	three copies
+21418	398	404	قُلْتُ	قلنا	real	three copies
+21425	895	912	أَهْلِ الْحَدِيثِ	كبار الناس	real	three copies
+21426	441	454	وَقَدْ رُوِيَ	وروي	real	three copies
+21428	128	139	الرَّقِّيُّ		real	three copies
+21437	694	701	وَاحِدٍ	أحد	real	three copies
+21450	734	745	لِلْبَائِعِ	للذي باعه	real	three copies
+21450	1145	1150	رَوَى	رواه	real	three copies
+21456	668	676	يُحْجَرُ	الحجر	real	three copies
+21465	43	58	الْمَخْزُومِيُّ		real	three copies
+21469	217	227	خُطْبَتِهِ	الخطبة	real	three copies
+21470	269	273	هُوَ	فهو	real	three copies
+21488	483	490	بَعْض��	بَعْض	lost-letter	lost letter
+21512	391	398	أَنَّهُ		particle	three copies
+21514	1078	1090	الثَّوْرِيِّ		real	three copies
+21522	20	34	بْنُ مُحَمَّدٍ		namepart	three copies
+21523	690	690		فيه	real	three copies
+21551	1056	1062	فَهِيَ	فهو	real	three copies
+21552	291	298	رَوَاهُ	روى	real	three copies
+21567	838	838		يعني	real	three copies
+21574	559	564	أَنَا		real	three copies
+21575	482	498	وَفِي الرِّقَابِ	والرقاب	real	three copies
+21577	397	420	بْنِ عَبْدِ الرَّحْمَنِ		namepart	three copies
+21577	681	691	حَدَّثَنَا	عن	particle	three copies
+21580	866	879	بْنِ حَمَّالٍ		namepart	three copies
+21581	250	263	وَأَخْبَرَنَا	أخبرنا	particle	three copies
+21591	216	216		في	real	three copies
+21593	509	514	قَالَ	فقال	particle	three copies
+21599	46	46		أبو خالد	real	three copies
+21602	221	232	مُعَاهِدَةً	معاهدا	real	three copies
+21606	362	362		قوله	real	three copies
+21609	289	298	أَنُعْطِي	أيعطى	real	three copies
+21611	433	439	فِيهَا		real	three copies
+21621	655	659	عَنْ	من	real	three copies
+21642	441	441		فأتيتها	real	three copies
+21655	1271	1283	بْنُ وَائِلٍ		namepart	three copies
+21661	549	559	الْحَدِيثِ		real	three copies
+21662	169	180	بْنِ عُمَرَ		namepart	three copies
+21670	783	790	وَقَالَ	فقال	particle	three copies
+21699	650	657	لأَحَدٍ		real	three copies
+21720	327	327		الحديث	real	three copies
+21723	1066	1072	وَمَنْ	فمن	real	three copies
+21733	324	331	اقْضِهِ	اقض	real	three copies
+21735	1530	1530		وغيرهم	real	three copies
+21736	479	497	قَالَ أَبُو عِيسَى		particle	three copies
+21738	276	294	قَالَ أَبُو عِيسَى		particle	other copies
+21739	327	332	قَالَ		particle	three copies
+21742	217	230	وَأَعْلَمُوهُ	وكلموه	real	three copies
+21742	600	604	أَنْ		particle	three copies
+21747	596	601	قَالَ		particle	three copies
+21751	545	550	قَالَ		particle	three copies
+21753	81	101	بْنِ أَبِي عَرُوبَةَ		namepart	three copies
+21756	212	220	إِلَيْهِ	له	real	three copies
+21756	230	236	مِنْهُ		real	three copies
+21756	294	299	قَالَ		particle	three copies
+21756	372	382	هُوَ ابْنُ	بن	real	three copies
+21766	52	67	بْنُ عُيَيْنَةَ		namepart	three copies
+21778	603	603		عن	particle	three copies
+21787	41	56	الْبَغْدَادِيُّ		real	three copies
+21788	1028	1037	لَصَادِقٌ	صادق	real	three copies
+21789	509	512	لاَ	فلا	real	three copies
+21792	739	745	إِلاَّ		real	three copies
+21795	511	529	قَالَ أَبُو عِيسَى		particle	three copies
+21795	664	676	بْنِ مَالِكٍ		namepart	three copies
+21796	161	173	بْنِ مَالِكٍ		namepart	three copies
+21797	698	711	بْنِ عُبَيْدٍ		namepart	three copies
+21820	927	931	لَهُ		particle	three copies
+21825	729	736	اغْزُوا	اغزو	real	three copies
+21833	482	488	وَقَدْ	قد	real	three copies
+21842	210	223	بْنِ عَفَّانَ		namepart	three copies
+21850	429	441	بْنِ مَالِكٍ		namepart	three copies
+21879	327	334	وَقَالَ	فقال	particle	three copies
+21879	956	963	مَعْنَى		real	three copies
+21884	424	435	أَيُكَفِّرُ	يكفر	real	three copies
+21884	1221	1227	نَحْوَ		real	three copies
+21887	656	664	يُعْرَفُ	نعرف	real	three copies
+21889	407	425	قَالَ أَبُو عِيسَى		particle	three copies
+21904	141	153	الْبَصْرِيِّ		real	three copies
+21912	118	134	بْنُ مُعَاوِيَةَ		namepart	three copies
+21915	174	181	وَهَذَا	هذا	real	three copies
+21920	192	204	بْنِ مَالِكٍ		namepart	three copies
+21922	123	123		الله بن عبد	real	three copies
+21922	403	403		فيه	real	three copies
+21948	267	280	فَلْيَكْفِيكِ	فليكفك	real	three copies
+21948	743	747	هُوَ	على	real	three copies
+21955	272	283	فَعَلَى مَا	فعلام	real	three copies
+21959	345	351	أَكْلِ		real	three copies
+21964	1133	1140	فَقَالَ		particle	three copies
+21969	198	201	مَا		real	three copies
+21971	11	21	قُتَيْبَةُ		real	three copies
+21971	180	185	إِنَّ		particle	three copies
+21990	192	200	دَجَاجًا	دجاجة	real	three copies
+22005	748	755	فَقَالَ	قال	particle	three copies
+22020	252	259	فَقَالَ	قال	particle	three copies
+22048	436	441	إِذًا	إذن	real	three copies
+22051	126	138	الْخُدْرِيِّ		real	three copies
+22067	128	139	بْنِ عُمَرَ		namepart	three copies
+22072	88	103	الْمَخْزُومِيُّ		real	three copies
+22084	663	670	يَقُولُ		particle	three copies
+22098	122	137	بْنُ عُيَيْنَةَ		namepart	three copies
+22102	621	639	قَالَ أَبُو عِيسَى		particle	three copies
+22102	994	1011	بْنِ أَبِي هِنْدٍ		namepart	three copies
+22109	137	147	الطَّيِّبِ		real	three copies
+22149	468	468		إلا	real	three copies
+22202	337	346	لَيَرْتُو	ليرتق	real	three copies
+22209	295	303	إِنَّنَا	إنا	real	three copies
+22211	383	388	قَالَ		particle	three copies
+22217	557	564	فَقَالَ	وقال	particle	three copies
+22229	534	549	هَذَا الْوَجْهِ	حديث محمد بن عمرو	real	three copies
+22232	162	170	أَكْمُئٍ	أكمؤ	real	three copies
+22262	207	217	أَوْ أُمُّ	وأم	real	three copies
+22271	280	285	وَلاَ	لا	real	three copies
+22277	202	207	أَبِي	بن	real	three copies
+22282	229	229		يقول	particle	three copies
+22282	299	304	كُلَّ	لكل	real	three copies
+22282	902	914	بْنِ مَالِكٍ		namepart	three copies
+22298	51	56	قَالَ		particle	three copies
+22298	430	430		الروح	real	three copies
+22298	1581	1583	عن		particle	three copies
+22348	1249	1256	وَرَوَى	وهكذا روى	real	three copies
+22352	816	823	وَكَانَ	فكان	real	three copies
+22352	1018	1025	وَكَانَ	فكان	real	three copies
+22373	554	563	مُرْسَلاً	مرسل	real	three copies
+22386	400	409	طَوِيلَةٌ		real	three copies
+22390	499	504	قَالَ		particle	three copies
+22400	196	196		محمود	real	three copies
+22401	1061	1070	قَائِمَةٌ	طافئة	real	three copies
+22401	1863	1876	فَيُصْبِحُونَ	ويصبحون	real	three copies
+22401	2270	2282	فَتَتْبَعُهُ	فيتبعه	real	three copies
+22401	4110	4121	فَيَرْغَب��	فَيَرْغَب	lost-letter	lost letter
+22402	619	627	عُبَيْدِ	عبد	real	three copies
+22408	357	367	أَتَشْهَدُ	تشهد	real	three copies
+22408	568	572	لَهُ		particle	three copies
+22409	1160	1168	فَكَشَفَ	فتكشف	real	three copies
+22410	509	516	فَقَالَ	قال	particle	three copies
+22417	302	315	السَّلاَطِينِ	السلطان	real	three copies
+22422	267	283	الْمُطَيْطِيَاءَ	بالمطيطياء	real	three copies
+22429	267	267		يعني	real	three copies
+22454	1228	1236	بَعْدَكَ		real	three copies
+22454	1280	1284	بِهِ		particle	other copies
+22459	44	60	بْنُ مُعَاوِيَةَ		namepart	three copies
+22460	357	370	وَاجْتَنِبُوا	فاجتنبوا	real	three copies
+22468	26	38	الْمَدَنِيُّ		real	three copies
+22474	434	434		والله	real	three copies
+22478	156	168	بْنِ مَالِكٍ		namepart	three copies
+22495	182	193	بِمِنْكَبِي	ببعض جسدي	real	three copies
+22499	265	273	وَادِيًا	واديان	real	three copies
+22499	313	321	ثَانِيًا	ثالث	real	three copies
+22506	372	380	تُرْزَقُ	يرزق	real	three copies
+22509	1107	1107		ويقال أيضا يكنى أبا عبد الملك	real	three copies
+22510	23	37	بْنُ مُحَمَّدٍ		namepart	three copies
+22511	23	37	بْنُ مُحَمَّدٍ		namepart	three copies
+22517	23	37	بْنُ مُحَمَّدٍ		namepart	three copies
+22518	68	83	الْمُهَلَّبِيُّ		real	three copies
+22530	23	37	بْنُ مُحَمَّدٍ		namepart	three copies
+22544	2200	2204	لَهُ		particle	three copies
+22546	464	471	رَوَاهُ	روى	real	three copies
+22548	422	434	الْبَصْرِيِّ		real	three copies
+22549	207	214	فَقَالَ	قال	particle	three copies
+22557	328	336	يُوَفَّى	يوافي	real	three copies
+22577	370	376	فِيمَا	فيم	real	three copies
+22577	404	410	فِيمَا	فيم	real	three copies
+22578	386	392	فِيمَا	فيم	real	three copies
+22578	439	447	وَفِيمَا	وفيم	real	three copies
+22578	475	481	فِيمَا	فيم	real	three copies
+22589	839	848	الْيَوْمَ	فاليوم	real	three copies
+22595	1502	1502		إلى	real	three copies
+22619	331	344	لَنَسْتَحْيِي	نستحيي	real	three copies
+22619	479	499	وَتَحْفَظَ الْبَطْنَ	والبطن	real	three copies
+22619	512	525	وَتَتَذَكَّرَ	ولتذكر	real	three copies
+22629	398	398		تقول	real	three copies
+22633	609	616	فَارًّا	هاربا	real	three copies
+22637	305	314	عَلَيْنَا		real	three copies
+22638	524	534	سَأَلْتُهُ	أسأله	real	three copies
+22638	728	731	بِي		real	three copies
+22640	377	390	فَكَانَ إِذَا	فإذا	real	three copies
+22645	619	619		من	real	three copies
+22648	438	438		لقد	real	three copies
+22649	345	352	لَيِّنٍ		real	three copies
+22655	175	194	بْنِ عَبْدِ اللَّهِ		namepart	three copies
+22659	139	151	رَاحِلَتُه��	رَاحِلَتُه	lost-letter	lost letter
+22682	291	305	بْنُ مُحَمَّدٍ		namepart	three copies
+22687	936	947	يَدْخُلْهَا	دخلها	real	three copies
+22687	1488	1488		مدلة عن أبي	real	three copies
+22698	322	335	يَمْتَخِطُونَ	يمخطون	real	three copies
+22710	1901	1906	قَالَ		particle	three copies
+22710	2543	2558	فَتَتَلَقَّانَا	فيتلقانا	real	three copies
+22710	2685	2694	فَنَقُولُ	فيقول	real	three copies
+22715	202	213	تُضَامُّونَ	أتضامون	real	three copies
+22716	536	543	وَأَىُّ	أي	real	three copies
+22731	98	109	بْنُ عُمَرَ		namepart	three copies
+22735	210	218	يَخْرُجُ	تخرج	real	three copies
+22735	260	264	لَهُ	لها	real	three copies
+22744	222	229	يُسْقَى	ويسقى	real	three copies
+22744	422	430	يَخْرُجَ	تخرج	real	three copies
+22751	23	37	بْنُ مُحَمَّدٍ		namepart	three copies
+22752	20	34	بْنُ مُحَمَّدٍ		namepart	three copies
+22762	60	77	بْنُ الْمُبَارَكِ		namepart	three copies
+22762	434	434		أكثر	real	three copies
+22768	712	719	فَإِنَّ	وإن	real	three copies
+22773	704	719	بْنُ عُيَيْنَةَ		namepart	three copies
+22777	1223	1228	قَالَ		particle	three copies
+22782	357	369	بْنِ شَقِيقٍ	الشقيقي	real	three copies
+22785	61	73	الثَّقَفِيُّ		real	three copies
+22785	124	136	بْنِ مَالِكٍ		namepart	three copies
+22785	576	588	بْنِ مَالِكٍ		namepart	three copies
+22789	412	425	الأَشْعَرِيِّ		real	three copies
+22790	141	155	بْنِ مَسْعُودٍ		namepart	three copies
+22793	926	933	شَيْئًا	شيء	real	three copies
+22798	36	47	بْنِ أَنَسٍ		namepart	three copies
+22799	2374	2381	يَوَدُّ	ود	real	three copies
+22800	60	77	بْنُ الْمُبَارَكِ		namepart	three copies
+22802	142	155	بْنِ أَنْعُمَ		namepart	three copies
+22804	390	399	فَتَدْرِي	أتدري	real	three copies
+22811	660	678	قَالَ أَبُو عِيسَى		particle	three copies
+22838	606	616	يَرْضَاهَا	ترضي	real	three copies
+22841	823	830	اللَّهِ	العزيز	real	three copies
+22841	843	853	الْعَزِيزِ	الله	real	three copies
+22852	519	525	فَإِنْ	فإذا	real	three copies
+22855	100	113	الرَّهَاوِيِّ		real	three copies
+22859	205	216	قَالَ قَالَ	عن	particle	three copies
+22862	334	342	فَقُلْتُ		real	three copies
+22868	478	484	رَجُلٌ	الرجل	real	three copies
+22877	118	130	بْنِ مَالِكٍ		namepart	three copies
+22880	778	787	عَلَيْنَا		real	three copies
+22881	415	429	بْنِ عُثْمَانَ		namepart	three copies
+22891	433	438	قَالَ		particle	three copies
+22893	131	136	أَبُو	أبي	particle	three copies
+22900	152	169	بْنِ أَبِي مُوسَى		namepart	three copies
+22906	126	141	بْنِ الأَكْوَعِ		namepart	three copies
+22910	199	213	الدَّالاَنِيِّ		real	three copies
+22925	260	264	أَنْ		particle	three copies
+22925	269	277	نَتْرُكَ	يترك	real	three copies
+22930	229	247	قَالَ أَبُو عِيسَى		particle	other copies
+22962	576	576		من	real	three copies
+22974	567	576	فَيَصِيرَ	فليصير	real	three copies
+22976	124	142	بْنُ أَبِي طَالِبٍ		namepart	three copies
+22994	1363	1374	بْنُ أَنَسٍ		namepart	three copies
+22995	1363	1374	بْنُ أَنَسٍ		namepart	three copies
+22996	1363	1374	بْنُ أَنَسٍ		namepart	three copies
+22997	1363	1374	بْنُ أَنَسٍ		namepart	three copies
+23010	70	85	بْنُ عُيَيْنَةَ		namepart	three copies
+23010	342	350	أَقْبَحَ	وأقبح	real	three copies
+23012	249	261	بْنُ نَافِعٍ		namepart	three copies
+23012	391	399	مُرْسَلٌ	مرسلا	real	three copies
+23026	98	110	الرَّمْلِيُّ		real	three copies
+23028	459	470	الأَيْلِيُّ		real	three copies
+23032	131	150	بْنِ عَبْدِ اللَّهِ		namepart	three copies
+23077	471	471		أخرى	real	three copies
+23082	418	426	أَوَقَدْ	وقد	real	three copies
+23082	727	731	هُوَ	وهو	real	three copies
+23082	1512	1540	حَدِيثِ حَمْزَةَ الزًّيَّاتِ	هذا الوجه	real	three copies
+23129	1869	1887	النَّيْسَابُورِيُّ		real	three copies
+23130	510	513	بِي		real	three copies
+23134	434	443	أَيْنَمَا	فأينما	real	three copies
+23135	984	993	أَيْنَمَا	فأينما	real	three copies
+23138	177	186	كََذَلِكَ	وكذلك	real	three copies
+23143	457	463	فَمَنْ	ومن	real	three copies
+23144	52	67	بْنُ عُيَيْنَةَ		namepart	three copies
+23144	412	416	بِهِ		particle	three copies
+23145	856	864	فَكُلُوا	وكلوا	real	three copies
+23149	745	753	نَزَلَتْ	أنزلت	real	three copies
+23154	346	359	يَسْأَلُونَكَ	ويسألونك	real	three copies
+23154	1087	1098	فَعَلِمْنَا	فعلما	real	three copies
+23158	44	51	هِشَامُ	الهاشم	real	three copies
+23161	55	75	بْنِ أَبِي عَرُوبَةَ		namepart	three copies
+23161	414	420	وَقَدْ	قد	real	three copies
+23162	81	96	الطَّيَالِسِيُّ		real	three copies
+23166	483	483		يا	real	three copies
+23170	427	433	زَيْعٌ	زيغ	real	three copies
+23173	621	626	إِذًا	إذن	real	three copies
+23176	217	217		تعالوا	real	three copies
+23183	775	790	فَاسْتَغْفَرُوا		real	three copies
+23184	319	329	فَأَنْزَلَ	ثم أنزل	real	three copies
+23189	426	437	تَحْسَبَنَّ	يحسبن	real	three copies
+23192	662	681	بْنِ عَبْدِ اللَّهِ		namepart	three copies
+23193	330	338	مِنْهُمْ	منا	real	three copies
+23202	430	437	جِئْنَا	وجئنا	real	three copies
+23205	200	213	أَنَّهُ قَالَ		particle	three copies
+23215	258	267	نَزَلَتْْ	نزل	real	three copies
+23226	500	518	النِّسَاءِأَيُّهَا	النساء يا أيها	real	three copies
+23226	621	628	فَقَالَ	ثم قال	real	three copies
+23228	236	248	بْنُ عَازِبٍ		namepart	three copies
+23235	299	309	فِي هَذِهِ	بهذه	real	three copies
+23235	1127	1130	لاَ		real	three copies
+23236	2275	2293	قَالَ أَبُو عِيسَى		particle	three copies
+23237	351	358	قَدِمَا	قدمنا	real	three copies
+23240	185	192	سُورَةُ		real	three copies
+23245	506	509	مَا	وما	real	three copies
+23245	1636	1645	وَهَكَذَا	وكذا	real	three copies
+23252	589	595	سُئِلُ	يسأل	real	three copies
+23252	710	723	فَاسْتَخْرَجَ	فأخرج	real	three copies
+23253	819	827	انْقَضَى	قضي	real	three copies
+23254	174	187	بْنِ جُنْدُبٍ		namepart	three copies
+23256	670	681	بْنِ سَعْدٍ		namepart	three copies
+23258	924	933	فَإِنَّهُ	إنه	real	three copies
+23263	505	523	وَوَضَعْتُمُوهُمَا	ووضعتموها	real	three copies
+23264	1145	1151	أَضَعُ	وضع	real	three copies
+23264	1792	1796	مَنْ	لمن	real	three copies
+23276	595	602	رَوَاهُ	ورواه	real	three copies
+23279	900	900		الناس	real	three copies
+23280	1639	1643	قَدْ	لقد	real	three copies
+23287	319	327	كَذَلِكَ	وكذلك	real	three copies
+23288	283	292	مِِنْهُمْ	فمنهم	real	three copies
+23289	593	614	عَلَيْهِِمِ: ( أَقِمِ	عليه وأقم	real	three copies
+23290	177	188	بْنِ جَبَلٍ		namepart	three copies
+23290	483	489	أَقِمِ	وأقم	real	three copies
+23291	281	287	أَقِمِ	وأقم	real	three copies
+23292	708	712	لَهُ		particle	three copies
+23292	994	1000	أَقِمِ	وأقم	real	three copies
+23296	406	412	مَثَلُ	ومثل	real	three copies
+23296	1176	1188	بْنِ مَالِكٍ		namepart	three copies
+23298	323	336	وَقَدْ رُوِيَ	وروي	real	three copies
+23303	209	227	ولَنَسْأَلَنَّهُمْ	لنسألنهم	real	three copies
+23303	521	533	بْنِ مَالِكٍ		namepart	three copies
+23316	227	231	قُلْ	وقل	real	three copies
+23321	263	276	الْمُرَادِيِّ		real	three copies
+23321	425	442	سَمِعَنَا نَقُولُ	سمعها تقول	real	three copies
+23323	299	306	وَكَانَ	فكان	real	three copies
+23326	642	648	مُوسَى		real	three copies
+23326	2423	2435	تُعَلِّمَنِي	تعلمن	real	three copies
+23326	3496	3503	فَقَالَ	قال	particle	three copies
+23326	4112	4116	إِنْ	لو	real	three copies
+23330	442	452	كَأَمْثَلِ	كأشد	real	three copies
+23330	1040	1045	قَالَ		particle	three copies
+23331	363	371	لِيَوْمِ	يوم	real	three copies
+23339	455	465	أَرَأَيْتَ	أفرأيت	real	three copies
+23340	868	874	ث��مَّ	ثمَّ	lost-letter	lost letter
+23343	32	44	بْنِ سَعِيدٍ		namepart	three copies
+23344	937	975	فَإِنَّكَ أَنْتَ الْعَزِيزُ الْحَكِيمُ	إلى آخر الآية	real	three copies
+23345	1413	1419	وَقَدْ	قد	real	three copies
+23346	358	358		يا	real	three copies
+23350	365	371	نَزَلَ	أنزل	real	three copies
+23354	1059	1066	فَطَلَّ	فظل	real	three copies
+23354	1427	1438	مَرَّتَيْنِ		real	three copies
+23354	1485	1491	وَلَمْ	فلم	real	three copies
+23356	550	555	حَدٌّ	فحد	real	three copies
+23357	749	749		بني	real	three copies
+23357	1537	1544	إِلَىَّ	لي	real	three copies
+23357	3445	3452	عِنْدِي		real	three copies
+23371	566	575	يوْمَئِذٍ	ويومئذ	real	three copies
+23384	267	271	إِذْ	وإذ	real	three copies
+23384	1464	1468	إِذْ	وإذ	real	three copies
+23385	273	276	إذْ	وإذ	real	three copies
+23390	260	270	تَفْتَخِرُ	تفخر	real	three copies
+23392	1076	1081	قَالَ		particle	other copies
+23392	1151	1151		قال	particle	three copies
+23407	167	180	بْنِ جُنْدَبٍ		namepart	three copies
+23417	408	421	وَالأَرَضِينَ	والأرض	real	three copies
+23426	857	869	أَصْبَحْتُمْ	فأصبحتم	real	three copies
+23431	1157	1162	قَالَ		particle	three copies
+23435	814	818	لَمْ		real	three copies
+23440	324	334	أُنْزِلَتْ	نزلت	real	three copies
+23441	389	393	هُوَ	وهو	real	three copies
+23447	357	363	رَجُلٌ		real	three copies
+23450	817	824	الَّذِي	التي	real	three copies
+23452	544	551	ابْنَىْ	بن	real	three copies
+23453	439	448	خَوَاتِمَ	خواتيم	real	three copies
+23475	1027	1032	وَمَا	ما	real	three copies
+23475	1098	1107	سَمَوَاتٍ	سماوات	real	three copies
+23478	354	363	أَعْلَم��	أَعْلَم	lost-letter	lost letter
+23480	340	360	النَّخْلَةُِيُخْزِيَ	النخلة وليخزي	real	three copies
+23482	438	449	فَائْتُونِي	فأتوني	real	three copies
+23482	2211	2220	فَقَالُوا	وقالوا	real	three copies
+23490	1124	1133	فَائْتُوا	فأتوا	real	three copies
+23493	560	560		ومن يفعل ذلك فأولئك هم الخاسرون	real	three copies
+23495	881	884	لِي		real	three copies
+23500	668	672	مِنْ		real	three copies
+23514	356	363	خبِيرًا	يسيرا	real	three copies
+23517	537	544	يَقُولُ	يقوم	real	three copies
+23534	326	336	وَإِنَّمَا	فإنما	real	three copies
+23537	562	568	وَقَدْ	قد	real	three copies
+23541	544	548	لَمْ	ولم	real	three copies
+23549	697	715	قَالَ أَبُو عِيسَى		particle	other copies
+23561	724	734	حَنْظَلَةُ	وحنظلة	real	three copies
+23576	364	372	بَعْدَهُ	بعد	real	three copies
+23583	275	288	فَسَأَلْتِيهِ	فسألته	real	three copies
+23598	1401	1408	وَأَنَا	أنا	real	three copies
+23598	1439	1445	مِنْكَ		real	three copies
+23599	382	382		كنت	real	three copies
+23605	526	533	وَأَنَا		real	three copies
+23625	11	22	��ُتَيْبَةُ	قُتَيْبَةُ	lost-letter	lost letter
+23677	295	307	الْكَلِمَاتِ	الدعوات	real	three copies
+23678	296	301	قَالَ		particle	three copies
+23695	377	384	تَقُولُ	نقول	real	three copies
+23696	593	597	بِكَ		real	three copies
+23703	284	295	التَّامَّةِ	التامات	real	three copies
+23710	369	375	قُلْتُ	فقلت	real	three copies
+23713	468	479	الْحَدِيث��	الْحَدِيث	lost-letter-context	lost letter
+23716	309	317	تِسْعَةٌ	تسع	real	three copies
+23726	873	906	الثَّوْرِيِّ، بِهَذَا الإِسْنَادِ	هذا الحديث	real	three copies
+23733	395	401	سَلُوا	اسألوا	real	three copies
+23739	337	350	فَأَرْفِغْنِي	فارفعني	real	other copies
+23745	482	486	لَهُ		particle	three copies
+23748	422	432	بِمَأْثَمٍ	بإثم	real	three copies
+23753	794	800	غَيْرُ		real	three copies
+23791	31	42	الْقَطَّانُ		real	three copies
+23807	520	534	عَشْرَ سِنِينَ	عشرا	real	three copies
+23809	224	228	مِنْ	في	real	three copies
+23836	378	390	بْنِ مَالِكٍ		namepart	three copies
+23895	197	200	لِي		real	three copies
+23909	24	35	الْمُنْدِرِ	المنذر	name	three copies
+23970	477	485	��َدِيثٌ	حَدِيثٌ	lost-letter	lost letter
+23992	230	243	اسْتَخْلَفْتُ	أستخلف	real	three copies
+23998	280	287	دَعْنِي		real	three copies
+24051	476	481	عَلَى	إلى	real	three copies
+24053	636	643	ابْنَتَ	ابنة	real	three copies
+24063	140	145	ابْنِ		namepart	three copies
+24073	289	294	ا��له	الله	lost-letter	lost letter
+24081	247	254	هَلُمَّ		real	three copies
+24189	129	137	إِلَيْهِ	عليه	real	three copies
+24209	58	58		بن سعيد	namepart	three copies
+24220	361	367	يَدَهُ	يديه	real	three copies
+24251	367	367		ثم	real	three copies
+24270	130	135	��َنْ	عَنْ	lost-letter-context	lost letter
+24362	332	342	وَسَتَرَتْ	فسترت	real	three copies
+24403	181	186	ع��يه	عليه	lost-letter	lost letter
+24447	778	778		إلى	real	three copies
+24487	437	450	وَأَخْبَرَنَا	أخبرنا	particle	three copies
+24488	437	450	وَأَخْبَرَنَا	أخبرنا	particle	three copies
+24512	149	153	عَنْ		particle	three copies
+24545	293	316	الصَّلاَةُ وَالسَّلاَمُ	السلام	real	three copies
+24565	116	123	قَالُوا	قال	real	three copies
+24566	72	72		قال	particle	three copies
+24571	146	158	بْنِ شِهَابٍ		namepart	three copies
+24571	343	357	نَحْوًا مِمَّا	نحو ما	real	three copies
+24587	1641	1650	سَمَوَاتٍ	سماوات	real	other copies
+24595	37	48	بْنِ أَنَسٍ		namepart	three copies
+24597	228	239	أَخْبَرَنَا	أخبرني	particle	three copies
+24647	309	322	أَصَلَّيْتُمْ	صليتم	real	three copies
+24725	769	769		إذا	real	three copies
+24729	330	340	أَعْجَلَهُ	عجله	real	three copies
+24731	406	411	حِينَ	حتى	real	three copies
+24757	131	131		عن أبي هريرة	real	three copies
+24781	87	92	قَالَ		particle	three copies
+24880	214	218	بِهِ		particle	three copies
+25042	491	503	الاِثْنَيْنِ	الاثنتين	real	three copies
+25074	772	772		له	particle	three copies
+25076	856	861	قَالَ	فقال	particle	three copies
+25135	543	545	وَ		real	three copies
+25147	257	257		إذا	real	three copies
+25159	295	295		قراءته	real	three copies
+25159	318	329	قِرَاءَتَهُ	قراءة	real	three copies
+25201	964	974	فَكَبِّرُو	فكبروا	real	three copies
+25268	431	439	فَقُلْتُ	فقالت	real	three copies
+25327	545	552	فَقَالَ	قال	particle	three copies
+25361	1024	1024		كبر ثم	real	three copies
+25363	176	181	بِنَا	لنا	real	three copies
+25364	309	319	أَقُصِرَتِ	قصرت	real	three copies
+25367	434	441	فَقَالَ	قال	particle	three copies
+25396	299	306	فَقَالَ	قال	particle	three copies
+25435	384	392	فَقَال��	فَقَال	lost-letter	lost letter
+25465	221	226	قَالَ		particle	three copies
+25575	41	51	حَدَّثَنِي	حدثنا	particle	three copies
+25594	95	101	وَهُوَ	هو	real	three copies
+25659	489	497	فَذَلِكَ	فذاك	real	three copies
+25681	854	861	فَقَامَ	فقاموا	real	three copies
+25682	143	158	رَسُولِ اللَّهِ	النبي	real	three copies
+25682	484	493	الَّذِينَ	الذي	real	three copies
+25686	193	208	رَسُولَ اللَّهِ	النبي	real	three copies
+25757	12	18	عَبْدُ	عبيد	real	three copies
+25849	277	282	وَلاَ	لا	real	three copies
+25855	813	818	وَلاَ	لا	real	three copies
+25880	299	299		قل	real	three copies
+25888	386	393	وَإِذَا	فإذا	real	three copies
+25931	241	241		أن	particle	three copies
+25931	257	257		حدثت	real	three copies
+25953	70	80	حَدَّثَنَا	حدثني	particle	three copies
+25955	465	470	إِذَا	ما	real	three copies
+25980	261	267	جَبْرَ	جابر	real	three copies
+26013	253	259	لَهُمُ	لهما	real	three copies
+26057	166	166		به	particle	three copies
+26065	69	69		قال	particle	three copies
+26076	197	197		أبيه عن	real	three copies
+26078	12	22	إِسْحَاق��	إِسْحَاق	lost-letter-context	lost letter
+26145	236	236		أصيب من	real	three copies
+26160	94	100	قَالاَ	قال	particle	three copies
+26180	32	32		قال	particle	three copies
+26202	690	690		إلى	real	three copies
+26203	590	595	 ���"	"	lost-letter-context	lost letter
+26224	734	739	وَلاَ	لا	real	three copies
+26230	304	311	وَكَانَ	كان	real	three copies
+26266	91	101	حَدَّثَنِي	حدثنا	particle	three copies
+26268	124	124		سلمة	real	three copies
+26294	398	407	فَقَالَتْ	قالت	particle	three copies
+26308	236	241	وَلاَ	أو	real	three copies
+26352	78	90	أَخْ��َرَنِي	أَخْبَرَنِي	lost-letter	lost letter
+26364	137	143	رَجُلٌ	رجلا	real	three copies
+26399	163	163		أن رسول الله صلى الله عليه وسلم	real	three copies
+26432	128	136	وَذَكَرَ	فذكر	real	three copies
+26444	217	232	رَسُولِ اللَّهِ	النبي	real	three copies
+26527	350	350		قد	particle	three copies
+26535	344	352	وَلَمَّا	وإما	real	three copies
+26555	517	524	أَصُومُ	صائم	real	three copies
+26576	79	79		قال	particle	three copies
+26589	2199	2199		وليست عنده بنت لبون	real	three copies
+26590	418	426	نَفَذَتْ	نفدت	real	three copies
+26599	57	62	قَالَ		particle	three copies
+26619	334	342	يَبْلُغَ	تبلغ	real	three copies
+26633	558	566	إِلَيْكَ	إلي	real	three copies
+26636	194	202	وَذَكَرٍ	ذكر	real	three copies
+26669	64	70	قَالاَ	قال	particle	three copies
+26670	710	723	فَتَصَدَّقُوا	فتتصدقوا	real	three copies
+26681	176	186	حَدَّثَنَا	حدثناه	real	three copies
+26681	688	688		إذا	real	three copies
+26711	198	198		قال	particle	three copies
+26731	119	119		قال	particle	three copies
+26779	242	249	قَالَتْ	فقالت	particle	three copies
+26802	116	116		قال	particle	three copies
+26836	34	34		قال حدثنا علي بن حجر	real	three copies
+26853	328	336	هُذَيْمُ	هريم	real	three copies
+26853	814	822	هُذَيْمَ	هريم	real	three copies
+26856	303	317	تَكُنْ تُنْهَى	نكن ننهى	real	three copies
+26876	904	916	فَائْتَمُّوا	فأتموا	real	three copies
+26880	363	376	أُ��ْهِدُكُمْ	أُشْهِدُكُمْ	lost-letter	lost letter
+26916	75	85	حَدَّثَنَا	حدثني	particle	three copies
+26952	747	751	عليه	عليك	real	three copies
+26994	412	420	بَيْنَكَ	بيننا	real	three copies
+27017	83	89	قَا��َ	قَالَ	lost-letter	lost letter
+27047	99	109	حَدَّثَنَا	حدثني	particle	three copies
+27053	66	76	حَدَّثَنَا	حدثني	particle	three copies
+27096	530	530		به	particle	three copies
+27138	342	349	إِنَّهُ	وإنه	real	three copies
+27180	128	138	حَدَّثَنَا	حدثني	particle	three copies
+27257	132	142	حَدَّثَنَا	حدثني	particle	three copies
+27285	73	84	أَخْبَرَنَا	أخبرني	particle	three copies
+27318	823	833	��َأَرْجُو	وَأَرْجُو	lost-letter	lost letter
+27329	599	613	وَالْمَجْنُوبُ	والمجنون	real	three copies
+27372	67	77	حَدَّثَنَا	حدثني	particle	three copies
+27402	164	174	حَدَّثَنَا	حدثني	particle	three copies
+27415	380	389	فَقَالَتْ	فقال	particle	three copies
+27452	98	107	ع��رْوَةَ	عرْوَةَ	lost-letter	lost letter
+27481	254	262	أَنْ لاَ	ألا	real	three copies
+27481	1193	1201	أَنْ لاَ	ألا	real	three copies
+27484	546	549	فِي	وفي	real	three copies
+27488	514	524	أُعْطِيَهُ	أعطاه	real	three copies
+27506	190	196	جُشَمٍ	جثم	real	three copies
+27518	331	339	فَقَالاَ	فقال	real	three copies
+27556	423	435	إِحْدَاهُمَا	إحديهما	real	three copies
+27693	38	48	حَدَّثَنَا	أنبأنا	particle	three copies
+27743	167	174	عَمْرِو	عمر	real	three copies
+27821	658	668	أَأَشْهَدُ	أشهد	real	three copies
+27825	1847	1856	فَيْأَنَا	فيئنا	real	three copies
+27831	231	237	وَهُوَ	هو	real	three copies
+27893	325	333	وَقُلْتُ	قلت	real	three copies
+27901	1006	1006		فنظر إليها	real	three copies
+27942	272	283	يُقَدِّرْهُ	أقدره	real	three copies
+28000	1803	1814	الْفَيْأَةَ	الفيئة	name	three copies
+28002	1814	1824	الْفَيأَةَ	الفيئة	name	three copies
+28076	389	398	تَفْرِيقَ	يفرق	real	three copies
+28122	36	46	حَدَّثَنِي	وحدثني	particle	three copies
+28122	73	78	قَالَ	قالا	particle	three copies
+28178	181	181		قال	particle	three copies
+28363	39	49	الذَّارِعُ	الذراع	real	three copies
+28501	225	230	جَلَّ	وجل	real	three copies
+28503	168	168		عن أبيه	real	three copies
+28511	213	213		قال	particle	three copies
+28624	118	123	ابْنُ		namepart	three copies
+28656	328	339	الط��َعَامِ	الطَّعَامِ	lost-letter-context	lost letter
+28664	265	274	يُئْوُوهُ	يؤووه	real	three copies
+28695	693	703	فَائْتِنَا	فأتنا	real	three copies
+28767	236	236		كبراء	real	three copies
+28767	243	252	كُبَرَاءِ		real	three copies
+28780	142	149	عَمْرٍو	عمر	name	three copies
+28812	69	75	قَالاَ	قال	particle	three copies
+28824	361	361		ذلك	real	three copies
+28837	601	601		إليه	real	three copies
+28861	161	169	جَدِّه��	جَدِّه	lost-letter	lost letter
+28869	241	249	خَذَفَتِ	حذفت	real	three copies
+29014	446	456	يُئْوِيَهُ	يؤويه	real	three copies
+29104	232	238	بَعْضَ	بعضا	real	three copies
+29130	34	34		بن الحسين	namepart	three copies
+29283	482	485	لِي	إلي	real	three copies
+29371	12	18	عَبْدُ	عبيد	real	three copies
+29466	453	462	وَائْذَنْ	وأذن	real	three copies
+29517	93	99	وَهُوَ	هو	real	three copies
+29620	40	51	أَخْبَرَنَا	أنبأنا	particle	three copies
+29703	383	393	وَأَوْكِهِ	أوكه	real	three copies
+29747	201	208	بَحْتًا	بحت	real	three copies
+29750	104	111	هُنَانٍ	وهبان	name	three copies
+29814	266	276	وَزُبَيْرٌ	وزبيد	real	three copies
+29820	490	505	أَحَدٍ مِنْكُمْ	أحدكم	real	three copies
+29831	363	369	إِنِّي		real	three copies
+29831	426	443	وَإِنَّكَ تَقُولُ	وتقول	real	other copies
+29832	57	63	عُمَرَ	عمرو	real	three copies
+29835	285	294	بِحَدِيثٍ	حديثا	real	three copies
+29861	711	716	إِنَّ	إنما	real	three copies
+29874	357	364	حَبَّةٍ	ذرة	real	three copies
+29878	346	355	السَّفَرِ	سفر	real	three copies
+29879	542	552	وَتُؤْتِيَ	وتؤدي	real	three copies
+29885	630	638	خَلَعُوا	خلع	real	three copies
+29891	375	380	قَالَ	أنه	particle	three copies
+29892	352	359	قَلْبِي	نفسي	real	three copies
+29892	536	547	سَمَوَاتِهِ	سماواته	real	three copies
+29892	1453	1464	سَمَوَاتِهِ	سماواته	real	three copies
+29905	338	351	لِلْخَطِيئَةِ	بخطيئة	real	three copies
+29906	248	252	أَوْ	أم	real	three copies
+29912	355	355		ما	real	three copies
+29928	488	497	عُثْمَانُ		real	three copies
+29928	777	784	وَأَنَا	فأنا	real	three copies
+29931	301	301		بعض	real	three copies
+29932	743	760	فَتَشَوَّفَ لَهَا	فتشرف له	real	three copies
+29948	180	187	جَدَّهُ		real	three copies
+29950	372	389	فَتَشَوَّفَ لَهَا	فتشرف له	real	three copies
+29965	754	758	قَدْ		particle	three copies
+29973	187	194	اللَّهِ	الرحمن	real	three copies
+29982	274	282	مُثْدَنُ	مثدون	real	three copies
+29990	310	323	حُلْقُومَهُمْ	حلوقهم	real	three copies
+29991	183	190	قَتْلَى	قتيل	real	three copies
+29992	410	417	فَقَالَ	قال	particle	three copies
+29995	229	245	أَكُلُّنَا يَرَى	أنرى	real	three copies
+29995	441	448	آيَتُهُ	آية	real	three copies
+29997	387	387		وما	real	three copies
+29997	401	410	الْعَرْشَ	عرشه	real	three copies
+30000	272	272		من	real	three copies
+30000	345	345		من	real	three copies
+30002	737	737		يعني	real	three copies
+30012	356	368	وَيَخْفِضُهُ	ويخفض	real	three copies
+30013	326	337	سَمَوَاتِهِ	سماواته	real	three copies
+30019	671	680	الَّذِينَ	الذي	real	three copies
+30022	248	257	أَجْرُهَا	أجره	real	three copies
+30040	239	247	مُؤْمِنٍ	مسلم	real	three copies
+30075	290	301	وَيُمَارِيَ	ويجاري	real	three copies
+30080	410	413	فِي	أمر	real	three copies
+30088	296	304	يَقْبَلُ		real	three copies
+30094	250	263	تَسْتَقِيمُوا	استقمتم	real	three copies
+30095	398	405	تَمْلأُ	ملء	real	three copies
+30097	283	289	فَمِهِ	فيه	real	three copies
+30097	366	374	تَخْرُجَ	يخرج	real	three copies
+30097	481	489	رَأْسَهُ	برأسه	real	three copies
+30099	335	345	الطُّهُورِ	الوضوء	real	three copies
+30104	306	311	وَمَا	ما	real	three copies
+30124	551	556	كَانَ	وكان	real	three copies
+30131	465	475	وَأَنْ لاَ	ولا	real	three copies
+30157	612	616	هُوَ	وهو	real	three copies
+30170	615	626	هُوَ ذَلِكَ	فهو ذاك	real	three copies
+30222	35	44	شَيْ��َةَ	شَيْبَةَ	lost-letter	lost letter
+30237	359	369	وَتَعَدَّى	أو تعدى	real	three copies
+30274	347	361	فَالصَّلَوَاتُ	فالصلاة	real	three copies
+30312	386	397	تَوَضَّئُوا	تتوضئوا	real	three copies
+30312	516	525	مَرَابِضِ	مراح	real	three copies
+30341	500	505	عَلَى	من	real	three copies
+30353	398	408	أَفْسَدْتَ	أفسد	real	three copies
+30353	444	453	يَكْفِيكَ	يكفيه	real	three copies
+30353	459	482	تَفْرُكَهُ بِإِصْبَعِكَ	يفركه بإصبعه	real	three copies
+30361	486	495	لَمْ نَرَ	لا نرى	real	three copies
+30387	467	475	أَفَلَمْ	أولم	real	three copies
+30387	546	556	النَّبِيَّ	رسول الله	real	three copies
+30388	459	471	فِي الأَرْضِ	بالأرض	real	three copies
+30445	267	277	تَقْتَنِصُ	تقرص	real	three copies
+30468	225	225		بعضه	real	three copies
+30468	235	243	بَعْضُهُ		real	three copies
+30482	1005	1013	وَصَلَّى	فصلى	real	three copies
+30507	215	215		صلاة	real	three copies
+30507	227	236	الآخِرَةَ		real	three copies
+30515	409	416	تَغِيبَ	تغرب	real	three copies
+30523	1538	1553	ارْجِعْ فَمُدَّ	ارفع	real	three copies
+30523	2064	2084	مِنْ بَيْنِ يَدَيْهِ	ثم على ثدييه	real	three copies
+30523	2675	2680	عَلَى	عن	real	three copies
+30539	266	271	مَدَّ	مدى	real	three copies
+30569	554	564	يَأْتِينِي	يأتي	real	three copies
+30569	766	773	عَلَىَّ		real	three copies
+30632	197	207	صَلَّيْنَا	صليت	real	three copies
+30632	278	288	فَكَأَنِّي	كأني	real	three copies
+30636	350	358	وَ {هَلْ	السجدة وهل	real	three copies
+30638	239	248	الْفَجْرِ	الصبح	real	three copies
+30639	268	277	الْفَجْرِ	الصبح	real	three copies
+30640	476	485	وَيَجِيءُ	فيجيء	real	three copies
+30651	337	343	بِسْمِ	باسم	real	three copies
+30665	234	251	فَإِنَّ قِرَاءَةَ	فقراءة	real	three copies
+30725	375	386	حَوْلَهُمَا	حولها	real	three copies
+30741	463	475	وَيَحْمَدُهُ	ويحمد	real	three copies
+30753	251	260	مَطِيرَةٍ	يوم مطر	real	three copies
+30755	74	79	��ْنُ	بْنُ	lost-letter-context	lost letter
+30785	125	136	بْنِ عَبْدٍ		namepart	three copies
+30806	406	413	أَشُقَّ	يشق	real	three copies
+30812	372	382	الصُّفُوفِ	الصف	real	three copies
+30852	163	163		أحيانا	real	three copies
+30875	673	682	وَكَبِّرْ	فكبر	real	three copies
+30876	1100	1100		بين	real	three copies
+30877	372	386	فَيَسْتَقْبِلُ	مستقبل	real	three copies
+30896	888	893	بِهَا	لها	real	three copies
+30896	1153	1163	يَؤُمَّنَّ	يؤم	real	three copies
+30897	301	309	وَكُنْتُ	فكنت	real	three copies
+30909	240	244	قَدْ	وقد	real	three copies
+30944	263	267	مِنْ		real	three copies
+30950	317	324	فَإِذَا	إذا	real	three copies
+30958	178	178		له	particle	three copies
+30974	427	439	وَكَانَ قَدْ	وقد	real	three copies
+30974	665	676	أَشْغَلَنِي	شغلني	real	three copies
+30985	267	279	فَأَوْتِرُوا	أوتروا	real	three copies
+30994	326	334	وِتْرِهِ	الوتر	real	three copies
+31006	248	257	أَفْتِنِي	أفتيني	real	three copies
+31026	292	299	يَدْرِي	ندري	real	three copies
+31028	342	357	الصَّلاَةُ أَمْ	أو	real	other copies
+31028	411	428	إِنَّكَ صَلَّيْتَ	إذا فصليت	real	three copies
+31029	724	729	قَالَ		particle	three copies
+31034	57	66	شَيْبَة��	شَيْبَة	lost-letter	lost letter
+31050	1531	1539	فَأَخَذَ	وأخذ	real	three copies
+31066	503	513	تَنْتَشِرَ	تبشبش	real	three copies
+31066	604	611	تَزُولَ	تزيغ	real	three copies
+31072	83	83		بن عيينة	namepart	three copies
+31073	619	628	وَاحِدَةٍ	واحد	real	three copies
+31074	707	716	وَاحِدَةً		real	three copies
+31075	768	779	فَكُلُّهُمْ	وكلهم	real	three copies
+31075	831	841	وَسَجَدَتْ	وسجد	real	three copies
+31086	242	248	رُؤِيَ	رئي	real	three copies
+31097	308	314	بِـ {ق	بقاف	real	three copies
+31103	521	529	ذَكَرَهُ	يذكره	real	three copies
+31113	241	248	دَارَىْ	دار	real	three copies
+31115	273	281	مَاشِيًا		real	three copies
+31156	271	276	هَذَا		real	three copies
+31158	398	406	جُزْئِهِ	حزبه	real	three copies
+31159	32	40	اللّ��هِ	اللّهِ	lost-letter	lost letter
+31185	464	476	يَسْتَغْفِرُ	فيستغفر	real	three copies
+31194	427	436	ثَمَانِيَ	ثمان	real	three copies
+31201	414	422	تُصَلِّي	فصل	real	three copies
+31203	376	385	يَوْمَهَا	نهارها	real	three copies
+31203	497	497		لي	real	three copies
+31211	688	695	قَدَّمَ	تقدم	real	three copies
+31217	267	273	رَحْلٍ	جمل	real	three copies
+31228	399	408	وَصَلاَةٌ	وصلاته	real	three copies
+31228	462	471	وَصَلاَةٌ	وصلاته	real	three copies
+31229	582	587	عَلَى	أعلى	real	three copies
+31231	411	416	حِينَ	حينما	real	three copies
+31231	438	449	الْقِبْلَةَ		real	three copies
+31232	221	224	فِي	إلى	real	three copies
+31264	721	731	فِي شَجَرِ	بشجر	real	three copies
+31274	404	418	وَامْشِطْنَهَا	ومشطناها	real	three copies
+31279	253	261	الأَمْرِ	أمري	real	three copies
+31283	267	279	فَاغْسِلْنِي	فاغسلوني	real	three copies
+31318	523	531	سَمِعْتُ		particle	three copies
+31343	524	531	فِيكُمْ	منكم	real	three copies
+31343	662	672	فَصَفَّنَا	فصففنا	real	three copies
+31351	330	339	فَصَففنَا	فصفنا	real	three copies
+31355	361	376	نَبِيُّ اللَّهِ	النبي	real	three copies
+31374	624	631	وَسَّعَ	أوسع	real	three copies
+31377	208	217	تَقْصِيصِ	تجصيص	real	three copies
+31383	618	632	خَيْرٌ كَثِيرٌ	خيرا كثيرا	real	three copies
+31386	276	296	فَزُورُوا الْقُبُورَ	فزوروها	real	three copies
+31388	528	535	كَافِرٍ	مشرك	real	three copies
+31397	457	466	بِدُرُوعٍ	بدرع	real	three copies
+31403	780	789	كَأَنَّهُ	كأنها	real	three copies
+31413	504	513	وَعُضْنِي	وعوضني	real	three copies
+31443	1603	1603		بن العباس	namepart	three copies
+31443	1613	1631	ابْنَا الْعَبَّاسِ	أخوه	real	three copies
+31449	538	549	فَتُوُفِّيَ	فلما توفي	real	three copies
+31475	33	50	بْنِ أَبِي عُمَرَ		namepart	other copies
+31486	390	399	أَجِدُهَا	أجد	real	three copies
+31489	370	373	لاَ	فلا	real	three copies
+31506	242	248	فَإِنْ	وإن	real	three copies
+31514	445	453	تَمْرَةٍ	تمر	real	three copies
+31516	462	471	بَعْضَهَا	بعضا	real	three copies
+31525	161	168	صِيَامِ	صوم	real	three copies
+31527	337	337		فإنه	real	three copies
+31532	354	358	عَنْ	من	real	three copies
+31555	327	333	يَوْمَ		real	three copies
+31575	384	392	وَضَرَبَ	فضرب	real	three copies
+31589	300	313	أُصْطُوَانَةِ	أسطوانة	real	three copies
+31594	713	718	مَرَّ	فمر	real	three copies
+31595	36	40	بْنِ		namepart	three copies
+31597	290	290		محتسبا	real	three copies
+31597	299	310	مُحْتَسِبًا		real	three copies
+31601	575	584	صَاحِبُهُ		real	three copies
+31605	266	276	الْعُشُورِ	العشر	real	three copies
+31614	354	362	وَلَيْسَ	ولا	real	three copies
+31620	500	507	فَإِذَا	فإن	real	three copies
+31622	377	384	فَإِذَا	فإن	real	three copies
+31633	336	340	أَوْ	وما	real	three copies
+31633	542	566	لِلسَّحَابِ وَلِلْمَطَرِ	بالسحاب والمطر	real	three copies
+31633	757	770	أَوِ السِّتَّ	والست	real	three copies
+31636	310	317	قِنَاءً	أقناء	real	three copies
+31636	366	374	بِذَلِكَ		real	three copies
+31637	662	668	قِنْوَ	قنوا فيه	real	three copies
+31659	332	344	وَهِيَ عَلَى	وعلى	real	three copies
+31666	387	403	فَإِنَّمَا هُنَّ	فإنهن	real	three copies
+31681	694	713	فَإِنِّي أَنْشُدُكَ	فأنشدك	real	three copies
+31712	449	461	تُغَنِّيَانِ	يتغنيان	real	other copies
+31775	362	371	تَمَتَّعَ	يتمتع	real	three copies
+31784	250	254	أَنْ		particle	three copies
+31792	293	301	حُ��َىٍّ	حُيَىٍّ	lost-letter-context	lost letter
+31797	255	265	تَضْرِبُوا	تضربن	real	three copies
+31798	468	472	مِنْ	عن	real	three copies
+31804	110	119	أَظُنُّهُ	ظنه	real	three copies
+31807	238	247	ثَلاَثَةٍ	ثلاث	real	three copies
+31815	526	532	فَهَلْ		real	three copies
+31833	167	167		في	real	three copies
+31835	349	363	لِيُطَلِّقْهَا	يطلقها	real	three copies
+31840	608	615	وَمِمَّ	وفيم	real	three copies
+31863	698	707	نَاحِيَةً	ناجيه	real	three copies
+31874	689	699	لِنَفْعَلَ	نفعل	real	three copies
+31874	1459	1469	وَأَطْعِمْ	أو أطعم	real	three copies
+31879	1072	1084	الْمُوجِبَةُ	لموجبة	real	three copies
+31884	245	264	الْحَرَامَ حَلاَلاً	الحلال حراما	real	three copies
+31894	326	342	أَيَتَزَوَّجُهَا	يتزوجها	real	three copies
+31899	254	265	الْمَرْأَةُ	امرأة	real	three copies
+31906	182	198	بْنِ الْخَطَّابِ		namepart	three copies
+31918	184	190	فَلَمْ	فلن	real	three copies
+31919	831	890	فَإِنَّ اللَّهَ حَمَلَكُمْ وَاللَّهِ مَا أَنَا حَمَلْتُكُمْ		real	three copies
+31928	607	612	جَاءَ	وجاء	real	three copies
+31928	623	636	لِيُبَايِعَكَ	لتبايعه	real	three copies
+31935	351	364	فَيَتَيَسَّرُ	فييسر	real	three copies
+31935	390	401	يَتَيَسَّرُ	ييسر	real	three copies
+31948	483	492	صِيَامَهُ	صومه	real	three copies
+31982	366	366		بيده	real	three copies
+31982	377	385	بِيَدِهِ		real	three copies
+31993	258	270	يَتَفَرَّقَا	يفترقا	real	three copies
+32005	436	446	أَرْبُونًا	عربونا	real	three copies
+32014	257	257		الجنة	real	three copies
+32014	266	276	الْجَنَّةَ		real	three copies
+32017	714	725	الْعَيْبَةِ	الغنيمة	real	three copies
+32017	781	790	وَاذْهَبْ	فاذهب	real	three copies
+32025	307	319	أَنَّ ثَمَرَ	بثمر	real	three copies
+32037	310	320	غَشَشْتَهُ	غششت	real	three copies
+32059	315	319	مِنَ		real	three copies
+32083	205	217	الْحَيَوَانُ		real	three copies
+32099	344	356	وَكُنْتَ لاَ	ولا	real	three copies
+32105	319	324	وَلاَ	لا	real	three copies
+32107	375	375		من	real	three copies
+32122	345	345		بيده	real	three copies
+32122	358	366	بِيَدِهِ		real	three copies
+32128	393	393		في حديثه	real	three copies
+32129	364	374	بَيْنَكُمْ	لكم	real	three copies
+32134	462	462		فيه	real	three copies
+32134	595	606	إِلَى آخِرِ	إلخ	real	three copies
+32139	248	265	بِاللَّهِ الَّذِي	بالذي	real	three copies
+32140	200	213	نَشَدْتُكُمَا	أنشدتكما	real	three copies
+32145	403	403		له	particle	three copies
+32145	413	417	لَهُ		particle	three copies
+32145	538	544	هَوَتْ	همت	real	three copies
+32145	878	878		وكلوا ما فيها	real	three copies
+32149	246	252	يَضَعَ	يغرز	real	three copies
+32188	325	333	نَحَلْتَ	نحلته	real	three copies
+32238	707	713	تَمْرٌ	تمرنا	real	three copies
+32248	235	247	وَأَرْهَنَهُ	ورهنه	real	three copies
+32258	302	311	لِيُغِيثَ	ليقيت	real	three copies
+32273	544	549	قَالَ		particle	three copies
+32276	322	327	لَهَا		real	three copies
+32282	419	424	ذَاكَ	ذلك	real	three copies
+32282	469	479	وَنَزَلُوا	فنزلوا	real	three copies
+32282	551	556	ظَنٌّ	الظن	real	three copies
+32288	188	196	أُنَاسًا	ناسا	real	three copies
+32292	828	838	أُنْزِلَتْ	نزلت	real	three copies
+32300	439	447	الأَرْضِ	الأسفل	real	three copies
+32305	120	139	بْنِ عَبْدِ اللَّهِ		namepart	three copies
+32313	461	468	يُئْوِي	يؤوي	real	three copies
+32317	449	457	تُعْرَفْ	تعترف	real	three copies
+32320	23	31	عَلِيىٍّ	علي	name	three copies
+32322	232	236	ذصلى	صلى	real	three copies
+32331	560	567	قَالَتْ	قال	particle	three copies
+32332	408	415	بِكُلِّ	كل	real	three copies
+32332	429	429		بكل	real	three copies
+32340	266	276	أُعْتِقُكَ	أعتقتك	real	three copies
+32357	924	975	قَدْ أَعَاذَهَا اللَّهُ عَزَّ وَجَلَّ أَنْ تَسْرِقَ		real	three copies
+32359	485	494	وَائْذَنْ	وأذن	real	three copies
+32359	665	672	رَجُلاً	رجالا	real	three copies
+32364	241	245	قَدْ		particle	three copies
+32369	369	375	فِيهَا	منها	real	three copies
+32416	308	321	أُمِّ ثَابِتٍ	امرأتك	real	three copies
+32416	714	725	يَتَتَايَعَ	يتتابع	real	three copies
+32422	503	503		إلا	real	three copies
+32440	879	884	قَضَى	وقضى	real	three copies
+32442	257	263	ذَلِكَ	وذلك	real	three copies
+32459	233	241	فَعَرَضَ	فعرضوا	real	three copies
+32495	280	280		وأموالهم	real	three copies
+32501	48	48		بن	namepart	three copies
+32518	387	395	ابْنَتِي	ابنة لي	real	three copies
+32529	352	362	يُنْتَزَعُ	ينزع	real	three copies
+32534	323	328	ابْنِ	قبيصة بن	real	three copies
+32542	414	420	مَعَهُ		real	three copies
+32542	754	769	أَوِ الْوَالِدُ	والوالد	real	three copies
+32542	1092	1104	فَخَاصَمُوهُ	فخاصموا	real	three copies
+32542	1400	1404	بِهِ	فيه	real	three copies
+32586	56	67	بْنُ سَعْدٍ		namepart	three copies
+32598	307	307		الخير	real	three copies
+32598	550	554	لَهُ		particle	three copies
+32605	444	455	وَاللَّوْنُ	اللون	real	three copies
+32612	375	380	مَسَّ	من	real	three copies
+32620	426	426		لكم	real	three copies
+32622	158	158		القرشي	real	three copies
+32633	282	288	سَأَلَ	يسأل	real	three copies
+32665	388	396	فَكُنْتُ	وكنت	real	three copies
+32668	886	890	هُمْ		real	three copies
+32674	469	475	فَمَنْ	فإذا	real	three copies
+32704	254	254		له	particle	three copies
+32744	321	336	بْنُ مَخْرَمَةَ		namepart	three copies
+32767	950	960	النَّبِيَّ	رسول الله	real	three copies
+32767	1267	1273	عَشْرُ	عشرة	real	three copies
+32788	376	384	أَعْمَرَ	اعتمر	real	three copies
+32792	142	142		علينا	real	three copies
+32792	266	275	حَجَّكُمْ	حجتكم	real	three copies
+32792	485	491	حَتَّى	ثم	real	three copies
+32810	993	1005	فَأَهْلَلْتُ	فأحللت	real	three copies
+32817	277	287	بُنْيَانًا	بيتا	real	three copies
+32822	242	253	وَارْفَعُوا	وارتفعوا	real	three copies
+32822	308	319	وَارْفَعُوا	وارتفعوا	real	three copies
+32823	393	399	آ��ُذُ	آخُذُ	lost-letter	lost letter
+32829	318	329	وَتَوَضَّأَ	فتوضأ	real	three copies
+32839	478	488	فَإِنَّمَا	فإنه	real	three copies
+32871	374	385	الْكَعْبَةَ	القبلة	real	three copies
+32883	333	342	فَقُلْنَا	فقلت	real	three copies
+32883	417	422	إِذًا	إذن	real	three copies
+32884	1889	1889		به	particle	three copies
+32884	4373	4378	إِلَى		real	three copies
+32884	8708	8717	الْفَضْلُ		real	three copies
+32885	775	781	مِنْهُ	عنه	real	three copies
+32889	553	559	مِنْكَ	بك	real	three copies
+32892	212	216	مِنْ	عن	real	three copies
+32903	544	554	فَأَكَلُوا	أن يأكلوه	real	three copies
+32918	339	350	رَاحِلَتِهِ	ناقته	real	three copies
+32926	568	577	بِفَاعِلٍ	فاعل	real	three copies
+32939	185	194	خَرَجْنَا	خرجت	real	three copies
+32961	192	192		يعني	real	three copies
+32977	370	373	مَا		real	three copies
+32977	390	397	اللَّهَ	لله	real	three copies
+32977	510	510		به	particle	three copies
+32991	276	287	انْطَلِقُوا	انطلقا	real	three copies
+33009	298	316	ذَكَاةَ الْجَنِينِ	ذكاته	real	three copies
+33018	373	379	وَإِنْ	إن	real	three copies
+33048	448	451	فِي	من	real	three copies
+33103	156	156		بن مالك	namepart	three copies
+33124	194	199	لَنَا	لكم	real	three copies
+33144	179	179		علينا	real	three copies
+33145	532	532		كنا	real	three copies
+33148	49	53	بْنِ		namepart	three copies
+33163	388	397	كَرِيمَكِ	كريما	real	three copies
+33191	351	367	وَالْمُبْتَاعَةَ	والمبيوعة	real	three copies
+33194	312	312		فيها	real	three copies
+33246	495	495		لا	real	three copies
+33251	218	223	قَالَ	فقال	particle	three copies
+33265	257	261	هِيَ	هو	real	three copies
+33268	421	426	قَالَ	حدثنا	particle	three copies
+33281	192	197	إِنَّ		particle	three copies
+33295	155	159	مِنْ	عن	real	three copies
+33302	446	452	سَعْدَ	أسعد	real	three copies
+33321	244	254	وَأَعْيُنِ	ثم أعين	real	three copies
+33323	178	194	بْنِ الْحُصَيْبِ		namepart	three copies
+33331	234	244	بِتُرْبَةِ	تربة	real	three copies
+33339	307	322	الْمُعَوِّذَاتِ	بالمعوذات	real	three copies
+33340	1034	1045	أَطَعْتِيهِ	أطعته	real	three copies
+33340	1063	1074	عَصَيْتِيهِ	عصيته	real	three copies
+33355	1013	1022	فَأَتَاهُ	فأتاها	real	three copies
+33358	573	581	صَلاَتِي	صلواتي	real	three copies
+33360	289	300	وَائْتُونِي	وأتوني	real	three copies
+33401	416	421	هَذَا	هذه	real	three copies
+33406	292	302	سَدَاؤُهَا	سداها	real	three copies
+33450	290	301	يَنْقُشَنَّ	ينقش	real	three copies
+33454	485	492	ابْنَةَ	بابنة	real	three copies
+33474	337	345	سُلَيْمٍ	سلمة	real	three copies
+33481	250	257	أَنَّهُ		particle	three copies
+33496	391	398	فَقَالَ	قال	particle	three copies
+33517	236	251	الاِسْتِئْنَاسُ	الاستئذان	real	three copies
+33541	266	275	سَمِعْ��ُ	سَمِعْتُ	lost-letter	lost letter
+33547	391	401	تَكْتَنُوا	تكنوا	real	three copies
+33618	507	511	هِيَ	وهي	real	three copies
+33657	373	384	حَوْلَهُمَا	حولها	real	three copies
+33671	1668	1672	عَنْ	من	real	three copies
+33727	337	348	الْمُسْلِمِ	المؤمن	real	three copies
+33730	261	271	أَشْيِخَةٍ	شيخة	real	three copies
+33730	826	834	مَنْهَجٍ	نهج	real	three copies
+33735	1244	1253	فَصَامَهُ	فصام	real	three copies
+33740	1367	1375	أَكُنْتُ	لكنت	real	three copies
+33741	432	439	أَشَرُّ	شر	real	three copies
+33761	292	296	لَنْ	لا	real	three copies
+33772	683	698	أَحَدٍ مِنْكُمْ	أحدكم	real	three copies
+33784	675	685	الْجَنَّةِ	الخير	real	three copies
+33803	594	605	فَوَاحِدَةٌ	واحدة	real	three copies
+33806	248	248		الناس	real	three copies
+33806	448	456	فَصَمَتَ	فسكت	real	three copies
+33806	816	816		امتدت	real	three copies
+33825	851	851		على	real	three copies
+33830	659	670	الْمَؤُنَةِ	المئونة	real	three copies
+33839	472	479	فَقَالَ	قال	particle	three copies
+33841	235	244	لَيْلَة��	لَيْلَة	lost-letter	lost letter
+33864	467	478	رَفْعِهِمَا	رفعها	real	three copies
+33886	1461	1468	قَدْرًا	قدره	real	three copies
+33886	1537	1550	اشْتَدَّ بِهِ	استدبرته	real	three copies
+33886	2602	2606	أَنْ		particle	three copies
+33888	7107	7116	السَّنَةِ		real	three copies
+33900	588	601	فَتُنْصَرُونَ	فتنتصرون	real	three copies
+33917	289	297	فَقُلْتُ	قلت	real	three copies
+34010	243	252	الرَّجُلُ		real	three copies
+34015	435	443	لِيَوْمِ	يوم	real	three copies
+34033	277	287	بِالنَّبَا	بالنباوة	real	three copies
+34033	293	305	النَّبَاوَةِ	البناوة	real	three copies
+34034	406	413	إِنَّكَ		real	three copies
+34035	344	344		أن	particle	three copies
+34040	820	825	مَالِ		real	three copies
+34045	284	284		حب	real	three copies
+34050	290	300	صَلاَحِهَا	صلاتها	real	three copies
+34054	197	205	نَفْعَلُ	نعمل	real	three copies
+34084	196	204	أُدْخِلَ	دخل	real	three copies
+34084	246	250	لَهُ		particle	three copies
+34087	318	329	سَمَوَاتِهِ	سماواته	real	three copies
+34088	406	413	أَشَدُّ	أهم	real	three copies
+34092	173	173		بن	namepart	three copies
+34103	261	273	بِالسُّجُودِ	في السجود	real	three copies
+34104	166	173	أُمَّةٌ	الأمة	real	three copies
+34115	897	907	أَوَانِيهِ	أكاويبه	real	three copies
+34118	397	405	وَدِدْتُ	لوددنا	real	three copies
+34118	913	919	آثَارِ	أثر	real	three copies
+34118	948	958	فَرَطُهُمْ	فرطكم	real	three copies
+34118	990	995	أَلاَ		real	three copies
+34121	295	310	فَإِنَّهُمْ لاَ	فلا	real	three copies
+34121	375	383	النَّارُ	نار	real	three copies
+34124	2571	2571		قال	particle	three copies
+34139	712	717	فِيهِ	فيها	real	three copies
+34148	2561	2576	فَيَتَلَقَّانَا	فتلقانا	real	three copies
+34156	449	462	هَا أَنَا ذَا	هأنذا	real	three copies
+34286	498	508	لِتُصَلِّي	لتصل	real	three copies
+34355	103	110	بِاسْمِ	بسم	real	three copies
+34366	287	297	لِيُصَلِّي	ليصل	real	three copies
+34371	122	132	شَامِيَّةً		real	three copies
+34566	354	367	فَلِيُصَلِّيَ	فليصل	real	three copies
+34607	350	363	الْكَرَايِيسِ	الكرابيس	real	three copies
+34707	280	280		له	particle	three copies
+34927	775	788	بِالأَثَايَةِ	بالأثابة	real	three copies
+34938	143	143		أبي	particle	three copies
+34950	91	99	مَعْبَدَ	سعيد	real	three copies
+34965	76	76		لقد	real	three copies
+34981	45	55	النَّضْر��	النَّضْر	lost-letter	lost letter
+35126	201	209	حُنَيْنٍ	خيبر	real	three copies
+35126	797	805	حُنَيْنٍ	خيبر	real	three copies
+35140	455	467	فَأَقْرِئْهُ	فاقرأه	real	three copies
+35154	389	398	لْتَمْشِي	لتمش	real	three copies
+35195	27	34	عَمَّنْ	أنه	real	three copies
+35265	139	144	قَالَ	فقال	particle	three copies
+35273	1499	1506	الَّتِي	الذي	real	three copies
+35301	522	533	قَضَيْتِيهِ	قضيته	real	three copies
+35385	325	337	يَعْتَدُّونَ	يعتددن	real	three copies
+35420	102	106	عَنْ	وعن	particle	three copies
+35441	155	166	الأَفْرَاقُ	الأفرق	real	three copies
+35458	132	132		في	real	three copies
+35598	105	111	عَتَقَ	أعتق	real	three copies
+35619	116	123	يُوَالِ	يوالي	real	three copies
+35631	262	262		له	particle	three copies
+35635	450	450		في	real	three copies
+35640	160	160		له	particle	other copies
+35647	302	313	لأَبُوأَنَّ	لأبوءن	real	three copies
+35699	892	900	دِينَارٍ	دينارا	real	other copies
+35713	585	598	هَا أَنَا ذَا	هأنذا	real	three copies
+35793	241	252	بِالْوَادِي	بالواد	real	three copies
+1275	159	160	،		comma-in-name	name books
+1512	253	254	،		comma-in-name	name books
+1996	144	145	،		comma-in-name	name books
+2227	575	576	،		comma-in-name	name books
+2516	254	255	،		comma-in-name	name books
+2534	212	213	،		comma-in-name	name books
+2932	192	193	،		comma-in-name	name books
+3888	139	140	،		comma-in-name	name books
+5174	138	139	،		comma-in-name	name books
+8231	282	283	،		comma-in-name	name books
+9275	115	116	،		comma-in-name	name books
+9276	110	111	،		comma-in-name	name books
+9280	119	120	،		comma-in-name	name books
+9281	112	113	،		comma-in-name	name books
+9282	246	247	،		comma-in-name	name books
+9288	119	120	،		comma-in-name	name books
+9302	113	114	،		comma-in-name	name books
+9316	108	109	،		comma-in-name	name books
+9325	118	119	،		comma-in-name	name books
+9366	247	248	،		comma-in-name	name books
+9367	232	233	،		comma-in-name	name books
+9373	113	114	،		comma-in-name	name books
+9379	114	115	،		comma-in-name	name books
+9386	111	112	،		comma-in-name	name books
+9393	116	117	،		comma-in-name	name books
+9394	116	117	،		comma-in-name	name books
+9412	110	111	،		comma-in-name	name books
+9415	124	125	،		comma-in-name	name books
+9420	117	118	،		comma-in-name	name books
+9428	113	114	،		comma-in-name	name books
+9430	114	115	،		comma-in-name	name books
+9434	115	116	،		comma-in-name	name books
+9435	118	119	،		comma-in-name	name books
+9443	109	110	،		comma-in-name	name books
+9451	113	114	،		comma-in-name	name books
+9458	118	119	،		comma-in-name	name books
+9460	111	112	،		comma-in-name	name books
+9464	109	110	،		comma-in-name	name books
+9479	231	232	،		comma-in-name	name books
+9482	119	120	،		comma-in-name	name books
+9496	226	227	،		comma-in-name	name books
+9502	111	112	،		comma-in-name	name books
+9504	115	116	،		comma-in-name	name books
+9512	239	240	،		comma-in-name	name books
+9513	113	114	،		comma-in-name	name books
+9514	113	114	،		comma-in-name	name books
+9519	229	230	،		comma-in-name	name books
+9523	108	109	،		comma-in-name	name books
+9524	105	106	،		comma-in-name	name books
+9535	115	116	،		comma-in-name	name books
+9536	123	124	،		comma-in-name	name books
+9541	109	110	،		comma-in-name	name books
+9550	112	113	،		comma-in-name	name books
+9570	122	123	،		comma-in-name	name books
+9581	462	463	،		comma-in-name	name books
+9588	116	117	،		comma-in-name	name books
+9589	243	244	،		comma-in-name	name books
+9594	239	240	،		comma-in-name	name books
+9600	116	117	،		comma-in-name	name books
+9602	115	116	،		comma-in-name	name books
+9604	123	124	،		comma-in-name	name books
+9605	234	235	،		comma-in-name	name books
+9613	108	109	،		comma-in-name	name books
+9615	111	112	،		comma-in-name	name books
+9617	120	121	،		comma-in-name	name books
+9624	111	112	،		comma-in-name	name books
+9633	234	235	،		comma-in-name	name books
+9651	236	237	،		comma-in-name	name books
+9658	242	243	،		comma-in-name	name books
+9667	237	238	،		comma-in-name	name books
+9669	116	117	،		comma-in-name	name books
+9677	262	263	،		comma-in-name	name books
+9679	119	120	،		comma-in-name	name books
+9683	240	241	،		comma-in-name	name books
+9689	237	238	،		comma-in-name	name books
+9689	365	366	،		comma-in-name	name books
+9702	118	119	،		comma-in-name	name books
+9703	111	112	،		comma-in-name	name books
+9706	233	234	،		comma-in-name	name books
+9708	112	113	،		comma-in-name	name books
+9710	358	359	،		comma-in-name	name books
+9711	236	237	،		comma-in-name	name books
+9712	236	237	،		comma-in-name	name books
+9713	108	109	،		comma-in-name	name books
+9714	250	251	،		comma-in-name	name books
+9722	240	241	،		comma-in-name	name books
+9740	367	368	،		comma-in-name	name books
+9743	246	247	،		comma-in-name	name books
+9748	109	110	،		comma-in-name	name books
+9751	106	107	،		comma-in-name	name books
+9754	116	117	،		comma-in-name	name books
+9757	118	119	،		comma-in-name	name books
+9763	249	250	،		comma-in-name	name books
+9771	237	238	،		comma-in-name	name books
+9773	109	110	،		comma-in-name	name books
+9782	107	108	،		comma-in-name	name books
+9796	253	254	،		comma-in-name	name books
+9800	111	112	،		comma-in-name	name books
+9802	121	122	،		comma-in-name	name books
+9820	108	109	،		comma-in-name	name books
+9828	106	107	،		comma-in-name	name books
+9838	242	243	،		comma-in-name	name books
+9842	107	108	،		comma-in-name	name books
+9850	110	111	،		comma-in-name	name books
+9856	115	116	،		comma-in-name	name books
+9863	118	119	،		comma-in-name	name books
+9864	113	114	،		comma-in-name	name books
+9865	109	110	،		comma-in-name	name books
+9866	111	112	،		comma-in-name	name books
+9869	242	243	،		comma-in-name	name books
+9884	110	111	،		comma-in-name	name books
+9886	231	232	،		comma-in-name	name books
+9891	117	118	،		comma-in-name	name books
+9914	112	113	،		comma-in-name	name books
+9917	117	118	،		comma-in-name	name books
+9925	119	120	،		comma-in-name	name books
+9928	108	109	،		comma-in-name	name books
+9935	119	120	،		comma-in-name	name books
+9940	122	123	،		comma-in-name	name books
+9942	121	122	،		comma-in-name	name books
+9947	105	106	،		comma-in-name	name books
+9950	118	119	،		comma-in-name	name books
+9953	304	305	،		comma-in-name	name books
+9970	237	238	،		comma-in-name	name books
+9974	118	119	،		comma-in-name	name books
+9979	108	109	،		comma-in-name	name books
+9982	124	125	،		comma-in-name	name books
+9984	378	379	،		comma-in-name	name books
+9994	113	114	،		comma-in-name	name books
+10001	118	119	،		comma-in-name	name books
+10006	117	118	،		comma-in-name	name books
+10008	116	117	،		comma-in-name	name books
+10026	119	120	،		comma-in-name	name books
+10027	286	287	،		comma-in-name	name books
+10032	109	110	،		comma-in-name	name books
+10033	113	114	،		comma-in-name	name books
+10057	106	107	،		comma-in-name	name books
+10058	113	114	،		comma-in-name	name books
+10060	242	243	،		comma-in-name	name books
+10066	113	114	،		comma-in-name	name books
+10069	118	119	،		comma-in-name	name books
+10074	113	114	،		comma-in-name	name books
+10099	113	114	،		comma-in-name	name books
+10101	112	113	،		comma-in-name	name books
+10112	116	117	،		comma-in-name	name books
+10119	111	112	،		comma-in-name	name books
+10121	112	113	،		comma-in-name	name books
+10133	110	111	،		comma-in-name	name books
+10148	239	240	،		comma-in-name	name books
+10151	112	113	،		comma-in-name	name books
+10152	118	119	،		comma-in-name	name books
+10160	239	240	،		comma-in-name	name books
+10169	109	110	،		comma-in-name	name books
+10173	113	114	،		comma-in-name	name books
+10176	116	117	،		comma-in-name	name books
+10178	246	247	،		comma-in-name	name books
+10188	109	110	،		comma-in-name	name books
+10194	106	107	،		comma-in-name	name books
+10204	111	112	،		comma-in-name	name books
+10207	250	251	،		comma-in-name	name books
+10217	112	113	،		comma-in-name	name books
+10221	111	112	،		comma-in-name	name books
+10227	109	110	،		comma-in-name	name books
+10238	251	252	،		comma-in-name	name books
+10240	350	351	،		comma-in-name	name books
+10251	112	113	،		comma-in-name	name books
+10251	504	505	،		comma-in-name	name books
+10258	109	110	،		comma-in-name	name books
+10264	108	109	،		comma-in-name	name books
+10266	244	245	،		comma-in-name	name books
+10281	107	108	،		comma-in-name	name books
+10302	223	224	،		comma-in-name	name books
+10308	114	115	،		comma-in-name	name books
+10309	108	109	،		comma-in-name	name books
+10315	115	116	،		comma-in-name	name books
+10327	113	114	،		comma-in-name	name books
+10331	109	110	،		comma-in-name	name books
+10340	244	245	،		comma-in-name	name books
+10344	118	119	،		comma-in-name	name books
+10349	235	236	،		comma-in-name	name books
+10351	110	111	،		comma-in-name	name books
+10355	114	115	،		comma-in-name	name books
+10360	110	111	،		comma-in-name	name books
+10369	244	245	،		comma-in-name	name books
+10373	110	111	،		comma-in-name	name books
+10375	115	116	،		comma-in-name	name books
+10382	110	111	،		comma-in-name	name books
+10396	120	121	،		comma-in-name	name books
+10406	112	113	،		comma-in-name	name books
+10417	114	115	،		comma-in-name	name books
+10436	115	116	،		comma-in-name	name books
+10446	113	114	،		comma-in-name	name books
+10457	117	118	،		comma-in-name	name books
+10464	117	118	،		comma-in-name	name books
+10464	243	244	،		comma-in-name	name books
+10511	105	106	،		comma-in-name	name books
+10520	115	116	،		comma-in-name	name books
+10528	114	115	،		comma-in-name	name books
+10536	116	117	،		comma-in-name	name books
+10544	119	120	،		comma-in-name	name books
+10549	234	235	،		comma-in-name	name books
+10551	119	120	،		comma-in-name	name books
+10556	243	244	،		comma-in-name	name books
+10557	253	254	،		comma-in-name	name books
+10558	242	243	،		comma-in-name	name books
+10572	101	102	،		comma-in-name	name books
+10577	122	123	،		comma-in-name	name books
+10587	242	243	،		comma-in-name	name books
+10589	121	122	،		comma-in-name	name books
+10603	113	114	،		comma-in-name	name books
+10610	242	243	،		comma-in-name	name books
+10615	113	114	،		comma-in-name	name books
+10618	98	99	،		comma-in-name	name books
+10625	118	119	،		comma-in-name	name books
+10625	246	247	،		comma-in-name	name books
+10634	113	114	،		comma-in-name	name books
+10635	113	114	،		comma-in-name	name books
+10640	108	109	،		comma-in-name	name books
+10642	114	115	،		comma-in-name	name books
+10644	230	231	،		comma-in-name	name books
+10646	117	118	،		comma-in-name	name books
+10652	109	110	،		comma-in-name	name books
+10654	258	259	،		comma-in-name	name books
+10694	112	113	،		comma-in-name	name books
+10695	112	113	،		comma-in-name	name books
+10697	119	120	،		comma-in-name	name books
+10704	106	107	،		comma-in-name	name books
+10708	118	119	،		comma-in-name	name books
+10713	103	104	،		comma-in-name	name books
+10715	110	111	،		comma-in-name	name books
+10716	116	117	،		comma-in-name	name books
+10725	124	125	،		comma-in-name	name books
+10730	112	113	،		comma-in-name	name books
+10735	109	110	،		comma-in-name	name books
+10737	110	111	،		comma-in-name	name books
+10751	241	242	،		comma-in-name	name books
+10756	115	116	،		comma-in-name	name books
+10776	113	114	،		comma-in-name	name books
+10781	246	247	،		comma-in-name	name books
+10786	111	112	،		comma-in-name	name books
+10789	229	230	،		comma-in-name	name books
+10795	107	108	،		comma-in-name	name books
+10796	116	117	،		comma-in-name	name books
+10797	111	112	،		comma-in-name	name books
+10801	382	383	،		comma-in-name	name books
+10806	106	107	،		comma-in-name	name books
+10814	108	109	،		comma-in-name	name books
+10827	233	234	،		comma-in-name	name books
+10828	115	116	،		comma-in-name	name books
+10829	115	116	،		comma-in-name	name books
+10837	111	112	،		comma-in-name	name books
+10841	116	117	،		comma-in-name	name books
+10851	260	261	،		comma-in-name	name books
+10852	121	122	،		comma-in-name	name books
+10854	110	111	،		comma-in-name	name books
+10855	115	116	،		comma-in-name	name books
+10856	119	120	،		comma-in-name	name books
+10857	116	117	،		comma-in-name	name books
+10863	112	113	،		comma-in-name	name books
+10865	253	254	،		comma-in-name	name books
+10866	114	115	،		comma-in-name	name books
+10867	117	118	،		comma-in-name	name books
+10869	113	114	،		comma-in-name	name books
+10904	110	111	،		comma-in-name	name books
+10910	112	113	،		comma-in-name	name books
+10912	251	252	،		comma-in-name	name books
+10924	116	117	،		comma-in-name	name books
+10932	374	375	،		comma-in-name	name books
+10934	111	112	،		comma-in-name	name books
+10939	119	120	،		comma-in-name	name books
+10945	112	113	،		comma-in-name	name books
+10948	246	247	،		comma-in-name	name books
+10949	116	117	،		comma-in-name	name books
+10949	249	250	،		comma-in-name	name books
+10975	116	117	،		comma-in-name	name books
+10978	123	124	،		comma-in-name	name books
+11017	240	241	،		comma-in-name	name books
+11028	250	251	،		comma-in-name	name books
+11041	109	110	،		comma-in-name	name books
+11042	115	116	،		comma-in-name	name books
+11048	117	118	،		comma-in-name	name books
+11048	250	251	،		comma-in-name	name books
+11049	112	113	،		comma-in-name	name books
+11050	245	246	،		comma-in-name	name books
+11055	122	123	،		comma-in-name	name books
+11064	113	114	،		comma-in-name	name books
+11068	120	121	،		comma-in-name	name books
+11075	617	618	،		comma-in-name	name books
+11076	118	119	،		comma-in-name	name books
+11079	111	112	،		comma-in-name	name books
+11081	112	113	،		comma-in-name	name books
+11082	121	122	،		comma-in-name	name books
+11084	109	110	،		comma-in-name	name books
+11085	107	108	،		comma-in-name	name books
+11096	114	115	،		comma-in-name	name books
+11099	113	114	،		comma-in-name	name books
+11120	115	116	،		comma-in-name	name books
+11123	112	113	،		comma-in-name	name books
+11125	113	114	،		comma-in-name	name books
+11127	113	114	،		comma-in-name	name books
+11144	111	112	،		comma-in-name	name books
+11152	121	122	،		comma-in-name	name books
+11157	235	236	،		comma-in-name	name books
+11163	114	115	،		comma-in-name	name books
+11168	113	114	،		comma-in-name	name books
+11170	122	123	،		comma-in-name	name books
+11171	117	118	،		comma-in-name	name books
+11172	108	109	،		comma-in-name	name books
+11195	114	115	،		comma-in-name	name books
+11205	254	255	،		comma-in-name	name books
+11206	113	114	،		comma-in-name	name books
+11207	234	235	،		comma-in-name	name books
+11215	109	110	،		comma-in-name	name books
+11219	113	114	،		comma-in-name	name books
+11226	243	244	،		comma-in-name	name books
+11227	111	112	،		comma-in-name	name books
+11230	380	381	،		comma-in-name	name books
+11233	101	102	،		comma-in-name	name books
+11242	117	118	،		comma-in-name	name books
+11245	114	115	،		comma-in-name	name books
+11248	653	654	،		comma-in-name	name books
+11254	235	236	،		comma-in-name	name books
+11260	108	109	،		comma-in-name	name books
+11265	111	112	،		comma-in-name	name books
+11268	118	119	،		comma-in-name	name books
+11273	334	335	،		comma-in-name	name books
+11280	118	119	،		comma-in-name	name books
+11296	118	119	،		comma-in-name	name books
+11300	254	255	،		comma-in-name	name books
+11304	244	245	،		comma-in-name	name books
+11313	238	239	،		comma-in-name	name books
+11314	114	115	،		comma-in-name	name books
+11316	241	242	،		comma-in-name	name books
+11317	116	117	،		comma-in-name	name books
+11331	111	112	،		comma-in-name	name books
+11346	115	116	،		comma-in-name	name books
+11350	124	125	،		comma-in-name	name books
+11361	118	119	،		comma-in-name	name books
+11366	119	120	،		comma-in-name	name books
+11368	118	119	،		comma-in-name	name books
+11369	260	261	،		comma-in-name	name books
+11371	114	115	،		comma-in-name	name books
+11379	114	115	،		comma-in-name	name books
+11387	116	117	،		comma-in-name	name books
+11398	114	115	،		comma-in-name	name books
+11404	110	111	،		comma-in-name	name books
+11408	107	108	،		comma-in-name	name books
+11411	115	116	،		comma-in-name	name books
+11417	258	259	،		comma-in-name	name books
+11422	115	116	،		comma-in-name	name books
+11437	114	115	،		comma-in-name	name books
+11442	110	111	،		comma-in-name	name books
+11449	116	117	،		comma-in-name	name books
+11451	122	123	،		comma-in-name	name books
+11454	237	238	،		comma-in-name	name books
+11465	104	105	،		comma-in-name	name books
+11469	117	118	،		comma-in-name	name books
+11478	111	112	،		comma-in-name	name books
+11482	233	234	،		comma-in-name	name books
+11484	117	118	،		comma-in-name	name books
+11486	109	110	،		comma-in-name	name books
+11493	114	115	،		comma-in-name	name books
+11498	114	115	،		comma-in-name	name books
+11501	110	111	،		comma-in-name	name books
+11512	248	249	،		comma-in-name	name books
+11514	114	115	،		comma-in-name	name books
+11514	237	238	،		comma-in-name	name books
+11527	112	113	،		comma-in-name	name books
+11532	113	114	،		comma-in-name	name books
+11533	114	115	،		comma-in-name	name books
+11538	110	111	،		comma-in-name	name books
+11542	113	114	،		comma-in-name	name books
+11544	112	113	،		comma-in-name	name books
+11558	121	122	،		comma-in-name	name books
+11564	106	107	،		comma-in-name	name books
+11567	113	114	،		comma-in-name	name books
+11571	110	111	،		comma-in-name	name books
+11572	117	118	،		comma-in-name	name books
+11587	240	241	،		comma-in-name	name books
+11593	234	235	،		comma-in-name	name books
+11596	235	236	،		comma-in-name	name books
+11601	117	118	،		comma-in-name	name books
+11606	258	259	،		comma-in-name	name books
+11612	117	118	،		comma-in-name	name books
+11613	239	240	،		comma-in-name	name books
+11618	117	118	،		comma-in-name	name books
+11624	394	395	،		comma-in-name	name books
+11633	107	108	،		comma-in-name	name books
+11634	111	112	،		comma-in-name	name books
+11635	251	252	،		comma-in-name	name books
+11644	106	107	،		comma-in-name	name books
+11646	252	253	،		comma-in-name	name books
+11647	114	115	،		comma-in-name	name books
+11650	117	118	،		comma-in-name	name books
+11660	246	247	،		comma-in-name	name books
+11662	113	114	،		comma-in-name	name books
+11667	110	111	،		comma-in-name	name books
+11691	252	253	،		comma-in-name	name books
+11694	114	115	،		comma-in-name	name books
+11707	539	540	،		comma-in-name	name books
+11708	539	540	،		comma-in-name	name books
+11709	229	230	،		comma-in-name	name books
+11710	228	229	،		comma-in-name	name books
+11711	115	116	،		comma-in-name	name books
+11718	115	116	،		comma-in-name	name books
+11721	113	114	،		comma-in-name	name books
+11725	112	113	،		comma-in-name	name books
+11728	115	116	،		comma-in-name	name books
+11740	114	115	،		comma-in-name	name books
+11746	110	111	،		comma-in-name	name books
+11763	236	237	،		comma-in-name	name books
+11765	118	119	،		comma-in-name	name books
+11767	123	124	،		comma-in-name	name books
+11768	113	114	،		comma-in-name	name books
+11768	229	230	،		comma-in-name	name books
+11787	249	250	،		comma-in-name	name books
+11790	242	243	،		comma-in-name	name books
+11792	114	115	،		comma-in-name	name books
+11797	114	115	،		comma-in-name	name books
+11797	304	305	،		comma-in-name	name books
+11797	478	479	،		comma-in-name	name books
+11800	119	120	،		comma-in-name	name books
+11805	297	298	،		comma-in-name	name books
+11807	118	119	،		comma-in-name	name books
+11827	110	111	،		comma-in-name	name books
+11835	246	247	،		comma-in-name	name books
+11838	238	239	،		comma-in-name	name books
+11839	238	239	،		comma-in-name	name books
+11843	118	119	،		comma-in-name	name books
+11846	112	113	،		comma-in-name	name books
+11848	118	119	،		comma-in-name	name books
+11859	244	245	،		comma-in-name	name books
+11867	111	112	،		comma-in-name	name books
+11880	111	112	،		comma-in-name	name books
+11884	119	120	،		comma-in-name	name books
+11888	124	125	،		comma-in-name	name books
+11891	239	240	،		comma-in-name	name books
+11894	114	115	،		comma-in-name	name books
+11899	277	278	،		comma-in-name	name books
+11920	118	119	،		comma-in-name	name books
+11922	109	110	،		comma-in-name	name books
+11926	117	118	،		comma-in-name	name books
+11928	109	110	،		comma-in-name	name books
+11931	116	117	،		comma-in-name	name books
+11942	117	118	،		comma-in-name	name books
+11943	111	112	،		comma-in-name	name books
+11953	108	109	،		comma-in-name	name books
+11958	247	248	،		comma-in-name	name books
+11963	113	114	،		comma-in-name	name books
+11983	254	255	،		comma-in-name	name books
+11985	125	126	،		comma-in-name	name books
+11986	110	111	،		comma-in-name	name books
+11996	240	241	،		comma-in-name	name books
+11999	112	113	،		comma-in-name	name books
+12002	118	119	،		comma-in-name	name books
+12007	118	119	،		comma-in-name	name books
+12018	109	110	،		comma-in-name	name books
+12021	112	113	،		comma-in-name	name books
+12026	118	119	،		comma-in-name	name books
+12046	112	113	،		comma-in-name	name books
+12058	109	110	،		comma-in-name	name books
+12062	116	117	،		comma-in-name	name books
+12068	114	115	،		comma-in-name	name books
+12071	110	111	،		comma-in-name	name books
+12092	114	115	،		comma-in-name	name books
+12099	241	242	،		comma-in-name	name books
+12106	113	114	،		comma-in-name	name books
+12128	120	121	،		comma-in-name	name books
+12132	110	111	،		comma-in-name	name books
+12133	110	111	،		comma-in-name	name books
+12133	241	242	،		comma-in-name	name books
+12135	836	837	،		comma-in-name	name books
+12136	836	837	،		comma-in-name	name books
+12155	240	241	،		comma-in-name	name books
+12187	118	119	،		comma-in-name	name books
+12189	109	110	،		comma-in-name	name books
+12196	120	121	،		comma-in-name	name books
+12198	116	117	،		comma-in-name	name books
+12230	487	488	،		comma-in-name	name books
+12233	115	116	،		comma-in-name	name books
+12233	246	247	،		comma-in-name	name books
+12239	123	124	،		comma-in-name	name books
+12241	107	108	،		comma-in-name	name books
+12245	110	111	،		comma-in-name	name books
+12247	111	112	،		comma-in-name	name books
+12252	115	116	،		comma-in-name	name books
+12254	121	122	،		comma-in-name	name books
+12257	117	118	،		comma-in-name	name books
+12260	118	119	،		comma-in-name	name books
+12260	240	241	،		comma-in-name	name books
+12277	112	113	،		comma-in-name	name books
+12279	115	116	،		comma-in-name	name books
+12280	110	111	،		comma-in-name	name books
+12286	125	126	،		comma-in-name	name books
+12293	115	116	،		comma-in-name	name books
+12295	121	122	،		comma-in-name	name books
+12303	110	111	،		comma-in-name	name books
+12307	110	111	،		comma-in-name	name books
+12310	109	110	،		comma-in-name	name books
+12312	122	123	،		comma-in-name	name books
+12324	113	114	،		comma-in-name	name books
+12333	255	256	،		comma-in-name	name books
+12335	118	119	،		comma-in-name	name books
+12339	116	117	،		comma-in-name	name books
+12339	246	247	،		comma-in-name	name books
+12345	232	233	،		comma-in-name	name books
+12353	115	116	،		comma-in-name	name books
+12371	241	242	،		comma-in-name	name books
+12375	240	241	،		comma-in-name	name books
+12377	109	110	،		comma-in-name	name books
+12380	122	123	،		comma-in-name	name books
+12383	393	394	،		comma-in-name	name books
+12383	515	516	،		comma-in-name	name books
+12388	235	236	،		comma-in-name	name books
+12389	107	108	،		comma-in-name	name books
+12390	111	112	،		comma-in-name	name books
+12429	122	123	،		comma-in-name	name books
+12430	118	119	،		comma-in-name	name books
+12431	125	126	،		comma-in-name	name books
+12443	235	236	،		comma-in-name	name books
+12459	245	246	،		comma-in-name	name books
+12460	105	106	،		comma-in-name	name books
+12479	115	116	،		comma-in-name	name books
+12486	389	390	،		comma-in-name	name books
+12491	242	243	،		comma-in-name	name books
+12492	118	119	،		comma-in-name	name books
+12493	114	115	،		comma-in-name	name books
+12493	245	246	،		comma-in-name	name books
+12495	118	119	،		comma-in-name	name books
+12496	113	114	،		comma-in-name	name books
+12500	115	116	،		comma-in-name	name books
+12518	110	111	،		comma-in-name	name books
+12541	236	237	،		comma-in-name	name books
+12549	243	244	،		comma-in-name	name books
+12558	119	120	،		comma-in-name	name books
+12560	366	367	،		comma-in-name	name books
+12563	267	268	،		comma-in-name	name books
+12565	111	112	،		comma-in-name	name books
+12573	115	116	،		comma-in-name	name books
+12591	109	110	،		comma-in-name	name books
+12595	110	111	،		comma-in-name	name books
+12599	112	113	،		comma-in-name	name books
+12600	247	248	،		comma-in-name	name books
+12604	106	107	،		comma-in-name	name books
+12605	114	115	،		comma-in-name	name books
+12607	118	119	،		comma-in-name	name books
+12608	118	119	،		comma-in-name	name books
+12618	111	112	،		comma-in-name	name books
+12622	114	115	،		comma-in-name	name books
+12628	112	113	،		comma-in-name	name books
+12630	114	115	،		comma-in-name	name books
+12634	281	282	،		comma-in-name	name books
+12635	114	115	،		comma-in-name	name books
+12649	112	113	،		comma-in-name	name books
+12654	115	116	،		comma-in-name	name books
+12655	114	115	،		comma-in-name	name books
+12659	114	115	،		comma-in-name	name books
+12661	110	111	،		comma-in-name	name books
+12664	106	107	،		comma-in-name	name books
+12665	109	110	،		comma-in-name	name books
+12668	239	240	،		comma-in-name	name books
+12669	115	116	،		comma-in-name	name books
+12677	109	110	،		comma-in-name	name books
+12685	108	109	،		comma-in-name	name books
+12714	112	113	،		comma-in-name	name books
+12719	245	246	،		comma-in-name	name books
+12722	112	113	،		comma-in-name	name books
+12731	117	118	،		comma-in-name	name books
+12732	114	115	،		comma-in-name	name books
+12737	115	116	،		comma-in-name	name books
+12742	114	115	،		comma-in-name	name books
+12745	115	116	،		comma-in-name	name books
+12746	232	233	،		comma-in-name	name books
+12748	119	120	،		comma-in-name	name books
+12754	115	116	،		comma-in-name	name books
+12757	110	111	،		comma-in-name	name books
+12768	102	103	،		comma-in-name	name books
+12777	111	112	،		comma-in-name	name books
+12786	121	122	،		comma-in-name	name books
+12789	119	120	،		comma-in-name	name books
+12795	124	125	،		comma-in-name	name books
+12812	113	114	،		comma-in-name	name books
+12816	121	122	،		comma-in-name	name books
+12822	240	241	،		comma-in-name	name books
+12825	259	260	،		comma-in-name	name books
+12831	110	111	،		comma-in-name	name books
+12837	378	379	،		comma-in-name	name books
+12837	508	509	،		comma-in-name	name books
+12841	116	117	،		comma-in-name	name books
+12842	117	118	،		comma-in-name	name books
+12842	380	381	،		comma-in-name	name books
+12842	513	514	،		comma-in-name	name books
+12846	379	380	،		comma-in-name	name books
+12852	385	386	،		comma-in-name	name books
+12854	111	112	،		comma-in-name	name books
+12856	110	111	،		comma-in-name	name books
+12861	116	117	،		comma-in-name	name books
+12878	110	111	،		comma-in-name	name books
+12887	105	106	،		comma-in-name	name books
+12906	249	250	،		comma-in-name	name books
+12910	377	378	،		comma-in-name	name books
+12912	113	114	،		comma-in-name	name books
+12916	121	122	،		comma-in-name	name books
+12925	119	120	،		comma-in-name	name books
+12926	118	119	،		comma-in-name	name books
+12927	243	244	،		comma-in-name	name books
+12938	107	108	،		comma-in-name	name books
+12952	109	110	،		comma-in-name	name books
+12952	246	247	،		comma-in-name	name books
+12961	114	115	،		comma-in-name	name books
+12962	115	116	،		comma-in-name	name books
+12968	111	112	،		comma-in-name	name books
+13001	106	107	،		comma-in-name	name books
+13002	106	107	،		comma-in-name	name books
+13006	249	250	،		comma-in-name	name books
+13007	244	245	،		comma-in-name	name books
+13009	243	244	،		comma-in-name	name books
+13010	113	114	،		comma-in-name	name books
+13013	253	254	،		comma-in-name	name books
+13016	516	517	،		comma-in-name	name books
+13017	516	517	،		comma-in-name	name books
+13023	107	108	،		comma-in-name	name books
+13044	113	114	،		comma-in-name	name books
+13052	248	249	،		comma-in-name	name books
+13058	115	116	،		comma-in-name	name books
+13068	115	116	،		comma-in-name	name books
+13070	118	119	،		comma-in-name	name books
+13070	243	244	،		comma-in-name	name books
+13078	109	110	،		comma-in-name	name books
+13080	242	243	،		comma-in-name	name books
+13090	111	112	،		comma-in-name	name books
+13093	120	121	،		comma-in-name	name books
+13094	367	368	،		comma-in-name	name books
+13115	113	114	،		comma-in-name	name books
+13125	111	112	،		comma-in-name	name books
+13126	236	237	،		comma-in-name	name books
+13129	245	246	،		comma-in-name	name books
+13139	119	120	،		comma-in-name	name books
+13146	249	250	،		comma-in-name	name books
+13152	246	247	،		comma-in-name	name books
+13166	121	122	،		comma-in-name	name books
+13167	107	108	،		comma-in-name	name books
+13182	114	115	،		comma-in-name	name books
+13205	112	113	،		comma-in-name	name books
+13211	111	112	،		comma-in-name	name books
+13220	245	246	،		comma-in-name	name books
+13228	107	108	،		comma-in-name	name books
+13231	108	109	،		comma-in-name	name books
+13232	227	228	،		comma-in-name	name books
+13236	238	239	،		comma-in-name	name books
+13243	115	116	،		comma-in-name	name books
+13250	868	869	،		comma-in-name	name books
+13254	115	116	،		comma-in-name	name books
+13256	113	114	،		comma-in-name	name books
+13259	364	365	،		comma-in-name	name books
+13264	242	243	،		comma-in-name	name books
+13270	1038	1039	،		comma-in-name	name books
+13271	1038	1039	،		comma-in-name	name books
+13290	115	116	،		comma-in-name	name books
+13307	235	236	،		comma-in-name	name books
+13308	118	119	،		comma-in-name	name books
+13311	115	116	،		comma-in-name	name books
+13319	102	103	،		comma-in-name	name books
+13324	109	110	،		comma-in-name	name books
+13335	124	125	،		comma-in-name	name books
+13340	115	116	،		comma-in-name	name books
+13348	117	118	،		comma-in-name	name books
+13355	116	117	،		comma-in-name	name books
+13362	117	118	،		comma-in-name	name books
+13364	109	110	،		comma-in-name	name books
+13367	119	120	،		comma-in-name	name books
+13369	117	118	،		comma-in-name	name books
+13394	116	117	،		comma-in-name	name books
+13418	242	243	،		comma-in-name	name books
+13424	245	246	،		comma-in-name	name books
+13425	111	112	،		comma-in-name	name books
+13430	121	122	،		comma-in-name	name books
+13433	239	240	،		comma-in-name	name books
+13444	238	239	،		comma-in-name	name books
+13454	253	254	،		comma-in-name	name books
+13480	112	113	،		comma-in-name	name books
+13497	242	243	،		comma-in-name	name books
+13501	112	113	،		comma-in-name	name books
+13515	110	111	،		comma-in-name	name books
+13525	250	251	،		comma-in-name	name books
+13534	118	119	،		comma-in-name	name books
+13542	250	251	،		comma-in-name	name books
+13550	119	120	،		comma-in-name	name books
+13551	108	109	،		comma-in-name	name books
+13553	113	114	،		comma-in-name	name books
+13556	120	121	،		comma-in-name	name books
+13557	121	122	،		comma-in-name	name books
+13562	123	124	،		comma-in-name	name books
+13589	114	115	،		comma-in-name	name books
+13592	107	108	،		comma-in-name	name books
+13596	113	114	،		comma-in-name	name books
+13604	116	117	،		comma-in-name	name books
+13606	246	247	،		comma-in-name	name books
+13609	239	240	،		comma-in-name	name books
+13610	115	116	،		comma-in-name	name books
+13612	237	238	،		comma-in-name	name books
+13618	115	116	،		comma-in-name	name books
+13619	252	253	،		comma-in-name	name books
+13625	119	120	،		comma-in-name	name books
+13626	108	109	،		comma-in-name	name books
+13627	115	116	،		comma-in-name	name books
+13634	750	751	،		comma-in-name	name books
+13635	750	751	،		comma-in-name	name books
+13650	114	115	،		comma-in-name	name books
+13652	253	254	،		comma-in-name	name books
+13657	108	109	،		comma-in-name	name books
+13658	110	111	،		comma-in-name	name books
+13663	108	109	،		comma-in-name	name books
+13702	237	238	،		comma-in-name	name books
+13704	118	119	،		comma-in-name	name books
+13724	242	243	،		comma-in-name	name books
+13725	119	120	،		comma-in-name	name books
+13728	117	118	،		comma-in-name	name books
+13734	241	242	،		comma-in-name	name books
+13753	115	116	،		comma-in-name	name books
+13757	109	110	،		comma-in-name	name books
+13759	111	112	،		comma-in-name	name books
+13771	113	114	،		comma-in-name	name books
+13780	118	119	،		comma-in-name	name books
+13797	110	111	،		comma-in-name	name books
+13797	267	268	،		comma-in-name	name books
+13804	114	115	،		comma-in-name	name books
+13832	256	257	،		comma-in-name	name books
+13833	109	110	،		comma-in-name	name books
+13835	242	243	،		comma-in-name	name books
+13862	114	115	،		comma-in-name	name books
+13863	121	122	،		comma-in-name	name books
+13866	332	333	،		comma-in-name	name books
+13869	241	242	،		comma-in-name	name books
+13878	257	258	،		comma-in-name	name books
+13880	116	117	،		comma-in-name	name books
+13898	123	124	،		comma-in-name	name books
+13902	113	114	،		comma-in-name	name books
+13909	247	248	،		comma-in-name	name books
+13919	123	124	،		comma-in-name	name books
+13921	233	234	،		comma-in-name	name books
+13922	109	110	،		comma-in-name	name books
+13927	107	108	،		comma-in-name	name books
+13928	238	239	،		comma-in-name	name books
+13936	111	112	،		comma-in-name	name books
+13948	115	116	،		comma-in-name	name books
+13958	115	116	،		comma-in-name	name books
+13959	251	252	،		comma-in-name	name books
+13969	108	109	،		comma-in-name	name books
+13972	112	113	،		comma-in-name	name books
+13973	230	231	،		comma-in-name	name books
+13974	117	118	،		comma-in-name	name books
+13978	111	112	،		comma-in-name	name books
+13979	116	117	،		comma-in-name	name books
+13981	116	117	،		comma-in-name	name books
+13983	115	116	،		comma-in-name	name books
+13989	373	374	،		comma-in-name	name books
+13999	117	118	،		comma-in-name	name books
+14006	114	115	،		comma-in-name	name books
+14014	120	121	،		comma-in-name	name books
+14014	246	247	،		comma-in-name	name books
+14018	115	116	،		comma-in-name	name books
+14035	245	246	،		comma-in-name	name books
+14040	120	121	،		comma-in-name	name books
+14071	109	110	،		comma-in-name	name books
+14082	118	119	،		comma-in-name	name books
+14085	124	125	،		comma-in-name	name books
+14086	118	119	،		comma-in-name	name books
+14095	114	115	،		comma-in-name	name books
+14100	107	108	،		comma-in-name	name books
+14114	116	117	،		comma-in-name	name books
+14139	116	117	،		comma-in-name	name books
+14140	114	115	،		comma-in-name	name books
+14141	114	115	،		comma-in-name	name books
+14145	118	119	،		comma-in-name	name books
+14149	119	120	،		comma-in-name	name books
+14152	122	123	،		comma-in-name	name books
+14153	108	109	،		comma-in-name	name books
+14168	113	114	،		comma-in-name	name books
+14171	250	251	،		comma-in-name	name books
+14176	121	122	،		comma-in-name	name books
+14178	112	113	،		comma-in-name	name books
+14180	112	113	،		comma-in-name	name books
+14187	109	110	،		comma-in-name	name books
+14189	119	120	،		comma-in-name	name books
+14192	108	109	،		comma-in-name	name books
+14193	121	122	،		comma-in-name	name books
+14204	121	122	،		comma-in-name	name books
+14213	111	112	،		comma-in-name	name books
+14214	118	119	،		comma-in-name	name books
+14224	113	114	،		comma-in-name	name books
+14225	764	765	،		comma-in-name	name books
+14228	231	232	،		comma-in-name	name books
+14230	113	114	،		comma-in-name	name books
+14245	115	116	،		comma-in-name	name books
+14285	118	119	،		comma-in-name	name books
+14289	109	110	،		comma-in-name	name books
+14292	117	118	،		comma-in-name	name books
+14297	115	116	،		comma-in-name	name books
+14305	235	236	،		comma-in-name	name books
+14306	235	236	،		comma-in-name	name books
+14311	105	106	،		comma-in-name	name books
+14312	122	123	،		comma-in-name	name books
+14317	121	122	،		comma-in-name	name books
+14317	247	248	،		comma-in-name	name books
+14331	114	115	،		comma-in-name	name books
+14335	114	115	،		comma-in-name	name books
+14336	112	113	،		comma-in-name	name books
+14346	112	113	،		comma-in-name	name books
+14350	115	116	،		comma-in-name	name books
+14355	111	112	،		comma-in-name	name books
+14356	111	112	،		comma-in-name	name books
+14357	115	116	،		comma-in-name	name books
+14358	244	245	،		comma-in-name	name books
+14370	119	120	،		comma-in-name	name books
+14376	107	108	،		comma-in-name	name books
+14378	112	113	،		comma-in-name	name books
+14381	235	236	،		comma-in-name	name books
+14387	406	407	،		comma-in-name	name books
+14388	406	407	،		comma-in-name	name books
+14421	114	115	،		comma-in-name	name books
+14430	122	123	،		comma-in-name	name books
+14437	111	112	،		comma-in-name	name books
+14439	112	113	،		comma-in-name	name books
+14453	116	117	،		comma-in-name	name books
+14457	119	120	،		comma-in-name	name books
+14466	115	116	،		comma-in-name	name books
+14473	242	243	،		comma-in-name	name books
+14479	118	119	،		comma-in-name	name books
+14495	116	117	،		comma-in-name	name books
+14496	111	112	،		comma-in-name	name books
+14506	112	113	،		comma-in-name	name books
+14522	248	249	،		comma-in-name	name books
+14525	115	116	،		comma-in-name	name books
+14534	107	108	،		comma-in-name	name books
+14538	116	117	،		comma-in-name	name books
+14546	111	112	،		comma-in-name	name books
+14548	115	116	،		comma-in-name	name books
+14558	119	120	،		comma-in-name	name books
+14562	115	116	،		comma-in-name	name books
+14563	115	116	،		comma-in-name	name books
+14572	113	114	،		comma-in-name	name books
+14577	234	235	،		comma-in-name	name books
+14581	103	104	،		comma-in-name	name books
+14583	113	114	،		comma-in-name	name books
+14590	113	114	،		comma-in-name	name books
+14605	109	110	،		comma-in-name	name books
+14607	249	250	،		comma-in-name	name books
+14614	113	114	،		comma-in-name	name books
+14616	232	233	،		comma-in-name	name books
+14620	375	376	،		comma-in-name	name books
+14623	113	114	،		comma-in-name	name books
+14627	354	355	،		comma-in-name	name books
+14629	110	111	،		comma-in-name	name books
+14644	123	124	،		comma-in-name	name books
+14646	113	114	،		comma-in-name	name books
+14651	107	108	،		comma-in-name	name books
+14654	118	119	،		comma-in-name	name books
+14657	109	110	،		comma-in-name	name books
+14661	115	116	،		comma-in-name	name books
+14662	121	122	،		comma-in-name	name books
+14665	111	112	،		comma-in-name	name books
+14666	120	121	،		comma-in-name	name books
+14670	235	236	،		comma-in-name	name books
+14690	119	120	،		comma-in-name	name books
+14693	123	124	،		comma-in-name	name books
+14698	235	236	،		comma-in-name	name books
+14704	117	118	،		comma-in-name	name books
+14710	462	463	،		comma-in-name	name books
+14711	334	335	،		comma-in-name	name books
+14712	112	113	،		comma-in-name	name books
+14715	122	123	،		comma-in-name	name books
+14715	250	251	،		comma-in-name	name books
+14723	241	242	،		comma-in-name	name books
+14728	112	113	،		comma-in-name	name books
+14729	113	114	،		comma-in-name	name books
+14742	115	116	،		comma-in-name	name books
+14758	118	119	،		comma-in-name	name books
+14759	118	119	،		comma-in-name	name books
+14760	118	119	،		comma-in-name	name books
+14764	114	115	،		comma-in-name	name books
+14772	258	259	،		comma-in-name	name books
+14775	117	118	،		comma-in-name	name books
+14776	237	238	،		comma-in-name	name books
+14776	606	607	،		comma-in-name	name books
+14783	244	245	،		comma-in-name	name books
+14785	117	118	،		comma-in-name	name books
+14791	241	242	،		comma-in-name	name books
+14803	116	117	،		comma-in-name	name books
+14806	111	112	،		comma-in-name	name books
+14825	110	111	،		comma-in-name	name books
+14830	112	113	،		comma-in-name	name books
+14839	115	116	،		comma-in-name	name books
+14858	120	121	،		comma-in-name	name books
+14868	121	122	،		comma-in-name	name books
+14878	115	116	،		comma-in-name	name books
+14880	114	115	،		comma-in-name	name books
+14882	262	263	،		comma-in-name	name books
+14888	248	249	،		comma-in-name	name books
+14890	115	116	،		comma-in-name	name books
+14897	117	118	،		comma-in-name	name books
+14902	115	116	،		comma-in-name	name books
+14902	347	348	،		comma-in-name	name books
+14904	115	116	،		comma-in-name	name books
+14929	249	250	،		comma-in-name	name books
+14934	255	256	،		comma-in-name	name books
+14937	114	115	،		comma-in-name	name books
+15384	114	115	،		comma-in-name	name books
+15385	292	293	،		comma-in-name	name books
+15386	137	138	،		comma-in-name	name books
+16238	106	107	،		comma-in-name	name books
+20723	106	107	،		comma-in-name	name books
+23491	270	271	،		comma-in-name	name books
+24608	215	216	،		comma-in-name	name books
+24624	173	174	،		comma-in-name	name books
+28767	274	275	،		comma-in-name	name books
+29278	175	176	،		comma-in-name	name books
+29721	134	135	،		comma-in-name	name books
+30419	189	190	،		comma-in-name	name books
+32487	292	293	،		comma-in-name	name books
+32641	135	136	،		comma-in-name	name books
+35723	207	208	،		comma-in-name	name books
+36010	364	365	،		comma-in-name	name books
