@@ -308,7 +308,10 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
     tap "Clear all" >/dev/null || true
     adb shell cmd statusbar expand-notifications; sleep 3
     salah_shot ar-dark-counter-$1
-    if tap "Expand" >/dev/null; then sleep 2; salah_shot ar-dark-counter-$1-open; fi
+    dump
+    if xy=$(python3 .github/scripts/find_expand.py /tmp/ui.xml counter_clock); then
+      adb shell input tap $xy; sleep 2; salah_shot ar-dark-counter-$1-open
+    else note "counter expand button not found"; fi
     adb shell cmd statusbar collapse; sleep 1
   }
   got_before=0; got_after=0
