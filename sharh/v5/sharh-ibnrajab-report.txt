@@ -1,0 +1,52 @@
+paragraphs 1665, commentaries 50
+commentary 1: a 1.00 of its quoted words in hadith 1 (next best 0.15), 0.46 of the hadith's; b 0.98 of its quoted words in hadith 1 (next best 0.18), 0.47 of the hadith's -> linked
+commentary 2: a 0.96 of its quoted words in hadith 2 (next best 0.13), 0.97 of the hadith's; b 0.96 of its quoted words in hadith 2 (next best 0.13), 0.97 of the hadith's -> linked
+commentary 3: a 0.86 of its quoted words in hadith 3 (next best 0.39), 0.91 of the hadith's; b 0.86 of its quoted words in hadith 3 (next best 0.37), 0.95 of the hadith's -> linked
+commentary 4: a 0.98 of its quoted words in hadith 4 (next best 0.08), 0.97 of the hadith's; b 0.98 of its quoted words in hadith 4 (next best 0.08), 0.98 of the hadith's -> linked
+commentary 5: a 0.94 of its quoted words in hadith 5 (next best 0.12), 0.92 of the hadith's; b 0.94 of its quoted words in hadith 5 (next best 0.12), 0.92 of the hadith's -> linked
+commentary 6: a 0.98 of its quoted words in hadith 6 (next best 0.11), 0.95 of the hadith's; b 0.98 of its quoted words in hadith 6 (next best 0.12), 0.97 of the hadith's -> linked
+commentary 7: a 0.93 of its quoted words in hadith 7 (next best 0.08), 0.86 of the hadith's; b 0.93 of its quoted words in hadith 7 (next best 0.10), 0.88 of the hadith's -> linked
+commentary 8: a 0.96 of its quoted words in hadith 8 (next best 0.26), 0.97 of the hadith's; b 0.96 of its quoted words in hadith 8 (next best 0.27), 1.00 of the hadith's -> linked
+commentary 9: a 0.95 of its quoted words in hadith 9 (next best 0.13), 0.86 of the hadith's; b 0.95 of its quoted words in hadith 9 (next best 0.14), 0.89 of the hadith's -> linked
+commentary 10: a 0.86 of its quoted words in hadith 10 (next best 0.08), 0.96 of the hadith's; b 0.86 of its quoted words in hadith 10 (next best 0.09), 0.97 of the hadith's -> linked
+commentary 11: a 0.86 of its quoted words in hadith 11 (next best 0.22), 0.47 of the hadith's; b 0.71 of its quoted words in hadith 11 (next best 0.26), 0.57 of the hadith's -> linked
+commentary 12: a 0.80 of its quoted words in hadith 12 (next best 0.26), 0.60 of the hadith's; b 0.75 of its quoted words in hadith 12 (next best 0.28), 0.71 of the hadith's -> linked
+commentary 13: a 0.89 of its quoted words in hadith 13 (next best 0.25), 0.68 of the hadith's; b 0.90 of its quoted words in hadith 13 (next best 0.24), 0.75 of the hadith's -> linked
+commentary 14: a 0.92 of its quoted words in hadith 14 (next best 0.18), 0.78 of the hadith's; b 0.92 of its quoted words in hadith 14 (next best 0.19), 0.82 of the hadith's -> linked
+commentary 15: a 0.93 of its quoted words in hadith 15 (next best 0.22), 0.94 of the hadith's; b 0.93 of its quoted words in hadith 15 (next best 0.21), 1.00 of the hadith's -> linked
+commentary 16: a 0.89 of its quoted words in hadith 16 (next best 0.17), 0.95 of the hadith's; b 0.89 of its quoted words in hadith 16 (next best 0.20), 0.99 of the hadith's -> linked
+commentary 17: a 0.95 of its quoted words in hadith 17 (next best 0.11), 0.97 of the hadith's; b 0.95 of its quoted words in hadith 17 (next best 0.12), 0.99 of the hadith's -> linked
+commentary 18: a 0.86 of its quoted words in hadith 18 (next best 0.13), 0.51 of the hadith's; b 0.89 of its quoted words in hadith 18 (next best 0.24), 0.71 of the hadith's -> linked
+commentary 19: a 0.96 of its quoted words in hadith 19 (next best 0.11), 0.56 of the hadith's; b 0.98 of its quoted words in hadith 19 (next best 0.09), 0.96 of the hadith's -> linked
+commentary 20: a 0.84 of its quoted words in hadith 20 (next best 0.13), 0.72 of the hadith's; b 0.85 of its quoted words in hadith 20 (next best 0.13), 0.74 of the hadith's -> linked
+commentary 21: a 1.00 of its quoted words in hadith 21 (next best 0.22), 0.75 of the hadith's; b 1.00 of its quoted words in hadith 21 (next best 0.25), 0.78 of the hadith's -> linked
+commentary 22: a 0.96 of its quoted words in hadith 22 (next best 0.17), 0.93 of the hadith's; b 0.96 of its quoted words in hadith 22 (next best 0.17), 0.95 of the hadith's -> linked
+commentary 23: a 0.93 of its quoted words in hadith 23 (next best 0.08), 0.89 of the hadith's; b 0.94 of its quoted words in hadith 23 (next best 0.08), 0.90 of the hadith's -> linked
+commentary 24: a 0.92 of its quoted words in hadith 24 (next best 0.04), 0.92 of the hadith's; b 0.07 of its quoted words in hadith 24 (next best 0.02), 0.96 of the hadith's -> linked
+commentary 25: a 0.96 of its quoted words in hadith 25 (next best 0.05), 0.97 of the hadith's; b 0.96 of its quoted words in hadith 25 (next best 0.05), 0.98 of the hadith's -> linked
+commentary 26: a 0.97 of its quoted words in hadith 26 (next best 0.10), 0.97 of the hadith's; b 0.97 of its quoted words in hadith 26 (next best 0.10), 1.00 of the hadith's -> linked
+commentary 27: a 0.81 of its quoted words in hadith 27 (next best 0.17), 0.27 of the hadith's; b 0.92 of its quoted words in hadith 27 (next best 0.09), 0.74 of the hadith's -> linked
+commentary 28: a 0.96 of its quoted words in hadith 28 (next best 0.06), 0.83 of the hadith's; b 0.96 of its quoted words in hadith 28 (next best 0.06), 0.93 of the hadith's -> linked
+commentary 29: a 0.99 of its quoted words in hadith 29 (next best 0.15), 0.90 of the hadith's; b 0.52 of its quoted words in hadith 29 (next best 0.08), 0.93 of the hadith's -> linked
+commentary 30: a 0.96 of its quoted words in hadith 30 (next best 0.13), 0.72 of the hadith's; b 0.96 of its quoted words in hadith 30 (next best 0.12), 0.82 of the hadith's -> linked
+commentary 31: a 0.95 of its quoted words in hadith 31 (next best 0.19), 0.71 of the hadith's; b 0.96 of its quoted words in hadith 31 (next best 0.16), 0.89 of the hadith's -> linked
+commentary 32: a 0.86 of its quoted words in hadith 32 (next best 0.33), 0.17 of the hadith's; b 0.92 of its quoted words in hadith 32 (next best 0.11), 0.75 of the hadith's -> linked
+commentary 33: a 0.95 of its quoted words in hadith 33 (next best 0.11), 0.66 of the hadith's; b 0.51 of its quoted words in hadith 33 (next best 0.09), 0.91 of the hadith's -> linked
+commentary 34: a 0.94 of its quoted words in hadith 34 (next best 0.14), 0.96 of the hadith's; b 0.95 of its quoted words in hadith 34 (next best 0.16), 0.99 of the hadith's -> linked
+commentary 35: a 0.98 of its quoted words in hadith 35 (next best 0.07), 0.99 of the hadith's; b 0.98 of its quoted words in hadith 35 (next best 0.08), 1.00 of the hadith's -> linked
+commentary 36: a 0.92 of its quoted words in hadith 36 (next best 0.06), 0.87 of the hadith's; b 0.92 of its quoted words in hadith 36 (next best 0.07), 0.88 of the hadith's -> linked
+commentary 37: a 0.91 of its quoted words in hadith 37 (next best 0.15), 0.86 of the hadith's; b 0.91 of its quoted words in hadith 37 (next best 0.14), 0.88 of the hadith's -> linked
+commentary 38: a 0.95 of its quoted words in hadith 38 (next best 0.07), 0.96 of the hadith's; b 0.95 of its quoted words in hadith 38 (next best 0.07), 0.97 of the hadith's -> linked
+commentary 39: a 0.90 of its quoted words in hadith 39 (next best 0.22), 0.61 of the hadith's; b 0.84 of its quoted words in hadith 39 (next best 0.26), 0.81 of the hadith's -> linked
+commentary 40: a 0.94 of its quoted words in hadith 40 (next best 0.13), 0.97 of the hadith's; b 0.94 of its quoted words in hadith 40 (next best 0.14), 0.98 of the hadith's -> linked
+commentary 41: a 0.92 of its quoted words in hadith 41 (next best 0.25), 0.62 of the hadith's; b 0.92 of its quoted words in hadith 41 (next best 0.25), 0.62 of the hadith's -> linked
+commentary 42: a 0.94 of its quoted words in hadith 42 (next best 0.08), 0.88 of the hadith's; b 0.94 of its quoted words in hadith 42 (next best 0.12), 0.94 of the hadith's -> linked
+commentary 43: not in al-Nawawi's Forty, not linked
+commentary 44: not in al-Nawawi's Forty, not linked
+commentary 45: not in al-Nawawi's Forty, not linked
+commentary 46: not in al-Nawawi's Forty, not linked
+commentary 47: not in al-Nawawi's Forty, not linked
+commentary 48: not in al-Nawawi's Forty, not linked
+commentary 49: not in al-Nawawi's Forty, not linked
+commentary 50: not in al-Nawawi's Forty, not linked
+stored 42 entries, 877940 characters

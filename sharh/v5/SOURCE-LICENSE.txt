@@ -1,0 +1,4 @@
+Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/), and shared
+under the same licence: 0795IbnRajabHanbali.JamicCulumWaHikam.Shamela0004268-ara1 (Jami' al-'Ulum wa-l-Hikam, Ibn Rajab al-Hanbali, edition of Shu'ayb al-Arna'ut
+and Ibrahim Bajis, Mu'assasat al-Risala), OpenITI/0800AH at commit 5510794124fa4810c19e67582b38260e98b6baea.
