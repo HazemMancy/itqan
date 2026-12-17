@@ -66,9 +66,9 @@ internal val SOURCES: List<SourceItem> = listOf(
     ),
     SourceItem(
         "نصوص الحديث",
-        "الكتب التسعة إلا أحمد والدارمي، والأربعينات: من مشروع Hadith API (fawazahmed0)، وهو ملكية عامة (Unlicense)، وعناوين الأبواب من hadith-json. وأحكام العلماء منسوبة إلى قائليها كما في المصدر: الألباني، وشعيب الأرناؤوط، وبشار عواد معروف، وسليم الهلالي، وزبير علي زئي.",
+        "الكتب التسعة إلا أحمد والدارمي، والأربعينات: من مشروع Hadith API (fawazahmed0)، وهو ملكية عامة (Unlicense)، وعناوين الأبواب من hadith-json. وصُحّحت ألفاظها على الطبعة المطبوعة لكل كتاب (البخاري: دار طوق النجاة، ومسلم وابن ماجه ومالك: تحقيق محمد فؤاد عبد الباقي، وأبو داود: طبعة المكنز، والترمذي: تحقيق أحمد شاكر، والنسائي: تحقيق عبد الفتاح أبو غدة) بمقارنة نسختين من كل طبعة في مشروع OpenITI (CC BY-NC-SA 4.0) ونسخة ثالثة مستقلة، ولا يُغيَّر لفظ إلا باتفاقها. وأحكام العلماء منسوبة إلى قائليها كما في المصدر: الألباني، وشعيب الأرناؤوط، وبشار عواد معروف، وسليم الهلالي، وزبير علي زئي.",
         "Hadith texts",
-        "Seven of the nine books and the forties, from the Hadith API by fawazahmed0 (public domain, Unlicense); chapter titles from hadith-json. Rulings are shown with the scholar who made them, as in the source.",
+        "Seven of the nine books and the forties, from the Hadith API by fawazahmed0 (public domain, Unlicense); chapter titles from hadith-json. Their words were corrected against each book's printed edition, read in two copies from the OpenITI corpus (CC BY-NC-SA 4.0) and a third independent copy; a word is changed only where they agree. Rulings are shown with the scholar who made them, as in the source.",
         "https://github.com/fawazahmed0/hadith-api",
     ),
     SourceItem(

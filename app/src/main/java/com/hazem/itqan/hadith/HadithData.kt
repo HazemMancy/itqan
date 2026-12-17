@@ -48,23 +48,24 @@ data class SimilarHadith(val hadith: Hadith, val score: Int)
 
 /**
  * The hadith books: an optional download (about 12 MB, 57 MB once unpacked) of a SQLite database built by this
- * repository's workflow "Hadith data" from the Hadith API by fawazahmed0 (public domain, Unlicense). The same file is
- * kept in two places in our repository, the prerelease "hadith-v1" and the branch "resources"; the app tries them in turn
+ * repository's workflow "Hadith data" from the Hadith API by fawazahmed0 (public domain, Unlicense), its texts then
+ * corrected against the printed edition of each book by the workflow "Hadith texts v2" (.github/scripts/hadith_fixes.tsv).
+ * The same file is kept in two places in our repository, the prerelease "hadith-v2" and the branch "resources"; the app tries them in turn
  * and checks the SHA-256 of what it gets.
  */
 object HadithData {
     private val MIRRORS = listOf(
-        "https://github.com/HazemMancy/itqan/releases/download/hadith-v1/hadith-v1.db.gz",
-        "https://raw.githubusercontent.com/HazemMancy/itqan/resources/hadith/v1/hadith-v1.db.gz",
+        "https://github.com/HazemMancy/itqan/releases/download/hadith-v2/hadith-v2.db.gz",
+        "https://raw.githubusercontent.com/HazemMancy/itqan/resources/hadith/v2/hadith-v2.db.gz",
     )
-    const val GZ_SHA256 = "4abb6aa222cbb3f238acbb17fa2547f9c6bb9f74832cf0591980f9b45528f695"
-    const val GZ_BYTES = 12_164_006L
-    const val DB_SHA256 = "bb409b42626dd49e27fbb7c5cbbdfb853c8c2586db2b9e26d592841c64da48fc"
-    const val DB_BYTES = 56_786_944L
+    const val GZ_SHA256 = "d1ea734baff536b615878c4ab714bb4bd172bbeec5191973e557625d378c7d8b"
+    const val GZ_BYTES = 12_167_926L
+    const val DB_SHA256 = "bf83acf721b90c4e1e76ea429937699e29da23666d3b51d74380dbbc0ee60fc7"
+    const val DB_BYTES = 56_762_368L
     /** Sizes shown before the download: the download and the space it takes on the phone, in megabytes. */
     const val DOWNLOAD_MB = 12
     const val DISK_MB = 57
-    private const val NAME = "hadith-v1.db"
+    private const val NAME = "hadith-v2.db"
     private const val TRIES = 4
 
     /**
@@ -118,11 +119,29 @@ object HadithData {
         if (job?.isActive == true || _state.value == State.Ready) return
         val f = dbFile(context)
         // Anything from another version goes; a download on its way (.part) stays, to be resumed.
-        dir(context).listFiles()?.forEach { if (it.name != NAME && it.name != gzPart(context).name) it.delete() }
+        dir(context).listFiles()?.forEach {
+            if (it.name != NAME && it.name != gzPart(context).name) {
+                if (it.name.endsWith(".db")) replacedOld = true
+                it.delete()
+            }
+        }
         _state.value = if (f.isFile && f.length() == DB_BYTES) State.Ready else State.Missing
     }
 
     val ready: Boolean get() = _state.value == State.Ready
+
+    /**
+     * An older version of the books was on the phone and [refresh] took it away: the reader had them, so the new version
+     * is fetched without asking again ([ensureIfReplaced]).
+     */
+    @Volatile var replacedOld = false
+        private set
+
+    /** Downloads the new version of the books when the reader had the older one ([replacedOld]). */
+    fun ensureIfReplaced(context: Context) {
+        refresh(context)
+        if (replacedOld && _state.value == State.Missing) ensure(context)
+    }
 
     /** Downloads the database (resuming a download cut off before) unless it's already here. */
     fun ensure(context: Context) {
@@ -158,6 +177,7 @@ object HadithData {
     }
 
     fun delete(context: Context) {
+        replacedOld = false
         job?.cancel()
         scope.launch {
             synchronized(this@HadithData) {

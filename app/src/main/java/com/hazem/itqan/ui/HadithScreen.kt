@@ -104,10 +104,11 @@ fun HadithScreen() {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         HadithPrefs.load(context)
-        HadithData.refresh(context)
+        // A reader who had an older version of a pack gets the new one without pressing download again.
+        HadithData.ensureIfReplaced(context)
         withContext(Dispatchers.IO) {
-            com.hazem.itqan.hadith.RijalData.PACK.refresh(context)
-            com.hazem.itqan.hadith.IsnadData.PACK.refresh(context)
+            com.hazem.itqan.hadith.RijalData.PACK.ensureIfReplaced(context)
+            com.hazem.itqan.hadith.IsnadData.PACK.ensureIfReplaced(context)
         }
     }
     val state by HadithData.state.collectAsState()
