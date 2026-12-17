@@ -573,6 +573,10 @@ grep -q 'text="Results: ' /tmp/ui.xml || { note "WRONG: no narrator found"; hadi
 if tap_prefix "حجاج بن المنهال"; then
   shot en-narrator-hajjaj
   if has_text "Ibn Hajar's verdict"; then note "the narrator page shows Ibn Hajar's verdict"; else note "WRONG: no verdict on the narrator page"; hadith_bad=1; fi
+  # 1.9.4: the book symbols are explained from the Taqrib's own introduction.
+  for i in 1 2 3 4; do has_text "introduction of Taqrib al-Tahdhib" && break; adb shell input swipe 540 1500 540 700 400; sleep 1; done
+  shot en-narrator-hajjaj-symbols
+  if has_text "introduction of Taqrib al-Tahdhib"; then note "the narrator card explains the symbols from the Taqrib's introduction"; else note "WRONG: no symbol key on the narrator card"; hadith_bad=1; fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
 else hadith_bad=1; fi
 narrator_search en-narrators-sufyan "سفيان بن عيينة"
