@@ -1,0 +1,98 @@
+name: Narrator links v9
+
+# Builds isnad-v9: isnad-v8 with the heading corrections of .github/scripts/kamal_fixes.tsv and the links of
+# .github/scripts/isnad_restores.tsv (see .github/scripts/isnad_v9.py), and keeps two copies in this repository (a
+# prerelease and the branch "resources"). Sources: isnad-v8 and hadith-v3, our own releases, checked by SHA-256. A
+# published file is never replaced: the run stops if one is already published with other bytes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-isnad9]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: isnad-v9
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download isnad-v8 and hadith-v3
+        run: |
+          mkdir -p src
+          base="https://github.com/${{ github.repository }}/releases/download"
+          curl -fsSL --retry 5 -o src/isnad-v8.db.gz "$base/isnad-v8/isnad-v8.db.gz"
+          curl -fsSL --retry 5 -o src/hadith-v3.db.gz "$base/hadith-v3/hadith-v3.db.gz"
+          sha256sum -c <<'SUMS'
+          ec7c0b3076118e3b5f1d6c9ac6782dbccc103b340c4d8a155cd07401eeaed98b  src/isnad-v8.db.gz
+          7d4ddd7c13724e32ad63fbddeae16f19239e9e833dc7ab990076bc7182c92000  src/hadith-v3.db.gz
+          SUMS
+          gunzip -k src/isnad-v8.db.gz src/hadith-v3.db.gz
+
+      - name: Build the pack
+        run: |
+          mkdir -p out
+          python3 -I .github/scripts/isnad_v9.py src/isnad-v8.db src/hadith-v3.db .github/scripts/kamal_fixes.tsv .github/scripts/isnad_restores.tsv out/isnad-v9.db out/isnad-report.txt
+          gzip -9 -n -c out/isnad-v9.db > out/isnad-v9.db.gz
+          cp .github/scripts/kamal_fixes.tsv .github/scripts/isnad_restores.tsv out/
+          cat > out/ISNAD-LICENSE.txt <<'TXT'
+          isnad-v9 is isnad-v8 (built from al-Mizzi's Tahdhib al-Kamal in the OpenITI corpus, https://github.com/OpenITI,
+          Creative Commons Attribution-NonCommercial-ShareAlike 4.0) with the heading corrections of kamal_fixes.tsv and
+          the links of isnad_restores.tsv. Shared under the same licence.
+          TXT
+          ( cd out && sha256sum isnad-v9.db.gz isnad-v9.db > SHA256SUMS.txt && cat SHA256SUMS.txt \
+            && stat -c '%n %s' isnad-v9.db.gz isnad-v9.db | tee SIZES.txt )
+
+      - name: Check the pack
+        run: |
+          python3 -I - <<'PY'
+          import sqlite3
+          a = sqlite3.connect("src/isnad-v8.db")
+          b = sqlite3.connect("out/isnad-v9.db")
+          la = a.execute("SELECT COUNT(*) FROM link").fetchone()[0]
+          lb = b.execute("SELECT COUNT(*) FROM link").fetchone()[0]
+          print(la, lb)
+          assert lb == la + 2, (la, lb)
+          ka = dict(a.execute("SELECT id, name FROM kamal"))
+          kb = dict(b.execute("SELECT id, name FROM kamal"))
+          changed = sorted(k for k in ka if ka[k] != kb[k])
+          print(changed)
+          assert changed == [566, 641, 1581, 4659, 4675], changed
+          assert b.execute("SELECT kamal FROM link WHERE hadith = 21922 AND pos = 4").fetchone()[0] == 4675
+          assert b.execute("SELECT kamal FROM link WHERE hadith = 22855 AND pos = 2").fetchone()[0] == 8374
+          PY
+
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin resources
+          git worktree add -q res origin/resources
+          empty=$(printf '' | sha256sum | cut -d' ' -f1)
+          tag=isnad-v9; dir=isnad/v9; name=isnad-v9.db.gz
+          if ! gh api "repos/${{ github.repository }}/releases/tags/$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Narrator links v9" \
+              --notes "Optional download of the Itqan app, built by .github/workflows/isnad-v9.yml. The app checks its SHA-256. This is not an app release."
+          fi
+          want=$(grep " $name\$" out/SHA256SUMS.txt | cut -d' ' -f1)
+          if got=$(curl -fsSL "https://github.com/${{ github.repository }}/releases/download/$tag/$name" 2>/dev/null | sha256sum | cut -d' ' -f1) \
+              && [ "$got" != "$empty" ] && [ "$got" != "$want" ]; then
+            echo "::error::$tag/$name is already published with other bytes; use a new name"; exit 1
+          fi
+          gh release upload "$tag" "out/$name" out/SHA256SUMS.txt out/SIZES.txt out/ISNAD-LICENSE.txt out/isnad-report.txt out/kamal_fixes.tsv out/isnad_restores.tsv --clobber
+          mkdir -p "res/$dir"
+          cp "out/$name" out/SHA256SUMS.txt out/SIZES.txt out/ISNAD-LICENSE.txt out/isnad-report.txt out/kamal_fixes.tsv out/isnad_restores.tsv "res/$dir/"
+          cd res
+          git add "$dir"
+          if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
+          git commit -q -m "Narrator links v9"
+          git push -q origin HEAD:resources

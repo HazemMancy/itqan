@@ -1,0 +1,8 @@
+# Corrections to al-Mizzi's headings (Tahdhib al-Kamal, OpenITI copy) where the digital copy misspells a name.
+# Each one is confirmed by the books named in its last column.
+# kamal_id	num	old	new	confirmed by
+4675	3653	عبيد الله بن عتبة بن مسعود الباهلي	عبيد الله بن عبد الله بن عتبة بن مسعود الهذلي	al-Mizzi's same heading (أخو عون بن عبد الله بن عتبة); Taqrib 4309; al-Kashif; Tuhfat al-Ashraf
+4659	3639	عبيد الله سعيد بن يحيى	عبيد الله بن سعيد بن يحيى	Taqrib 4296 (عبيد الله بن سعيد بن يحيى اليشكري); al-Kashif and Tahdhib al-Tahdhib (عبيد الله بن سعيد)
+566	533	أشهب بن عبد العزير	أشهب بن عبد العزيز	al-Mizzi elsewhere in the book (19 times); Tahdhib al-Tahdhib; al-Kashif; Taqrib
+1581	1483	حماد بن أبي سلميان	حماد بن أبي سليمان	al-Mizzi elsewhere in the book (82 times); Tahdhib al-Tahdhib; al-Kashif; Taqrib
+641	606	أيوب بن بشر بن كعب	أيوب بن بشير بن كعب	al-Mizzi's heading 7776 and elsewhere in the book; Tahdhib al-Tahdhib; al-Kashif; Taqrib 604
