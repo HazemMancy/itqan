@@ -1,4 +1,4 @@
-"""Distil Quran Muaalem (the teacher, ~600M weights) into a phone-sized student for Itqan: round 2.
+"""Distil Quran Muaalem (the teacher, ~600M weights) into a phone-sized student for Itqan (rounds 2 to 4; round 4 notes in kaggle_run.py).
 
 Teacher: the phoneme level of obadx/muaalem-model-v3_2 (Wav2Vec2-BERT encoder + Linear head), the original model in
 full precision (float32), loaded from Itqan's own copy in the prerelease "muaalem-src-v1" (made by the workflow
@@ -283,22 +283,154 @@ def _resample(x, n):
     return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x)
 
 
+def _gentle(x, lo, hi, order):
+    """A soft band like a real filter (a Butterworth curve of this order at lo and hi Hz), not a brick wall."""
+    n = len(x)
+    hz = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1.0)
+    g = 1.0 / np.sqrt(1.0 + (hz / hi) ** (2 * order))
+    if lo > 0:
+        g = g / np.sqrt(1.0 + (lo / hz) ** (2 * order))
+    return np.fft.irfft(np.fft.rfft(x) * g, n)
+
+
+def _mic_eq(x, rng):
+    """A microphone's own colour: a smooth gain curve of up to +-6 dB across 60 Hz..8 kHz."""
+    n = len(x)
+    hz = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1.0)
+    pts = np.log(np.geomspace(60, 8000, 8))
+    db = rng.uniform(-6, 6, len(pts))
+    g = 10 ** (np.interp(np.log(hz), pts, db) / 20)
+    return np.fft.irfft(np.fft.rfft(x) * g, n)
+
+
+def _agc(x, rng):
+    """A phone's automatic gain and compression: loud parts pulled down, quiet parts (and the noise) lifted."""
+    hop = SR // 100
+    n = len(x) // hop
+    if n < 3:
+        return x
+    rms = np.sqrt(np.mean(x[: n * hop].reshape(n, hop) ** 2, axis=1) + 1e-10)
+    k = max(1, int(rng.uniform(5, 40)))                        # 50..400 ms of attack and release
+    env = np.convolve(rms, np.ones(k) / k, mode="same")
+    ratio = rng.uniform(0.3, 0.8)                              # how much of the level difference is taken away
+    target = np.median(rms) + 1e-6
+    gain = np.clip((target / (env + 1e-6)) ** ratio, 0.1, 10.0)
+    g = np.interp(np.arange(len(x)), np.arange(n) * hop + hop // 2, gain)
+    return x * g
+
+
+def _soft_clip(x, rng):
+    """An overdriven input: the peaks squashed."""
+    drive = rng.uniform(1.5, 6.0)
+    peak = np.max(np.abs(x)) + 1e-9
+    return np.tanh(drive * x / peak) / np.tanh(drive) * peak
+
+
+_CODECS = None  # the speech codecs this machine's ffmpeg can encode, found once per process
+
+
+def _codecs():
+    """Each codec as (name, encode arguments); empty when ffmpeg is missing."""
+    global _CODECS
+    if _CODECS is not None:
+        return _CODECS
+    import shutil
+    import subprocess
+    _CODECS = []
+    if not shutil.which("ffmpeg"):
+        log("ffmpeg is missing: the phone codecs are skipped (the other phone changes stay)")
+        return _CODECS
+    try:
+        enc = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=30).stdout
+    except Exception:  # noqa: BLE001 - no codecs then
+        return _CODECS
+    have = {w.split()[1] for w in enc.splitlines() if len(w.split()) > 1}
+    if "libopus" in have:     # WhatsApp, Telegram and other internet calls and voice notes
+        _CODECS.append(("opus", lambda r: ["-c:a", "libopus", "-application", "voip", "-b:a",
+                                           "%dk" % int(r.choice([6, 8, 10, 12, 16, 24])), "-f", "ogg"]))
+    if "libopencore_amrnb" in have:  # mobile phone calls (GSM/3G)
+        _CODECS.append(("amr", lambda r: ["-ar", "8000", "-c:a", "libopencore_amrnb", "-b:a",
+                                          str(r.choice(["4.75k", "5.9k", "7.4k", "10.2k", "12.2k"])), "-f", "amr"]))
+    if "libgsm" in have:      # older phone calls
+        _CODECS.append(("gsm", lambda r: ["-ar", "8000", "-c:a", "libgsm", "-f", "gsm"]))
+    if "libmp3lame" in have:  # recordings shared as small MP3 files
+        _CODECS.append(("mp3", lambda r: ["-c:a", "libmp3lame", "-b:a", "%dk" % int(r.choice([16, 24, 32, 48])),
+                                          "-f", "mp3"]))
+    if "aac" in have:         # phone voice recorders (m4a)
+        _CODECS.append(("aac", lambda r: ["-c:a", "aac", "-b:a", "%dk" % int(r.choice([16, 24, 32, 48])),
+                                          "-f", "adts"]))
+    log("phone codecs from ffmpeg:", ", ".join(c for c, _ in _CODECS) or "none")
+    return _CODECS
+
+
+def _codec(x, rng):
+    """The audio through a real speech codec (encoded and decoded by ffmpeg), lined up again with the original."""
+    import subprocess
+    cs = _codecs()
+    if not cs:
+        return x
+    name, args = cs[int(rng.integers(len(cs)))]
+    peak = np.max(np.abs(x)) + 1e-9
+    raw = (x / peak * 0.9).astype(np.float32).tobytes()
+    base = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin"]
+    try:
+        enc = subprocess.run(base + ["-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0"] + args(rng) + ["pipe:1"],
+                             input=raw, capture_output=True, timeout=60, check=True).stdout
+        dec = subprocess.run(base + ["-i", "pipe:0", "-f", "f32le", "-ar", str(SR), "-ac", "1", "pipe:1"],
+                             input=enc, capture_output=True, timeout=60, check=True).stdout
+    except Exception:  # noqa: BLE001 - this clip keeps the audio it had
+        return x
+    y = np.frombuffer(dec, np.float32).astype(np.float64)
+    if len(y) < len(x) // 2:
+        return x
+    # The codec's delay: the lag (0..0.25 s) where the decoded audio best matches the original's first 3 s.
+    m = min(len(x), 3 * SR)
+    span = min(len(y), m + SR // 4)
+    c = np.fft.irfft(np.fft.rfft(y[:span], 2 * span) * np.conj(np.fft.rfft(x[:m], 2 * span)), 2 * span)
+    lag = int(np.argmax(c[: SR // 4 + 1]))
+    y = y[lag: lag + len(x)]
+    if len(y) < len(x):
+        y = np.concatenate([y, np.zeros(len(x) - len(y))])
+    return y * peak / 0.9
+
+
+def _phone_device(x, rng):
+    """One of the ways a phone takes the voice in: an old phone line, a real codec, or a small speaker's soft band."""
+    kind = rng.random()
+    if kind < 0.3:                                             # a phone line: 300-3400 Hz at 8 kHz, often mu-law
+        x = _band(x, rng.uniform(200, 400), rng.uniform(3000, 3700))
+        x = _resample(_resample(x, len(x) // 2), len(x))
+        if rng.random() < 0.6:
+            peak = np.max(np.abs(x)) + 1e-9
+            y = np.clip(x / peak, -1, 1)
+            mu = 255.0
+            q = np.round(np.sign(y) * np.log1p(mu * np.abs(y)) / np.log1p(mu) * 127) / 127
+            x = np.sign(q) * ((1 + mu) ** np.abs(q) - 1) / mu * peak
+    elif kind < 0.7:                                           # a call or a voice note: a real codec, often band-limited
+        if rng.random() < 0.6:
+            x = _gentle(x, rng.uniform(100, 400), rng.uniform(3000, 7000), int(rng.integers(1, 5)))
+        x = _codec(x, rng)
+    else:                                                      # a phone's speaker or microphone: a soft band
+        x = _gentle(x, rng.uniform(150, 450), rng.uniform(2800, 5000), int(rng.integers(1, 4)))
+    return x
+
+
 def augment(audio, lp, rng, voices, phone_p=0.35):
     """The recitation the student hears; [lp] (the teacher's frames on the clean audio) follows any change of speed."""
-    if rng.random() < 0.25:                                    # a quarter of the clips stay clean
+    if rng.random() < 0.2:                                     # a fifth of the clips stay clean
         return audio, lp
     x = audio.astype(np.float64)
     # A faster or slower reading with a higher or lower voice (resampling changes both, as another reciter would).
-    if rng.random() < 0.35:
+    if rng.random() < 0.4:
         r = rng.uniform(0.88, 1.12)                           # r > 1: faster and higher
         r = max(r, len(x) / MAX_AUDIO)                        # a slower reading must still fit the encoder (30 s)
         x = _resample(x, round(len(x) / r))
         n = max(1, int(round(lp.shape[0] / r)))
         lp = lp[np.clip(np.round(np.arange(n) * r).astype(int), 0, lp.shape[0] - 1)]
-    elif rng.random() < 0.12:                                  # a higher or lower voice at the same speed
+    if rng.random() < 0.15:                                    # and, apart from that, a higher or lower voice
         try:
             import librosa
-            x = librosa.effects.pitch_shift(x.astype(np.float32), sr=SR, n_steps=float(rng.uniform(-3, 3))).astype(np.float64)
+            x = librosa.effects.pitch_shift(x.astype(np.float32), sr=SR, n_steps=float(rng.uniform(-4, 4))).astype(np.float64)
         except Exception:  # noqa: BLE001 - librosa missing or failed: this change is skipped
             pass
     level = _rms(x)
@@ -333,20 +465,40 @@ def augment(audio, lp, rng, voices, phone_p=0.35):
             noise = _coloured(len(x), rng, {"white": 0, "pink": 1, "brown": 2}.get(kind, 1))
             snr = rng.uniform(0, 25)
         x = x + noise * (_rms(x) / _rms(noise)) / 10 ** (snr / 20)
-    # A phone line: about 300-3400 Hz at 8 kHz, often mu-law 8-bit.
+    # The phone: its microphone's colour, its gain control, then the line, codec or speaker band.
     if rng.random() < phone_p:
-        x = _band(x, rng.uniform(200, 400), rng.uniform(3000, 3700))
-        x = _resample(_resample(x, len(x) // 2), len(x))
-        if rng.random() < 0.6:
-            peak = np.max(np.abs(x)) + 1e-9
-            y = np.clip(x / peak, -1, 1)
-            mu = 255.0
-            q = np.round(np.sign(y) * np.log1p(mu * np.abs(y)) / np.log1p(mu) * 127) / 127
-            x = np.sign(q) * ((1 + mu) ** np.abs(q) - 1) / mu * peak
+        if rng.random() < 0.4:
+            x = _mic_eq(x, rng)
+        if rng.random() < 0.35:
+            x = _agc(x, rng)
+        x = _phone_device(x, rng)
+        if rng.random() < 0.4:                                 # hiss added after the phone (the line, the recorder)
+            hiss = _coloured(len(x), rng, int(rng.integers(0, 2)))
+            x = x + hiss * (_rms(x) / _rms(hiss)) / 10 ** (rng.uniform(15, 40) / 20)
     elif rng.random() < 0.2:                                   # a cheap microphone: no highs
         x = _band(x, 60, rng.uniform(3500, 7000))
+    elif rng.random() < 0.2:
+        x = _mic_eq(x, rng)
+    if rng.random() < 0.08:
+        x = _soft_clip(x, rng)
     # Quieter or louder.
     x = x * 10 ** (rng.uniform(-14, 6) / 20)
+    return np.clip(x, -1, 1).astype(np.float32), lp
+
+
+def phone_view(audio, lp, rng):
+    """The held-out phone check, the same every time for a seed: another voice pitch and speed, a soft phone band, a codec
+    where ffmpeg has one, and hiss. (Not the 144-clip test's own recipe, so the choice of checkpoint doesn't learn it.)"""
+    x = audio.astype(np.float64)
+    r = max(rng.uniform(0.92, 1.1), len(x) / MAX_AUDIO)
+    x = _resample(x, round(len(x) / r))
+    n = max(1, int(round(lp.shape[0] / r)))
+    lp = lp[np.clip(np.round(np.arange(n) * r).astype(int), 0, lp.shape[0] - 1)]
+    x = _gentle(x, rng.uniform(200, 400), rng.uniform(3000, 3800), int(rng.integers(1, 4)))
+    if rng.random() < 0.5:
+        x = _codec(x, rng)
+    hiss = _coloured(len(x), rng, 0)
+    x = x + hiss * (_rms(x) / _rms(hiss)) / 10 ** (rng.uniform(18, 30) / 20)
     return np.clip(x, -1, 1).astype(np.float32), lp
 
 
@@ -419,6 +571,8 @@ class Sync:
             return os.path.join(work, name)
         if name == "ckpt-last.pt":
             return os.path.join(work, "ckpt", "last.pt")
+        if name == "ckpt-best.pt":
+            return os.path.join(work, "ckpt", "best.pt")
         return None
 
     def pull(self, work):
@@ -430,6 +584,13 @@ class Sync:
             path = self.local(work, "ckpt-last.pt")
             if os.path.exists(path):
                 os.remove(path)  # the two can have the same size, so size alone can't tell which one is here
+        if "ckpt-best.pt.new" in have:  # the same for the best checkpoint
+            if "ckpt-best.pt" not in have or have["ckpt-best.pt.new"]["created_at"] > have["ckpt-best.pt"]["created_at"]:
+                have["ckpt-best.pt"] = have["ckpt-best.pt.new"]
+                path = self.local(work, "ckpt-best.pt")
+                if os.path.exists(path):
+                    os.remove(path)
+            del have["ckpt-best.pt.new"]
         n = 0
         for name, a in sorted(have.items()):
             path = self.local(work, name)
@@ -457,11 +618,12 @@ class Sync:
         """Uploads every work file the prerelease lacks or holds at another size, and those named in force."""
         have = self.assets()
         files = sorted(glob.glob(os.path.join(work, "shards", "shard-*.pt")))
-        files += [p for p in (os.path.join(work, "teacher-vocab.json"), os.path.join(work, "ckpt", "last.pt"))
-                  if os.path.exists(p)]
+        files += [p for p in (os.path.join(work, "teacher-vocab.json"), os.path.join(work, "ckpt", "last.pt"),
+                              os.path.join(work, "ckpt", "best.pt")) if os.path.exists(p)]
         up = self.release()["upload_url"].split("{")[0]
         for path in files:
-            name = "ckpt-last.pt" if path.endswith(os.path.join("ckpt", "last.pt")) else os.path.basename(path)
+            name = ("ckpt-last.pt" if path.endswith(os.path.join("ckpt", "last.pt")) else
+                    "ckpt-best.pt" if path.endswith(os.path.join("ckpt", "best.pt")) else os.path.basename(path))
             old = have.get(name)
             if old and old["size"] == os.path.getsize(path) and name not in force:
                 continue
@@ -567,12 +729,45 @@ def label(a, sync=None):
     return True
 
 
+_ARABIC_MARKS = set(chr(c) for c in list(range(0x0610, 0x061B)) + list(range(0x064B, 0x0660)) + [0x0670, 0x0640]
+                    + list(range(0x06D6, 0x06EE)))
+_ARABIC_DROP = set("اأإآٱءؤئىيوۥۦ ")
+
+
+def skeleton(text):
+    """The letters that the Uthmani and the plain spelling share: no marks, no alef, hamza, waw or ya forms, no spaces,
+    and ta marbuta as ta. Two spellings of one ayah give the same skeleton (a few other ayahs may too; they are left
+    out as well, which costs nothing)."""
+    return "".join("ت" if ch == "ة" else ch for ch in text if ch not in _ARABIC_MARKS and ch not in _ARABIC_DROP)
+
+
+def test_skeletons():
+    """The skeletons of the 24 ayahs of the 144-clip test (tools/student/fetch.py), so training never hears them and the
+    test stays fair. Empty when the files aren't next to this script."""
+    import re
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        src = open(os.path.join(here, "..", "tools", "student", "fetch.py"), encoding="utf-8").read()
+        ayahs = re.findall(r'"(\d+):(\d+)"', src[src.index("AYAHS"): src.index("]", src.index("AYAHS"))])
+        text = {}
+        for line in open(os.path.join(here, "..", "app", "src", "main", "assets", "quran", "quran-uthmani.txt"),
+                         encoding="utf-8"):
+            p = line.rstrip("\n").split("|")
+            if len(p) == 3:
+                text[(p[0], p[1])] = p[2]
+        out = {skeleton(text[a]) for a in ayahs if a in text}
+    except (OSError, ValueError):
+        out = set()
+    return out
+
+
 class Shards(torch.utils.data.IterableDataset):
     """Endless whole batches: clips of similar length together (less padding), each made harder by [augment]."""
 
     def __init__(self, files, fe, seed, blank, batch, aug=True, phone_p=0.35):
         self.files, self.fe, self.seed, self.blank, self.batch, self.aug = files, fe, seed, blank, batch, aug
         self.phone_p = phone_p
+        self.skip = test_skeletons()
 
     def __iter__(self):
         info = torch.utils.data.get_worker_info()
@@ -581,6 +776,7 @@ class Shards(torch.utils.data.IterableDataset):
         nrng = np.random.default_rng(rng.randrange(1 << 30))
         files = self.files[wid::nw] or self.files
         voices, pool = [], []
+        first, kept_out = True, 0
         while True:
             files = files[:]
             rng.shuffle(files)
@@ -588,6 +784,9 @@ class Shards(torch.utils.data.IterableDataset):
                 items = torch.load(f)
                 rng.shuffle(items)
                 for it in items:
+                    if self.skip and skeleton(it.get("text") or "") in self.skip:
+                        kept_out += first
+                        continue
                     audio = it["audio"].float().numpy() / 32767
                     lp = it["logp"].float()
                     x, lp = augment(audio, lp, nrng, voices, self.phone_p) if self.aug else (audio, lp)
@@ -605,6 +804,10 @@ class Shards(torch.utils.data.IterableDataset):
                                 yield collate(g, self.blank)
                             else:
                                 pool += g
+                if first:
+                    log("data worker %d, first shard: %d recitations of the 144-clip test's ayahs kept out of training "
+                        "(%d ayah texts to keep out)" % (wid, kept_out, len(self.skip)))
+                    first = False
 
 
 def collate(batch, blank):
@@ -658,11 +861,36 @@ def train(a, sync=None):
     if step >= a.steps:
         log("training already done:", step, "steps")
         return True
+    best_path = os.path.join(ck, "best.pt")
+    best = float("inf")
+    if os.path.exists(best_path):
+        best = torch.load(best_path, map_location="cpu").get("score", float("inf"))
+        log("best held-out score so far: %.2f" % best)
+
+    def check(st):
+        """The held-out check; a new best is saved as ckpt/best.pt (and uploaded) for the export."""
+        nonlocal best
+        if not hold:
+            return
+        r = evaluate(model, fe, hold, blank, device)
+        score = r[0] + r[1] + 2 * r[2]
+        if score < best:
+            best = score
+            torch.save({"model": model.state_dict(), "step": st, "score": score, "held_out": r}, best_path + ".tmp")
+            os.replace(best_path + ".tmp", best_path)
+            log("new best checkpoint at step %d (score %.2f)" % (st, score))
+            if sync:
+                sync.try_push(a.work, force=("ckpt-best.pt",))
+        else:
+            log("score %.2f; the best stays %.2f" % (score, best))
+
+    if a.eval_every and not os.path.exists(best_path) and step == a.phase_start:
+        check(step)  # the model this round starts from, so the round can only hand on something better
     sched = lambda st: schedule(st, a.steps, a.warmup, a.phase_start)
     scaler = torch.cuda.amp.GradScaler(enabled=device == "cuda")
     dl = torch.utils.data.DataLoader(Shards(train_files, fe, a.seed, blank, a.batch, aug=not a.no_augment,
                                             phone_p=a.phone_p),
-                                     batch_size=None, num_workers=2 if device == "cuda" else 0)
+                                     batch_size=None, num_workers=3 if device == "cuda" else 0)
     model.train()
     t0 = time.time()
     for mels, tl, lens in dl:
@@ -715,9 +943,11 @@ def train(a, sync=None):
         if stop:
             log("stopping before the session limit at step", step, "; run again to go on")
             return False
-        if a.eval_every and step % a.eval_every == 0 and hold:
-            evaluate(model, fe, hold, blank, device)
-    if hold:
+        if a.eval_every and step % a.eval_every == 0:
+            check(step)
+    if a.eval_every and step % a.eval_every != 0:
+        check(step)
+    elif not a.eval_every and hold:
         evaluate(model, fe, hold, blank, device)
     return True
 
@@ -744,18 +974,24 @@ def edits(a, b):
 
 @torch.no_grad()
 def evaluate(model, fe, files, blank, device):
-    """Phoneme difference from the teacher on clips it never trained on, clean and made harder (always the same way)."""
+    """Phoneme difference from the teacher on clips it never trained on: clean, made harder and through a phone (each the
+    same way every time). The checkpoint with the lowest clean + harder + 2 x phone becomes the one exported."""
     model.eval()
     res = []
-    for harder in (False, True):
-        rng = np.random.default_rng(12345)
+    for view in ("clean", "harder", "phone"):
+        rng = np.random.default_rng(12345 if view != "phone" else 777)
         e = n = 0
         voices = []
         for f in files:
             for it in torch.load(f)[:150]:
                 audio = it["audio"].float().numpy() / 32767
                 lp = it["logp"].float()
-                x, lp = augment(audio, lp, rng, voices) if harder else (audio, lp)
+                if view == "harder":
+                    x, lp = augment(audio, lp, rng, voices)
+                elif view == "phone":
+                    x, lp = phone_view(audio, lp, rng)
+                else:
+                    x = audio
                 voices.append(audio)
                 del voices[:-24]
                 s = greedy(model(app_mel(fe, x)[None].to(device))[0].argmax(-1).tolist(), blank)
@@ -763,7 +999,7 @@ def evaluate(model, fe, files, blank, device):
                 e += edits(s, t)
                 n += max(1, len(t))
         res.append(100.0 * e / n)
-    log("held-out phoneme difference from the teacher: clean %.2f%%, harder %.2f%%" % tuple(res))
+    log("held-out phoneme difference from the teacher: clean %.2f%%, harder %.2f%%, phone %.2f%%" % tuple(res))
     model.train()
     return res
 
@@ -771,9 +1007,12 @@ def evaluate(model, fe, files, blank, device):
 def export(a):
     tv = json.load(open(os.path.join(a.work, "teacher-vocab.json"), encoding="utf-8"))
     model, fe = load_student(len(tv["vocab"]))
-    s = torch.load(os.path.join(a.work, "ckpt", "last.pt"), map_location="cpu")
+    best = os.path.join(a.work, "ckpt", "best.pt")
+    s = torch.load(best if os.path.exists(best) else os.path.join(a.work, "ckpt", "last.pt"), map_location="cpu")
     model.load_state_dict(s["model"])
     model.eval()
+    log("exporting the checkpoint of step %d%s" % (s["step"], " (the best held-out score, %.2f)" % s["score"]
+                                                   if "score" in s else ""))
     out = os.path.join(a.work, "export")
     os.makedirs(out, exist_ok=True)
     fp32 = os.path.join(out, "student-fp32.onnx")
@@ -785,7 +1024,11 @@ def export(a):
     json.dump({"vocab": tv["vocab"], "blank": tv["blank"], "teacher": tv.get("teacher", ""),
                "input": "whisper log-mel [1, 80, frames] at 100 frames/s of the audio with 0.4 s of silence on each side "
                         "(as HarakatModel.kt), at most 3000 frames",
-               "frame_ms": 20, "lead_ms": 400, "step": s["step"], "recipe": "float32 teacher, noise and phone audio; phone share %.2f; continued from step %d" % (a.phone_p, a.phase_start)},
+               "frame_ms": 20, "lead_ms": 400, "step": s["step"], "held_out": s.get("held_out"),
+               "recipe": "float32 teacher; round 4 audio (noise, room, pitch, mic colour, gain control, phone line, "
+                         "real codecs %s); phone share %.2f; continued from step %d; the 144-clip test's ayahs kept out; "
+                         "best held-out checkpoint" % ("/".join(c for c, _ in _codecs()) or "none", a.phone_p,
+                                                       a.phase_start)},
               open(os.path.join(out, "student-vocab.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     import onnxruntime as ort
     sess = ort.InferenceSession(int8, providers=["CPUExecutionProvider"])
@@ -854,7 +1097,7 @@ def main():
     ap.add_argument("--warmup", type=int, default=500)
     ap.add_argument("--ctc-weight", type=float, default=0.3)
     ap.add_argument("--save-every", type=int, default=250)
-    ap.add_argument("--eval-every", type=int, default=4000)
+    ap.add_argument("--eval-every", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--init", help="a checkpoint to start the student from (when --work has none yet)")
     ap.add_argument("--no-augment", action="store_true", help="train on the clean recitation only")
@@ -869,7 +1112,7 @@ def main():
     ap.add_argument("--publish-tag", default=PUBLISH_TAG, help="the prerelease the publish stage uploads to")
     a = ap.parse_args()
     if a.smoke:
-        a.clips, a.shard_size, a.steps, a.batch, a.save_every, a.warmup, a.eval_every = 6, 3, 2, 2, 1, 1, 0
+        a.clips, a.shard_size, a.steps, a.batch, a.save_every, a.warmup, a.eval_every = 9, 3, 2, 2, 1, 1, 1
     if a.smoke:
         a.sync_every = 1
     os.makedirs(a.work, exist_ok=True)

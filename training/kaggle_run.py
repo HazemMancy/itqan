@@ -1,9 +1,14 @@
 """Training on Kaggle: one run of the notebook in training/kaggle.ipynb.
 
-Round 3 (now): goes on from round 2's finished model (step 24000, kept in the prerelease distill-work-v2 with the
-30,000 labelled recitations) for 24,000 more steps, with a fresh warm-up and a gentler learning rate, and with more of
-the clips passed through a phone line (round 2 lost most on phone audio). The first run keeps round 2's own checkpoint in
-that prerelease as ckpt-step24000.pt before going on. The model goes to the prerelease student-src-v3.
+Round 4 (now): goes on from round 3's finished model (step 48000, kept in the prerelease distill-work-v2) for 48,000
+more steps, with a fresh warm-up and a higher learning rate for the restart, on 50,000 labelled recitations (20,000 more
+than before; the first run labels them). What the student hears is much closer to a real phone: real speech codecs
+(Opus as in WhatsApp calls and voice notes, AMR and GSM as in phone calls, MP3, AAC) through ffmpeg, a phone's gain
+control, a microphone's colour, soft filters as real phones have, a higher or lower voice apart from the speed, and
+hiss after the phone; 70% of the clips pass through a phone. The 24 ayahs of the 144-clip test are kept out of training,
+so the test stays fair. Every 2,000 steps a fixed held-out check (clean, harder, phone) scores the model, and the best
+one is the model exported, not just the last. The first run keeps round 3's own checkpoint in the prerelease as
+ckpt-step48000.pt before going on. The model goes to the prerelease student-src-v4.
 
 Each run downloads what earlier runs finished from distill-work-v2, goes on, uploads the checkpoint as it goes, and
 stops by itself after 11 hours, before Kaggle's 12-hour limit. Run the notebook again (Save Version) until it says it
@@ -18,12 +23,14 @@ import sys
 
 REPO_URL = "https://github.com/HazemMancy/itqan"
 SYNC_TAG = "distill-work-v2"
-CLIPS = int(os.environ.get("ITQAN_CLIPS", "30000"))
-STEPS = int(os.environ.get("ITQAN_STEPS", "48000"))
-PHASE_START = int(os.environ.get("ITQAN_PHASE_START", "24000"))
-LR = os.environ.get("ITQAN_LR", "5e-5")
-PHONE_P = os.environ.get("ITQAN_PHONE_P", "0.5")
-PUBLISH_TAG = os.environ.get("ITQAN_PUBLISH_TAG", "student-src-v3")
+CLIPS = int(os.environ.get("ITQAN_CLIPS", "50000"))
+STEPS = int(os.environ.get("ITQAN_STEPS", "96000"))
+PHASE_START = int(os.environ.get("ITQAN_PHASE_START", "48000"))
+LR = os.environ.get("ITQAN_LR", "8e-5")
+WARMUP = os.environ.get("ITQAN_WARMUP", "1000")
+EVAL_EVERY = os.environ.get("ITQAN_EVAL_EVERY", "2000")
+PHONE_P = os.environ.get("ITQAN_PHONE_P", "0.7")
+PUBLISH_TAG = os.environ.get("ITQAN_PUBLISH_TAG", "student-src-v4")
 HOURS = float(os.environ.get("ITQAN_HOURS", "11"))
 BASE = "/tmp/itqan-kaggle"
 WORK = os.path.join(BASE, "work")
@@ -72,11 +79,18 @@ def main():
     subprocess.run([sys.executable, "-m", "pip", "uninstall", "-q", "-y", "gcsfs"], check=False)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers>=4.46", "datasets>=2.19,<4",
                     "safetensors", "onnx", "onnxruntime", "huggingface_hub", "soundfile", "librosa"], check=True)
+    if not shutil.which("ffmpeg"):  # the phone codecs need it; without it training goes on without them
+        subprocess.run("apt-get -qq update && apt-get -qq install -y ffmpeg", shell=True, check=False)
+    enc = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout \
+        if shutil.which("ffmpeg") else ""
+    print("ffmpeg codecs:", ", ".join(c for c in ("libopus", "libopencore_amrnb", "libgsm", "libmp3lame", "aac")
+                                       if " %s " % c in enc) or "none")
     env = dict(os.environ, GITHUB_TOKEN=tok)
     train = os.path.join(CODE, "training")
     run = subprocess.run([sys.executable, "distill.py", "all", "--work", WORK, "--clips", str(CLIPS), "--steps", str(STEPS),
                           "--sync", SYNC_TAG, "--stop-after", str(HOURS), "--phase-start", str(PHASE_START),
-                          "--lr", LR, "--phone-p", PHONE_P], cwd=train, env=env)
+                          "--lr", LR, "--warmup", WARMUP, "--eval-every", EVAL_EVERY, "--phone-p", PHONE_P],
+                         cwd=train, env=env)
     if run.returncode != 0:
         say("توقف التدريب بخطأ (انظر الرسائل أعلاه). ما تمّ محفوظ في المستودع؛ أرسل لي آخر الرسائل.",
             "Training stopped with an error (see above). What was done is saved in the repository.")
