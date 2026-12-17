@@ -7,7 +7,8 @@ import org.json.JSONObject
  * The Taqrib's death years written without their hundreds ("مات سنة ست وثلاثين"), read into numbers where that is
  * certain. Ibn Hajar's own rule (Taqrib, introduction) puts the 1st-2nd generations before 100, the 3rd-8th after
  * 100 and the 9th-12th after 200; a year read by that rule is kept only when al-Kashif, Tahdhib al-Tahdhib or Tahdhib
- * al-Kamal puts the same man's death in the same century. Years with their hundreds written out are read as written.
+ * al-Kamal puts the same man's death in the same century, or gives the whole year with the same units and tens (which
+ * also settles the men the rule misplaces). Years with their hundreds written out are read as written.
  * Everything else stays as written and is on the review sheet. Built by tools/rijal-years/taqrib_years.py into
  * assets/rijal/taqrib_years.json, for the narrator pack named in it.
  */

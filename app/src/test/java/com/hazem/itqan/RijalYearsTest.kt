@@ -35,6 +35,8 @@ class RijalYearsTest {
         assertEquals(listOf(101), HijriYears.explicit("مات سنة إحدى ومائة").map { it.value })
         assertTrue(HijriYears.explicit("مات سنة ست وثلاثين").isEmpty())
         assertTrue(HijriYears.explicit("مات سنة ثلاث أو أربع ومائة").isEmpty())
+        assertEquals(listOf(213), HijriYears.explicit("مات سنة ثلاث عشرة ومئتين أو نحوها").map { it.value })
+        assertEquals(listOf(227), HijriYears.explicit("قال البخاري: \"مات سنة سبع وعشرين ومائتين\". قلت").map { it.value })
         assertTrue(HijriYears.explicit("مات سنة بضع وعشرين ومائة").isEmpty())
         assertEquals(listOf(160, 218), HijriYears.explicit("ولد سنة ستين ومائة ومات سنة ثمان عشرة ومائتين").map { it.value })
     }
@@ -45,6 +47,12 @@ class RijalYearsTest {
         assertEquals(listOf(236), years.getValue(1).map { it.value })
         assertEquals(listOf(236), TaqribYears.check(years.getValue(1), "مات سنة ست وثلاثين").map { it.value })
         assertTrue(TaqribYears.check(years.getValue(1), "مات").isEmpty())
+        // Sa'id ibn Jubayr, 3rd generation, killed 95: al-Kashif's whole year, not the generation rule's 195.
+        assertEquals(listOf(95), years.getValue(2547).map { it.value })
+        // "مات سنة خمس وثمانين وقيل سنة ست": the second year keeps the first one's tens (186, not 206).
+        assertEquals(listOf(185, 186), years.getValue(7659).map { it.value })
+        // Ahmad ibn Hanbal, no generation in the pack: al-Kashif and Tahdhib al-Tahdhib give 241.
+        assertEquals(listOf(241), years.getValue(110).map { it.value })
         assertTrue(TaqribYears.parse(File("src/main/assets/rijal/taqrib_years.json").readText(), "rijal-v3.db").isEmpty())
     }
 

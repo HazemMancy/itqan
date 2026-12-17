@@ -5,7 +5,7 @@ package com.hazem.itqan.hadith
  * "(١٠١ هـ)" beside them. The book's own words are never changed.
  *
  * A number is only shown where the reading is certain: here that means a phrase whose hundreds are written out, and
- * that isn't the first half of "this year or that one". A year written without its hundreds ("سنة ست وثلاثين") is
+ * that isn't a bare unit whose tens come after "or" ("سنة سبع أو ثمان وثلاثين"). A year written without its hundreds ("سنة ست وثلاثين") is
  * left as written, except the Taqrib's, which the build checks against al-Kashif, Tahdhib al-Tahdhib and Tahdhib
  * al-Kamal ([TaqribYears]). The same reader in Python is tools/rijal-years/arnum.py; the unit test holds both to the
  * same answers.
@@ -39,7 +39,7 @@ object HijriYears {
 
     private val YEAR = Regex("""(?<!\S)(?:سنة|سنه)\s+""")
     private val TOKEN = Regex("""\S+""")
-    private val TRAIL = Regex("""[,،.:؛)(]+$""")
+    private val TRAIL = Regex("""[,،.:؛)("»”]+$""")
 
     private class Read(val value: Int, val next: Int, val hundreds: Boolean, val parts: List<String>)
 
@@ -91,7 +91,8 @@ object HijriYears {
             val r = read(words, 0) ?: continue
             val end = from + toks[r.next - 1].range.first + words[r.next - 1].length
             val after = words.getOrElse(r.next) { "" }
-            val certain = after !in OR && !(r.parts == listOf("u") && after in SAID)
+            // A bare unit before "or" / "it is said" ("سنة سبع أو ثمان وثلاثين") is half of a range whose tens come later.
+            val certain = !(r.parts == listOf("u") && (after in OR || after in SAID))
             out += Phrase(m.range.first, end, r.value, r.hundreds, certain)
         }
         return out
