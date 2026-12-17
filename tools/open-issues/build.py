@@ -27,7 +27,23 @@ def clean(s):
 FIELDS = ["id", "book", "place", "open", "sources_tried", "status", "next"]
 summary = []
 
+# Items closed since the list began: type, words found in the item's place and what is open, the release, how.
+CLOSED = []
+for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "closed.tsv"), encoding="utf-8"):
+    if line.startswith("#") or not line.strip():
+        continue
+    CLOSED.append((line.rstrip("\n").split("\t") + [""] * 4)[:4])
+closed = []
+
 def write(name, title_ar, title_en, items, big=False, note=""):
+    keep = []
+    for it in items:
+        hit = [c for c in CLOSED if c[0] == name and c[1] in clean(it.get("place", "") + " " + it.get("open", ""))]
+        if hit:
+            closed.append((name, hit[0][2]))
+        else:
+            keep.append(it)
+    items = keep
     fn = name + (".tsv.gz" if big else ".tsv")
     buf = io.StringIO()
     w = csv.writer(buf, delimiter="\t", lineterminator="\n", quoting=csv.QUOTE_NONE, escapechar="\\")
@@ -71,13 +87,13 @@ h, r = rows(R3, "أحاديث لم تُحسم")
 write("hadith-unsettled", "مواضع في نصوص الأحاديث لم تُحسم", "Hadith wordings not settled",
       [dict(book=x[0], place=f"hadith {x[1]}", open=f"{x[2]}: ours «{x[4]}» edition «{x[5]}»",
             sources_tried="two copies of the printed edition (see .github/scripts/hadith_editions.tsv) and a third copy",
-            status="our text kept", next="third copy of the printed edition") for x in r])
+            status="our text kept, shown with a mark and the printed word", next="third copy of the printed edition") for x in r])
 
 # 5. Corrections dropped after the re-check
 h, r = rows(R3, "تصحيحات تُركت بعد إعادة الفحص")
 write("hadith-dropped-fixes", "تصحيحات أحاديث تُركت بعد إعادة الفحص", "Hadith corrections left out after the re-check",
       [dict(book=x[0], place=f"hadith {x[1]}", open=f"ours «{x[3]}» edition «{x[4]}»", sources_tried=x[7],
-            status=f"our text kept: {x[6]}", next="decide each with the printed page") for x in r])
+            status=f"our text kept, shown with a mark and the printed word: {x[6]}", next="decide each with the printed page") for x in r])
 
 # 5b. Hadiths whose wording differs from the printed edition and that no earlier sheet listed
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -89,7 +105,7 @@ for line in open(os.path.join(HERE, "matn-print-diffs.tsv"), encoding="utf-8"):
     pd.append(dict(book=book, place=f"hadith {num}", open=f"ours | print: {diff}",
                    sources_tried=("the copy of the edition our text follows (ShamAY0033960)" if against == "maknaz"
                                   else "both copies of the printed edition in .github/scripts/hadith_editions.tsv"),
-                   status="our text shown, no mark", next="read the printed page; fix or confirm ours"))
+                   status="our text shown with a mark and the printed word", next="read the printed page; fix or confirm ours"))
 write("hadith-print-diffs", "أحاديث يخالف لفظها الطبعة المطبوعة ولم تكن في قائمة", "Hadiths whose wording differs from the printed edition, not listed before",
       pd, note="found by a fresh comparison on Dec 17; many are spelling only (ان لا / الا)")
 
@@ -148,7 +164,19 @@ md += [f"| | **المجموع** | **Total** | **{total}** | | |", "",
        "Each file lists one item per row: id, book, place, what is open, the sources already tried, the status in the app, and the next step.",
        "Files ending in .tsv.gz are gzip-compressed because they are long.", "",
        "Order of work: the Quran text first, then the wording of the hadiths (unsettled, dropped and newly found), then known bugs, then single readings and hidden links, then the audit steps, then narrator years, then tashkeel and the Shatibiyya links.", ""]
+used = {(c[0], c[1]) for c in CLOSED}
+for c in CLOSED:
+    assert sum(1 for n, r in closed if n == c[0]) >= 1, c
+md += ["## Closed", "", "| Release | Type | Closed |", "|---|---|---:|"]
+by = {}
+for n, r in closed:
+    by[(r, n)] = by.get((r, n), 0) + 1
+for (r, n), k in sorted(by.items()):
+    md.append(f"| {r} | {n} | {k} |")
+md.append("")
 open(os.path.join(out, "OPEN-ISSUES.md"), "w", encoding="utf-8").write("\n".join(md))
 for s in summary:
     print(s[2], s[1])
 print(total, "total")
+for (r, n), k in sorted(by.items()):
+    print("closed", r, n, k)

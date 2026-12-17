@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.7
+
+- The prayer counter in the notifications has a new look: the prayer's name and its adhan time, and beside them a coloured box with the counter. Before the adhan it counts down in red with a minus sign ("باقي على الأذان"); after the adhan it counts up in green with a plus sign ("مضى على الأذان"). The colours follow the phone's light or dark mode. On Android 16 the counter keeps the standard look of the status-bar chip.
+- Hadith wording: 620 open items (638 places in 566 hadiths) where Itqan's text differs from a copy of the printed edition and the difference is not settled yet now carry a small mark under the hadith. Tap it to see Itqan's word and the printed edition's word side by side. Itqan's text stays as it is until the place is checked on the printed page.
+- The Quran text outside the Mushaf page (recitation, search, the mistakes list, and the page shown while a Mushaf font is downloading) now shows the sakta sign ۜ in its five places (18:1, 36:52, 69:28, 75:27, 83:14), the sajda sign ۩ at the end of the 15 sajda ayahs, and the pause marks, after the words they follow, as the tafsir and copied ayahs already did. The words and what the recitation check listens for are unchanged. The line over the sajda word itself is not drawn yet (the font draws that mark as a small madda), so it stays on the open-issues list.
+- Narrator links (pack isnad-v9): five of al-Mizzi's headings that the digital copy of Tahdhib al-Kamal misspelled are corrected (عبيد الله بن عبد الله بن عتبة بن مسعود الهذلي، عبيد الله بن سعيد بن يحيى، أشهب بن عبد العزيز، حماد بن أبي سليمان، أيوب بن بشير بن كعب), each confirmed by the books named in kamal_fixes.tsv, and two links hidden in 1.9.3 are back (al-Tirmidhi 1750 and 2694), each confirmed by Tuhfat al-Ashraf. The pack downloads again once (about 8 MB).
+- Open issues: this release closes 4 (the sakta and sajda signs, and the two links) and adds 1 (the line over the sajda word); 76,978 stay open, none of them shown as confirmed.
+
 ## 1.9.6
 
 - The prayer place's name follows the app's language: a city chosen while the app was in English now shows in Arabic in the Arabic screens, the widget and the prayer notifications, and the other way round. A place set before this version gets both names the first time the Prayer tab opens.
