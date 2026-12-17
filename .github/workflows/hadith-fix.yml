@@ -1,7 +1,7 @@
-name: Hadith texts v2
+name: Hadith texts v3
 
-# Builds hadith-v2 (hadith-v1 with its texts corrected against the printed editions, see .github/scripts/hadith_fix.py and
-# hadith_fixes.tsv) and isnad-v7 (the narrator links of isnad-v6 moved to the same words of the corrected texts, see
+# Builds hadith-v3 (hadith-v1 with its texts corrected against the printed editions, see .github/scripts/hadith_fix.py and
+# hadith_fixes.tsv) and isnad-v8 (the narrator links of isnad-v6 moved to the same words of the corrected texts, see
 # .github/scripts/isnad_remap.py), and keeps two copies of each in this repository (a prerelease and the branch "resources").
 # Sources: hadith-v1 and isnad-v6, our own releases, checked by SHA-256. The editions compared are on the branch
 # "resources" under sources/openiti. A published file is never replaced: the run stops if one is already published with
@@ -10,7 +10,7 @@ name: Hadith texts v2
 on:
   workflow_dispatch:
   push:
-    branches: [build-hadith2]
+    branches: [build-hadith3]
 
 permissions:
   contents: write
@@ -44,43 +44,44 @@ jobs:
       - name: Build the packs
         run: |
           mkdir -p out
-          python3 -I .github/scripts/hadith_fix.py src/hadith-v1.db .github/scripts/hadith_fixes.tsv out/hadith-v2.db out/hadith-report.txt
-          python3 -I .github/scripts/isnad_remap.py src/isnad-v6.db src/hadith-v1.db out/hadith-v2.db out/isnad-v7.db out/isnad-report.txt
-          gzip -9 -n -c out/hadith-v2.db > out/hadith-v2.db.gz
-          gzip -9 -n -c out/isnad-v7.db > out/isnad-v7.db.gz
+          python3 -I .github/scripts/hadith_fix.py src/hadith-v1.db .github/scripts/hadith_fixes.tsv out/hadith-v3.db out/hadith-report.txt
+          python3 -I .github/scripts/isnad_remap.py src/isnad-v6.db src/hadith-v1.db out/hadith-v3.db out/isnad-v8.db out/isnad-report.txt
+          gzip -9 -n -c out/hadith-v3.db > out/hadith-v3.db.gz
+          gzip -9 -n -c out/isnad-v8.db > out/isnad-v8.db.gz
           cp .github/scripts/hadith_fixes.tsv .github/scripts/hadith_editions.tsv out/
           cat > out/HADITH-LICENSE.txt <<'TXT'
-          hadith-v2 is hadith-v1 (texts of github.com/fawazahmed0/hadith-api, The Unlicense) with the corrections listed in
-          hadith_fixes.tsv. The corrected words are read from copies of the printed editions in the OpenITI corpus
+          hadith-v3 is hadith-v1 (texts of github.com/fawazahmed0/hadith-api, The Unlicense) with the corrections listed in
+          hadith_fixes.tsv. Each correction was checked again in its own place, and narrator names against al-Mizzi's
+          Tuhfat al-Ashraf. The corrected words are read from copies of the printed editions in the OpenITI corpus
           (https://github.com/OpenITI), Creative Commons Attribution-NonCommercial-ShareAlike 4.0; hadith_editions.tsv names them.
           TXT
           cat > out/ISNAD-LICENSE.txt <<'TXT'
-          isnad-v7 is isnad-v6 (built from al-Mizzi's Tahdhib al-Kamal in the OpenITI corpus, https://github.com/OpenITI,
-          Creative Commons Attribution-NonCommercial-ShareAlike 4.0) with its links moved to the corrected texts of hadith-v2;
+          isnad-v8 is isnad-v6 (built from al-Mizzi's Tahdhib al-Kamal in the OpenITI corpus, https://github.com/OpenITI,
+          Creative Commons Attribution-NonCommercial-ShareAlike 4.0) with its links moved to the corrected texts of hadith-v3;
           links whose words were corrected are left out. Shared under the same licence.
           TXT
-          ( cd out && sha256sum hadith-v2.db.gz hadith-v2.db isnad-v7.db.gz isnad-v7.db > SHA256SUMS.txt && cat SHA256SUMS.txt \
-            && stat -c '%n %s' hadith-v2.db.gz hadith-v2.db isnad-v7.db.gz isnad-v7.db | tee SIZES.txt )
+          ( cd out && sha256sum hadith-v3.db.gz hadith-v3.db isnad-v8.db.gz isnad-v8.db > SHA256SUMS.txt && cat SHA256SUMS.txt \
+            && stat -c '%n %s' hadith-v3.db.gz hadith-v3.db isnad-v8.db.gz isnad-v8.db | tee SIZES.txt )
 
       - name: Check the packs
         run: |
           python3 -I - <<'PY'
           import sqlite3
           a = dict(sqlite3.connect("src/hadith-v1.db").execute("SELECT id, text FROM hadith"))
-          d = sqlite3.connect("out/hadith-v2.db")
+          d = sqlite3.connect("out/hadith-v3.db")
           b = dict(d.execute("SELECT id, text FROM hadith"))
           changed = sum(a[h] != b[h] for h in a)
           print(len(b), changed)
-          assert len(b) == 36104 and changed == 3103, (len(b), changed)
+          assert len(b) == 36104 and changed == 2938, (len(b), changed)
           assert not any("\ufffd" in t for t in b.values())
           assert "زملوني" in b[4]
           # the search index holds the corrected words
           assert d.execute("SELECT COUNT(*) FROM hadith_fts WHERE hadith_fts MATCH 'زملوني'").fetchone()[0] >= 1
           assert d.execute("SELECT COUNT(*) FROM hadith_fts_docsize").fetchone()[0] == 36104  # contentless: one row per text
-          i = sqlite3.connect("out/isnad-v7.db")
+          i = sqlite3.connect("out/isnad-v8.db")
           links = i.execute("SELECT COUNT(*) FROM link").fetchone()[0]
           print(links)
-          assert links == 285925, links
+          assert links == 286059, links
           PY
 
       - name: Publish
@@ -105,10 +106,10 @@ jobs:
             mkdir -p "res/$dir"
             cp "out/$name" out/SHA256SUMS.txt out/SIZES.txt "$@" "res/$dir/"
           }
-          publish hadith-v2 hadith/v2 hadith-v2.db.gz "Hadith texts v2" out/HADITH-LICENSE.txt out/hadith-report.txt out/hadith_fixes.tsv out/hadith_editions.tsv
-          publish isnad-v7 isnad/v7 isnad-v7.db.gz "Narrator links v7" out/ISNAD-LICENSE.txt out/isnad-report.txt
+          publish hadith-v3 hadith/v3 hadith-v3.db.gz "Hadith texts v3" out/HADITH-LICENSE.txt out/hadith-report.txt out/hadith_fixes.tsv out/hadith_editions.tsv
+          publish isnad-v8 isnad/v8 isnad-v8.db.gz "Narrator links v8" out/ISNAD-LICENSE.txt out/isnad-report.txt
           cd res
-          git add hadith/v2 isnad/v7
+          git add hadith/v3 isnad/v8
           if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
-          git commit -q -m "Hadith texts v2 and narrator links v7"
+          git commit -q -m "Hadith texts v3 and narrator links v8"
           git push -q origin HEAD:resources

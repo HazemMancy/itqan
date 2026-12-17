@@ -10,11 +10,18 @@
 # not changed here. Words the edition adds are written as it prints them, without vowels.
 # lost-letter rows repair the letters shown in v1 as the replacement character: lost-letter where all three copies agree on
 # the letter, lost-letter-context where the word was read from its context and the copies.
+# Every row was then checked again in its own place: after the change, the new words with up to three words on each side
+# must be found in the same hadith of both edition copies, and between the same neighbours the edition must not have our
+# old words. Rows that failed, deletions at the very start or end of a hadith (where the copies' hadith boundaries differ),
+# and rows read by hand as a misplaced match were left out. A word in braces that the edition lacks is removed with its braces.
+# Not changed either, because the edition copies may follow another manuscript: removing two or more of our words (a
+# narrator, a phrase) unless they are a repeat of the words beside them or the end of a name the edition writes shorter,
+# moving a phrase, or any change that makes a name point to another narrator or drops a middle part of a name, unless the
+# chains of al-Mizzi's Tuhfat al-Ashraf (both copies) read it the edition's way.
 # comma-in-name rows remove a comma that v1 puts inside a name (see hadith_fix.py for how they were chosen).
 # Positions count characters of the v1 text. start = end is an insertion after the word that ends there.
 # id	start	end	v1 text	new text	class	evidence
 4	431	431		زملوني	real	three copies
-74	0	10	حَدَّثَنَا		particle	three copies
 86	677	685	قَرِيبًا	قريب	real	three copies
 88	370	375	بِهَا		real	three copies
 98	333	343	النِّسَاءَ		real	three copies
@@ -22,7 +29,6 @@
 122	379	384	قَالَ		particle	three copies
 160	293	303	فَيُحْسِنُ	يحسن	real	three copies
 185	395	401	يَدَهُ		real	three copies
-186	492	516	أَدْخَلَ يَدَهُ فَغَسَلَ	غسل	real	three copies
 186	560	571	مَرَّتَيْنِ		real	three copies
 199	659	669	بِيَدَيْهِ	به	real	three copies
 240	737	742	إِذَا		real	three copies
@@ -35,18 +41,16 @@
 344	2258	2274	السَّطِيحَتَيْنِ	سطيحتين	real	three copies
 362	240	247	وَقَالَ	ويقال	real	three copies
 373	328	339	وَائْتُونِي	وأتوني	real	three copies
-377	607	619	قَرَأَ ثُمَّ		real	three copies
 401	686	700	فَلْيَتَحَرَّى	فليتحر	real	three copies
 401	740	749	يُسَلِّمْ	ليسلم	real	three copies
 423	306	314	حَوْلَهُ	معه	real	three copies
 449	156	160	أَنْ		particle	three copies
-459	389	397	قَبْرَهُ	قبرها	real	three copies
 460	122	130	أُنْزِلَ	أنزلت	real	three copies
 466	317	325	يُضِيآنِ	يضيئان	real	three copies
 512	279	283	قَدْ	لقد	real	three copies
 703	490	497	فَاتِنٌ	فاتنا	real	three copies
-722	274	282	إِلَيْهِ		real	three copies
-723	274	282	إِلَيْهِ		real	three copies
+722	273	283	{إِلَيْهِ}		real	three copies
+723	273	283	{إِلَيْهِ}		real	three copies
 731	486	495	ثَلاَثَةً	ثلاثا	real	three copies
 766	275	282	بِطُولِ	بطولى	real	three copies
 805	335	345	فَأَنْصَتَ	فأنصب	real	three copies
@@ -80,7 +84,6 @@
 1157	417	422	حَقٌّ	حقا	real	three copies
 1158	601	601		له	particle	three copies
 1163	281	288	ثَمَانَ	ثماني	real	three copies
-1165	208	225	سُنَّةَ الْفَجْرِ		real	three copies
 1204	62	62		السلولي	real	three copies
 1217	582	593	رَأَيْتُنِي	رأيت	real	three copies
 1228	257	261	بِمَ	بما	real	three copies
@@ -88,7 +91,7 @@
 1247	1391	1407	أَنْزَلَ الآيَةَ	أنزلها	real	three copies
 1248	399	414	نَزَلَ فَدَخَلَ	دخل	real	three copies
 1248	1391	1407	أَنْزَلَ الآيَةَ	أنزلها	real	three copies
-1321	287	295	إِلَيْهِ		real	three copies
+1321	286	296	{إِلَيْهِ}		real	three copies
 1325	150	157	أَنَّهُ		particle	three copies
 1331	528	537	عَلَيْهَا		real	three copies
 1353	997	1007	حَدَّثَنَا	حدثني	particle	three copies
@@ -99,17 +102,14 @@
 1404	57	62	ابْنِ	محمد بن	real	three copies
 1410	880	880		من الله	real	three copies
 1462	1748	1748		شياه	real	three copies
-1466	660	668	تُؤْخَذُ		real	three copies
+1466	659	669	{تُؤْخَذُ}		real	three copies
 1489	694	701	طَيِّئٍ	طيء	real	three copies
 1490	694	701	طَيِّئٍ	طيء	real	three copies
-1525	0	12	وَحَدَّثَنَا		particle	three copies
 1562	245	245		ذي	real	three copies
 1567	703	703		لله	real	three copies
 1630	260	268	عَلَيْهِ	عليها	real	three copies
 1671	403	411	فَخَرَحَ	فخرج	real	three copies
 1683	416	423	رَجُلاً		real	three copies
-1702	246	268	زَمَنَ الْحُدَيْبِيَةِ		real	three copies
-1703	246	268	زَمَنَ الْحُدَيْبِيَةِ		real	three copies
 1756	130	137	عَ��ْدِ	عَبْدِ	lost-letter	lost letter
 1770	681	689	تَطُوفِي	تطوفين	real	three copies
 1774	128	128		قال	particle	three copies
@@ -124,7 +124,7 @@
 1876	160	168	فَأَمَرَ	وأمر	real	three copies
 1898	382	389	أُمِّهِ	أبيه	real	three copies
 1935	318	318		غير	real	three copies
-1938	224	231	جُنُبًا		real	three copies
+1938	223	232	{جُنُبًا}		real	three copies
 1967	322	322		لا	real	three copies
 1986	387	387		كل	real	three copies
 1987	268	271	لِي		real	three copies
@@ -173,7 +173,6 @@
 2435	56	66	حَدَّثَنَا	حدثني	particle	three copies
 2437	348	357	حَوْلَهَا	حولا	real	three copies
 2439	350	360	تُعْتَرَفِ	تعرف	real	three copies
-2443	342	355	فَأُلْفِيَهَا		real	other copies
 2450	399	404	قَالَ	وقال	particle	three copies
 2453	292	292		يقول	particle	three copies
 2455	146	153	سَمِعَا	سمع	real	three copies
@@ -181,8 +180,6 @@
 2487	184	184		قال	particle	three copies
 2517	563	563		ذلك	real	three copies
 2518	563	563		ذلك	real	three copies
-2527	708	738	صلى الله عليه وسلم " شَاهِدُكَ	شاهداك	real	three copies
-2528	708	738	صلى الله عليه وسلم " شَاهِدُكَ	شاهداك	real	three copies
 2529	183	183		قال	particle	three copies
 2529	428	428		به	particle	three copies
 2535	312	312		مال	real	three copies
@@ -223,7 +220,6 @@
 2782	420	420		به	particle	three copies
 2784	542	547	وَلاَ	لا	real	three copies
 2849	323	346	فَأَنْزِلِ السَّكِينَةَ	فأنزلن سكينة	real	three copies
-2853	0	10	حَدَّثَنَا		particle	three copies
 2854	835	835		إلا آكلة الخضر	real	three copies
 2859	274	274		الناس	real	three copies
 2881	111	121	النَّبِيَّ	رسول الله	real	three copies
@@ -257,7 +253,6 @@
 3149	1023	1030	عَلَىَّ	عني	real	three copies
 3150	276	276		لقد	real	three copies
 3153	1394	1394		حدثنا	particle	three copies
-3153	1403	1414	الرَّحْمَنِ	الله	real	three copies
 3154	1048	1048		فقمت فقال رسول الله صلى الله عليه وسلم ما لك يا أبا قتادة فاقتصصت عليه القصة	real	three copies
 3154	1198	1198		لا	real	three copies
 3155	1061	1061		شيئا	real	three copies
@@ -268,17 +263,10 @@
 3177	1591	1591		منه	real	three copies
 3180	599	609	تَدْعُونِي	تدعونني	real	three copies
 3183	564	571	ثَمَانَ	ثماني	real	three copies
-3184	0	10	حَدَّثَنَا		particle	three copies
 3185	365	369	دَمٍ	دمه	real	three copies
 3185	671	684	أَتَحْلِفُونَ	تحلفون	real	three copies
 3194	642	653	فَعَلَى مَا	فعلام	real	three copies
-3205	215	222	يَقُولُ	قال	particle	three copies
-3205	292	306	وَتَكَذَّبَنِي	ويكذبني	real	three copies
 3207	235	242	كَانَتْ	وكانت	real	three copies
-3219	386	386		يعني رجلا	real	three copies
-3219	1501	1501		على	real	three copies
-3219	2274	2279	قَالَ	قيل	real	three copies
-3226	0	12	وَحَدَّثَنَا		particle	three copies
 3258	876	876		إلى	real	three copies
 3258	882	889	تُرَاهُ	أراه	real	three copies
 3259	189	189		قال	particle	three copies
@@ -286,7 +274,7 @@
 3272	400	403	فِي	من	real	three copies
 3279	778	787	وَتَنْهَى	وتنهانا	real	three copies
 3292	388	400	فَحُلُّوهُمْ	فخلوهم	real	three copies
-3295	226	236	اللَّهُمَّ		real	three copies
+3295	225	237	{اللَّهُمَّ}		real	three copies
 3300	124	124		عن	particle	three copies
 3316	322	328	ذَهَبَ	ذهبت	real	three copies
 3316	352	364	فَحُلُّوهُمْ	فخلوهم	real	three copies
@@ -325,7 +313,7 @@
 3451	769	775	عَيْنِ	العين	real	three copies
 3452	769	775	عَيْنِ	العين	real	three copies
 3459	782	796	إِلَى قَوْلِهِ	إن تعذبهم فإنهم عبادك وإن تغفر لهم فإنك أنت	real	three copies
-3470	174	185	الْمُصَلِّي		real	three copies
+3470	173	186	{الْمُصَلِّي}		real	three copies
 3478	225	234	بَيْنَمَا	بينا	real	three copies
 3487	205	212	فَقَالَ	فقالوا	real	three copies
 3488	208	208		آية	real	three copies
@@ -404,7 +392,6 @@
 3920	508	508		إذا	real	three copies
 3920	5055	5065	النِّطَاقِ	النطاقين	real	three copies
 3920	5617	5625	يَذْهَبُ	تذهب	real	three copies
-3921	5311	5321	هذه الآيات		real	other copies
 3926	1260	1260		وأبي بكر	real	three copies
 3926	3296	3302	حَاشَا	حاشى لله ما كان ليسلم قال أفرأيتم إن أسلم قالوا حاشى	real	three copies
 3942	122	122		بن الزبير	namepart	three copies
@@ -437,7 +424,6 @@
 4056	181	181		بن عازب	namepart	three copies
 4063	105	105		بن الأرت	namepart	three copies
 4069	807	811	لَكَ	لي	real	three copies
-4081	0	10	حَدَّثَنَا		particle	three copies
 4082	1167	1174	وَكَانَ	وكانت	real	three copies
 4088	407	407		بن عدي	namepart	three copies
 4088	1628	1628		أن	particle	three copies
@@ -482,13 +468,11 @@
 4250	778	783	بَلَى	بل	real	three copies
 4258	166	174	وَلَمَّا	لما	real	three copies
 4260	343	348	كُلُّ	أكل	real	three copies
-4260	473	487	وَالصَّاعَيْنِ		real	three copies
+4260	472	488	{وَالصَّاعَيْنِ}		real	three copies
 4261	343	348	كُلُّ	أكل	real	three copies
-4261	473	487	وَالصَّاعَيْنِ		real	three copies
+4261	472	488	{وَالصَّاعَيْنِ}		real	three copies
 4267	419	419		لك	real	three copies
 4267	634	634		بن أبي طالب رضي الله عنه	real	three copies
-4269	317	340	إِحْدَاهُنَّ فِي رَجَبٍ		real	three copies
-4270	317	340	إِحْدَاهُنَّ فِي رَجَبٍ		real	three copies
 4288	70	70		بن أبي عبيد	namepart	three copies
 4290	21	21		بن سعيد	namepart	three copies
 4290	1683	1688	قَالَ	فقال	particle	three copies
@@ -538,7 +522,6 @@
 4470	1635	1635		علمت	real	three copies
 4486	78	78		بن الحارث	namepart	three copies
 4490	408	408		لما يحييكم	real	three copies
-4492	1858	1885	الثَّالِثَةَ} ثُمَّ أَعُودُ		real	three copies
 4496	693	693		بإذن الله	real	three copies
 4512	342	356	إِلَى قَوْلِهِ	من شعائر الله فمن حج البيت أو اعتمر فلا جناح عليه	real	three copies
 4513	95	100	قَالَ		particle	three copies
@@ -562,7 +545,6 @@
 4604	142	147	ِلاَّ	إلا	real	three copies
 4607	400	400		تبتغون	real	three copies
 4612	465	465		عهد	real	three copies
-4622	0	10	حَدَّثَنَا		particle	three copies
 4639	649	665	يُسَيِّبُونَهُمْ	يسيبونها	real	three copies
 4641	851	851		وأنت على كل شيء شهيد	real	three copies
 4648	256	256		له إسحاق ويعقوب	real	three copies
@@ -582,14 +564,13 @@
 4694	662	662		والأنصار	real	three copies
 4700	533	544	افْتَعَلْتَ	افتعلك	real	three copies
 4701	809	809		ألا لعنة الله على الظالمين	real	three copies
-4704	0	7	وَقَالَ		particle	three copies
 4708	250	259	أَلْفَيَا	وألفيا	real	three copies
 4711	801	801		إذا	real	three copies
 4717	1785	1792	فُزِّعَ	فرغ	real	three copies
 4719	464	464		إذا دعاكم لما يحييكم	real	three copies
 4728	3019	3019		قط	real	three copies
 4731	266	266		كان	real	three copies
-4731	288	295	كَانُوا		real	three copies
+4731	287	296	{كَانُوا}		real	three copies
 4734	262	262		يا فلان اشفع	real	three copies
 4740	657	657		وفجرنا خلالهما نهرا يقول بينهما	real	three copies
 4741	1458	1465	جَاوَزَ	جاوزا	real	three copies
@@ -605,8 +586,6 @@
 4781	241	244	لاَ	ولا	real	three copies
 4801	413	413		لا	real	three copies
 4808	218	218		بنت جحش رضي الله عنها	real	three copies
-4810	382	382		ويسلمن عليه	real	three copies
-4810	401	423	وَيُسَلِّمْنَ عَلَيْهِ		real	three copies
 4812	581	581		له	particle	three copies
 4820	224	229	ابْنِ	يونس بن	real	three copies
 4840	812	821	تَعُودُوا	تعودون	real	three copies
@@ -687,7 +666,6 @@
 5161	795	795		أن تنكحوهن	real	three copies
 5162	95	95		بن سعد رضي الله عنه	real	three copies
 5162	464	471	عِنْدِي		real	three copies
-5167	213	221	لَسِحْرً		real	other copies
 5177	19	19		بن أبي المغراء	namepart	three copies
 5178	49	54	ابْنُ	عبد الله بن	real	three copies
 5179	171	171		سنين	real	three copies
@@ -807,7 +785,6 @@
 6020	256	256		قلت	real	three copies
 6020	266	271	قَالَ		particle	three copies
 6048	156	166	حَدَّثَنَا	ح وحدثنا	particle	three copies
-6069	0	10	حَدَّثَنَا		particle	three copies
 6074	326	335	كَبِيرَةٍ	كبير	real	three copies
 6087	11	16	ابْنُ	يحيى بن	real	three copies
 6088	329	341	الْمَجَانَةِ	المجاهرة	real	three copies
@@ -830,7 +807,6 @@
 6255	441	449	خَرَجَتْ	فخرجت	real	three copies
 6260	923	923		بن خصيفة	namepart	three copies
 6270	127	127		بن كعب	namepart	three copies
-6282	256	256		حق الله على العباد قلت لا قال	real	three copies
 6283	150	150		قال	particle	three copies
 6296	476	476		إلي	real	three copies
 6300	595	600	إِذَا	فإذا	real	three copies
@@ -872,7 +848,6 @@
 6442	1075	1082	الَّذِي	كالذي	real	three copies
 6448	221	221		بن عفان	namepart	three copies
 6467	785	785		يا	real	three copies
-6483	0	10	حَدَّثَنَا		particle	three copies
 6485	108	108		الليثي	real	three copies
 6485	129	129		الخدري	real	three copies
 6496	136	136		الخدري	real	three copies
@@ -911,7 +886,6 @@
 6627	478	491	وَيُكَذِّبُهُ	أو يكذبه	real	three copies
 6629	403	410	قَدَّرَ	قدره	real	three copies
 6639	150	150		به	particle	three copies
-6640	0	7	فَقَالَ		particle	three copies
 6648	437	446	وَائْذَنْ	وأذن	real	three copies
 6649	437	446	وَائْذَنْ	وأذن	real	three copies
 6662	397	405	أَثَرَةٍ	أثارة	real	three copies
@@ -965,8 +939,6 @@
 6915	967	967		أحدا	real	three copies
 6917	348	352	أَنْ	أنك	real	three copies
 6919	308	316	الْحَبَّ	الحبة	real	three copies
-6921	293	327	فَقَالَ ائْتِ مَنْ يَشْهَدُ مَعَكَ		real	three copies
-6922	293	327	فَقَالَ ائْتِ مَنْ يَشْهَدُ مَعَكَ		real	three copies
 6923	160	167	وَقَالَ	فقال	particle	three copies
 6924	160	167	وَقَالَ	فقال	particle	three copies
 6927	293	304	قَتَلَتْهَا	فقتلتها	real	three copies
@@ -994,7 +966,6 @@
 7001	213	213		الصادقة	real	three copies
 7026	186	186		أنه	particle	three copies
 7028	253	253		من	real	three copies
-7030	371	380	مُحَمَّدٌ	أبو عبد الله	real	three copies
 7034	352	352		وما كان من النبوة فإنه لا يكذب	real	three copies
 7045	801	810	يُقْبِلاَ	يقبلان	real	three copies
 7046	801	810	يُقْبِلاَ	يقبلان	real	three copies
@@ -1002,7 +973,6 @@
 7059	770	770		صورة	real	three copies
 7059	808	818	حَدَّثَنِي	حدثنا	particle	three copies
 7060	228	228		إن	particle	three copies
-7063	0	10	حَدَّثَنِي		particle	three copies
 7063	796	803	اعْبُرْ	اعبرها	real	three copies
 7063	1188	1188		به	particle	three copies
 7064	2899	2905	نَوْرِ	لون	real	three copies
@@ -1043,7 +1013,6 @@
 7224	283	288	قَالَ	فقال	particle	three copies
 7232	162	169	عَلَىَّ	علينا	real	three copies
 7232	365	365		فذهبت	real	three copies
-7241	640	676	مِرْمَاةٌ مَا بَيْنَ ظِلْفِ الشَّاةِ	بن كعب بن مالك أن عبد الله بن كعب بن مالك وكان قائد كعب	real	three copies
 7244	216	226	لأُقَاتِلُ	أقاتل	real	three copies
 7245	227	227		علي	real	three copies
 7263	131	131		بن الحويرث	namepart	three copies
@@ -1105,7 +1074,6 @@
 7534	2090	2090		به	particle	three copies
 7549	334	334		مخافة	real	three copies
 7549	615	615		يلق أثاما يضاعف له العذاب	real	three copies
-7554	371	394	أَبِي هُرَيْرَةَ،} عَنِ		real	three copies
 7560	471	476	عَلَى	إلى	real	three copies
 7562	708	708		عصبة منكم	real	three copies
 7572	486	499	ف��قَذِرْتُهُ	فقَذِرْتُهُ	lost-letter	lost letter
@@ -1174,7 +1142,6 @@
 10509	517	523	عَشْرَ	عشرة	real	three copies
 10529	226	240	أَنَّحَدَّثَهُ	أن أباه حدثه	real	three copies
 10573	105	120	أَنَّأَخْبَرَهُ	أن عبيد الله بن عبد الله بن عمر أخبره	real	three copies
-10687	333	338	إِذًا		real	other copies
 10694	400	414	لَتُعْطِينِيهِ	لتعطينه	real	three copies
 10788	333	343	نَقْرَأُهُ	نقرؤه	real	three copies
 10797	1275	1283	يُخْبَطَ	تخبط	real	three copies
@@ -1189,7 +1156,6 @@
 10971	25	25		حدثنا أبي	particle	three copies
 11045	102	113	أَخْبَرَنَا	أخبرني	particle	three copies
 11047	110	124	أَنَّحَدَّثَهُ	أن محمد بن شهاب كتب يذكر أن عروة حدثه	real	three copies
-11081	168	180	عَنْ أَبِيهِ		real	three copies
 11084	236	244	أَنَّصلى	أن رسول الله صلى	real	three copies
 11095	547	552	إِذًا	إذن	real	three copies
 11151	356	364	أَنْلَهُ	أن أسأله هيبة له	real	three copies
@@ -1200,10 +1166,7 @@
 11229	272	283	شُرَكَاؤُهُ	شركاءه	real	three copies
 11253	216	226	نَقْرَأُهُ	نقرؤه	real	three copies
 11303	336	345	يُئْوُوهُ	يؤووه	real	three copies
-11319	107	122	عَنِ النَّبِيِّ	قال كان لرسول الله	real	three copies
-11370	0	12	وَحَدَّثَنَا		particle	three copies
 11386	56	56		أبي	particle	three copies
-11417	220	225	أَبِي	بن	real	three copies
 11436	244	253	أَنَّوسلم	أن النبي صلى الله عليه وسلم	real	three copies
 11441	118	120	لا		real	three copies
 11543	978	989	الْفِ��َّةُ	الْفِضَّةُ	lost-letter	lost letter
@@ -1211,14 +1174,11 @@
 11589	110	124	أَنَّحَدَّثَهُ	أن أباه حدثه	real	three copies
 11622	116	116		حديث	real	three copies
 11717	501	508	تَعَالَ	تعالى	real	three copies
-11788	0	12	وَحَدَّثَنَا		particle	three copies
 11805	138	142	بْنُ		namepart	three copies
 11831	379	387	الزَّانِ	الزاني	real	three copies
-11875	0	12	وَحَدَّثَنَا		particle	three copies
 11884	773	787	فَاشْتَدَدْنَا	واشتددنا	real	three copies
 11911	110	119	أَنَّوسلم	أن النبي صلى الله عليه وسلم	real	three copies
 11954	617	624	فَقَالَ	قال	particle	three copies
-11967	0	12	وَحَدَّثَنَا		particle	three copies
 12015	353	353		اثني عشر بعيرا	real	three copies
 12035	2412	2417	فِيهِ	فيها	real	three copies
 12036	244	252	أَنَّصلى	أن فاطمة والعباس أتيا أبا بكر يلتمسان ميراثهما من رسول الله صلى	real	three copies
@@ -1226,7 +1186,6 @@
 12047	235	244	أَنَّالله	أن يهود بني النضير وقريظة حاربوا رسول الله صلى الله	real	three copies
 12062	1586	1591	مِن��	مِن	lost-letter-context	lost letter
 12076	1168	1168		وشيبة	real	three copies
-12089	0	12	وَحَدَّثَنَا		particle	three copies
 12121	418	418		وقال	particle	three copies
 12123	999	1014	فَحَصَرْنَاهُمْ	فحاصرناهم	real	three copies
 12133	8500	8513	حَلَّيْتُهُمْ	حلأتهم	real	three copies
@@ -1236,7 +1195,6 @@
 12186	243	254	أَنَّإِنِّي	أن عبيد الله بن زياد دخل على معقل بن يسار في مرضه فقال له معقل إني	real	three copies
 12220	246	255	أَنَّعليه	أن رسول الله صلى الله عليه	real	three copies
 12262	330	335	أَلاَ	أن لا	real	three copies
-12363	0	12	وَحَدَّثَنَا		particle	three copies
 12397	216	223	أَبِيكَ	أخيك	real	three copies
 12399	193	198	بِمَا	بم	real	three copies
 12404	370	379	أُعَانِهِ	أعانيه	real	three copies
@@ -1245,7 +1203,6 @@
 12558	699	712	وَيَحْمِلُونَ	ويجملون	real	three copies
 12586	324	334	اكْفَأْهَا	اكفئها	real	three copies
 12594	354	361	فَنَهَا	فنهاه	real	three copies
-12681	92	92		بن	namepart	three copies
 12702	101	112	أَخْبَرَنَا	أخبرني	particle	three copies
 12751	115	130	أَنَّحَدَّثَاهُ	أن عبد الرحمن بن كعب بن مالك وعبد الله بن كعب حدثاه	real	three copies
 12775	114	128	أَنَّحَدَّثَهُ	أن يعقوب بن عبد الله بن أبي طلحة الأنصاري حدثه	real	three copies
@@ -1255,7 +1212,6 @@
 12961	81	81		عن أبيه	real	three copies
 12969	11	21	إِسْح��اقُ	إِسْحاقُ	lost-letter-context	lost letter
 12970	11	21	إِسْح��اقُ	إِسْحاقُ	lost-letter-context	lost letter
-12988	0	12	وَحَدَّثَنَا		particle	three copies
 12999	374	385	جَوْنِيَّةٌ	حويتية	real	three copies
 13011	372	389	أَنَّحَدِيثِهِمَا	أن وكيعا وشعبة في حديثهما	real	three copies
 13082	475	486	تَنْظُرُنِي	تنتظرني	real	three copies
@@ -1267,7 +1223,6 @@
 13148	55	59	عَنْ	حدثنا	particle	three copies
 13152	57	67	حَدَّثَنَا	وحدثنا	particle	three copies
 13152	158	168	حَدَّثَنِي	وحدثني	particle	three copies
-13213	0	12	وَحَدَّثَنَا		particle	three copies
 13214	442	453	سَقَيْت��هُ	سَقَيْتهُ	lost-letter	lost letter
 13331	81	93	وَحَدَّثَنَا	وحدثني	particle	three copies
 13565	103	118	أَنَّأَخْبَرَهُ	أن أبا سلمة بن عبد الرحمن أخبره	real	three copies
@@ -1287,16 +1242,13 @@
 13879	218	223	قَالَ	وقال	particle	three copies
 13893	26	34	رَافِ��ٍ	رَافِعٍ	lost-letter	lost letter
 13935	239	239		الناس	real	three copies
-13960	0	10	حَدَّثَنَا		particle	three copies
 14059	505	512	وَادْعُ	فادع	real	three copies
-14083	0	10	حَدَّثَنَا		particle	three copies
 14097	299	299		يدعه	real	three copies
 14110	408	417	تُرَمِّمُ	ترمرم	real	three copies
 14124	500	515	أَنَّأَخْبَرَهُ	أن عروة بن الزبير أخبره	real	three copies
 14188	188	194	يُلِدَ	يولد	real	three copies
 14227	239	250	أَنَّحَمَلَ	أن عبد الله بن عمرو مار بنا إلى الحج فالقه فسائله فإنه قد حمل	real	three copies
 14265	111	120	أَنَّعليه	أن رسول الله صلى الله عليه	real	three copies
-14320	326	334	مُئْوِيَ		real	other copies
 14412	848	857	وَاعْمَلْ	اعمل	real	three copies
 14427	356	356		ذلك	real	three copies
 14427	362	368	ذَلِكَ		real	three copies
@@ -1306,7 +1258,6 @@
 14476	293	304	سَمَوَاتِهِ	سماواته	real	three copies
 14477	292	303	سَمَوَاتِهِ	سماواته	real	three copies
 14478	714	719	وَفِي	في	real	three copies
-14490	0	11	أَخْبَرَنَا		particle	other copies
 14518	377	390	وَتَصْرَعُهَا	تصرعها	real	three copies
 14557	71	81	حَدَّثَنَا	حدثني	particle	three copies
 14575	533	544	يُلْهَمُونَ	تلهمون	real	three copies
@@ -1335,13 +1286,9 @@
 17104	976	981	��َنْ	أَنْ	lost-letter-context	lost letter
 17379	244	251	يَوْ��ِ	يَوْمِ	lost-letter	lost letter
 17645	390	397	مِنْ��ُ	مِنْهُ	lost-letter	lost letter
-17860	197	205	عَقَدَتْ	عاقدت	real	three copies
-17861	216	224	عَقَدَتْ	عاقدت	real	three copies
 17953	590	599	يَنْ��ِلُ	يَنْزِلُ	lost-letter	lost letter
 18154	215	223	اللّ��هِ	اللّهِ	lost-letter	lost letter
 18500	118	123	ع��نْ	عنْ	lost-letter	lost letter
-18920	309	323	فَلْيَفْرَحُوا	فلتفرحوا	real	three copies
-18934	234	242	يَحْسَبُ	أيحسب	real	three copies
 19847	99	109	عَائ��شَةَ	عَائشَةَ	lost-letter	lost letter
 20224	393	398	هَذَا		real	other copies
 20258	212	222	حَدَّثَنَا	وحدثنا	particle	three copies
@@ -1351,9 +1298,6 @@
 20343	524	532	يَقْرَإِ	تقرأ	real	three copies
 20359	593	602	عَلَيْ��ِ	عَلَيْهِ	lost-letter	lost letter
 20370	267	274	بِلاَلٌ		real	three copies
-20415	1009	1022	قَالَ عَلِيُّ	والصحيح ما روى عبيد الله	real	three copies
-20415	1028	1086	الْمَدِينِيِّ حَدِيثُ حَمَّادِ بْنِ سَلَمَةَ عَنْ أَيُّوبَ	عمر وغيره	real	three copies
-20415	1118	1122	عَنِ	أن	particle	three copies
 20514	1667	1676	��ُلُّهَا	كُلُّهَا	lost-letter	lost letter
 20519	736	742	قَدْرَ		real	three copies
 20520	1225	1234	الطُّوَلِ	الطوال	real	three copies
@@ -1367,7 +1311,6 @@
 20773	476	484	رَكْعَةً		real	three copies
 20775	85	92	عَمَّنْ	عن من	real	three copies
 20827	305	317	عَلَى ذَلِكَ	كذلك	real	three copies
-20827	920	949	النَّبِيُّ صلى الله عليه وسلم		real	three copies
 20827	1416	1423	فَقَالَ	قال	particle	three copies
 20830	287	287		كل	real	three copies
 20830	543	550	أُمِّهِ	أبيه	real	other copies
@@ -1385,7 +1328,6 @@
 20916	114	126	بْنِ مَالِكٍ		namepart	three copies
 20921	250	262	الْخُدْرِيِّ		real	three copies
 20922	657	657		إلا	real	three copies
-20945	650	666	هَذَا الْحَدِيثَ		real	three copies
 20948	223	230	صِيَامِ		real	three copies
 20960	164	178	الزِّمَّانِيِّ		real	three copies
 20962	277	284	فَقَالَ	قال	particle	three copies
@@ -1403,7 +1345,6 @@
 21016	530	546	بْنِ الْخَطَّابِ		namepart	three copies
 21017	1030	1042	بْنُ سَعِيدٍ		namepart	three copies
 21018	22	34	بْنُ سَعِيدٍ		namepart	three copies
-21021	480	484	هُوَ		real	three copies
 21023	331	339	ثَلاَثًا	ثلاثة	real	three copies
 21023	1043	1046	لاَ	لم	real	three copies
 21033	1390	1393	فِي		real	three copies
@@ -1426,7 +1367,6 @@
 21185	610	628	قَالَ أَبُو عِيسَى		particle	three copies
 21194	250	257	أَحَدًا		real	three copies
 21198	1649	1657	يُنْقَصُ	يقصر	real	three copies
-21201	1083	1098	بَأْسَ أَنْ لاَ		real	three copies
 21203	492	509	الصِّفَاقُ لَيْسَ	الصفاء وليس	real	three copies
 21208	68	79	الأَسَدِيُّ		real	three copies
 21212	784	789	ألَّا	ولا	real	three copies
@@ -1447,11 +1387,8 @@
 21270	437	441	لَهُ		particle	three copies
 21274	476	483	حَدِيثٌ		real	three copies
 21276	419	428	سُفْيَانَ		real	three copies
-21278	0	10	حَدَّثَنَا		particle	three copies
 21283	324	329	آنَتْ	أتت	real	three copies
 21285	125	138	الأَسْلَمِيِّ		real	three copies
-21292	519	528	فَرَوَاهُ	ورواه	real	three copies
-21292	577	605	عَبْدِ اللَّهِ بْنِ هُرْمُزَ	أبي هريرة	real	three copies
 21295	392	400	وَأَنَسٍ		real	three copies
 21302	82	94	بْنِ مَالِكٍ		namepart	three copies
 21305	696	699	لاَ		real	three copies
@@ -1459,7 +1396,6 @@
 21313	1042	1048	اتّقوا	واتقوا	real	three copies
 21313	1710	1716	بَعْضُ		real	three copies
 21316	357	369	وَقَدْ رَوَى	رواه	real	three copies
-21316	379	420	وَسُفْيَانُ الثَّوْرِيُّ هَذَا الْحَدِيثَ	والثوري	real	three copies
 21320	279	297	قَالَ أَبُو عِيسَى		particle	other copies
 21322	1159	1173	وَتَزَوَّجَهَا	فتزوجها	real	three copies
 21325	296	304	فَذَلِكَ	فذاك	real	three copies
@@ -1469,8 +1405,6 @@
 21339	297	303	إِنِّي		real	three copies
 21344	797	802	فَلاَ	ولا	real	three copies
 21345	414	418	لَمْ	فلم	real	three copies
-21347	147	165	هُوَ ابْنُ يَحْيَى		real	three copies
-21359	804	827	الصَّلاَةُ وَالسَّلاَمُ	وسلم	real	three copies
 21372	820	826	أَلاَّ	فلا	real	three copies
 21377	844	855	الْقَطَّانُ		real	three copies
 21378	1024	1030	لِمَنِ	من	real	three copies
@@ -1493,13 +1427,10 @@
 21469	217	227	خُطْبَتِهِ	الخطبة	real	three copies
 21470	269	273	هُوَ	فهو	real	three copies
 21488	483	490	بَعْض��	بَعْض	lost-letter	lost letter
-21500	331	345	وَلاَ يَحْمِلْ		real	three copies
 21512	391	398	أَنَّهُ		particle	three copies
 21514	1078	1090	الثَّوْرِيِّ		real	three copies
 21522	20	34	بْنُ مُحَمَّدٍ		namepart	three copies
 21523	690	690		فيه	real	three copies
-21527	179	193	بْنِ مُحَمَّدِ		namepart	three copies
-21528	147	159	مُعَاذٍ عَنْ		real	three copies
 21551	1056	1062	فَهِيَ	فهو	real	three copies
 21552	291	298	رَوَاهُ	روى	real	three copies
 21567	838	838		يعني	real	three copies
@@ -1523,8 +1454,6 @@
 21662	169	180	بْنِ عُمَرَ		namepart	three copies
 21670	783	790	وَقَالَ	فقال	particle	three copies
 21699	650	657	لأَحَدٍ		real	three copies
-21704	11	25	أَبُو سَلَمَةَ		real	three copies
-21705	422	445	عِنْدَ أَهْلِ الْعِلْمِ		real	three copies
 21720	327	327		الحديث	real	three copies
 21723	1066	1072	وَمَنْ	فمن	real	three copies
 21733	324	331	اقْضِهِ	اقض	real	three copies
@@ -1534,16 +1463,13 @@
 21739	327	332	قَالَ		particle	three copies
 21742	217	230	وَأَعْلَمُوهُ	وكلموه	real	three copies
 21742	600	604	أَنْ		particle	three copies
-21746	29	29		بن عمر	namepart	three copies
 21747	596	601	قَالَ		particle	three copies
 21751	545	550	قَالَ		particle	three copies
-21751	1052	1126	قَالَ مُحَمَّدٌ وَحَدِيثُ حَمْزَةَ بْنِ عَمْرٍو فِي هَذَا الْبَابِ صَحِيحٌ		real	other copies
 21753	81	101	بْنِ أَبِي عَرُوبَةَ		namepart	three copies
 21756	212	220	إِلَيْهِ	له	real	three copies
 21756	230	236	مِنْهُ		real	three copies
 21756	294	299	قَالَ		particle	three copies
 21756	372	382	هُوَ ابْنُ	بن	real	three copies
-21756	389	406	فَاخِتَةَ وَأَبُو		real	three copies
 21766	52	67	بْنُ عُيَيْنَةَ		namepart	three copies
 21778	603	603		عن	particle	three copies
 21787	41	56	الْبَغْدَادِيُّ		real	three copies
@@ -1559,15 +1485,12 @@
 21833	482	488	وَقَدْ	قد	real	three copies
 21842	210	223	بْنِ عَفَّانَ		namepart	three copies
 21850	429	441	بْنِ مَالِكٍ		namepart	three copies
-21851	395	409	الْعُشَيْرَاءِ	العشير	real	three copies
 21879	327	334	وَقَالَ	فقال	particle	three copies
 21879	956	963	مَعْنَى		real	three copies
 21884	424	435	أَيُكَفِّرُ	يكفر	real	three copies
 21884	1221	1227	نَحْوَ		real	three copies
 21887	656	664	يُعْرَفُ	نعرف	real	three copies
 21889	407	425	قَالَ أَبُو عِيسَى		particle	three copies
-21899	0	57	حَدَّثَنَا قُتَيْبَةُ، حَدَّثَنَا اللَّيْثُ، عَنْ يَزِيدَ		real	three copies
-21899	96	171	أَبِي رَبَاحٍ، قَالَ سَمِعْتُ ابْنَ عَبَّاسٍ، يَقُولُ مَاتَتْ شَاةٌ فَقَالَ	إبراهيم إنما معنى قول	real	three copies
 21904	141	153	الْبَصْرِيِّ		real	three copies
 21912	118	134	بْنُ مُعَاوِيَةَ		namepart	three copies
 21915	174	181	وَهَذَا	هذا	real	three copies
@@ -1599,12 +1522,10 @@
 22209	295	303	إِنَّنَا	إنا	real	three copies
 22211	383	388	قَالَ		particle	three copies
 22217	557	564	فَقَالَ	وقال	particle	three copies
-22229	528	528		وهو	real	three copies
 22229	534	549	هَذَا الْوَجْهِ	حديث محمد بن عمرو	real	three copies
 22232	162	170	أَكْمُئٍ	أكمؤ	real	three copies
 22262	207	217	أَوْ أُمُّ	وأم	real	three copies
 22271	280	285	وَلاَ	لا	real	three copies
-22274	882	915	وَهُوَ عِنْدِي لَيْسَ بِمُتَّصِلٍ		real	three copies
 22277	202	207	أَبِي	بن	real	three copies
 22282	229	229		يقول	particle	three copies
 22282	299	304	كُلَّ	لكل	real	three copies
@@ -1624,7 +1545,6 @@
 22401	2270	2282	فَتَتْبَعُهُ	فيتبعه	real	three copies
 22401	4110	4121	فَيَرْغَب��	فَيَرْغَب	lost-letter	lost letter
 22402	619	627	عُبَيْدِ	عبد	real	three copies
-22407	46	67	عَبْدُ الأَعْلَى بْنُ		real	three copies
 22408	357	367	أَتَشْهَدُ	تشهد	real	three copies
 22408	568	572	لَهُ		particle	three copies
 22409	1160	1168	فَكَشَفَ	فتكشف	real	three copies
@@ -1639,7 +1559,6 @@
 22468	26	38	الْمَدَنِيُّ		real	three copies
 22474	434	434		والله	real	three copies
 22478	156	168	بْنِ مَالِكٍ		namepart	three copies
-22484	409	419	وَعَالِمًا	وعالم	real	three copies
 22495	182	193	بِمِنْكَبِي	ببعض جسدي	real	three copies
 22499	265	273	وَادِيًا	واديان	real	three copies
 22499	313	321	ثَانِيًا	ثالث	real	three copies
@@ -1676,11 +1595,9 @@
 22649	345	352	لَيِّنٍ		real	three copies
 22655	175	194	بْنِ عَبْدِ اللَّهِ		namepart	three copies
 22659	139	151	رَاحِلَتُه��	رَاحِلَتُه	lost-letter	lost letter
-22678	11	23	أَبُو حَفْصٍ		real	three copies
 22682	291	305	بْنُ مُحَمَّدٍ		namepart	three copies
 22687	936	947	يَدْخُلْهَا	دخلها	real	three copies
 22687	1488	1488		مدلة عن أبي	real	three copies
-22693	65	80	أَبِي السَّمْحِ		real	three copies
 22698	322	335	يَمْتَخِطُونَ	يمخطون	real	three copies
 22710	1901	1906	قَالَ		particle	three copies
 22710	2543	2558	فَتَتَلَقَّانَا	فيتلقانا	real	three copies
@@ -1694,7 +1611,6 @@
 22744	422	430	يَخْرُجَ	تخرج	real	three copies
 22751	23	37	بْنُ مُحَمَّدٍ		namepart	three copies
 22752	20	34	بْنُ مُحَمَّدٍ		namepart	three copies
-22754	173	186	قَالَ هِشَامٌ		real	three copies
 22762	60	77	بْنُ الْمُبَارَكِ		namepart	three copies
 22762	434	434		أكثر	real	three copies
 22768	712	719	فَإِنَّ	وإن	real	three copies
@@ -1717,7 +1633,6 @@
 22841	823	830	اللَّهِ	العزيز	real	three copies
 22841	843	853	الْعَزِيزِ	الله	real	three copies
 22852	519	525	فَإِنْ	فإذا	real	three copies
-22853	387	409	فَإِنَّكَ لَمْ تُصَلِّ		real	three copies
 22855	100	113	الرَّهَاوِيِّ		real	three copies
 22859	205	216	قَالَ قَالَ	عن	particle	three copies
 22862	334	342	فَقُلْتُ		real	three copies
@@ -1760,7 +1675,6 @@
 23144	52	67	بْنُ عُيَيْنَةَ		namepart	three copies
 23144	412	416	بِهِ		particle	three copies
 23145	856	864	فَكُلُوا	وكلوا	real	three copies
-23149	70	94	أَبُو عَاصِمٍ النَّبِيلُ		real	three copies
 23149	745	753	نَزَلَتْ	أنزلت	real	three copies
 23154	346	359	يَسْأَلُونَكَ	ويسألونك	real	three copies
 23154	1087	1098	فَعَلِمْنَا	فعلما	real	three copies
@@ -1774,13 +1688,11 @@
 23176	217	217		تعالوا	real	three copies
 23183	775	790	فَاسْتَغْفَرُوا		real	three copies
 23184	319	329	فَأَنْزَلَ	ثم أنزل	real	three copies
-23187	1248	1255	عَقِيلٍ	مسعود أنه سئل	real	three copies
 23189	426	437	تَحْسَبَنَّ	يحسبن	real	three copies
 23192	662	681	بْنِ عَبْدِ اللَّهِ		namepart	three copies
 23193	330	338	مِنْهُمْ	منا	real	three copies
 23202	430	437	جِئْنَا	وجئنا	real	three copies
 23205	200	213	أَنَّهُ قَالَ		particle	three copies
-23211	371	389	الَّذِينَ كَفَرُوا		real	three copies
 23215	258	267	نَزَلَتْْ	نزل	real	three copies
 23226	500	518	النِّسَاءِأَيُّهَا	النساء يا أيها	real	three copies
 23226	621	628	فَقَالَ	ثم قال	real	three copies
@@ -1799,7 +1711,6 @@
 23256	670	681	بْنِ سَعْدٍ		namepart	three copies
 23258	924	933	فَإِنَّهُ	إنه	real	three copies
 23263	505	523	وَوَضَعْتُمُوهُمَا	ووضعتموها	real	three copies
-23263	1813	1831	التَّابِعِينَ مِنْ		real	three copies
 23264	1145	1151	أَضَعُ	وضع	real	three copies
 23264	1792	1796	مَنْ	لمن	real	three copies
 23276	595	602	رَوَاهُ	ورواه	real	three copies
@@ -1826,11 +1737,9 @@
 23326	2423	2435	تُعَلِّمَنِي	تعلمن	real	three copies
 23326	3496	3503	فَقَالَ	قال	particle	three copies
 23326	4112	4116	إِنْ	لو	real	three copies
-23327	11	23	أَبُو حَفْصٍ	عمرو بن دينار وقد كنت سمعت هذا من سفيان من قبل ذلك ولم يذكر فيه الخبر حدثنا	real	three copies
 23330	442	452	كَأَمْثَلِ	كأشد	real	three copies
 23330	1040	1045	قَالَ		particle	three copies
 23331	363	371	لِيَوْمِ	يوم	real	three copies
-23332	36	60	وَأَبُو مُوسَى مُحَمَّدُ	ومحمد	real	three copies
 23339	455	465	أَرَأَيْتَ	أفرأيت	real	three copies
 23340	868	874	ث��مَّ	ثمَّ	lost-letter	lost letter
 23343	32	44	بْنِ سَعِيدٍ		namepart	three copies
@@ -1845,7 +1754,6 @@
 23357	749	749		بني	real	three copies
 23357	1537	1544	إِلَىَّ	لي	real	three copies
 23357	3445	3452	عِنْدِي		real	three copies
-23361	591	607	هَذَا الْحَدِيثَ		real	three copies
 23371	566	575	يوْمَئِذٍ	ويومئذ	real	three copies
 23384	267	271	إِذْ	وإذ	real	three copies
 23384	1464	1468	إِذْ	وإذ	real	three copies
@@ -1861,15 +1769,9 @@
 23440	324	334	أُنْزِلَتْ	نزلت	real	three copies
 23441	389	393	هُوَ	وهو	real	three copies
 23447	357	363	رَجُلٌ		real	three copies
-23448	203	216	بْنِ جُنْدَبٍ		namepart	three copies
-23448	362	383	مِنْ حَدِيثِ سَمُرَةَ		real	other copies
-23448	469	482	وَهُوَ ثِقَةٌ		real	other copies
 23450	817	824	الَّذِي	التي	real	three copies
 23452	544	551	ابْنَىْ	بن	real	three copies
 23453	439	448	خَوَاتِمَ	خواتيم	real	three copies
-23472	230	242	أتَجْعَلُونَ	وتجعلون	real	three copies
-23472	637	656	بِذَلِكَ، مُحَمَّدُ	أبو عمار الحسين	real	three copies
-23472	682	689	يَحْيَى	وكيع عن موسى	real	three copies
 23475	1027	1032	وَمَا	ما	real	three copies
 23475	1098	1107	سَمَوَاتٍ	سماوات	real	three copies
 23478	354	363	أَعْلَم��	أَعْلَم	lost-letter	lost letter
@@ -1882,9 +1784,6 @@
 23500	668	672	مِنْ		real	three copies
 23514	356	363	خبِيرًا	يسيرا	real	three copies
 23517	537	544	يَقُولُ	يقوم	real	three copies
-23526	11	38	عَبْدُ اللَّهِ بْنُ سَعِيدٍ		real	three copies
-23528	1199	1234	الْعَرَبِيَّةِ. حَدَّثَنَا أَحْمَدُ	يحيى	real	three copies
-23528	1406	1593	زِرِّ بْنِ حُبَيْشٍ وَهُوَ يُؤَذِّنُ فَقَالَ يَا أَبَا مَرْيَمَ أَتُؤَذِّنُ إِنِّي لأَرْغَبُ بِكَ عَنِ الأَذَانِ. فَقَالَ زِرٌّ أَتَرْغَبُ عَنِ الأَذَانِ وَاللَّهِ لاَ أُكَلِّمُكَ أَبَدًا		real	other copies
 23534	326	336	وَإِنَّمَا	فإنما	real	three copies
 23537	562	568	وَقَدْ	قد	real	three copies
 23541	544	548	لَمْ	ولم	real	three copies
@@ -1897,7 +1796,6 @@
 23599	382	382		كنت	real	three copies
 23605	526	533	وَأَنَا		real	three copies
 23625	11	22	��ُتَيْبَةُ	قُتَيْبَةُ	lost-letter	lost letter
-23673	725	734	الْعَاصِي		real	other copies
 23677	295	307	الْكَلِمَاتِ	الدعوات	real	three copies
 23678	296	301	قَالَ		particle	three copies
 23695	377	384	تَقُولُ	نقول	real	three copies
@@ -1912,17 +1810,13 @@
 23745	482	486	لَهُ		particle	three copies
 23748	422	432	بِمَأْثَمٍ	بإثم	real	three copies
 23753	794	800	غَيْرُ		real	three copies
-23771	0	12	وَحَدَّثَنَا		particle	three copies
 23791	31	42	الْقَطَّانُ		real	three copies
 23807	520	534	عَشْرَ سِنِينَ	عشرا	real	three copies
 23809	224	228	مِنْ	في	real	three copies
-23813	11	34	مُحَمَّدُ بْنُ بَشَّارٍ		real	three copies
 23836	378	390	بْنِ مَالِكٍ		namepart	three copies
-23856	0	19	حَدَّثَنَاإِسْحَاقُ		real	three copies
 23895	197	200	لِي		real	three copies
 23909	24	35	الْمُنْدِرِ	المنذر	name	three copies
 23970	477	485	��َدِيثٌ	حَدِيثٌ	lost-letter	lost letter
-23977	572	753	حَدَّثَنَا مُحَمَّدُ بْنُ بَشَّارٍ أَخْبَرَنَا سَلْمُ بْنُ قُتَيْبَةَ وَأَبُو دَاوُدَ عَنْ شُعْبَةَ عَنْ أَبِي إِسْحَاقَ قَالَ قَالَ حُذَيْفَةُ قَلْبُ صِلَةَ بْنِ زُفَرَ مِنْ ذَهَبٍ		real	other copies
 23992	230	243	اسْتَخْلَفْتُ	أستخلف	real	three copies
 23998	280	287	دَعْنِي		real	three copies
 24051	476	481	عَلَى	إلى	real	three copies
@@ -1930,19 +1824,14 @@
 24063	140	145	ابْنِ		namepart	three copies
 24073	289	294	ا��له	الله	lost-letter	lost letter
 24081	247	254	هَلُمَّ		real	three copies
-24118	45	69	الْعَطَّارُ الْبَصْرِيُّ		real	three copies
-24172	114	121	اللَّهِ	الملك	real	three copies
 24189	129	137	إِلَيْهِ	عليه	real	three copies
 24209	58	58		بن سعيد	namepart	three copies
 24220	361	367	يَدَهُ	يديه	real	three copies
-24249	460	473	كِلْتَيْهِمَا		real	other copies
 24251	367	367		ثم	real	three copies
 24270	130	135	��َنْ	عَنْ	lost-letter-context	lost letter
 24362	332	342	وَسَتَرَتْ	فسترت	real	three copies
 24403	181	186	ع��يه	عليه	lost-letter	lost letter
 24447	778	778		إلى	real	three copies
-24449	0	11	أَخْبَرَنَا		particle	three copies
-24459	62	76	أُمَيَّةُ بْنُ		real	three copies
 24487	437	450	وَأَخْبَرَنَا	أخبرنا	particle	three copies
 24488	437	450	وَأَخْبَرَنَا	أخبرنا	particle	three copies
 24512	149	153	عَنْ		particle	three copies
@@ -1965,24 +1854,17 @@
 25074	772	772		له	particle	three copies
 25076	856	861	قَالَ	فقال	particle	three copies
 25135	543	545	وَ		real	three copies
-25144	27	43	عَبْدِ الأَعْلَى	علي	real	three copies
 25147	257	257		إذا	real	three copies
 25159	295	295		قراءته	real	three copies
 25159	318	329	قِرَاءَتَهُ	قراءة	real	three copies
 25201	964	974	فَكَبِّرُو	فكبروا	real	three copies
 25268	431	439	فَقُلْتُ	فقالت	real	three copies
-25320	130	138	عُبَيْدُ	عبد	real	three copies
 25327	545	552	فَقَالَ	قال	particle	three copies
 25361	1024	1024		كبر ثم	real	three copies
 25363	176	181	بِنَا	لنا	real	three copies
 25364	309	319	أَقُصِرَتِ	قصرت	real	three copies
 25367	434	441	فَقَالَ	قال	particle	three copies
-25385	136	144	عُتْبَةَ	عقبة	real	three copies
-25386	129	137	عُتْبَةَ	عقبة	real	three copies
-25387	196	204	عُتْبَةَ	عقبة	real	three copies
-25388	220	228	عُتْبَةَ	عقبة	real	three copies
 25396	299	306	فَقَالَ	قال	particle	three copies
-25421	68	95	عَنْ حَيْوَةَ بْنِ شُرَيْحٍ		real	three copies
 25435	384	392	فَقَال��	فَقَال	lost-letter	lost letter
 25465	221	226	قَالَ		particle	three copies
 25575	41	51	حَدَّثَنِي	حدثنا	particle	three copies
@@ -1997,9 +1879,6 @@
 25855	813	818	وَلاَ	لا	real	three copies
 25880	299	299		قل	real	three copies
 25888	386	393	وَإِذَا	فإذا	real	three copies
-25917	282	294	ذَاكَ رَجُلٌ		real	three copies
-25925	120	133	عَنْ عُرْوَةَ		real	three copies
-25927	152	163	عَنْ عُمَرَ		real	three copies
 25931	241	241		أن	particle	three copies
 25931	257	257		حدثت	real	three copies
 25953	70	80	حَدَّثَنَا	حدثني	particle	three copies
@@ -2017,8 +1896,6 @@
 26203	590	595	 ���"	"	lost-letter-context	lost letter
 26224	734	739	وَلاَ	لا	real	three copies
 26230	304	311	وَكَانَ	كان	real	three copies
-26233	12	20	عُبَيْدُ	عبد	real	three copies
-26233	173	173		أبي	particle	three copies
 26266	91	101	حَدَّثَنِي	حدثنا	particle	three copies
 26268	124	124		سلمة	real	three copies
 26294	398	407	فَقَالَتْ	قالت	particle	three copies
@@ -2038,7 +1915,6 @@
 26619	334	342	يَبْلُغَ	تبلغ	real	three copies
 26633	558	566	إِلَيْكَ	إلي	real	three copies
 26636	194	202	وَذَكَرٍ	ذكر	real	three copies
-26645	0	11	أَخْبَرَنَا		particle	three copies
 26669	64	70	قَالاَ	قال	particle	three copies
 26670	710	723	فَتَصَدَّقُوا	فتتصدقوا	real	three copies
 26681	176	186	حَدَّثَنَا	حدثناه	real	three copies
@@ -2060,26 +1936,16 @@
 27047	99	109	حَدَّثَنَا	حدثني	particle	three copies
 27053	66	76	حَدَّثَنَا	حدثني	particle	three copies
 27096	530	530		به	particle	three copies
-27109	50	56	عَبْدِ		particle	three copies
 27138	342	349	إِنَّهُ	وإنه	real	three copies
-27156	12	19	عَمْرُو	محمد	real	three copies
 27180	128	138	حَدَّثَنَا	حدثني	particle	three copies
-27214	0	11	أَخْبَرَنَا		particle	three copies
-27216	155	175	وَعَطَاءٍ، وَسَعِيدِ	وعامر عن سعيد	real	three copies
 27257	132	142	حَدَّثَنَا	حدثني	particle	three copies
 27285	73	84	أَخْبَرَنَا	أخبرني	particle	three copies
-27308	0	11	أَخْبَرَنِي		particle	three copies
 27318	823	833	��َأَرْجُو	وَأَرْجُو	lost-letter	lost letter
 27329	599	613	وَالْمَجْنُوبُ	والمجنون	real	three copies
 27372	67	77	حَدَّثَنَا	حدثني	particle	three copies
-27375	0	11	أَخْبَرَنَا		particle	three copies
 27402	164	174	حَدَّثَنَا	حدثني	particle	three copies
-27403	0	11	أَخْبَرَنَا		particle	three copies
 27415	380	389	فَقَالَتْ	فقال	particle	three copies
-27438	78	104	عَنْ هِشَامِ بْنِ عُرْوَةَ		real	three copies
-27450	102	114	عَنْ أَبِيهِ		real	three copies
 27452	98	107	ع��رْوَةَ	عرْوَةَ	lost-letter	lost letter
-27456	34	38	بْنِ	أبو	real	three copies
 27481	254	262	أَنْ لاَ	ألا	real	three copies
 27481	1193	1201	أَنْ لاَ	ألا	real	three copies
 27484	546	549	فِي	وفي	real	three copies
@@ -2087,69 +1953,45 @@
 27506	190	196	جُشَمٍ	جثم	real	three copies
 27518	331	339	فَقَالاَ	فقال	real	three copies
 27556	423	435	إِحْدَاهُمَا	إحديهما	real	three copies
-27588	152	164	عَنْ أَبِيهِ		real	three copies
 27693	38	48	حَدَّثَنَا	أنبأنا	particle	three copies
-27720	12	22	قُتَيْبَةُ	إسماعيل	real	three copies
 27743	167	174	عَمْرِو	عمر	real	three copies
-27744	154	161	عَمْرِو	عمر	real	three copies
-27744	1768	1768		غفر	real	three copies
-27744	1777	1783	غَفَرَ		real	three copies
-27779	84	91	سَعِيدٌ	شعبة	real	three copies
 27821	658	668	أَأَشْهَدُ	أشهد	real	three copies
 27825	1847	1856	فَيْأَنَا	فيئنا	real	three copies
 27831	231	237	وَهُوَ	هو	real	three copies
-27860	27	38	الْمُثَنَّى	عبد الله بن يزيد	real	three copies
-27878	0	11	أَخْبَرَنَا		particle	three copies
 27893	325	333	وَقُلْتُ	قلت	real	three copies
 27901	1006	1006		فنظر إليها	real	three copies
 27942	272	283	يُقَدِّرْهُ	أقدره	real	three copies
 28000	1803	1814	الْفَيْأَةَ	الفيئة	name	three copies
 28002	1814	1824	الْفَيأَةَ	الفيئة	name	three copies
-28018	111	123	عَنْ عَطَاءٍ		real	three copies
-28036	2	39	أَخْبَرَنَا أَحْمَدُ بْنُ سُلَيْمَانَ		real	three copies
 28076	389	398	تَفْرِيقَ	يفرق	real	three copies
 28122	36	46	حَدَّثَنِي	وحدثني	particle	three copies
 28122	73	78	قَالَ	قالا	particle	three copies
-28145	150	150		محمد بن	real	three copies
-28145	164	178	بْنِ مُحَمَّدِ		namepart	three copies
 28178	181	181		قال	particle	three copies
-28209	0	11	أَخْبَرَنَا		particle	three copies
-28308	307	307		بن ثوبان	namepart	three copies
 28363	39	49	الذَّارِعُ	الذراع	real	three copies
 28501	225	230	جَلَّ	وجل	real	three copies
 28503	168	168		عن أبيه	real	three copies
 28511	213	213		قال	particle	three copies
-28525	86	93	سَعِيدٌ	شعبة	real	three copies
-28614	417	425	وَ هَاءَ		real	other copies
 28624	118	123	ابْنُ		namepart	three copies
 28656	328	339	الط��َعَامِ	الطَّعَامِ	lost-letter-context	lost letter
 28664	265	274	يُئْوُوهُ	يؤووه	real	three copies
 28695	693	703	فَائْتِنَا	فأتنا	real	three copies
-28748	88	96	شُعْبَةُ	سعيد	real	three copies
 28767	236	236		كبراء	real	three copies
 28767	243	252	كُبَرَاءِ		real	three copies
 28780	142	149	عَمْرٍو	عمر	name	three copies
-28791	142	148	عُمَرُ	عمرو	real	three copies
 28812	69	75	قَالاَ	قال	particle	three copies
 28824	361	361		ذلك	real	three copies
 28837	601	601		إليه	real	three copies
 28861	161	169	جَدِّه��	جَدِّه	lost-letter	lost letter
 28869	241	249	خَذَفَتِ	حذفت	real	three copies
-28957	0	11	أَخْبَرَنَا		particle	three copies
-28966	154	164	وَعُبَيْدِ	وعبد	real	three copies
 29014	446	456	يُئْوِيَهُ	يؤويه	real	three copies
 29104	232	238	بَعْضَ	بعضا	real	three copies
 29130	34	34		بن الحسين	namepart	three copies
 29283	482	485	لِي	إلي	real	three copies
 29371	12	18	عَبْدُ	عبيد	real	three copies
-29437	166	170	بْنِ		namepart	three copies
-29443	91	103	عَنْ أَبِيهِ		real	three copies
 29466	453	462	وَائْذَنْ	وأذن	real	three copies
 29517	93	99	وَهُوَ	هو	real	three copies
-29585	0	10	حَدَّثَنَا		particle	three copies
 29620	40	51	أَخْبَرَنَا	أنبأنا	particle	three copies
 29703	383	393	وَأَوْكِهِ	أوكه	real	three copies
-29720	77	82	أَبِي	بن	real	three copies
 29747	201	208	بَحْتًا	بحت	real	three copies
 29750	104	111	هُنَانٍ	وهبان	name	three copies
 29814	266	276	وَزُبَيْرٌ	وزبيد	real	three copies
@@ -2194,7 +2036,6 @@
 30019	671	680	الَّذِينَ	الذي	real	three copies
 30022	248	257	أَجْرُهَا	أجره	real	three copies
 30040	239	247	مُؤْمِنٍ	مسلم	real	three copies
-30059	336	343	خَازِمُ	حازم	real	three copies
 30075	290	301	وَيُمَارِيَ	ويجاري	real	three copies
 30080	410	413	فِي	أمر	real	three copies
 30088	296	304	يَقْبَلُ		real	three copies
@@ -2207,7 +2048,6 @@
 30104	306	311	وَمَا	ما	real	three copies
 30124	551	556	كَانَ	وكان	real	three copies
 30131	465	475	وَأَنْ لاَ	ولا	real	three copies
-30154	334	363	قَالَ أَبُو بَكْرٍ الْقِصَارَ		real	three copies
 30157	612	616	هُوَ	وهو	real	three copies
 30170	615	626	هُوَ ذَلِكَ	فهو ذاك	real	three copies
 30222	35	44	شَيْ��َةَ	شَيْبَةَ	lost-letter	lost letter
@@ -2223,9 +2063,6 @@
 30387	467	475	أَفَلَمْ	أولم	real	three copies
 30387	546	556	النَّبِيَّ	رسول الله	real	three copies
 30388	459	471	فِي الأَرْضِ	بالأرض	real	three copies
-30392	247	262	رَسُولُ اللَّهِ		real	three copies
-30429	180	213	فَلَمْ أَجِدْ أَحَدًا يُخْبِرُنِي		real	three copies
-30429	277	277		فلم أجد أحدا يخبرني	real	three copies
 30445	267	277	تَقْتَنِصُ	تقرص	real	three copies
 30468	225	225		بعضه	real	three copies
 30468	235	243	بَعْضُهُ		real	three copies
@@ -2233,12 +2070,9 @@
 30507	215	215		صلاة	real	three copies
 30507	227	236	الآخِرَةَ		real	three copies
 30515	409	416	تَغِيبَ	تغرب	real	three copies
-30518	329	348	قَالَ ابْنُ مَاجَهْ		real	three copies
-30518	367	389	عَنْهُ نَهَانَا عَنْهُ		real	other copies
 30523	1538	1553	ارْجِعْ فَمُدَّ	ارفع	real	three copies
 30523	2064	2084	مِنْ بَيْنِ يَدَيْهِ	ثم على ثدييه	real	three copies
 30523	2675	2680	عَلَى	عن	real	three copies
-30539	180	189	مِنْ، فِي		real	three copies
 30539	266	271	مَدَّ	مدى	real	three copies
 30569	554	564	يَأْتِينِي	يأتي	real	three copies
 30569	766	773	عَلَىَّ		real	three copies
@@ -2267,7 +2101,6 @@
 30909	240	244	قَدْ	وقد	real	three copies
 30944	263	267	مِنْ		real	three copies
 30950	317	324	فَإِذَا	إذا	real	three copies
-30954	626	638	سَاعَةٍ مِنْ		real	three copies
 30958	178	178		له	particle	three copies
 30974	427	439	وَكَانَ قَدْ	وقد	real	three copies
 30974	665	676	أَشْغَلَنِي	شغلني	real	three copies
@@ -2279,7 +2112,6 @@
 31028	411	428	إِنَّكَ صَلَّيْتَ	إذا فصليت	real	three copies
 31029	724	729	قَالَ		particle	three copies
 31034	57	66	شَيْبَة��	شَيْبَة	lost-letter	lost letter
-31049	466	480	أَوْ لِلنَّاسِ		real	three copies
 31050	1531	1539	فَأَخَذَ	وأخذ	real	three copies
 31066	503	513	تَنْتَشِرَ	تبشبش	real	three copies
 31066	604	611	تَزُولَ	تزيغ	real	three copies
@@ -2293,9 +2125,6 @@
 31103	521	529	ذَكَرَهُ	يذكره	real	three copies
 31113	241	248	دَارَىْ	دار	real	three copies
 31115	273	281	مَاشِيًا		real	three copies
-31118	508	544	إِبْرَاهِيمُ بْنُ نَصْرٍ، حَدَّثَنَا		real	three copies
-31118	573	585	عَنْ عَامِرٍ		real	three copies
-31135	432	442	بِرَكْعَةٍ		real	other copies
 31156	271	276	هَذَا		real	three copies
 31158	398	406	جُزْئِهِ	حزبه	real	three copies
 31159	32	40	اللّ��هِ	اللّهِ	lost-letter	lost letter
@@ -2317,9 +2146,6 @@
 31279	253	261	الأَمْرِ	أمري	real	three copies
 31283	267	279	فَاغْسِلْنِي	فاغسلوني	real	three copies
 31318	523	531	سَمِعْتُ		particle	three copies
-31341	257	268	مَشَاقِصِهِ	مشاقص	real	three copies
-31341	278	282	بِهِ	بها	real	three copies
-31341	371	371		منه	real	three copies
 31343	524	531	فِيكُمْ	منكم	real	three copies
 31343	662	672	فَصَفَّنَا	فصففنا	real	three copies
 31351	330	339	فَصَففنَا	فصفنا	real	three copies
@@ -2332,8 +2158,6 @@
 31397	457	466	بِدُرُوعٍ	بدرع	real	three copies
 31403	780	789	كَأَنَّهُ	كأنها	real	three copies
 31413	504	513	وَعُضْنِي	وعوضني	real	three copies
-31421	471	488	أَبُو الْمُنْذِرِ		real	three copies
-31443	1456	1471	رَسُولُ اللَّهِ		real	three copies
 31443	1603	1603		بن العباس	namepart	three copies
 31443	1613	1631	ابْنَا الْعَبَّاسِ	أخوه	real	three copies
 31449	538	549	فَتُوُفِّيَ	فلما توفي	real	three copies
@@ -2394,9 +2218,6 @@
 31935	351	364	فَيَتَيَسَّرُ	فييسر	real	three copies
 31935	390	401	يَتَيَسَّرُ	ييسر	real	three copies
 31948	483	492	صِيَامَهُ	صومه	real	three copies
-31953	560	569	النِّعَمِ		real	other copies
-31968	1354	1372	إِنْ شَاءَ اللَّهُ		real	other copies
-31974	218	237	قَالَ ابْنُ مَاجَهْ		real	three copies
 31982	366	366		بيده	real	three copies
 31982	377	385	بِيَدِهِ		real	three copies
 31993	258	270	يَتَفَرَّقَا	يفترقا	real	three copies
@@ -2405,7 +2226,6 @@
 32014	266	276	الْجَنَّةَ		real	three copies
 32017	714	725	الْعَيْبَةِ	الغنيمة	real	three copies
 32017	781	790	وَاذْهَبْ	فاذهب	real	three copies
-32025	192	222	بْنِ عُبَادَةَ بْنِ الصَّامِتِ		namepart	three copies
 32025	307	319	أَنَّ ثَمَرَ	بثمر	real	three copies
 32037	310	320	غَشَشْتَهُ	غششت	real	three copies
 32059	315	319	مِنَ		real	three copies
@@ -2413,7 +2233,6 @@
 32099	344	356	وَكُنْتَ لاَ	ولا	real	three copies
 32105	319	324	وَلاَ	لا	real	three copies
 32107	375	375		من	real	three copies
-32110	246	246		أبي	particle	three copies
 32122	345	345		بيده	real	three copies
 32122	358	366	بِيَدِهِ		real	three copies
 32128	393	393		في حديثه	real	three copies
@@ -2453,7 +2272,6 @@
 32359	665	672	رَجُلاً	رجالا	real	three copies
 32364	241	245	قَدْ		particle	three copies
 32369	369	375	فِيهَا	منها	real	three copies
-32375	400	426	فَإِنْ زَنَتْ فَاجْلِدْهَا		real	three copies
 32416	308	321	أُمِّ ثَابِتٍ	امرأتك	real	three copies
 32416	714	725	يَتَتَايَعَ	يتتابع	real	three copies
 32422	503	503		إلا	real	three copies
@@ -2481,7 +2299,6 @@
 32668	886	890	هُمْ		real	three copies
 32674	469	475	فَمَنْ	فإذا	real	three copies
 32704	254	254		له	particle	three copies
-32719	559	570	قَضَيْتِيهِ		real	other copies
 32744	321	336	بْنُ مَخْرَمَةَ		namepart	three copies
 32767	950	960	النَّبِيَّ	رسول الله	real	three copies
 32767	1267	1273	عَشْرُ	عشرة	real	three copies
@@ -2518,9 +2335,7 @@
 33018	373	379	وَإِنْ	إن	real	three copies
 33048	448	451	فِي	من	real	three copies
 33103	156	156		بن مالك	namepart	three copies
-33121	376	384	فَصَلَّى	نصلي	real	three copies
 33124	194	199	لَنَا	لكم	real	three copies
-33138	151	163	بْنِ عَلِيِّ		namepart	three copies
 33144	179	179		علينا	real	three copies
 33145	532	532		كنا	real	three copies
 33148	49	53	بْنِ		namepart	three copies
@@ -2549,7 +2364,6 @@
 33454	485	492	ابْنَةَ	بابنة	real	three copies
 33474	337	345	سُلَيْمٍ	سلمة	real	three copies
 33481	250	257	أَنَّهُ		particle	three copies
-33488	129	129		أبي	particle	three copies
 33496	391	398	فَقَالَ	قال	particle	three copies
 33517	236	251	الاِسْتِئْنَاسُ	الاستئذان	real	three copies
 33541	266	275	سَمِعْ��ُ	سَمِعْتُ	lost-letter	lost letter
@@ -2578,7 +2392,6 @@
 33886	1461	1468	قَدْرًا	قدره	real	three copies
 33886	1537	1550	اشْتَدَّ بِهِ	استدبرته	real	three copies
 33886	2602	2606	أَنْ		particle	three copies
-33888	987	1004	أَيُّهَا النَّاسُ		real	three copies
 33888	7107	7116	السَّنَةِ		real	three copies
 33900	588	601	فَتُنْصَرُونَ	فتنتصرون	real	three copies
 33917	289	297	فَقُلْتُ	قلت	real	three copies
@@ -2609,7 +2422,6 @@
 34124	2571	2571		قال	particle	three copies
 34139	712	717	فِيهِ	فيها	real	three copies
 34148	2561	2576	فَيَتَلَقَّانَا	فتلقانا	real	three copies
-34151	1172	1182	مَنْزِلَةً		real	other copies
 34156	449	462	هَا أَنَا ذَا	هأنذا	real	three copies
 34286	498	508	لِتُصَلِّي	لتصل	real	three copies
 34355	103	110	بِاسْمِ	بسم	real	three copies
@@ -2617,11 +2429,7 @@
 34371	122	132	شَامِيَّةً		real	three copies
 34566	354	367	فَلِيُصَلِّيَ	فليصل	real	three copies
 34607	350	363	الْكَرَايِيسِ	الكرابيس	real	three copies
-34673	0	12	وَحَدَّثَنِي		particle	three copies
-34673	32	39	يَحْيَى	هشام	real	three copies
-34673	45	52	سَعِيدٍ	عروة عن أبيه عن عائشة زوج النبي صلى الله عليه وسلم	real	three copies
 34707	280	280		له	particle	three copies
-34874	0	12	وَحَدَّثَنِي		particle	three copies
 34927	775	788	بِالأَثَايَةِ	بالأثابة	real	three copies
 34938	143	143		أبي	particle	three copies
 34950	91	99	مَعْبَدَ	سعيد	real	three copies
@@ -2631,16 +2439,12 @@
 35126	797	805	حُنَيْنٍ	خيبر	real	three copies
 35140	455	467	فَأَقْرِئْهُ	فاقرأه	real	three copies
 35154	389	398	لْتَمْشِي	لتمش	real	three copies
-35194	0	12	وَحَدَّثَنِي		particle	three copies
 35195	27	34	عَمَّنْ	أنه	real	three copies
 35265	139	144	قَالَ	فقال	particle	three copies
 35273	1499	1506	الَّتِي	الذي	real	three copies
 35301	522	533	قَضَيْتِيهِ	قضيته	real	three copies
-35354	0	10	حَدَّثَنَا		particle	three copies
-35383	55	67	عَنْ أَبِيهِ		real	three copies
 35385	325	337	يَعْتَدُّونَ	يعتددن	real	three copies
 35420	102	106	عَنْ	وعن	particle	three copies
-35440	54	59	أَبِي		particle	three copies
 35441	155	166	الأَفْرَاقُ	الأفرق	real	three copies
 35458	132	132		في	real	three copies
 35598	105	111	عَتَقَ	أعتق	real	three copies
@@ -2651,7 +2455,6 @@
 35647	302	313	لأَبُوأَنَّ	لأبوءن	real	three copies
 35699	892	900	دِينَارٍ	دينارا	real	other copies
 35713	585	598	هَا أَنَا ذَا	هأنذا	real	three copies
-35777	291	291		أقبل	real	three copies
 35793	241	252	بِالْوَادِي	بالواد	real	three copies
 1275	159	160	،		comma-in-name	name books
 1512	253	254	،		comma-in-name	name books
