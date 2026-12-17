@@ -1,0 +1,4 @@
+hadith-v3 is hadith-v1 (texts of github.com/fawazahmed0/hadith-api, The Unlicense) with the corrections listed in
+hadith_fixes.tsv. Each correction was checked again in its own place, and narrator names against al-Mizzi's
+Tuhfat al-Ashraf. The corrected words are read from copies of the printed editions in the OpenITI corpus
+(https://github.com/OpenITI), Creative Commons Attribution-NonCommercial-ShareAlike 4.0; hadith_editions.tsv names them.

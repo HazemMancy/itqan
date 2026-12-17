@@ -1,0 +1,6 @@
+hadiths corrected: 2938
+links in them kept in place: 14233
+links moved: 552
+links kept on a name the edition writes shorter or longer (same narrator, words checked against al-Mizzi's entry): 78
+links dropped because their words were corrected: 6
+links in all: 286059
