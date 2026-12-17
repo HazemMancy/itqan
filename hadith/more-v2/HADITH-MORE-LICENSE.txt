@@ -1,0 +1,8 @@
+hadith-more-v2 is hadith-more-v1 (Musnad Ahmad, Mu'assasat al-Risala edition, and Sunan al-Darimi, Dar al-Ta'sil
+edition, from the OpenITI corpus, https://github.com/OpenITI, Creative Commons Attribution-NonCommercial-ShareAlike
+4.0) with vowel marks added. The marks come from Itqan's own vowelling with the CATT model (Abjad AI, Apache 2.0),
+and a mark is kept only where a vowelled copy of the same book has the very same mark on the same letter of the same
+word (the kasra under alif-hamza and the sukun after a word-opening hamzat al-wasl, which the spelling settles, are
+taken from that copy); words whose marks disagree are left bare. A word the copy lacks is vowelled only where the
+vowelled copies of the nine books vowel it one way. See sources/tashkeel/README.md on the branch resources.
+Shared under the same licence as the texts.
