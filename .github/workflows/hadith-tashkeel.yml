@@ -1,0 +1,105 @@
+name: Hadith tashkeel (Musnad Ahmad and al-Darimi)
+
+# Builds hadith-more-v2: hadith-more-v1 (Musnad Ahmad and Sunan al-Darimi, our own release, checked by SHA-256) with the
+# vowel marks of Itqan's own vowelling added where a vowelled copy of the same book has the very same marks (see
+# .github/scripts/hadith_tashkeel.py). The vowelled texts are kept on the branch "resources" under
+# sources/tashkeel; the copy used for checking is not part of this repository. The script stops unless each text, with
+# its marks taken away, is exactly the text of hadith-more-v1. Two copies of the result are kept in this repository (a
+# prerelease and the branch "resources"). A published file is never replaced: the run stops if one is already published
+# with other bytes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-tashkeel]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hadith-tashkeel
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download hadith-more-v1 and the vowelled texts
+        run: |
+          mkdir -p src
+          curl -fsSL --retry 5 -o src/hadith-more-v1.db.gz \
+            "https://github.com/${{ github.repository }}/releases/download/hadith-more-v1/hadith-more-v1.db.gz"
+          git fetch -q origin resources
+          git show origin/resources:sources/tashkeel/more-tashkeel-v1.jsonl.gz > src/more-tashkeel-v1.jsonl.gz
+          sha256sum -c <<'SUMS'
+          587af18cadb1a11042b7ec31ea282e1201941ce757e81f7c823cf3fa282d6076  src/hadith-more-v1.db.gz
+          03a14e3731f81c58c0ecbc5ede25defb7aa6b376da80cbad32bb5f61dea27474  src/more-tashkeel-v1.jsonl.gz
+          SUMS
+          gunzip -k src/hadith-more-v1.db.gz
+          ls -la src
+
+      - name: Build the pack
+        run: |
+          mkdir -p out
+          python3 -I .github/scripts/hadith_tashkeel.py src/hadith-more-v1.db src/more-tashkeel-v1.jsonl.gz \
+            out/hadith-more-v2.db out/tashkeel-report.txt
+          gzip -9 -n -c out/hadith-more-v2.db > out/hadith-more-v2.db.gz
+          cat > out/HADITH-MORE-LICENSE.txt <<'TXT'
+          hadith-more-v2 is hadith-more-v1 (Musnad Ahmad, Mu'assasat al-Risala edition, and Sunan al-Darimi, Dar al-Ta'sil
+          edition, from the OpenITI corpus, https://github.com/OpenITI, Creative Commons Attribution-NonCommercial-ShareAlike
+          4.0) with vowel marks added. The marks come from Itqan's own vowelling with the CATT model (Abjad AI, Apache 2.0),
+          and a mark is kept only where a vowelled copy of the same book has the very same mark on the same letter of the same
+          word; words whose marks disagree are left bare. Shared under the same licence as the texts.
+          TXT
+          ( cd out && sha256sum hadith-more-v2.db.gz hadith-more-v2.db > SHA256SUMS.txt && cat SHA256SUMS.txt \
+            && stat -c '%n %s' hadith-more-v2.db.gz hadith-more-v2.db | tee SIZES.txt )
+
+      - name: Check the pack
+        run: |
+          python3 -I - <<'PY'
+          import re, sqlite3
+          M = re.compile('[\u064b-\u0652\u0670]')
+          a = dict(sqlite3.connect("src/hadith-more-v1.db").execute("SELECT id, text FROM hadith"))
+          d = sqlite3.connect("out/hadith-more-v2.db")
+          b = dict(d.execute("SELECT id, text FROM hadith"))
+          assert a.keys() == b.keys() and len(b) == 31020
+          assert all(M.sub("", b[i]) == a[i] for i in a)
+          changed = sum(a[i] != b[i] for i in a)
+          print(changed)
+          assert changed == 31005, changed
+          # the other tables are as they were
+          s = sqlite3.connect("src/hadith-more-v1.db")
+          for t in ("book", "section", "similar", "hadith_fts_docsize"):
+              assert list(s.execute(f"SELECT * FROM {t} ORDER BY 1, 2")) == list(d.execute(f"SELECT * FROM {t} ORDER BY 1, 2")), t
+          assert d.execute("SELECT COUNT(*) FROM hadith_fts WHERE hadith_fts MATCH 'حدثنا'").fetchone()[0] > 30000
+          PY
+
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git worktree add -q res origin/resources
+          empty=$(printf '' | sha256sum | cut -d' ' -f1)
+          tag=hadith-more-v2; name=hadith-more-v2.db.gz
+          if ! gh api "repos/${{ github.repository }}/releases/tags/$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Musnad Ahmad and al-Darimi v2 (tashkeel)" \
+              --notes "Optional download of the Itqan app, built by .github/workflows/hadith-tashkeel.yml. The app checks its SHA-256. This is not an app release."
+          fi
+          want=$(grep " $name\$" out/SHA256SUMS.txt | cut -d' ' -f1)
+          if got=$(curl -fsSL "https://github.com/${{ github.repository }}/releases/download/$tag/$name" 2>/dev/null | sha256sum | cut -d' ' -f1) \
+              && [ "$got" != "$empty" ] && [ "$got" != "$want" ]; then
+            echo "::error::$tag/$name is already published with other bytes; use a new name"; exit 1
+          fi
+          gh release upload "$tag" "out/$name" out/SHA256SUMS.txt out/SIZES.txt out/HADITH-MORE-LICENSE.txt out/tashkeel-report.txt --clobber
+          mkdir -p res/hadith/more-v2
+          cp "out/$name" out/SHA256SUMS.txt out/SIZES.txt out/HADITH-MORE-LICENSE.txt out/tashkeel-report.txt res/hadith/more-v2/
+          cd res
+          git add hadith/more-v2
+          if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
+          git commit -q -m "Musnad Ahmad and al-Darimi v2 (tashkeel)"
+          git push -q origin HEAD:resources
