@@ -1,1 +1,2 @@
 03a14e3731f81c58c0ecbc5ede25defb7aa6b376da80cbad32bb5f61dea27474  sources/tashkeel/more-tashkeel-v1.jsonl.gz
+32f59ca3f4b668a808443496d4a6de1f7919dff1c81b1025404538e31b59099a  sources/tashkeel/more-tashkeel-v2.jsonl.gz
