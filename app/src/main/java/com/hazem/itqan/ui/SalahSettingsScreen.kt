@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
 import com.hazem.itqan.data.SalahSettings
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.placeName
 import com.hazem.itqan.salah.Cities
 import com.hazem.itqan.salah.City
 import com.hazem.itqan.salah.Locate
@@ -101,6 +102,7 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
             it.copy(
                 lat = loc.latitude, lon = loc.longitude, fromGps = true, cityTz = null, country = country,
                 place = city?.label(arabic) ?: "%.3f, %.3f".format(java.util.Locale.ROOT, loc.latitude, loc.longitude),
+                placeAr = city?.label(true) ?: "", placeEn = city?.label(false) ?: "",
             )
         }
     }
@@ -166,7 +168,7 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                 val lon = s.lon
                 Text(
                     if (lat == null || lon == null) stringResource(R.string.salah_place_none)
-                    else s.place + "\n" + localDigits("%.4f, %.4f".format(java.util.Locale.ROOT, lat, lon), arabic),
+                    else s.placeName(arabic) + "\n" + localDigits("%.4f, %.4f".format(java.util.Locale.ROOT, lat, lon), arabic),
                     style = MaterialTheme.typography.bodyMedium, color = if (lat == null) Palette.Muted else Palette.Ink,
                 )
                 Spacer(Modifier.height(10.dp))
@@ -399,7 +401,7 @@ fun CityPickerScreen(store: Store, onBack: () -> Unit) {
                         .fillMaxWidth()
                         .clickable {
                             store.updateSettings {
-                                it.copy(salah = it.salah.copy(lat = c.lat, lon = c.lon, place = c.label(arabic), country = c.country, cityTz = c.tz, fromGps = false))
+                                it.copy(salah = it.salah.copy(lat = c.lat, lon = c.lon, place = c.label(arabic), placeAr = c.label(true), placeEn = c.label(false), country = c.country, cityTz = c.tz, fromGps = false))
                             }
                             scope.launch(Dispatchers.Default) {
                                 SalahAlarms.schedule(context)

@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.hazem.itqan.R
 import com.hazem.itqan.data.HijriDate
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.placeName
 import com.hazem.itqan.ui.localDigits
 import java.time.Instant
 
@@ -60,7 +61,7 @@ object PrayerCounter {
         val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
         val title = context.getString(R.string.counter_title, name, SalahAlarms.timeText(context, at, zone))
         val hijri = localDigits(HijriDate.of(now.atZone(zone).toLocalDate()).format(arabic), arabic)
-        val line1 = listOf(s.place, hijri).filter { it.isNotBlank() }.joinToString(" | ")
+        val line1 = listOf(s.placeName(arabic), hijri).filter { it.isNotBlank() }.joinToString(" | ")
         val base = SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli())
 
         val b = NotificationCompat.Builder(context, CHANNEL)

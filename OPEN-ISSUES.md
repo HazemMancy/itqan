@@ -16,9 +16,9 @@ Nothing here ships as confirmed until it is settled from a source; each release 
 | 9 | أبيات من الشاطبية عليها ملاحظة في نسختنا | Shatibiyya bayts with a note on our copy | 37 | [open-issues/shatibiyya-bayts.tsv](open-issues/shatibiyya-bayts.tsv) |  |
 | 10 | كتب حديث بلا شرح | Hadith books with no commentary | 4 | [open-issues/no-sharh.tsv](open-issues/no-sharh.tsv) |  |
 | 11 | خطوات مراجعة لم تتم بعد | Audit steps not done yet | 6 | [open-issues/audit.tsv](open-issues/audit.tsv) |  |
-| 12 | أخطاء معروفة في التطبيق | Known bugs in the app | 3 | [open-issues/bugs.tsv](open-issues/bugs.tsv) |  |
+| 12 | أخطاء معروفة في التطبيق | Known bugs in the app | 1 | [open-issues/bugs.tsv](open-issues/bugs.tsv) |  |
 | 13 | بنود أخرى مفتوحة | Other open items | 2 | [open-issues/other.tsv](open-issues/other.tsv) |  |
-| | **المجموع** | **Total** | **76790** | | |
+| | **المجموع** | **Total** | **76788** | | |
 
 Each file lists one item per row: id, book, place, what is open, the sources already tried, the status in the app, and the next step.
 Files ending in .tsv.gz are gzip-compressed because they are long.

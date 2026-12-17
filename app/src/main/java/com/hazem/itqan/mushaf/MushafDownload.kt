@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -88,6 +89,9 @@ object MushafDownload {
                 return@launch
             }
 
+            // Pack downloads still running; once every page is on the phone they are stopped, so the banner never
+            // reads 604/604 while a pack whose pages already came (from another pack or page by page) goes on.
+            val packJobs = ConcurrentLinkedQueue<Job>()
             val ticker = launch {
                 var lastBytes = MushafFonts.received.get()
                 var lastTime = System.currentTimeMillis()
@@ -100,7 +104,9 @@ object MushafDownload {
                     speed = if (speed < 0) instant else speed * 0.6 + instant * 0.4
                     lastBytes = bytes
                     lastTime = now
-                    _state.value = snapshot(speed.toLong())
+                    val snap = snapshot(speed.toLong())
+                    if (snap.done >= total) packJobs.forEach { it.cancel() }
+                    _state.value = snap
                 }
             }
 
@@ -109,9 +115,12 @@ object MushafDownload {
             MushafFonts.packs(app)
                 .filter { pack -> pack.pages.any { !MushafFonts.isCached(app, it) } }
                 .map { pack ->
-                    async {
+                    launch {
                         gate.withPermit {
-                            val waiting = pack.pages.filter { !MushafFonts.isCached(app, it) }.sumOf { m.sizes[it] }
+                            val waitingPages = pack.pages.filter { !MushafFonts.isCached(app, it) }
+                            // Its pages may have come while it waited for its turn.
+                            if (waitingPages.isEmpty()) return@withPermit
+                            val waiting = waitingPages.sumOf { m.sizes[it] }
                             for (attempt in 1..PACK_TRIES) {
                                 if (!isActive) break
                                 try {
@@ -133,8 +142,9 @@ object MushafDownload {
                                 }
                             }
                         }
-                    }
-                }.awaitAll()
+                    }.also { packJobs += it }
+                }.joinAll()
+            packJobs.clear()
 
             // Whatever the packs didn't bring, page by page from the mirrors.
             var missing = (1..total).filter { !MushafFonts.isCached(app, it) }

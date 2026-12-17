@@ -262,19 +262,24 @@ salah_shot en-widget-home
 if adb shell dumpsys appwidget | tr -d '\r' | awk '/^Widgets:/{w=1; next} /^[^ ]/{w=0} w' | grep -q "$PKG"; then note "widget added to the home screen"; else note "widget not added (the launcher may not allow it here)"; fi
 adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
 
-# Alarms: with every reminder on, Itqan holds exactly one alarm, for the nearest reminder.
+# Alarms: with every reminder on, Itqan holds exactly one alarm, for the nearest reminder. One alarm can be printed
+# twice by dumpsys (in its batch and again as the next wake from idle), so alarms are counted by their Alarm{id}.
 salah_alarms() { adb shell dumpsys alarm | python3 -c '
 import re, sys
 txt = sys.stdin.read()
-whens = []
+whens = {}
 for block in re.split(r"\n(?=\s*(?:RTC|ELAPSED)\S* #\d+)", txt):
     if "com.hazem.itqan.SALAH_ALARM" in block:
         m = re.search(r"origWhen (\d+)", block)
-        if m: whens.append(int(m.group(1)))
-print(len(whens), min(whens) if whens else 0)'; }
+        i = re.search(r"Alarm\{(\w+)", block)
+        if m: whens[i.group(1) if i else m.group(1)] = int(m.group(1))
+print(len(whens), min(whens.values()) if whens else 0)'; }
 read -r n_alarms next_ms < <(salah_alarms)
 note "Itqan's alarms with every reminder on: $n_alarms (next at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo)"
-[ "$n_alarms" = 1 ] || salah_bad=1
+if [ "$n_alarms" != 1 ]; then
+  note "WRONG: Itqan holds $n_alarms alarms, not one"; salah_bad=1
+  adb shell dumpsys alarm | tr -d '\r' | grep -B2 -A3 "SALAH_ALARM" | head -n 40 | while IFS= read -r l; do note "  dumpsys: $l"; done
+fi
 
 # Reminders: the clock is moved just past the next two alarms, and the notifications are read back.
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device

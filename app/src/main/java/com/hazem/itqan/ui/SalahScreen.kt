@@ -42,6 +42,7 @@ import com.hazem.itqan.adhkar.Adhkar
 import com.hazem.itqan.adhkar.DhikrGroup
 import com.hazem.itqan.data.HijriDate
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.placeName
 import com.hazem.itqan.salah.Salah
 import com.hazem.itqan.salah.SalahAlarms
 import com.hazem.itqan.ui.theme.Palette
@@ -64,6 +65,22 @@ fun SalahScreen(store: Store, onSettings: () -> Unit, onAdhkar: (String) -> Unit
     val day = rememberToday()
     var groups by remember { mutableStateOf<List<DhikrGroup>>(emptyList()) }
     LaunchedEffect(Unit) { groups = withContext(Dispatchers.IO) { Adhkar.groups(context) } }
+    // A place set before 1.9.6 kept its name in one language only: look the city up once and keep both names.
+    LaunchedEffect(s.lat, s.lon) {
+        val la = s.lat ?: return@LaunchedEffect
+        val lo = s.lon ?: return@LaunchedEffect
+        if (s.placeAr.isNotBlank() || s.placeEn.isNotBlank()) return@LaunchedEffect
+        val city = withContext(Dispatchers.Default) {
+            val all = com.hazem.itqan.salah.Cities.all(context)
+            all.firstOrNull { !s.fromGps && it.lat == la && it.lon == lo } ?: com.hazem.itqan.salah.Cities.nearest(all, la, lo)
+        } ?: return@LaunchedEffect
+        if (city.label(true) != s.place && city.label(false) != s.place) return@LaunchedEffect
+        store.updateSettings { st ->
+            if (st.salah.lat != la || st.salah.lon != lo) st
+            else st.copy(salah = st.salah.copy(placeAr = city.label(true), placeEn = city.label(false)))
+        }
+        com.hazem.itqan.widget.SalahWidget.update(context)
+    }
 
     // The clock, to the second, for the countdown.
     var now by remember { mutableStateOf(Instant.now()) }
@@ -154,7 +171,7 @@ fun SalahScreen(store: Store, onSettings: () -> Unit, onAdhkar: (String) -> Unit
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        listOf(s.place, stringResource(method.label)).filter { it.isNotBlank() }.joinToString(" · "),
+                        listOf(s.placeName(isArabic()), stringResource(method.label)).filter { it.isNotBlank() }.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
                     )
                 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.6
+
+- The prayer place's name follows the app's language: a city chosen while the app was in English now shows in Arabic in the Arabic screens, the widget and the prayer notifications, and the other way round. A place set before this version gets both names the first time the Prayer tab opens.
+- The Mushaf download no longer reads 604/604 (100%) while a pack whose pages had already come is still downloading: that pack is skipped or stopped.
+- The screen check on GitHub failed one run because it read two prayer alarms where Itqan sets one. It now counts each alarm once by its own id and, when the count is still wrong, lists the alarms, so the cause shows.
+- Open issues: Itqan now keeps one list of every open item (OPEN-ISSUES.md in the repository), with the sources already tried for each. This release closes 2 (the first two items above); 76,788 stay open, none of them shown as confirmed.
+
 ## 1.9.5
 
 - Narrator years in the Taqrib: 1949 narrators now show the number beside the death year (1649 before). Tahdhib al-Tahdhib's printed text gives many years in digits ("مات سنة 284"), and these now count when checking the century. Where al-Kashif or Tahdhib al-Tahdhib gives the whole year ending in the same units and tens as the Taqrib, that year is shown even when Ibn Hajar's generation rule would put it in another century (Sa'id ibn Jubayr, 3rd generation, killed 95, not 195) or the man has no generation (Ahmad ibn Hanbal, 241).
