@@ -856,6 +856,12 @@
     <string name="counter_title">%1$s، %2$s</string>
     <string name="counter_open">افتح إتقان</string>
     <string name="counter_hide">إخفاء</string>
+    <string name="hadith_unsettled_one">في لفظه موضع يخالف الطبعة المطبوعة ولم يُحسم</string>
+    <string name="hadith_unsettled_many">في لفظه %s مواضع تخالف الطبعة المطبوعة ولم تُحسم</string>
+    <string name="hadith_unsettled_ours">عندنا: «%s»</string>
+    <string name="hadith_unsettled_print">في المطبوع: «%s»</string>
+    <string name="hadith_unsettled_nothing">لا شيء</string>
+    <string name="hadith_unsettled_note">نعرض نصنا كما هو حتى نراجع الموضع على الصفحة المطبوعة. حروف المطبوع منقولة من نسخته الرقمية، وهي بلا تشكيل.</string>
     <string name="counter_adhan_at">الأذان %s</string>
     <string name="counter_label_before">باقي على الأذان</string>
     <string name="counter_label_after">مضى على الأذان</string>

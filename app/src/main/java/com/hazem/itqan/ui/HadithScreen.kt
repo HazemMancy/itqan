@@ -681,6 +681,11 @@ internal fun HadithCard(
                 (if (arabic) book.nameAr else book.nameEn) + " · " + localDigits(number, arabic), share, R.string.hadith_copied,
             ) { hold = false }
         }
+        val unsettled = remember(h.id) { com.hazem.itqan.hadith.Unsettled.of(context, h.id) }
+        if (unsettled.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            UnsettledMark(unsettled, arabic)
+        }
         if (grades.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             SelectionContainer { HadithGradeRows(grades, arabic) }
@@ -774,5 +779,45 @@ internal fun HadithDataCard() {
                 TextButton(onClick = { asking = false }) { Text(stringResource(R.string.hadith_delete_no), color = Palette.GreenText) }
             },
         )
+    }
+}
+
+/**
+ * The mark under a hadith whose wording differs from the printed edition at a place not yet settled: a short line, and
+ * on a tap our word and the print's word for each place.
+ */
+@Composable
+private fun UnsettledMark(places: List<com.hazem.itqan.hadith.Unsettled.Place>, arabic: Boolean) {
+    var open by remember(places) { mutableStateOf(false) }
+    val nothing = stringResource(R.string.hadith_unsettled_nothing)
+    Column(
+        Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(12.dp)).clickable { open = !open }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(ItqanIcons.Flag, contentDescription = null, tint = Palette.GoldText, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (places.size == 1) stringResource(R.string.hadith_unsettled_one)
+                else stringResource(R.string.hadith_unsettled_many, localDigits(places.size.toString(), arabic)),
+                style = MaterialTheme.typography.labelLarge, color = Palette.GoldText, modifier = Modifier.weight(1f),
+            )
+            Icon(ItqanIcons.Expand, contentDescription = null, tint = Palette.GoldText, modifier = Modifier.size(18.dp))
+        }
+        if (open) {
+            places.forEach { p ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(R.string.hadith_unsettled_ours, p.ours.ifEmpty { nothing }),
+                    style = TextStyle(fontFamily = Mushaf, fontSize = 17.sp, lineHeight = 30.sp, color = Palette.Ink),
+                )
+                Text(
+                    stringResource(R.string.hadith_unsettled_print, p.print.ifEmpty { nothing }),
+                    style = TextStyle(fontFamily = Mushaf, fontSize = 17.sp, lineHeight = 30.sp, color = Palette.Ink),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.hadith_unsettled_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        }
     }
 }

@@ -1,0 +1,640 @@
+# Places where our hadith text differs from the printed edition and is not yet settled (open-issues: hadith-unsettled, hadith-dropped-fixes, hadith-print-diffs).
+# hadith id in hadith-v3	book	number	kind	ours	print (empty: nothing there)
+341	bukhari	341	unsettled	وَالْكَفَّانِ	
+459	bukhari	458	unsettled	عَلَيْهِ	
+510	bukhari	509	unsettled		ح
+521	bukhari	520	unsettled	السُّرْمَارِيُّ	السورماري
+576	bukhari	575	unsettled	ح	
+635	bukhari	634	unsettled	وَهَا هُنَا	وههنا
+639	bukhari	638	unsettled	الْمُبَارَكِ	
+899	bukhari	896	unsettled	يَغْسِلُ فِيهِ رَأْسَهُ وَجَسَدَهُ	
+900	bukhari	897	unsettled	يَغْسِلُ فِيهِ رَأْسَهُ وَجَسَدَهُ	
+2201	bukhari	2193	unsettled	يَتَبَايَعُوا	تتبايعوا
+2289	bukhari	2278	unsettled	أَجْرَهُ	
+2322	bukhari	2311	unsettled	صلى الله عليه وسلم	
+2790	bukhari	2778	unsettled		الله
+3153	bukhari	3141	unsettled	عَوْفٍ	
+3200	bukhari	3188	unsettled	لِغَدْرَتِهِ	
+3877	bukhari	3862	unsettled	مَحْقُوقًا أَنْ يَرْفَضَّ	
+3913	bukhari	3898	unsettled	صلى الله عليه وسلم	
+3973	bukhari	3958	unsettled	وَثَلاَثَمِائَةٍ	
+4141	bukhari	4125	unsettled		لي
+4497	bukhari	4481	unsettled	نَنْسَأْهَا	
+4554	bukhari	4538	unsettled	فَصُرْهُنَّ} قَطِّعْهُنَّ	
+4717	bukhari	4701	unsettled	الْكَاهِنِ	والكاهن
+4717	bukhari	4701	unsettled		أأنت سمعت عمرا
+4889	bukhari	4873	unsettled		باب
+5083	bukhari	5062	unsettled	فَأَهْلَكَهُمْ	
+5126	bukhari	5105	unsettled	لَمْ	ولم
+5145	bukhari	5124	unsettled		به من خطبة النساء
+5246	bukhari	5225	unsettled	فِيه	
+5586	bukhari	5563	unsettled	نَسِيكَتِهِ	
+5697	bukhari	5674	unsettled	الأَعْلَى	
+6327	bukhari	6312	unsettled	تُنْشِرُهَا: تُخْرِجُهَا	
+6553	bukhari	6538	unsettled		ح
+6668	bukhari	6653	unsettled		بن أبي طلحة
+6966	bukhari	6949	unsettled	افْتَضَّهَا	اقتضها
+7206	bukhari	7189	unsettled		أبو عبد الله
+7219	bukhari	7202	unsettled	اسْتَطَعْتَ	
+7241	bukhari	7224	unsettled	اللَّحْمِ مِثْلُ مِنْسَاةٍ وَمِيضَاةٍ. الْمِيمُ مَخْفُوضَةٌ	
+7536	bukhari	7519	unsettled	عليه وسلم	
+8298	muslim	815	unsettled	السَّبَئِيُّ	السبإي
+9344	muslim	1876	unsettled	حَدَّثَنِي	
+11319	muslim	3863	unsettled	بِمِثْلِهِ	
+12379	muslim	4924	unsettled	الشَّامِ	الشامى
+12966	muslim	5516	unsettled	وَحَدَّثَنَا	
+13736	muslim	6302	unsettled	حَدَّثَنَاهُ	
+14392	muslim	6966	unsettled	التَّمِيمِيُّ	التيمي
+14555	muslim	7131	unsettled	بِمِثْلِهِ	
+14806	muslim	7403	unsettled		ح
+15096	abudawud	156	unsettled	عَزَّ وَجَلَّ	
+19724	abudawud	4786	unsettled	رضى الله عنها	عليها السلام
+19778	abudawud	4840	unsettled	الْحَمْدُ	لحمد
+19780	abudawud	4842	unsettled	رضى الله عنها	عليها السلام
+20293	tirmidhi	81	unsettled	وَهُوَ قَوْلُ أَحْمَدَ وَإِسْحَاقَ وَقَدْ رُوِيَ	وروى عبيدة الضبي
+20293	tirmidhi	81	unsettled	بَعْضِ أَهْلِ الْعِلْمِ مِنَ التَّابِعِينَ وَغَيْرِهِمْ أَنَّهُمْ لَمْ يَرَوُا الْوُضُوءَ مِنْ لُحُومِ الإِبِلِ وَهُوَ قَوْلُ سُفْيَانَ الثَّوْرِيِّ وَأَهْلِ الْكُوفَةِ	
+20415	tirmidhi	203	unsettled	سَلَمَةَ	
+20433	tirmidhi	221	unsettled		صحيح
+20574	tirmidhi	362	unsettled		غريب
+20639	tirmidhi	428	unsettled		حسن
+20687	tirmidhi	479	unsettled	حَسَنٌ	
+20757	tirmidhi	549	unsettled		غريب
+20797	tirmidhi	589	unsettled	صَحِيحٌ	
+20853	tirmidhi	645	unsettled	صَحِيحٌ	
+20925	tirmidhi	717	unsettled	حَيَّانَ	
+20956	tirmidhi	748	unsettled	الْحَرِيرِيُّ	الجريري
+20964	tirmidhi	756	unsettled	أَبَا بَكْرٍ	
+20982	tirmidhi	774	unsettled		صحيح
+20982	tirmidhi	774	unsettled	بْنُ إِبْرَاهِيمَ. وَقَالَ أَبُو عِيسَى وَأَخْبَرَنِي الْحَسَنُ بْنُ مُحَمَّدٍ	حدثنا
+20997	tirmidhi	789	unsettled	الْمَدِينِيِّ	المدني
+20999	tirmidhi	791	unsettled	بْنِ حَنْبَلٍ	
+21016	tirmidhi	808	unsettled	قَالَ أَبُو عِيسَى هَذَا حَدِيثٌ صَحِيحٌ	
+21128	tirmidhi	919	unsettled	حَدِيثٌ	حسن
+21232	tirmidhi	1024	unsettled	قَالَ أَبُو عِيسَى	
+21256	tirmidhi	1048	unsettled		صحيح
+21329	tirmidhi	1120	unsettled	عُمَرَ	عمرو
+21349	tirmidhi	1140	unsettled	وَمَعْنَى قَوْلِهِ \" لاَ تَلُمْنِي فِيمَا تَمْلِكُ وَلاَ أَمْلِكُ \". إِنَّمَا يَعْنِي بِهِ الْحُبَّ وَالْمَوَدَّةَ كَذَا فَسَّرَهُ بَعْضُ أَهْلِ الْعِلْمِ	
+21359	tirmidhi	1150	unsettled	مُحَمَّدِ بْنِ دِينَارٍ خَطَأٌ أَخْطَأَ فِيهِ	
+21366	tirmidhi	1157	unsettled		من أصحاب النبي صلى الله عليه وسلم
+21367	tirmidhi	1158	unsettled	وَهُوَ الدَّسْتَوَائِيُّ	
+21378	tirmidhi	1169	unsettled	وَالشَّافِعِيِّ	
+21451	tirmidhi	1245	unsettled	الْأَسْلَمِيِّ	
+21571	tirmidhi	1371	unsettled	وَالْقَوْلُ الأَوَّلُ	والأول
+21619	tirmidhi	1421	unsettled		صحيح
+21670	tirmidhi	1470	unsettled	وَقَدْ رَخَّصَ	ورخص
+21692	tirmidhi	1501	unsettled	الأَسْوَدِ	الأسد
+21706	tirmidhi	1516	unsettled	الْجَارِيَةِ	الأنثى
+21725	tirmidhi	1538	unsettled		صحيح
+21743	tirmidhi	1559	unsettled		صحيح
+21746	tirmidhi	1566	unsettled	أَيُّوبَ	
+21748	tirmidhi	1568	unsettled	بْنُ إِبْرَاهِيمَ	
+21814	tirmidhi	1639	unsettled		غريب
+21832	tirmidhi	1657	unsettled	هَذَا حَدِيثٌ صَحِيحٌ	
+21836	tirmidhi	1661	unsettled		حسن
+21841	tirmidhi	1666	unsettled	نَحْوَهُ	
+21842	tirmidhi	1667	unsettled	تُرْكَانُ	
+21849	tirmidhi	1674	unsettled	وَحَدِيثُ عَبْدِ اللَّهِ بْنِ عَمْرٍو حَدِيثٌ حَسَنٌ	
+21938	tirmidhi	1769	unsettled	الَّذِي رَوَى هَذَا عَنِ الشَّعْبِيِّ هُوَ أَبُو إِسْحَاقَ الشَّيْبَانِيُّ وَاسْمُهُ	اسمه
+21986	tirmidhi	1821	unsettled	حَدِيثٌ حَسَنٌ صَحِيحٌ. وَأَبُو	الحديث عن أبي
+21991	tirmidhi	1827	unsettled	الْجَرْمِيِّ	
+21999	tirmidhi	1835	unsettled	حَسَنٌ	
+22034	tirmidhi	1872	unsettled	حَسَنٌ	
+22103	tirmidhi	1940	unsettled	أَبِي بَكْرٍ	
+22162	tirmidhi	1999	unsettled	قَالَ أَبُو عِيسَى هَذَا حَدِيثٌ حَسَنٌ صَحِيحٌ غَرِيبٌ	
+22214	tirmidhi	2051	unsettled	صحيح	
+22255	tirmidhi	2093	unsettled		صحيح
+22274	tirmidhi	2112	unsettled		وهو عندي ليس بمتصل
+22339	tirmidhi	2178	unsettled	فَوَقَفَهُ	
+22395	tirmidhi	2234	unsettled	بْنِ الْجَرَّاحِ	
+22414	tirmidhi	2253	unsettled		حسن
+22498	tirmidhi	2336	unsettled		حسن
+22501	tirmidhi	2339	unsettled		حسن
+22576	tirmidhi	2415	unsettled	هَذَا حَدِيثٌ حَسَنٌ صَحِيحٌ	
+22675	tirmidhi	2514	unsettled	قَالَ	
+22723	tirmidhi	2562	unsettled	سَعْدٍ	
+22742	tirmidhi	2581	unsettled	مِنْ قِبَلِ حِفْظِهِ	
+22802	tirmidhi	2641	unsettled	حَسَنٌ	
+22812	tirmidhi	2651	unsettled	الْخُدْرِيِّ	
+22822	tirmidhi	2661	unsettled	النَّبِيِّ صلى الله عليه وسلم	
+22913	tirmidhi	2747	unsettled		عن
+22925	tirmidhi	2759	unsettled	فِي	
+23003	tirmidhi	2830	unsettled	وَكِلاَ الْحَدِيثَيْنِ صَحِيحٌ	
+23065	tirmidhi	2889	unsettled	غَرِيبٌ	
+23157	tirmidhi	2980	unsettled	فَأَنْزَلَ اللَّهُ عَلَى	فأوحي إلى
+23158	tirmidhi	2981	unsettled		وهو عن الحسن غريب
+23187	tirmidhi	3010	unsettled	جَابِرٍ شَيْئًا مِنْ هَذَا	
+23197	tirmidhi	3020	unsettled	قَالَ أَبُو عِيسَى هَذَا	وهذا
+23206	tirmidhi	3029	unsettled	فَجَزَآؤُهُ جَهَبَّمُ	
+23209	tirmidhi	3032	unsettled		حسن
+23213	tirmidhi	3036	unsettled	اسْمُهُ	
+23222	tirmidhi	3045	unsettled	مِنْهُمُ	
+23241	tirmidhi	3064	unsettled	إِِنَّهُمْ	فإنهم
+23294	tirmidhi	3117	unsettled	صَحِيحٌ	
+23367	tirmidhi	3190	unsettled	أتَأْتُونَ	وتأتون
+23372	tirmidhi	3195	unsettled	مُحَمَّدَ بْنَ إِسْمَاعِيلَ	محمدا
+23471	tirmidhi	3294	unsettled	حَسَنٌ	
+23472	tirmidhi	3295	unsettled	سَعِيدٍ	عبيدة
+23472	tirmidhi	3295	unsettled	سُفْيَانَ	
+23487	tirmidhi	3310	unsettled	ثِقَةٌ	
+23528	tirmidhi	3351	unsettled	إِبْرَاهِيمَ الدَّوْرَقِيُّ حَدَّثَنَا يَزِيدُ بْنُ مِهْرَانَ الْكُوفِيُّ حَدَّثَنَا أَبُو بَكْرِ بْنُ عَيَّاشٍ	أبي سليمان
+23528	tirmidhi	3351	unsettled	مَرَّ رَجُلٌ	قرأ رسول الله صلى الله عليه وسلم هذه الآية يومئذ تحدث أخبارها قال أتدرون ما أخبارها قالوا الله ورسوله أعلم قال فإن أخبارها أن تشهد
+23542	tirmidhi	3365	unsettled	صَابِئَةٌ	
+23585	tirmidhi	3410	unsettled	عنهم	
+23611	tirmidhi	3436	unsettled	الْمَدَنِيُّ	المديني
+23693	tirmidhi	3518	unsettled	بْنُ يَزِيدَ هُوَ أَبُو عَبْدِ الرَّحْمَنِ الْحُبُلِيُّ	
+23760	tirmidhi	3585	unsettled	حَسَنٌ	
+23760	tirmidhi	3585	unsettled	الْمَدَنِيُّ	المديني
+23792	tirmidhi	3608	unsettled	خَالِدٍ عَنْ يَزِيدَ بْنِ أَبِي زِيَادٍ عَنْ عَبْدِ اللَّهِ بْنِ الْحَارِثِ عَنِ الْعَبَّاسِ بْنِ عَبْدِ الْمُطَّلِبِ	
+23795	tirmidhi	3611	unsettled	صَحِيحٌ	
+23829	tirmidhi	3645	unsettled	صَحِيحٌ	
+23911	tirmidhi	3728	unsettled	حَسَنٌ	
+23951	tirmidhi	3770	unsettled	نَحْوُ	
+24023	tirmidhi	3843	unsettled	سَعِيدٍ	سعد
+24079	tirmidhi	3899	unsettled	لَوْ سَلَكَ النَّاسُ وَادِيًا أَوْ شِعْبًا لَكُنْتُ مَعَ	قال النبي صلى الله عليه وسلم في
+24079	tirmidhi	3899	unsettled	هَذَا حَدِيثٌ حَسَنٌ	
+24093	tirmidhi	3913	unsettled	حَسَنٌ صَحِيحٌ	
+24103	tirmidhi	3923	unsettled	تَفَرَّدَ بِهِ أَبُو عَامِرٍ	
+24139	nasai	3	unsettled	عَأْعَأْ	
+24453	nasai	318	unsettled	مَاءً	الماء
+24453	nasai	318	unsettled	وَضَرَبَ شُعْبَةُ بِكَفَّيْهِ ضَرْبَةً وَنَفَخَ	فضرب النبي صلى الله عليه وسلم يديه إلى الأرض ثم نفخ
+24453	nasai	318	unsettled	ثُمَّ دَلَكَ إِحْدَاهُمَا بِالأُخْرَى	
+24453	nasai	318	unsettled	تَوَلَّيْتَ	
+24490	nasai	355	unsettled	لْتُصَلِّي	
+25129	nasai	992	unsettled	وَ	وقل هو الله أحد الفضل في قراءة
+25455	nasai	1318	unsettled	مَنْصُورٍ	علي
+25478	nasai	1341	unsettled	عُمَيْرٍ	أعين
+25498	nasai	1361	unsettled	الزُّبَيْرِيُّ	الزبيدي
+25581	nasai	1447	unsettled	سُلَيْمٍ	سليمان
+25697	nasai	1563	unsettled	نِيَارٍ	دينار
+25701	nasai	1567	unsettled	بِـ { ق } وَ{ اقْتَرَبَتْ	
+25980	nasai	1846	unsettled	جَبْرِ	جابر
+26046	nasai	1912	unsettled	جَوْشَنٍ	يونس
+27058	nasai	2923	unsettled	السِّينَانِيُّ	الشيباني
+27720	nasai	3583	unsettled	سَعِيدٍ	مسعود
+27942	nasai	3804	unsettled		استخرج به من البخيل النذر
+28556	nasai	4500	unsettled	سِمْسَارًا	
+28865	nasai	4809	unsettled	الطَّرَائِفِيُّ	الطائفي
+29212	nasai	5156	unsettled	الْفَرَجِ	الفرح
+29218	nasai	5162	unsettled	كَرِبٍ	كريب
+29236	nasai	5180	unsettled	سَعْدٍ	سعيد
+29305	nasai	5249	unsettled	لَعَنَ الْوَاصِلَةَ	
+29698	nasai	5641	unsettled	زَبَّانَ	أبان
+29794	nasai	5737	unsettled	عُمَرَ	عثمان
+29927	ibnmajah	112	unsettled	وَاللَّهِ	
+30152	ibnmajah	337	unsettled	ذَلِكَ	ذاك
+30189	ibnmajah	374	unsettled	الْبُخَارِيُّ	المحاربي
+30670	ibnmajah	855	unsettled	مِنْهُ	
+30842	ibnmajah	1027	unsettled	الْحَصَى	
+30954	ibnmajah	1139	unsettled	صَلاَةٍ	
+31198	ibnmajah	1383	unsettled	الْمَوَالِ	الموالي
+31251	ibnmajah	1436	unsettled	الأَعْلَى	الله
+31341	ibnmajah	1526	unsettled	مِنْهُ	
+31344	ibnmajah	1529	unsettled	و	
+31622	ibnmajah	1807	unsettled	فَإِذَا	فإن
+31675	ibnmajah	1860	unsettled	إِذًا	
+31871	ibnmajah	2059	unsettled	شَهْرٌ هَكَذَا	الشهر كذا
+31871	ibnmajah	2059	unsettled	وَشَهْرٌ هَكَذَا	والشهر كذا
+31899	ibnmajah	2087	unsettled	وَأَظْفَارٍ	
+32008	ibnmajah	2196	unsettled	الْيَمَامِيُّ	اليماني
+32486	ibnmajah	2676	unsettled	وَالْبِئْرُ جُبَارٌ	
+32645	ibnmajah	2835	unsettled	الآيَاتُ	الآية
+33059	ibnmajah	3249	unsettled	فَاسِقٌ	
+33120	ibnmajah	3310	unsettled	عليه وسلم	
+33121	ibnmajah	3311	unsettled	يَتَوَضَّأْ	
+33267	ibnmajah	3457	unsettled	سَرْجٍ	سرح
+33336	ibnmajah	3526	unsettled	نَعَّارٍ	
+33432	ibnmajah	3622	unsettled	الدِّيلِيِّ	الديلمي
+33878	ibnmajah	4067	unsettled	كَذَا وَكَذَا	
+34128	ibnmajah	4316	unsettled	الْجَذْعَاءِ	الجدعاء
+34147	ibnmajah	4335	unsettled	وَمَاءٍ مَسْكُوبٍ	
+34209	malik	56	unsettled	زَيْدٍ	يزيد
+34774	malik	625	unsettled	فَهُوَ	وهو
+35121	malik	978	unsettled	مَوْثُوقٌ	موقوف
+35244	malik	1107	unsettled	ذَلِكَ	
+35257	malik	1120	unsettled	فَمِمَّا	فمن ما
+35423	malik	1290	unsettled	يَشْتَرِيَ	تشتري
+35423	malik	1290	unsettled	تَأْخُذَنْ	يأخذ
+35423	malik	1290	unsettled	أو حَسَنٌ (2) أَوْ	أحسن أم
+35428	malik	1295	unsettled	أَوْ لاَ	ولا
+35428	malik	1295	unsettled		أن
+35459	malik	1326	unsettled		شيئا من
+35474	malik	1342	unsettled		على
+35476	malik	1344	unsettled		الطعام
+35489	malik	1357	unsettled		الوجه
+35598	malik	1467	unsettled	عَتَقَ	أعتق
+35598	malik	1467	unsettled		المكاتب
+35639	malik	1509	unsettled	ابْنُ شِهَابٍ عَلَيْهِ الرَّجْمُ أَحْصَنَ أَوْ لَمْ يُحْصِنْ	
+35660	malik	1532	unsettled		سواء
+35685	malik	1557	unsettled	وَيُجَوَّزُ	وتجوز
+35824	malik	1698	unsettled	لَتُسْئَلُنَّ	لتسألن
+74	bukhari	74	kept	حَدَّثَنَا	
+186	bukhari	186	kept	أَدْخَلَ يَدَهُ فَغَسَلَ	غسل
+377	bukhari	377	kept	قَرَأَ ثُمَّ	
+459	bukhari	458	kept	قَبْرَهُ	قبرها
+1165	bukhari	1161	kept	سُنَّةَ الْفَجْرِ	
+1525	bukhari	1517	kept	وَحَدَّثَنَا	
+1702	bukhari	1694	kept	زَمَنَ الْحُدَيْبِيَةِ	
+1703	bukhari	1695	kept	زَمَنَ الْحُدَيْبِيَةِ	
+2443	bukhari	2432	kept	فَأُلْفِيَهَا	
+2527	bukhari	2515	kept	صلى الله عليه وسلم \" شَاهِدُكَ	شاهداك
+2528	bukhari	2516	kept	صلى الله عليه وسلم \" شَاهِدُكَ	شاهداك
+2853	bukhari	2841	kept	حَدَّثَنَا	
+3153	bukhari	3141	kept	الرَّحْمَنِ	الله
+3184	bukhari	3172	kept	حَدَّثَنَا	
+3205	bukhari	3193	kept	يَقُولُ	قال
+3205	bukhari	3193	kept	وَتَكَذَّبَنِي	ويكذبني
+3219	bukhari	3207	kept		يعني رجلا
+3219	bukhari	3207	kept		على
+3219	bukhari	3207	kept	قَالَ	قيل
+3226	bukhari	3214	kept	وَحَدَّثَنَا	
+3921	bukhari	3906	kept	هذه الآيات	
+4081	bukhari	4065	kept	حَدَّثَنَا	
+4269	bukhari	4253	kept	إِحْدَاهُنَّ فِي رَجَبٍ	
+4270	bukhari	4254	kept	إِحْدَاهُنَّ فِي رَجَبٍ	
+4492	bukhari	4476	kept	الثَّالِثَةَ} ثُمَّ أَعُودُ	
+4622	bukhari	4606	kept	حَدَّثَنَا	
+4704	bukhari	4688	kept	وَقَالَ	
+4810	bukhari	4794	kept		ويسلمن عليه
+4810	bukhari	4794	kept	وَيُسَلِّمْنَ عَلَيْهِ	
+5167	bukhari	5146	kept	لَسِحْرً	
+6069	bukhari	6050	kept	حَدَّثَنَا	
+6282	bukhari	6267	kept		حق الله على العباد قلت لا قال
+6483	bukhari	6468	kept	حَدَّثَنَا	
+6640	bukhari	6625	kept	فَقَالَ	
+6921	bukhari	6905	kept	فَقَالَ ائْتِ مَنْ يَشْهَدُ مَعَكَ	
+6922	bukhari	6906	kept	فَقَالَ ائْتِ مَنْ يَشْهَدُ مَعَكَ	
+7030	bukhari	7013	kept	مُحَمَّدٌ	أبو عبد الله
+7063	bukhari	7046	kept	حَدَّثَنِي	
+7241	bukhari	7224	kept	مِرْمَاةٌ مَا بَيْنَ ظِلْفِ الشَّاةِ	بن كعب بن مالك أن عبد الله بن كعب بن مالك وكان قائد كعب
+7554	bukhari	7537	kept	أَبِي هُرَيْرَةَ،} عَنِ	
+10687	muslim	3225	kept	إِذًا	
+11081	muslim	3622	kept	عَنْ أَبِيهِ	
+11319	muslim	3863	kept	عَنِ النَّبِيِّ	قال كان لرسول الله
+11370	muslim	3914	kept	وَحَدَّثَنَا	
+11417	muslim	3961	kept	أَبِي	بن
+11788	muslim	4332	kept	وَحَدَّثَنَا	
+11875	muslim	4419	kept	وَحَدَّثَنَا	
+11967	muslim	4512	kept	وَحَدَّثَنَا	
+12089	muslim	4634	kept	وَحَدَّثَنَا	
+12363	muslim	4908	kept	وَحَدَّثَنَا	
+12681	muslim	5229	kept		بن
+12988	muslim	5538	kept	وَحَدَّثَنَا	
+13213	muslim	5769	kept	وَحَدَّثَنَا	
+13960	muslim	6526	kept	حَدَّثَنَا	
+14083	muslim	6652	kept	حَدَّثَنَا	
+14320	muslim	6894	kept	مُئْوِيَ	
+14490	muslim	7066	kept	أَخْبَرَنَا	
+17860	abudawud	2921	kept	عَقَدَتْ	عاقدت
+17861	abudawud	2922	kept	عَقَدَتْ	عاقدت
+18920	abudawud	3981	kept	فَلْيَفْرَحُوا	فلتفرحوا
+18934	abudawud	3995	kept	يَحْسَبُ	أيحسب
+20415	tirmidhi	203	kept	قَالَ عَلِيُّ	والصحيح ما روى عبيد الله
+20415	tirmidhi	203	kept	الْمَدِينِيِّ حَدِيثُ حَمَّادِ بْنِ سَلَمَةَ عَنْ أَيُّوبَ	عمر وغيره
+20415	tirmidhi	203	kept	عَنِ	أن
+20827	tirmidhi	619	kept	النَّبِيُّ صلى الله عليه وسلم	
+20945	tirmidhi	737	kept	هَذَا الْحَدِيثَ	
+21021	tirmidhi	813	kept	هُوَ	
+21201	tirmidhi	993	kept	بَأْسَ أَنْ لاَ	
+21278	tirmidhi	1070	kept	حَدَّثَنَا	
+21292	tirmidhi	1084	kept	فَرَوَاهُ	ورواه
+21292	tirmidhi	1084	kept	عَبْدِ اللَّهِ بْنِ هُرْمُزَ	أبي هريرة
+21316	tirmidhi	1108	kept	وَسُفْيَانُ الثَّوْرِيُّ هَذَا الْحَدِيثَ	والثوري
+21347	tirmidhi	1138	kept	هُوَ ابْنُ يَحْيَى	
+21359	tirmidhi	1150	kept	الصَّلاَةُ وَالسَّلاَمُ	وسلم
+21500	tirmidhi	1296	kept	وَلاَ يَحْمِلْ	
+21527	tirmidhi	1326	kept	بْنِ مُحَمَّدِ	
+21528	tirmidhi	1327	kept	مُعَاذٍ عَنْ	
+21704	tirmidhi	1513	kept	أَبُو سَلَمَةَ	
+21705	tirmidhi	1514	kept	عِنْدَ أَهْلِ الْعِلْمِ	
+21746	tirmidhi	1566	kept		بن عمر
+21751	tirmidhi	1571	kept	قَالَ مُحَمَّدٌ وَحَدِيثُ حَمْزَةَ بْنِ عَمْرٍو فِي هَذَا الْبَابِ صَحِيحٌ	
+21756	tirmidhi	1576	kept	فَاخِتَةَ وَأَبُو	
+21851	tirmidhi	1676	kept	الْعُشَيْرَاءِ	العشير
+21899	tirmidhi	1727	kept	حَدَّثَنَا قُتَيْبَةُ، حَدَّثَنَا اللَّيْثُ، عَنْ يَزِيدَ	
+21899	tirmidhi	1727	kept	أَبِي رَبَاحٍ، قَالَ سَمِعْتُ ابْنَ عَبَّاسٍ، يَقُولُ مَاتَتْ شَاةٌ فَقَالَ	إبراهيم إنما معنى قول
+22229	tirmidhi	2066	kept		وهو
+22274	tirmidhi	2112	kept	وَهُوَ عِنْدِي لَيْسَ بِمُتَّصِلٍ	
+22407	tirmidhi	2246	kept	عَبْدُ الأَعْلَى بْنُ	
+22484	tirmidhi	2322	kept	وَعَالِمًا	وعالم
+22678	tirmidhi	2517	kept	أَبُو حَفْصٍ	
+22693	tirmidhi	2532	kept	أَبِي السَّمْحِ	
+22754	tirmidhi	2593	kept	قَالَ هِشَامٌ	
+22853	tirmidhi	2692	kept	فَإِنَّكَ لَمْ تُصَلِّ	
+23149	tirmidhi	2972	kept	أَبُو عَاصِمٍ النَّبِيلُ	
+23187	tirmidhi	3010	kept	عَقِيلٍ	مسعود أنه سئل
+23211	tirmidhi	3034	kept	الَّذِينَ كَفَرُوا	
+23263	tirmidhi	3086	kept	التَّابِعِينَ مِنْ	
+23327	tirmidhi	3150	kept	أَبُو حَفْصٍ	عمرو بن دينار وقد كنت سمعت هذا من سفيان من قبل ذلك ولم يذكر فيه الخبر حدثنا
+23332	tirmidhi	3155	kept	وَأَبُو مُوسَى مُحَمَّدُ	ومحمد
+23361	tirmidhi	3184	kept	هَذَا الْحَدِيثَ	
+23448	tirmidhi	3271	kept	بْنِ جُنْدَبٍ	
+23448	tirmidhi	3271	kept	مِنْ حَدِيثِ سَمُرَةَ	
+23448	tirmidhi	3271	kept	وَهُوَ ثِقَةٌ	
+23472	tirmidhi	3295	kept	أتَجْعَلُونَ	وتجعلون
+23472	tirmidhi	3295	kept	بِذَلِكَ، مُحَمَّدُ	أبو عمار الحسين
+23472	tirmidhi	3295	kept	يَحْيَى	وكيع عن موسى
+23526	tirmidhi	3349	kept	عَبْدُ اللَّهِ بْنُ سَعِيدٍ	
+23528	tirmidhi	3351	kept	الْعَرَبِيَّةِ. حَدَّثَنَا أَحْمَدُ	يحيى
+23528	tirmidhi	3351	kept	زِرِّ بْنِ حُبَيْشٍ وَهُوَ يُؤَذِّنُ فَقَالَ يَا أَبَا مَرْيَمَ أَتُؤَذِّنُ إِنِّي لأَرْغَبُ بِكَ عَنِ الأَذَانِ. فَقَالَ زِرٌّ أَتَرْغَبُ عَنِ الأَذَانِ وَاللَّهِ لاَ أُكَلِّمُكَ أَبَدًا	
+23673	tirmidhi	3498	kept	الْعَاصِي	
+23771	tirmidhi	3596	kept	وَحَدَّثَنَا	
+23813	tirmidhi	3629	kept	مُحَمَّدُ بْنُ بَشَّارٍ	
+23856	tirmidhi	3672	kept	حَدَّثَنَاإِسْحَاقُ	
+23977	tirmidhi	3796	kept	حَدَّثَنَا مُحَمَّدُ بْنُ بَشَّارٍ أَخْبَرَنَا سَلْمُ بْنُ قُتَيْبَةَ وَأَبُو دَاوُدَ عَنْ شُعْبَةَ عَنْ أَبِي إِسْحَاقَ قَالَ قَالَ حُذَيْفَةُ قَلْبُ صِلَةَ بْنِ زُفَرَ مِنْ ذَهَبٍ	
+24118	tirmidhi	3938	kept	الْعَطَّارُ الْبَصْرِيُّ	
+24172	nasai	36	kept	اللَّهِ	الملك
+24249	nasai	113	kept	كِلْتَيْهِمَا	
+24449	nasai	314	kept	أَخْبَرَنَا	
+24459	nasai	324	kept	أُمَيَّةُ بْنُ	
+25144	nasai	1007	kept	عَبْدِ الأَعْلَى	علي
+25320	nasai	1183	kept	عُبَيْدُ	عبد
+25385	nasai	1248	kept	عُتْبَةَ	عقبة
+25386	nasai	1249	kept	عُتْبَةَ	عقبة
+25387	nasai	1250	kept	عُتْبَةَ	عقبة
+25388	nasai	1251	kept	عُتْبَةَ	عقبة
+25421	nasai	1284	kept	عَنْ حَيْوَةَ بْنِ شُرَيْحٍ	
+25917	nasai	1783	kept	ذَاكَ رَجُلٌ	
+25925	nasai	1791	kept	عَنْ عُرْوَةَ	
+25927	nasai	1793	kept	عَنْ عُمَرَ	
+26233	nasai	2099	kept	عُبَيْدُ	عبد
+26233	nasai	2099	kept		أبي
+26645	nasai	2511	kept	أَخْبَرَنَا	
+27109	nasai	2974	kept	عَبْدِ	
+27156	nasai	3021	kept	عَمْرُو	محمد
+27214	nasai	3079	kept	أَخْبَرَنَا	
+27216	nasai	3081	kept	وَعَطَاءٍ، وَسَعِيدِ	وعامر عن سعيد
+27308	nasai	3173	kept	أَخْبَرَنِي	
+27375	nasai	3240	kept	أَخْبَرَنَا	
+27403	nasai	3268	kept	أَخْبَرَنَا	
+27438	nasai	3303	kept	عَنْ هِشَامِ بْنِ عُرْوَةَ	
+27450	nasai	3315	kept	عَنْ أَبِيهِ	
+27456	nasai	3321	kept	بْنِ	أبو
+27588	nasai	3453	kept	عَنْ أَبِيهِ	
+27720	nasai	3583	kept	قُتَيْبَةُ	إسماعيل
+27744	nasai	3607	kept	عَمْرِو	عمر
+27744	nasai	3607	kept		غفر
+27744	nasai	3607	kept	غَفَرَ	
+27779	nasai	3642	kept	سَعِيدٌ	شعبة
+27860	nasai	3722.2	kept	الْمُثَنَّى	عبد الله بن يزيد
+27878	nasai	3740	kept	أَخْبَرَنَا	
+28018	nasai	3962	kept	عَنْ عَطَاءٍ	
+28036	nasai	3980	kept	أَخْبَرَنَا أَحْمَدُ بْنُ سُلَيْمَانَ	
+28145	nasai	4089	kept		محمد بن
+28145	nasai	4089	kept	بْنِ مُحَمَّدِ	
+28209	nasai	4153	kept	أَخْبَرَنَا	
+28308	nasai	4252	kept		بن ثوبان
+28525	nasai	4469	kept	سَعِيدٌ	شعبة
+28614	nasai	4558	kept	وَ هَاءَ	
+28748	nasai	4692	kept	شُعْبَةُ	سعيد
+28791	nasai	4735	kept	عُمَرُ	عمرو
+28957	nasai	4901	kept	أَخْبَرَنَا	
+28966	nasai	4910	kept	وَعُبَيْدِ	وعبد
+29437	nasai	5381	kept	بْنِ	
+29443	nasai	5387	kept	عَنْ أَبِيهِ	
+29585	nasai	5529	kept	حَدَّثَنَا	
+29720	nasai	5663	kept	أَبِي	بن
+30059	ibnmajah	244	kept	خَازِمُ	حازم
+30154	ibnmajah	339	kept	قَالَ أَبُو بَكْرٍ الْقِصَارَ	
+30392	ibnmajah	577	kept	رَسُولُ اللَّهِ	
+30429	ibnmajah	614	kept	فَلَمْ أَجِدْ أَحَدًا يُخْبِرُنِي	
+30429	ibnmajah	614	kept		فلم أجد أحدا يخبرني
+30518	ibnmajah	703	kept	قَالَ ابْنُ مَاجَهْ	
+30518	ibnmajah	703	kept	عَنْهُ نَهَانَا عَنْهُ	
+30539	ibnmajah	724	kept	مِنْ، فِي	
+30954	ibnmajah	1139	kept	سَاعَةٍ مِنْ	
+31049	ibnmajah	1234	kept	أَوْ لِلنَّاسِ	
+31118	ibnmajah	1303	kept	إِبْرَاهِيمُ بْنُ نَصْرٍ، حَدَّثَنَا	
+31118	ibnmajah	1303	kept	عَنْ عَامِرٍ	
+31135	ibnmajah	1320	kept	بِرَكْعَةٍ	
+31341	ibnmajah	1526	kept	مَشَاقِصِهِ	مشاقص
+31341	ibnmajah	1526	kept	بِهِ	بها
+31341	ibnmajah	1526	kept		منه
+31421	ibnmajah	1606	kept	أَبُو الْمُنْذِرِ	
+31443	ibnmajah	1628	kept	رَسُولُ اللَّهِ	
+31953	ibnmajah	2141	kept	النِّعَمِ	
+31968	ibnmajah	2156	kept	إِنْ شَاءَ اللَّهُ	
+31974	ibnmajah	2162	kept	قَالَ ابْنُ مَاجَهْ	
+32025	ibnmajah	2213	kept	بْنِ عُبَادَةَ بْنِ الصَّامِتِ	
+32110	ibnmajah	2298	kept		أبي
+32375	ibnmajah	2565	kept	فَإِنْ زَنَتْ فَاجْلِدْهَا	
+32719	ibnmajah	2909	kept	قَضَيْتِيهِ	
+33121	ibnmajah	3311	kept	فَصَلَّى	نصلي
+33138	ibnmajah	3328	kept	بْنِ عَلِيِّ	
+33488	ibnmajah	3678	kept		أبي
+33888	ibnmajah	4077	kept	أَيُّهَا النَّاسُ	
+34151	ibnmajah	4339	kept	مَنْزِلَةً	
+34673	malik	524	kept	وَحَدَّثَنِي	
+34673	malik	524	kept	يَحْيَى	هشام
+34673	malik	524	kept	سَعِيدٍ	عروة عن أبيه عن عائشة زوج النبي صلى الله عليه وسلم
+34874	malik	728	kept	وَحَدَّثَنِي	
+35194	malik	1055	kept	وَحَدَّثَنِي	
+35354	malik	1221	kept	حَدَّثَنَا	
+35383	malik	1250	kept	عَنْ أَبِيهِ	
+35440	malik	1307	kept	أَبِي	
+35777	malik	1651	kept		أقبل
+344	bukhari	344	new	خُلُوفًا	خلوف
+561	bukhari	560	new	أَبْطَوْا	أبطؤوا
+574	bukhari	573	new	فَسَبِّحْ	وسبح
+751	bukhari	749	new	رَقَا	رقي
+956	bukhari	953	new	مُرَجَّى	مرجأ
+1392	bukhari	1386	new		النهر قال يزيد ووهب بن جرير عن جرير بن حازم وعلى شط
+1561	bukhari	1553	new	الْمَحْرَمَ	الحرم
+2506	bukhari	2494	new	أَنْ لاَ	ألا
+2775	bukhari	2763	new	أَنْ لاَ	ألا
+3902	bukhari	3887	new	بِمَا	بم
+3926	bukhari	3911	new	حَاشَا	حاشى
+4254	bukhari	4238	new	الْعَاصِي	العاص
+4664	bukhari	4648	new	أَنْ لاَ	إلا
+4784	bukhari	4768	new	رَأَى	يرى
+4915	bukhari	4899	new	اثْنَا	اثني
+6463	bukhari	6448	new		شيئا
+6845	bukhari	6830	new	تَمَالَى	تمالأ
+7064	bukhari	7047	new		انطلق
+7064	bukhari	7047	new	فَيَتَهَدْهَدُ	فيتدهده
+7212	bukhari	7195	new	بِصَاحِبِهِمَا	بصاحبها
+7212	bukhari	7195	new	بِهِمَا	بها
+7433	bukhari	7416	new		باب قل أي شيء أكبر شهادة قل الله فسمى الله تعالى نفسه شيئا وسمى النبي صلى الله عليه وسلم القرآن شيئا وهو صفة من صفات الله
+9348	muslim	1880	new		محمد بن جعفر حدثنا شعبة كلاهما عن منصور بهذا الإسناد وحدثنا
+10935	muslim	3475	new	تَسْتَحْيِي	تستحي
+11887	muslim	4431	new	الزِّنَا	الزنى
+12013	muslim	4558	new	اثْنَى	اثنا
+12714	muslim	5262	new		عبد الرحمن حدثنا سفيان عن الأعمش بهذا الإسناد وقدم مجيء الجارية قبل مجيء الأعرابي وحدثنا
+14183	muslim	6754	new	الزِّنَى	الزنا
+14183	muslim	6754	new	فَزِنَى	فزنا
+14183	muslim	6754	new	وَزِنَى	وزنا
+14184	muslim	6755	new	الزِّنَى	الزنا
+14931	muslim	7553	new	الزِّنَى	الزنا
+20917	tirmidhi	709	new	فَصْلُ	فضل
+20921	tirmidhi	713	new	عَبْدُ الأَعْلَى بْنُ	
+20963	tirmidhi	755	new	حَدِيثُ	
+21035	tirmidhi	826	new	لَبَّيْكَ	
+21181	tirmidhi	973	new	الْبُنَانِيُّ	
+21191	tirmidhi	983	new	الْبَزَّازُ	البزار
+21290	tirmidhi	1082	new		الصواف
+21474	tirmidhi	1270	new	نَحْوُ	ونحو
+21635	tirmidhi	1433.3	new	وَهَمٌ	
+21667	tirmidhi	1467	new	يَأْكُلُ	نأكل
+21745	tirmidhi	1564	new	بِذَلِكَ	
+21749	tirmidhi	1569	new	رِيَاحُ	رباح
+21810	tirmidhi	1634	new	حَدِيثٌ حَسَنٌ	
+21810	tirmidhi	1634	new	وَالْمَعْرُوفُ مِنْ أَصْحَابِ النَّبِيِّ صلى الله عليه وسلم مُرَّةُ بْنُ كَعْبٍ الْبَهْزِيُّ	
+21909	tirmidhi	1737	new	الْخَلاَّلُ	
+21952	tirmidhi	1785	new	مَا لِي أَرَى عَلَيْكَ	ارم عنك
+21996	tirmidhi	1832	new	سُلَيْمَانُ	سلمان
+21997	tirmidhi	1833	new	رَوَاهُ	روى
+21997	tirmidhi	1833	new	طَلِيقٍ	طلق
+22025	tirmidhi	1863	new	إِسْحَاقُ بْنُ مُوسَى	
+22039	tirmidhi	1877	new	وَنَهَى عَنِ	وعن
+22060	tirmidhi	1899	new	رِضَا	رضى
+22070	tirmidhi	1907	new	الْمَخْزُومِيُّ	
+22084	tirmidhi	1921	new	حَسَنٌ	
+22131	tirmidhi	1968	new	رَوَاهُ	روى
+22226	tirmidhi	2063	new		وهشام
+22242	tirmidhi	2079	new	مِنْ أَهْلِ الْعِلْمِ	
+22247	tirmidhi	2084	new	سَعِيدٍ	
+22356	tirmidhi	2195	new	أَحَدُهُمْ	
+22401	tirmidhi	2240	new	ذُرًى	ذرا
+22463	tirmidhi	2302	new	ثُمَّ الَّذِينَ يَلُونَهُمْ	
+22554	tirmidhi	2393	new		عن المقداد
+22580	tirmidhi	2419	new	حَمَّلُوا	حملوه
+22605	tirmidhi	2444	new		أبواب
+22638	tirmidhi	2477	new	وَلاَ مَالٍ	ومال
+22696	tirmidhi	2535	new	أَبِي سَعِيدٍ الْخُدْرِيِّ	أنس
+22696	tirmidhi	2535	new	الْعَبَّاسُ	محمد
+22696	tirmidhi	2535	new	أَوَّلُ زُمْرَةٍ تَدْخُلُ	يعطى المؤمن في
+22696	tirmidhi	2535	new	عُبَيْدُ اللَّهِ بْنُ مُوسَى أَخْبَرَنَا شَيْبَانُ	أبو داود الطيالسي
+22696	tirmidhi	2535	new	عَطِيَّةَ	قتادة
+22696	tirmidhi	2535	new	عَلَى صُورَةِ الْقَمَرِ لَيْلَةَ الْبَدْرِ وَالثَّانِيَةُ عَلَى لَوْنِ أَحْسَنِ كَوْكَبٍ دُرِّيٍّ فِي السَّمَاءِ لِكُلِّ رَجُلٍ مِنْهُمْ زَوْجَتَانِ عَلَى كُلِّ زَوْجَةٍ سَبْعُونَ حُلَّةً يَبْدُو مُخُّ سَاقِهَا	قوة كذا وكذا
+22696	tirmidhi	2535	new	فِرَاسٍ	عمران القطان
+22696	tirmidhi	2535	new	مُحَمَّدٍ الدُّورِيُّ	بشار ومحمود بن غيلان قالا
+22720	tirmidhi	2559	new	صَحِيحٌ	
+22737	tirmidhi	2576	new		منه
+22945	tirmidhi	2779	new	الْعَاصِي	العاص
+22962	tirmidhi	2794	new	يَسْتَحْيِيَ	يستحيا
+23000	tirmidhi	2827	new	وَفِي الْبَابِ عَنْ جَابِرٍ	
+23076	tirmidhi	2900	new	خَبَرٌ	خبرا
+23082	tirmidhi	2906	new	فَآمَنَّا بِهِ	
+23103	tirmidhi	2927	new	أَنَّهَا وَصَفَتْ قِرَاءَةَ النَّبِيِّ صلى الله عليه وسلم حَرْفًا حَرْفًا	
+23110	tirmidhi	2934	new	الْعَاصِي	العاص
+23119	tirmidhi	2943	new	بِالْقِرَاءَةَ	القراءة
+23120	tirmidhi	2944	new	الأَنْصَارِيِّ	
+23205	tirmidhi	3028	new	فَرِيقَيْنِ	فرقتين
+23228	tirmidhi	3051	new	أَيْضًا	
+23281	tirmidhi	3104	new	الْعَاصِي	العاص
+23339	tirmidhi	3162	new	الْعَاصِيَ	العاص
+23348	tirmidhi	3171	new	الثَّوْرِيِّ	
+23364	tirmidhi	3187	new	الْحَدِيثُ	
+23370	tirmidhi	3193	new	فَذَكَرُوا	فذكر
+23384	tirmidhi	3207	new	يَعْنِي بِالإِسْلاَمِ	
+23391	tirmidhi	3214	new	نَعْرِفُهُ	أعرفه
+23409	tirmidhi	3232	new	قُولُوا	يقولوا
+23415	tirmidhi	3238	new	الأَعْمَشُ	
+23505	tirmidhi	3328	new	حَسَنٌ	
+23508	tirmidhi	3331	new	حَسَنٌ	
+23569	tirmidhi	3394	new	مَنْجَا	منجى
+23593	tirmidhi	3418	new	أَنْتَ	إنك
+23595	tirmidhi	3420	new	تَهْدِي مَنْ تَشَاءُ إِلَى	على
+23596	tirmidhi	3421	new	بَعْدُ	
+23596	tirmidhi	3421	new	فَتَبَارَكَ	تبارك
+23655	tirmidhi	3480	new	وَالْحَمْدُ	الحمد
+23658	tirmidhi	3483	new	حَسَنٌ	
+23669	tirmidhi	3494	new	وَمِنْ عَذَابِ	وعذاب
+23680	tirmidhi	3505	new	يَذْكُرُوا	يذكر
+23692	tirmidhi	3517	new	حَسَنٌ	
+23695	tirmidhi	3520	new	تَجِيءُ	يجيء
+23704	tirmidhi	3529	new	الْعَاصِي	العاص
+23721	tirmidhi	3546	new	عَنْ عَلِيِّ بْنِ أَبِي طَالِبٍ	
+23745	tirmidhi	3570	new	تَفْعَلُ	فافعل
+23751	tirmidhi	3576	new	فَأَكَلَ مِنْهُ	فأكله
+23776	tirmidhi	3601	new	مَنْجَا	منجى
+23810	tirmidhi	3626	new	وَقَالُوا	وقال
+23845	tirmidhi	3661	new	بِهَا	به
+23846	tirmidhi	3662	new	وَهُوَ ابْنُ حِرَاشٍ	
+23858	tirmidhi	3674	new	إِسْحَاقُ بْنُ مُوسَى	
+23919	tirmidhi	3736	new	الَّذِينَ	الذي
+23954	tirmidhi	3773	new		الأنصاري
+23974	tirmidhi	3793	new		صحيح
+24011	tirmidhi	3831	new	الْبُنَانِيُّ	
+24025	tirmidhi	3845	new	الْعَاصِي	العاص
+24041	tirmidhi	3861	new	الْخُدْرِيِّ	
+24042	tirmidhi	3862	new	حَسَنٌ	
+24083	tirmidhi	3903	new	اقْرَأْ	أقرئ
+25918	nasai	1784	new	رِضًا	رضى
+28109	nasai	4053	new	عَنِ الشَّعْبِيِّ	
+28634	nasai	4578	new	قَرَأَ	قرئ
+29456	nasai	5400	new	أَنْ لاَ	إلا
+29842	ibnmajah	27	new	إِنَّمَا	إنا
+29870	ibnmajah	55	new	فَإِنْ	وإن
+29909	ibnmajah	94	new		يا رسول الله
+29922	ibnmajah	107	new	جَانِبِ	جنب
+29976	ibnmajah	161	new	سَعِيدٍ الْخُدْرِيِّ	هريرة
+30018	ibnmajah	203	new	مِنْ بَعْدِهِ	
+30031	ibnmajah	216	new	اسْتَوْجَبُوا	استوجب
+30034	ibnmajah	219	new	لَكَ	
+30038	ibnmajah	223	new	هُمْ	
+30176	ibnmajah	361	new	أَضَعُ	أصنع
+30179	ibnmajah	364	new	شَرِبَ	ولغ
+30186	ibnmajah	371	new	أَوِ اغْتَسَلَ	واغتسل
+30287	ibnmajah	472	new	فَكُنْتُ	كنت
+30402	ibnmajah	587	new	الْخُدْرِيِّ	
+30418	ibnmajah	603	new	أَفَأَنْقُضُهُ	فأنقضه
+30548	ibnmajah	733	new	يَمْشِي	يميس
+30569	ibnmajah	754	new	مِنْ	في
+30595	ibnmajah	780	new	إِلَى الْمَسَاجِدِ	
+30632	ibnmajah	817	new	فَكَانَ	وهو
+30643	ibnmajah	828	new	صَلاَةِ	
+30672	ibnmajah	857	new	صَالِحِ بْنِ	
+30804	ibnmajah	989	new	وَأَنَا	وإني
+30880	ibnmajah	1065	new	لَيْسَ	فليس
+30941	ibnmajah	1126	new	أَسِيدِ بْنِ أَبِي	
+31050	ibnmajah	1235	new	فَكَانَ	وكان
+31082	ibnmajah	1267	new	لِيَسْتَسْقِيَ	يستسقي
+31084	ibnmajah	1269	new	أُجِيبُوا	أحيوا
+31299	ibnmajah	1484	new	مِنْهَا	معها
+31414	ibnmajah	1599	new	رَجَاءَ	ورجاء
+31439	ibnmajah	1624	new	مِنْ	في
+31442	ibnmajah	1627	new	مِنْ	
+31450	ibnmajah	1635	new	أَنَّ	لأن
+31465	ibnmajah	1650	new	بِيَوْمَيْنِ	يومين
+31555	ibnmajah	1740	new	مُهْتَجِرَيْنِ	متهاجرين
+31605	ibnmajah	1790	new	لَكُمْ	عنكم
+31644	ibnmajah	1829	new	تَعْدِلُ	يعدل
+31652	ibnmajah	1837	new	مَنْ	ومن
+31652	ibnmajah	1837	new	وَأَتَقَبَّلُ	أتقبل
+31711	ibnmajah	1896	new	مَا	
+31808	ibnmajah	1996	new		أبي شهم
+31848	ibnmajah	2036	new	ثَلاَثًا	
+31864	ibnmajah	2052	new	نَرَهُ	يره
+31874	ibnmajah	2062	new	لِجَرِيرَتِكَ	بجريرتك
+31878	ibnmajah	2066	new	الْمَسَائِلَ	السائل
+31919	ibnmajah	2107	new	أَحْمِلُكُمْ وَمَا	
+31928	ibnmajah	2116	new	فِي	من
+32016	ibnmajah	2204	new	ثُمَّ زِدْتُ	
+32068	ibnmajah	2256	new	لاَ	ولا
+32077	ibnmajah	2265	new		علي بن
+32094	ibnmajah	2282	new	بُرْدَةَ	برزة
+32101	ibnmajah	2289	new		عبد الرحيم
+32161	ibnmajah	2349	new	عَلَىَّ	
+32827	ibnmajah	3017	new	وَالنَّصُّ	
+32830	ibnmajah	3020	new	الأَنْصَارِيِّ	
+33245	ibnmajah	3435	new	مِنْ	
+33319	ibnmajah	3509	new	فَيَغْسِلَ	فغسل
+33678	ibnmajah	3868	new	نَحْيَى	نحيا
+35065	malik	919	new	مُتَوَضِّئٍ	متوض
+35159	malik	1018	new	بَلَى	وبلى
+35214	malik	1076	new	أَخًا	أما
+35470	malik	1337	new	ثَمَنِ	ثمر
+35631	malik	1501	new	زَنَا	زنى
+35635	malik	1505	new	فَزَنَا	فزنى
+14944	abudawud	4	new	قَالَ أَبُو دَاوُد رَوَاهُ	حدثنا الحسن بن عمرو يعنى السدوسى حدثنا وكيع عن
+14944	abudawud	4	new		هو ابن صهيب عن أنس بهذا الحديث قال
+14944	abudawud	4	new		شعبة وقال
+14944	abudawud	4	new		عن عبد العزيز
+15300	abudawud	360	new	وَلْتُصَلِّ	ولتصلى
+16108	abudawud	1169	new	مَرِيعاً	
+17862	abudawud	2923	new	عَقَدَتْ	عاقدت
+18231	abudawud	3292	new	رَضِيَ اللَّهُ عَنْهَا	عليها السلام
+18448	abudawud	3509	new	رَضِيَ اللَّهُ عَنْهَا	عليها السلام
+18940	abudawud	4001	new	الْحَمْدُ	لحمد
+19873	abudawud	4935	new	رضى الله عنها	عليها السلام
+19925	abudawud	4987	new	رضى الله عنها	عليها السلام
