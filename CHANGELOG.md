@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.5
+
+- Narrator years in the Taqrib: 1949 narrators now show the number beside the death year (1649 before). Tahdhib al-Tahdhib's printed text gives many years in digits ("مات سنة 284"), and these now count when checking the century. Where al-Kashif or Tahdhib al-Tahdhib gives the whole year ending in the same units and tens as the Taqrib, that year is shown even when Ibn Hajar's generation rule would put it in another century (Sa'id ibn Jubayr, 3rd generation, killed 95, not 195) or the man has no generation (Ahmad ibn Hanbal, 241).
+- One wrong number is corrected: al-Mu'afa ibn 'Imran's "وقيل سنة ست" showed 206; it is 186, the year after the 185 just before it. A year written as a bare unit ("مات سنة سبع") now shows only when another book gives exactly that year.
+- A year followed by "or after it" or "or about then" ("سنة سبع عشرة أو بعدها", "سنة ثلاث عشرة ومئتين أو نحوها") shows its number; only a bare unit whose tens come after "or" ("سنة سبع أو ثمان وثلاثين") stays as written. Years in Tahdhib al-Tahdhib and Tahdhib al-Kamal that end in a quotation mark are read too.
+
 ## 1.9.4
 
 - Prayer alerts: choose each prayer's sound in the Prayer settings. Every prayer starts on the phone's usual notification sound; you can pick any ringtone or notification sound on the phone, add your own adhan from a file on the phone or from a link (Itqan downloads it and keeps it on the phone), or set vibration only or silent. A chosen adhan or sound plays whole and stops from the Stop button in its notification; with the phone on silent or vibrate it stays quiet or vibrates, unless you allow the adhan even then. Itqan ships no adhan recording of its own.

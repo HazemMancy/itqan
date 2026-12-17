@@ -72,7 +72,7 @@ def phrases(text):
         start_num = m.end()
         rest = text[start_num:]
         toks = list(re.finditer(r'\S+', rest))
-        words = [re.sub(r'[,،.:؛)(]+$', '', t.group()) for t in toks[:6]]
+        words = [re.sub(r'[,،.:؛)("»”]+$', '', t.group()) for t in toks[:6]]
         if not words or words[0] in DOUBT_BEFORE:
             continue
         r = read_number(words, 0)
@@ -81,7 +81,8 @@ def phrases(text):
         val, nxt, has_h, parts = r
         end = start_num + toks[nxt - 1].start() + len(words[nxt - 1])
         after = words[nxt] if nxt < len(words) else ''
-        # a bare unit or a number followed by "or" / "it is said" is the first half of a range: not certain
-        form_ok = after not in ('أو', 'او') and not (parts == ['u'] and after in ('ويقال', 'وقيل'))
+        # a bare unit followed by "or" / "it is said" ("سنة سبع أو ثمان وثلاثين") is the first half of a range whose
+        # tens come later: not certain. A whole number before "or" ("سنة سبع عشرة أو بعدها") is read as written.
+        form_ok = not (parts == ['u'] and after in ('أو', 'او', 'ويقال', 'وقيل'))
         out.append((m.start(), end, val, has_h, form_ok, parts))
     return out
