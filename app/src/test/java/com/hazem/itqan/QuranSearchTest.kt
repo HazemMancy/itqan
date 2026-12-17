@@ -70,9 +70,10 @@ class QuranSearchTest {
             if (p.size == 4) marks.getOrPut(p[0].toLong() * 1000 + p[1].toInt()) { HashMap() }.merge(p[2].toInt(), p[3]) { a, b -> "$a $b" }
         }
         val sakta = QuranSearch.search(quran, "من مرقدنا", marks).hits.first { it.surah == 36 && it.ayah == 52 }
-        assertTrue(sakta.text.contains("مَّرْقَدِنَا ۜ ۗ هَـٰذَا"))  // the sakta and a pause mark on the same word
+        // after its sixth word, مرقدنا: the sakta and a pause mark on the same word
+        assertEquals(listOf("ۜ", "ۗ"), sakta.text.split(' ').subList(6, 8))
         val across = QuranSearch.search(quran, "وقيل من راق", marks).hits.first { it.surah == 75 && it.ayah == 27 }
-        assertTrue(across.text.contains("مَنْ ۜ رَاقٍ"))
+        assertEquals("ۜ", across.text.split(' ')[2])  // after من
         assertTrue(QuranSearch.search(quran, "واسجد واقترب", marks).hits.first { it.surah == 96 && it.ayah == 19 }.text.endsWith("۩"))
     }
 }
