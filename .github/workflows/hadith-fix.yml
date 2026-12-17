@@ -76,7 +76,7 @@ jobs:
           assert "زملوني" in b[4]
           # the search index holds the corrected words
           assert d.execute("SELECT COUNT(*) FROM hadith_fts WHERE hadith_fts MATCH 'زملوني'").fetchone()[0] >= 1
-          assert d.execute("SELECT COUNT(*) FROM hadith_fts").fetchone()[0] == 36104
+          assert d.execute("SELECT COUNT(*) FROM hadith_fts_docsize").fetchone()[0] == 36104  # contentless: one row per text
           i = sqlite3.connect("out/isnad-v7.db")
           links = i.execute("SELECT COUNT(*) FROM link").fetchone()[0]
           print(links)
