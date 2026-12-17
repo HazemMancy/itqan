@@ -69,6 +69,8 @@ HOP = 160
 LEAD = 6400                      # 0.4 s of silence on each side, as HarakatModel.kt pads
 LEAD_FRAMES = LEAD // (2 * HOP)  # 20 output frames of 20 ms
 NOT_BLANK = -30.0                # log-probability of every other symbol in the silence frames' target
+MAX_MEL = 3000                   # the Whisper encoder's 1500 positions: at most 30 s of mel, silence on both sides included
+MAX_AUDIO = MAX_MEL * HOP - 2 * LEAD  # the longest recitation that fits with its 0.4 s of silence on each side
 
 
 def log(*a):
@@ -235,7 +237,9 @@ def app_mel(fe, audio):
     to 30 s, as LogMel.kt), an even number of frames: [80, T]."""
     x = np.concatenate([np.zeros(LEAD, np.float32), audio.astype(np.float32), np.zeros(LEAD, np.float32)])
     m = fe(x, sampling_rate=SR, return_tensors="np", padding="do_not_pad", truncation=False)["input_features"][0]
-    return torch.from_numpy(m[:, : m.shape[1] // 2 * 2].copy())
+    # Never more than the encoder's positions. Only the end is cut, and app_target is built from these frames, so the
+    # teacher's frames stay on the same audio.
+    return torch.from_numpy(m[:, : min(MAX_MEL, m.shape[1] // 2 * 2)].copy())
 
 
 def app_target(lp, frames, blank):
@@ -287,6 +291,7 @@ def augment(audio, lp, rng, voices):
     # A faster or slower reading with a higher or lower voice (resampling changes both, as another reciter would).
     if rng.random() < 0.35:
         r = rng.uniform(0.88, 1.12)                           # r > 1: faster and higher
+        r = max(r, len(x) / MAX_AUDIO)                        # a slower reading must still fit the encoder (30 s)
         x = _resample(x, round(len(x) / r))
         n = max(1, int(round(lp.shape[0] / r)))
         lp = lp[np.clip(np.round(np.arange(n) * r).astype(int), 0, lp.shape[0] - 1)]
