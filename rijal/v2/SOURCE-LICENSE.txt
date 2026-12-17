@@ -1,0 +1,7 @@
+Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+This pack is shared under the same licence. File:
+  0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1 (Taqrib al-Tahdhib, ed. Muhammad Awwama, 1406/1986)
+Changes: page and manuscript marks and footnote markers removed; split into entries; verdicts, generations
+and book symbols read out of the text automatically; a final hamza written on a dotless ya (يخطىء) written
+ئ; the slips of the copy listed in rijal_fixes.tsv corrected, each with its evidence.
