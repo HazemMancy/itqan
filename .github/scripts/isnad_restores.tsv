@@ -1,0 +1,5 @@
+# Narrator links of isnad-v6 that isnad-v8 left out because the corrected text wrote the name in full, restored after
+# checking. Words are counted as HadithText.words counts them in hadith-v3.
+# hadith	pos	at	len	kamal_id	words	confirmed by
+21922	4	13	7	4675	عبيد الله بن عبد الله بن عتبه	Tirmidhi 1750: Tuhfat al-Ashraf 3782; al-Mizzi lists Salim Abu al-Nadr (ت) among his students
+22855	2	10	5	8374	ابي فروه يزيد بن سنان	Tirmidhi 2694: Tuhfat al-Ashraf (قران بن تمام عن أبي فروة يزيد بن سنان الرهاوي); al-Mizzi lists both (ت)
