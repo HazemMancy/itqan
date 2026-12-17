@@ -307,7 +307,7 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
     shownWord?.let { w ->
         val d = l?.diffOf(w)
         val bayts by produceState<IntArray?>(null, w) {
-            value = withContext(Dispatchers.IO) { Mutun.bayts(context, riwaya.id)[RiwayatData.diffKey(w)] }
+            value = withContext(Dispatchers.IO) { l?.diffOf(w)?.bayts ?: Mutun.bayts(context, riwaya.id)[RiwayatData.diffKey(w)] }
         }
         if (l != null && d != null) RiwayaDiffDialog(
             quran, l, w, d, bayts,
@@ -614,10 +614,12 @@ private fun RiwayaDiffDialog(
                     )
                 }
                 Spacer(Modifier.height(10.dp))
+                val note = if (isArabic()) diff.noteAr else diff.noteEn
                 Text(
-                    stringResource(if (diff.kind == 'L') R.string.riwaya_diff_kind_letters else R.string.riwaya_diff_kind_marks),
+                    note ?: stringResource(if (diff.kind == 'L') R.string.riwaya_diff_kind_letters else R.string.riwaya_diff_kind_marks),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (note != null) Text(stringResource(R.string.riwaya_diff_unwritten), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 if (bayts != null && bayts.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
                     HorizontalDivider(color = Palette.Line)

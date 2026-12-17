@@ -783,6 +783,7 @@
     <string name="riwaya_diff_not_in_hafs">Not in the riwaya of Hafs</string>
     <string name="riwaya_diff_kind_letters">The letters differ.</string>
     <string name="riwaya_diff_kind_marks">The letters are the same; the vowels or the reading signs differ.</string>
+    <string name="riwaya_diff_unwritten">The Complex\'s Mushaf of this riwaya does not show this difference in its writing; it is taken from the Shatibiyya and its commentaries.</string>
     <string name="riwaya_diff_ayah">Whole ayah</string>
     <string name="riwaya_diff_bayt">Imam ash-Shatibi mentions this word in Hirz al-Amani, bayt %1$s, as Ibn al-Qasih shows in his commentary Siraj al-Qari.</string>
     <string name="riwaya_diff_bayt_and">" and "</string>

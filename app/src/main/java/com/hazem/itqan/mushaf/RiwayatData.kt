@@ -16,7 +16,19 @@ import kotlinx.coroutines.withContext
  * sign (madd, sila, imala, tasheel...). [hafs] is the Hafs word (or words) at that place, empty where Hafs has none;
  * [hafsSurah]:[hafsAyah] the Hafs ayah it is in (the riwaya may count ayahs differently).
  */
-class RiwayaDiff(val kind: Char, val hafs: String, val hafsSurah: Int, val hafsAyah: Int)
+class RiwayaDiff(
+    val kind: Char,
+    val hafs: String,
+    val hafsSurah: Int,
+    val hafsAyah: Int,
+    /**
+     * For a difference the riwaya's Mushaf does not show in its writing (assets mushaf/riwayat_unwritten.tsv): what is
+     * read differently, in Arabic and in English, and the Shatibiyya bayts that state it. Null for the pack's own rows.
+     */
+    val noteAr: String? = null,
+    val noteEn: String? = null,
+    val bayts: IntArray? = null,
+)
 
 /**
  * A riwaya Mushaf of the King Fahd Glorious Quran Printing Complex: its 604 pages of 15 lines as printed, in the
@@ -222,6 +234,7 @@ object RiwayatData {
                 )
             }
         }
+        for ((k, d) in unwritten(context, riwaya.id)) diffs[k] = d
         val text = StringBuilder(1 shl 20)
         db.rawQuery("SELECT layout FROM page ORDER BY n", null).use { c ->
             while (c.moveToNext()) text.append(c.getString(0)).append('\n')
@@ -229,6 +242,27 @@ object RiwayatData {
         val pages = MushafLayout.parse(text.toString())
         if (pages.size != MushafLayout.PAGE_COUNT) return null
         return Loaded(riwaya, pages, Typeface.createFromFile(font), meta["ayahs"]?.toIntOrNull() ?: 0, diffs, hafsFace)
+    }
+
+    /**
+     * The differences from Hafs of [riwaya] that its Mushaf writes like the Hafs Mushaf (the idgham of the nun of يس and
+     * ن into the waw after it, for Shu'ba and Warsh), from assets mushaf/riwayat_unwritten.tsv, by [diffKey].
+     */
+    private fun unwritten(context: Context, riwaya: String): Map<Long, RiwayaDiff> {
+        val out = HashMap<Long, RiwayaDiff>()
+        context.assets.open("mushaf/riwayat_unwritten.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            for (line in lines) {
+                if (line.startsWith("#")) continue
+                val f = line.split('\t')
+                if (f.size < 7 || f[0] != riwaya) continue
+                val k = f[1].split(':').map { it.toInt() }
+                val h = f[3].split(':').map { it.toInt() }
+                out[diffKey(k[0], k[1], k[2])] = RiwayaDiff(
+                    'M', f[2], h[0], h[1], f[5], f[6], f[4].split(',').map { it.trim().toInt() }.toIntArray(),
+                )
+            }
+        }
+        return out
     }
 
     /** Deletes the riwaya's pack and its font from the phone. */
