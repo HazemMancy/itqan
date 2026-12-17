@@ -67,10 +67,10 @@ class QuranSearchTest {
         val marks = HashMap<Long, HashMap<Int, String>>()
         f.readLines().forEach { l ->
             val p = l.split('|')
-            if (p.size == 4) marks.getOrPut(p[0].toLong() * 1000 + p[1].toInt()) { HashMap() }[p[2].toInt()] = p[3]
+            if (p.size == 4) marks.getOrPut(p[0].toLong() * 1000 + p[1].toInt()) { HashMap() }.merge(p[2].toInt(), p[3]) { a, b -> "$a $b" }
         }
         val sakta = QuranSearch.search(quran, "من مرقدنا", marks).hits.first { it.surah == 36 && it.ayah == 52 }
-        assertTrue(sakta.text.contains("مَّرْقَدِنَا ۜ"))
+        assertTrue(sakta.text.contains("مَّرْقَدِنَا ۜ ۗ هَـٰذَا"))  // the sakta and a pause mark on the same word
         val across = QuranSearch.search(quran, "وقيل من راق", marks).hits.first { it.surah == 75 && it.ayah == 27 }
         assertTrue(across.text.contains("مَنْ ۜ رَاقٍ"))
         assertTrue(QuranSearch.search(quran, "واسجد واقترب", marks).hits.first { it.surah == 96 && it.ayah == 19 }.text.endsWith("۩"))
