@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen widget before Android 12: a flat cream card with Itqan's green. Android 12+ takes the phone's own
+     colours instead (values-v31). -->
+<resources>
+    <color name="wg_surface">#F4EFE2</color>
+    <color name="wg_card">#E6EDE3</color>
+    <color name="wg_text">#1B2620</color>
+    <color name="wg_muted">#5E7268</color>
+    <color name="wg_accent">#17664B</color>
+    <color name="wg_container">#CFE6D8</color>
+    <color name="wg_on_container">#0A3427</color>
+</resources>

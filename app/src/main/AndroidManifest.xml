@@ -18,6 +18,12 @@
     <!-- Prayer and adhkar reminders, all off until turned on: one alarm at a time, re-armed after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- The adhan the reader picks plays from a short foreground service with a Stop button, so Android doesn't cut it
+         off half way. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Android 16 and up: the prayer counter may also show as a live chip in the status bar. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <application
         android:name=".ItqanApp"
@@ -85,6 +91,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/update_paths" />
         </provider>
+
+        <service
+            android:name=".salah.AdhanService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <!-- Keeps the in-app language choice on Android 12 and older (AppCompat per-app locales). -->
         <service

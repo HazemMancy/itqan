@@ -147,7 +147,7 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
         scope.launch(Dispatchers.Default) { SalahAlarms.schedule(context) }
     }
     var pickMethod by remember { mutableStateOf(false) }
-    val anyReminder = s.prayerAlerts || s.afterPrayer || s.morningEvening || s.sleep || s.dhikr || s.wird
+    val anyReminder = s.prayerAlerts || s.countdown || s.afterPrayer || s.morningEvening || s.sleep || s.dhikr || s.wird
 
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -221,6 +221,8 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                 if (Salah.method(s) == PrayerMethod.UMM_AL_QURA) InlineNote(stringResource(R.string.salah_ramadan_note))
             }
 
+            HijriCard(s) { set(it) }
+
             // Reminders
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.salah_reminders), style = MaterialTheme.typography.titleSmall)
@@ -243,7 +245,9 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                             ) { Text(stringResource(Salah.NAMES[i]), style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Palette.Ink, maxLines = 1) }
                         }
                     }
+                    PrayerSoundRows(s) { set(it) }
                 }
+                CounterRows(s, noPlace, set = { set(it) }, turnOn = { turnOn(it) })
                 SwitchRow(stringResource(R.string.salah_after_prayer), stringResource(if (noPlace) R.string.salah_needs_place else R.string.salah_after_prayer_sub), s.afterPrayer) { on ->
                     if (on) turnOn { it.copy(afterPrayer = true) } else set { it.copy(afterPrayer = false) }
                 }
@@ -333,7 +337,7 @@ private fun MethodRow(label: String, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Segmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun Segmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().background(Palette.Line, RoundedCornerShape(50)).padding(3.dp)) {
         labels.forEachIndexed { i, label ->
             val on = i == selected
@@ -350,7 +354,7 @@ private fun Segmented(labels: List<String>, selected: Int, onSelect: (Int) -> Un
 }
 
 @Composable
-private fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int = 1, signed: Boolean = false, onChange: (Int) -> Unit) {
+internal fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int = 1, signed: Boolean = false, onChange: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         TextButton(onClick = { onChange((value - step).coerceAtLeast(min)) }, enabled = value > min) { Text("−", style = MaterialTheme.typography.titleLarge, color = Palette.GreenText) }

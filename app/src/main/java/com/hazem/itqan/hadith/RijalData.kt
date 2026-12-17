@@ -31,9 +31,12 @@ data class Narrator(
  * and corrects the slips of the copy listed in rijal_fixes.tsv.
  */
 object RijalData {
+    /** The pack's file name; the Taqrib's year list (TaqribYears) is made for this one. */
+    const val PACK_NAME = "rijal-v2.db"
+
     val PACK = SinglePack(
         folder = "rijal",
-        name = "rijal-v2.db",
+        name = PACK_NAME,
         mirrors = listOf(
             "https://github.com/HazemMancy/itqan/releases/download/rijal-v2/rijal-v2.db.gz",
             "https://raw.githubusercontent.com/HazemMancy/itqan/resources/rijal/v2/rijal-v2.db.gz",

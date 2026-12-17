@@ -123,7 +123,7 @@ object SalahWidget {
             v.setChronometer(R.id.widget_countdown, SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli()), null, true)
             v.setChronometerCountDown(R.id.widget_countdown, true)
             if (size != Size.SMALL) {
-                // The five times of the day the next prayer is on, with that prayer marked in gold.
+                // The five times of the day the next prayer is on, with that prayer's cell filled.
                 val lat = s.lat
                 val lon = s.lon
                 if (lat != null && lon != null) {
@@ -133,8 +133,8 @@ object SalahWidget {
                         v.setTextViewText(CELL_TIME[i], SalahAlarms.timeText(context, t[idx], zone, short = true))
                         val isNext = i == p
                         v.setInt(CELLS[i], "setBackgroundResource", if (isNext) R.drawable.widget_cell_next else 0)
-                        v.setTextColor(CELL_NAME[i], context.getColor(if (isNext) R.color.wg_gold else R.color.wg_muted))
-                        v.setTextColor(CELL_TIME[i], context.getColor(if (isNext) R.color.wg_gold else R.color.wg_text))
+                        textColor(context, v, CELL_NAME[i], if (isNext) R.color.wg_on_container else R.color.wg_muted)
+                        textColor(context, v, CELL_TIME[i], if (isNext) R.color.wg_on_container else R.color.wg_text)
                     }
                 }
             }
@@ -146,6 +146,14 @@ object SalahWidget {
         }
         v.setOnClickPendingIntent(R.id.widget_root, SalahAlarms.openIntent(context, "salah", 200))
         return v
+    }
+
+    /**
+     * A text colour by resource. On Android 12+ the launcher looks the colour up when it draws, so the widget follows the
+     * phone's Material You colours and dark mode as they change; before that the colour is fixed now.
+     */
+    private fun textColor(context: Context, v: RemoteViews, id: Int, color: Int) {
+        if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(id, "setTextColor", color) else v.setTextColor(id, context.getColor(color))
     }
 
     private val CELLS = intArrayOf(R.id.widget_p0, R.id.widget_p1, R.id.widget_p2, R.id.widget_p3, R.id.widget_p4)

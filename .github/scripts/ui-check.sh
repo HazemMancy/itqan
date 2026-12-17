@@ -167,7 +167,7 @@ if tap "Set place"; then
     if has_text '30.0626, 31.2497'; then note "Cairo picked from the list: 30.0626, 31.2497"; else note "WRONG: picking Cairo didn't set its place"; salah_bad=1; fi
   fi
   # Every reminder on (the notification permission is already granted, so no dialog).
-  for label in "Alert at each prayer time" "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep" "A short dhikr through the day" "Wird reminder after Fajr"; do
+  for label in "Alert at each prayer time" "Prayer counter in notifications" "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep" "A short dhikr through the day" "Wird reminder after Fajr"; do
     ok=0
     for i in 1 2 3; do
       dump
@@ -177,6 +177,23 @@ if tap "Set place"; then
     [ $ok = 1 ] || { note "WRONG: no switch for $label"; salah_bad=1; }
   done
   salah_shot en-prayer-settings-on
+  # The sound for Fajr: the dialog with every choice.
+  # The switches above left the list scrolled down, so look back up first, then down.
+  found=0
+  for i in 1 2 3 4 5 6 7 8; do
+    dump
+    if python3 .github/scripts/find_node.py /tmp/ui.xml "Alert sound for each prayer" >/dev/null; then found=1; break; fi
+    if [ $i -le 5 ]; then swipe 50 40 50 75; else swipe 50 75 50 40; fi; sleep 1
+  done
+  if [ $found = 1 ]; then
+    xy=""
+    for i in 1 2 3; do dump; xy=$(python3 .github/scripts/find_below.py /tmp/ui.xml "Alert sound for each prayer" "Fajr") && break; xy=""; swipe 50 60 50 50; sleep 1; done
+    if [ -n "$xy" ]; then
+      adb shell input tap $xy; sleep 2; salah_shot en-prayer-sound
+      if has_text 'Vibrate only' && has_text 'Add an adhan from a link'; then note "sound choices for Fajr shown"; else note "WRONG: the sound dialog for Fajr is missing choices"; salah_bad=1; fi
+      adb shell input keyevent KEYCODE_BACK; sleep 1
+    else note "WRONG: no Fajr row under the alert sounds"; salah_bad=1; fi
+  else note "WRONG: no alert sound rows"; salah_bad=1; fi
   swipe 50 80 50 20; sleep 1; salah_shot en-prayer-settings-end
   # Exact alarms (Android 14 asks the reader): the card above offers it; here it is allowed, as after a tap on Allow.
   adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow || true
@@ -556,6 +573,10 @@ grep -q 'text="Results: ' /tmp/ui.xml || { note "WRONG: no narrator found"; hadi
 if tap_prefix "حجاج بن المنهال"; then
   shot en-narrator-hajjaj
   if has_text "Ibn Hajar's verdict"; then note "the narrator page shows Ibn Hajar's verdict"; else note "WRONG: no verdict on the narrator page"; hadith_bad=1; fi
+  # 1.9.4: the book symbols are explained from the Taqrib's own introduction.
+  for i in 1 2 3 4; do has_text "introduction of Taqrib al-Tahdhib" && break; adb shell input swipe 540 1500 540 700 400; sleep 1; done
+  shot en-narrator-hajjaj-symbols
+  if has_text "introduction of Taqrib al-Tahdhib"; then note "the narrator card explains the symbols from the Taqrib's introduction"; else note "WRONG: no symbol key on the narrator card"; hadith_bad=1; fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
 else hadith_bad=1; fi
 narrator_search en-narrators-sufyan "سفيان بن عيينة"

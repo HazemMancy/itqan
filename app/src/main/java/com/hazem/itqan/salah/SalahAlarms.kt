@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -16,6 +17,9 @@ import com.hazem.itqan.MainActivity
 import com.hazem.itqan.R
 import com.hazem.itqan.adhkar.Adhkar
 import com.hazem.itqan.data.HijriDate
+import com.hazem.itqan.data.SOUND_DEFAULT
+import com.hazem.itqan.data.SOUND_SILENT
+import com.hazem.itqan.data.SOUND_VIBRATE
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.widget.SalahWidget
 import java.time.Instant
@@ -30,6 +34,10 @@ import java.util.Locale
  */
 object SalahAlarms {
     const val CHANNEL_PRAYER = "prayer"
+    /** The prayer alert while the adhan (or the reader's chosen sound) plays: its sound comes from [AdhanService]. */
+    const val CHANNEL_PRAYER_ADHAN = "prayer_adhan"
+    const val CHANNEL_PRAYER_VIBRATE = "prayer_vibrate"
+    const val CHANNEL_PRAYER_SILENT = "prayer_silent"
     const val CHANNEL_ADHKAR = "adhkar"
     const val ACTION_FIRE = "com.hazem.itqan.SALAH_ALARM"
     /** What a notification opens: "salah", "adhkar:<chapter id>", "tasbih" or "wird". */
@@ -46,6 +54,28 @@ object SalahAlarms {
                 description = context.getString(R.string.channel_prayer_desc)
             },
         )
+        // A channel's sound can't be changed once made, so each way a prayer can sound has its own channel.
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_PRAYER_ADHAN, context.getString(R.string.channel_prayer_adhan), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(R.string.channel_prayer_adhan_desc)
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_PRAYER_VIBRATE, context.getString(R.string.channel_prayer_vibrate), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(R.string.channel_prayer_vibrate_desc)
+                setSound(null, null)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 500, 300, 500, 300, 500)
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_PRAYER_SILENT, context.getString(R.string.channel_prayer_silent), NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(R.string.channel_prayer_silent_desc)
+            },
+        )
+        PrayerCounter.createChannel(context)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ADHKAR, context.getString(R.string.channel_adhkar), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.channel_adhkar_desc)
@@ -69,6 +99,7 @@ object SalahAlarms {
         val handled = handledUntil(context, now)
         val from = if (handled.isAfter(now)) handled else now
         val next = Events.upcoming(s, from, SalahWidget.has(context), ramadan = isRamadan).firstOrNull()
+        PrayerCounter.refresh(context, now)
         val am = context.getSystemService(AlarmManager::class.java)
         val pi = pending(context)
         if (next == null) {
@@ -97,12 +128,12 @@ object SalahAlarms {
         val until = now.plusSeconds(60)
         val due = Events.upcoming(s, start, widget = false, ramadan = isRamadan).filter { !it.at.isAfter(until) }
         prefs.edit().putLong("handledUntil", until.toEpochMilli()).apply()
-        due.distinctBy { it.kind to it.prayer }.forEach { notify(context, it) }
+        due.filter { it.kind != EventKind.COUNTER }.distinctBy { it.kind to it.prayer }.forEach { notify(context, it) }
         SalahWidget.update(context)
         schedule(context)
     }
 
-    private fun allowedToNotify(context: Context): Boolean =
+    fun allowedToNotify(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     fun openIntent(context: Context, open: String, code: Int): PendingIntent = PendingIntent.getActivity(
@@ -124,13 +155,13 @@ object SalahAlarms {
 
     fun notify(context: Context, e: SalahEvent) {
         if (!allowedToNotify(context)) return
-        val s = Store.get(context).current.settings.salah
         val prayerName = if (e.prayer >= 0) context.getString(Salah.NAMES[Salah.PRAYERS[e.prayer]]) else ""
         val (channel, id, title, text, open) = when (e.kind) {
-            EventKind.PRAYER -> Quint(
-                CHANNEL_PRAYER, 100 + e.prayer, context.getString(R.string.notif_prayer_title, prayerName),
-                listOf(timeText(context, e.at, Salah.zone(s)), s.place).filter { it.isNotBlank() }.joinToString(" · "), "salah",
-            )
+            EventKind.PRAYER -> {
+                prayer(context, e.prayer, e.at)
+                return
+            }
+            EventKind.COUNTER -> return
             EventKind.AFTER_PRAYER -> Quint(
                 CHANNEL_ADHKAR, 110 + e.prayer, context.getString(R.string.notif_after_title),
                 context.getString(R.string.notif_after_text, prayerName), "adhkar:${Adhkar.AFTER_PRAYER}",
@@ -157,16 +188,60 @@ object SalahAlarms {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openIntent(context, open, id))
-            .setCategory(if (e.kind == EventKind.PRAYER) NotificationCompat.CATEGORY_REMINDER else NotificationCompat.CATEGORY_RECOMMENDATION)
-            .setPriority(if (e.kind == EventKind.PRAYER) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setWhen(e.at.toEpochMilli())
             .setShowWhen(true)
             .setAutoCancel(true)
-            // Each reminder goes away once its time has passed (the next prayer's reminder replaces a prayer's).
-            .setTimeoutAfter(if (e.kind == EventKind.PRAYER) 3 * 3_600_000L else 2 * 3_600_000L)
+            // Each reminder goes away once its time has passed.
+            .setTimeoutAfter(2 * 3_600_000L)
             .build()
         @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(id, n)
+    }
+
+    fun prayerNotificationId(prayer: Int) = 100 + prayer
+
+    /** A prayer's alert on [channel]: its name, time and place; tapping it opens the prayer screen. */
+    fun prayerNotification(context: Context, channel: String, prayer: Int, at: Instant): NotificationCompat.Builder {
+        val s = Store.get(context).current.settings.salah
+        val name = context.getString(Salah.NAMES[Salah.PRAYERS[prayer]])
+        val text = listOf(timeText(context, at, Salah.zone(s)), s.place).filter { it.isNotBlank() }.joinToString(" · ")
+        return NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notif_prayer_title, name))
+            .setContentText(text)
+            .setContentIntent(openIntent(context, "salah", prayerNotificationId(prayer)))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(if (channel == CHANNEL_PRAYER_SILENT) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setWhen(at.toEpochMilli())
+            .setShowWhen(true)
+            .setAutoCancel(true)
+            .setTimeoutAfter(3 * 3_600_000L)
+    }
+
+    /**
+     * A prayer's time has come: the alert with the sound the reader chose for it. A chosen adhan, ringtone or file plays
+     * in [AdhanService]; if that can't start, or the file is gone, Android's notification sound is used instead.
+     */
+    private fun prayer(context: Context, p: Int, at: Instant) {
+        val s = Store.get(context).current.settings.salah
+        val sound = s.sounds.getOrElse(p) { SOUND_DEFAULT }
+        val uri: Uri? = when {
+            sound.startsWith("adhan:") -> Adhans.uri(context, sound.removePrefix("adhan:"))
+            sound.startsWith("ringtone:") -> Uri.parse(sound.removePrefix("ringtone:"))
+            sound.startsWith("file:") -> Uri.parse(sound.removePrefix("file:"))
+            else -> null
+        }
+        if (uri != null && AdhanService.start(context, p, at.toEpochMilli(), uri)) return
+        val channel = when (sound) {
+            SOUND_VIBRATE -> CHANNEL_PRAYER_VIBRATE
+            SOUND_SILENT -> CHANNEL_PRAYER_SILENT
+            else -> CHANNEL_PRAYER
+        }
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(prayerNotificationId(p), prayerNotification(context, channel, p, at).build())
     }
 
     private data class Quint(val channel: String, val id: Int, val title: String, val text: String, val open: String)
@@ -175,11 +250,18 @@ object SalahAlarms {
 /** The alarm set by [SalahAlarms.schedule]. */
 class SalahAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == PrayerCounter.ACTION_HIDE) {
+            PrayerCounter.hide(context, intent.getLongExtra("at", 0))
+            return
+        }
         if (intent.action != SalahAlarms.ACTION_FIRE) return
         val done = goAsync()
         Thread {
             try {
                 SalahAlarms.fire(context.applicationContext)
+                com.hazem.itqan.data.HijriMonths.refresh(context.applicationContext) {
+                    com.hazem.itqan.widget.SalahWidget.update(context.applicationContext)
+                }
             } finally {
                 done.finish()
             }
@@ -197,6 +279,9 @@ class SalahRescheduleReceiver : BroadcastReceiver() {
         Thread {
             try {
                 SalahAlarms.fire(context.applicationContext)
+                com.hazem.itqan.data.HijriMonths.refresh(context.applicationContext) {
+                    com.hazem.itqan.widget.SalahWidget.update(context.applicationContext)
+                }
             } finally {
                 done.finish()
             }

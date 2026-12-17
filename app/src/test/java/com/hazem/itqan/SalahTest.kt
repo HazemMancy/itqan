@@ -131,6 +131,28 @@ class SalahTest {
         val back = Store.decode(Store.encode(AppData(settings = Settings(salah = s)))).settings.salah
         assertEquals(s, back)
         assertEquals(SalahSettings(), Store.decode(Store.encode(AppData())).settings.salah)
+        val sounds = cairo.copy(
+            sounds = listOf("vibrate", "ringtone:content://media/internal/audio/media/12", "file:content://x/y%20z.mp3", "silent", "default"),
+            adhanWhenSilent = true, countdown = true, countdownPrayers = setOf(1, 3), countdownBefore = 45, countdownAfter = 10,
+        )
+        assertEquals(sounds, Store.decode(Store.encode(AppData(settings = Settings(salah = sounds)))).settings.salah)
+    }
+
+    @Test fun prayerCounter() {
+        val at = { h: Int, m: Int -> ZonedDateTime.of(2026, 12, 14, h, m, 0, 0, cairoZone).toInstant() }
+        assertEquals(null, Events.counterNow(cairo, noon)) // off by default
+        val on = cairo.copy(countdown = true)
+        // Dhuhr 11:51, Asr 14:38: at noon Dhuhr counts up, at 14:20 Asr counts down, at 13:00 nothing shows.
+        Events.counterNow(on, noon)!!.let { (p, t, up) -> assertEquals(1, p); near("11:51", hm(t, cairoZone)); assertTrue(up) }
+        Events.counterNow(on, at(14, 20))!!.let { (p, t, up) -> assertEquals(2, p); near("14:38", hm(t, cairoZone)); assertTrue(!up) }
+        assertEquals(null, Events.counterNow(on, at(13, 0)))
+        assertEquals(null, Events.counterNow(on.copy(countdownPrayers = setOf(0, 3, 4)), at(14, 20)))
+        // Before dawn: nothing at 04:30, and Fajr (05:10) counting down from 04:40.
+        assertEquals(null, Events.counterNow(on, at(4, 30)))
+        Events.counterNow(on, at(4, 50))!!.let { (p, _, up) -> assertEquals(0, p); assertTrue(!up) }
+        // The alarm wakes at the start, at the adhan and at the end of each counter.
+        val counters = Events.upcoming(on, noon, false, cairoZone).filter { it.kind == EventKind.COUNTER && it.at.isBefore(at(23, 59)) }
+        assertEquals(1 + 3 * 3, counters.size) // Dhuhr's end at 12:21, then Asr, Maghrib and Isha
     }
 
     @Test fun adhkarAsset() {

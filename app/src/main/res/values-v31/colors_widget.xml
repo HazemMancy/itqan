@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: the widget takes the phone's Material You colours from the wallpaper, like Android's own widgets, and
+     follows them when the wallpaper or theme changes. -->
+<resources>
+    <color name="wg_surface">@android:color/system_accent2_50</color>
+    <color name="wg_card">@android:color/system_accent2_100</color>
+    <color name="wg_text">@android:color/system_neutral1_900</color>
+    <color name="wg_muted">@android:color/system_neutral2_600</color>
+    <color name="wg_accent">@android:color/system_accent1_600</color>
+    <color name="wg_container">@android:color/system_accent1_200</color>
+    <color name="wg_on_container">@android:color/system_accent1_900</color>
+</resources>
