@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,9 +54,11 @@ import com.hazem.itqan.data.SOUND_SILENT
 import com.hazem.itqan.data.SOUND_VIBRATE
 import com.hazem.itqan.data.SalahSettings
 import com.hazem.itqan.salah.Adhans
+import com.hazem.itqan.salah.MyAdhans
 import com.hazem.itqan.salah.Salah
 import com.hazem.itqan.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -80,7 +84,11 @@ internal fun PrayerSoundRows(s: SalahSettings, set: ((SalahSettings) -> SalahSet
         set { it.copy(adhanWhenSilent = on) }
     }
     if (editing >= 0) {
-        SoundDialog(editing, s.sounds[editing], onDismiss = { editing = -1 }) { value, all ->
+        SoundDialog(
+            editing, s.sounds[editing], onDismiss = { editing = -1 },
+            // A removed adhan of the reader's own: every prayer that used it goes back to the phone's sound.
+            onRemoved = { gone -> set { it.copy(sounds = it.sounds.map { v -> if (v == gone) SOUND_DEFAULT else v }) } },
+        ) { value, all ->
             set { it.copy(sounds = if (all) List(5) { value } else it.sounds.toMutableList().also { l -> l[editing] = value }) }
         }
     }
@@ -109,6 +117,8 @@ private fun uriName(context: Context, value: String): String? = runCatching {
     when {
         value.startsWith("ringtone:") ->
             RingtoneManager.getRingtone(context, Uri.parse(value.removePrefix("ringtone:")))?.getTitle(context)
+        value.startsWith("file:") && Uri.parse(value.removePrefix("file:")).scheme == "file" ->
+            Uri.parse(value.removePrefix("file:")).path?.let { java.io.File(it).nameWithoutExtension }
         value.startsWith("file:") -> context.contentResolver.query(
             Uri.parse(value.removePrefix("file:")), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null,
         )?.use { c -> if (c.moveToFirst()) c.getString(0)?.substringBeforeLast('.') else null }
@@ -130,7 +140,13 @@ private fun soundUri(context: Context, value: String): Uri? = when {
  * prayers" gives every prayer the same sound.
  */
 @Composable
-private fun SoundDialog(prayer: Int, current: String, onDismiss: () -> Unit, onPick: (String, Boolean) -> Unit) {
+private fun SoundDialog(
+    prayer: Int,
+    current: String,
+    onDismiss: () -> Unit,
+    onRemoved: (String) -> Unit,
+    onPick: (String, Boolean) -> Unit,
+) {
     val context = LocalContext.current
     val arabic = isArabic()
     var choice by rememberSaveable { mutableStateOf(current) }
@@ -147,12 +163,31 @@ private fun SoundDialog(prayer: Int, current: String, onDismiss: () -> Unit, onP
         val uri = r.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
         if (uri != null) choice = "ringtone:$uri"
     }
-    val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            // Keep the right to read the file after the phone restarts, so the alert can play it at prayer time.
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            choice = "file:$uri"
+    val scope = rememberCoroutineScope()
+    // The reader's own adhans, kept in the app; "busy" while one is being added (with its progress, if known).
+    var mine by remember { mutableStateOf(MyAdhans.list(context)) }
+    var busy by remember { mutableStateOf<Float?>(null) }
+    var failed by remember { mutableStateOf<MyAdhans.Reason?>(null) }
+    var askLink by remember { mutableStateOf(false) }
+    fun added(f: java.io.File) {
+        mine = MyAdhans.list(context)
+        choice = MyAdhans.value(f)
+    }
+    fun add(work: suspend () -> java.io.File) {
+        busy = 0f
+        failed = null
+        scope.launch {
+            val r = runCatching { withContext(Dispatchers.IO) { work() } }
+            busy = null
+            r.onSuccess { added(it) }.onFailure { failed = (it as? MyAdhans.Failed)?.reason ?: MyAdhans.Reason.NOT_AUDIO }
         }
+    }
+    val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) add { MyAdhans.import(context, uri) }
+    }
+    if (askLink) LinkDialog(onDismiss = { askLink = false }) { link ->
+        askLink = false
+        add { MyAdhans.download(context, link) { p -> scope.launch { busy = p } } }
     }
 
     AlertDialog(
@@ -197,10 +232,43 @@ private fun SoundDialog(prayer: Int, current: String, onDismiss: () -> Unit, onP
                             ),
                     )
                 }
-                SoundOption(
-                    if (choice.startsWith("file:")) soundLabel(choice) else stringResource(R.string.sound_pick_file),
-                    choice.startsWith("file:"),
-                ) { fileLauncher.launch(arrayOf("audio/*")) }
+                for (f in mine) {
+                    val id = MyAdhans.value(f)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { SoundOption(f.nameWithoutExtension, choice == id) { choice = id } }
+                        TextButton(onClick = {
+                            if (choice == id) choice = SOUND_DEFAULT
+                            onRemoved(id)
+                            MyAdhans.delete(f)
+                            mine = MyAdhans.list(context)
+                        }) { Text(stringResource(R.string.sound_remove), color = Palette.Muted) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(enabled = busy == null, onClick = { fileLauncher.launch(arrayOf("audio/*")) }) {
+                        Text(stringResource(R.string.sound_add_file), color = Palette.GreenText)
+                    }
+                    TextButton(enabled = busy == null, onClick = { askLink = true }) {
+                        Text(stringResource(R.string.sound_add_link), color = Palette.GreenText)
+                    }
+                    busy?.let { p ->
+                        if (p > 0f) CircularProgressIndicator(progress = { p }, modifier = Modifier.size(20.dp), color = Palette.Green, strokeWidth = 2.dp)
+                        else CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Palette.Green, strokeWidth = 2.dp)
+                    }
+                }
+                failed?.let { r ->
+                    Text(
+                        stringResource(
+                            when (r) {
+                                MyAdhans.Reason.NOT_HTTPS -> R.string.sound_add_not_https
+                                MyAdhans.Reason.TOO_BIG -> R.string.sound_add_too_big
+                                MyAdhans.Reason.NETWORK -> R.string.sound_add_network
+                                MyAdhans.Reason.NOT_AUDIO -> R.string.sound_add_not_audio
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
+                    )
+                }
                 SoundOption(stringResource(R.string.sound_vibrate), choice == SOUND_VIBRATE) { choice = SOUND_VIBRATE }
                 SoundOption(stringResource(R.string.sound_silent), choice == SOUND_SILENT) { choice = SOUND_SILENT }
                 Spacer(Modifier.height(4.dp))
@@ -286,4 +354,27 @@ internal fun CounterRows(
     }
     Stepper(stringResource(R.string.counter_before), s.countdownBefore, 5, 120, step = 5) { v -> set { it.copy(countdownBefore = v) } }
     Stepper(stringResource(R.string.counter_after), s.countdownAfter, 0, 120, step = 5) { v -> set { it.copy(countdownAfter = v) } }
+}
+
+/** Asks for the https link of an audio file to add as an adhan. */
+@Composable
+private fun LinkDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+    var link by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sound_add_link_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.sound_add_link_text), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(link, { link = it }, singleLine = true, placeholder = { Text("https://") }, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = link.trim().startsWith("https://"), onClick = { onAdd(link.trim()) }) {
+                Text(stringResource(R.string.sound_add_link_go), color = Palette.GreenText)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
+    )
 }

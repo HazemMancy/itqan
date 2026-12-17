@@ -820,7 +820,6 @@
     <string name="sound_ringtone">A phone sound</string>
     <string name="sound_file">An audio file on the phone</string>
     <string name="sound_pick_ringtone">Choose one of the phone\'s sounds…</string>
-    <string name="sound_pick_file">Choose an audio file on the phone…</string>
     <string name="sound_vibrate">Vibrate only</string>
     <string name="sound_silent">Silent (no sound, no vibration)</string>
     <string name="sound_download">Download (%1$s MB)</string>
@@ -857,4 +856,14 @@
     <string name="hijri_saudi_sub">The Umm al-Qura calendar and the Supreme Court\'s crescent announcements. It updates by itself.</string>
     <string name="hijri_calendar_sub">The computed Umm al-Qura calendar alone, without sighting announcements.</string>
     <string name="hijri_adjust">Adjust the date (days)</string>
+    <string name="sound_remove">Remove</string>
+    <string name="sound_add_file">Add an adhan from a file</string>
+    <string name="sound_add_link">Add an adhan from a link</string>
+    <string name="sound_add_link_title">Adhan from a link</string>
+    <string name="sound_add_link_text">Paste the https link of an audio file. It is downloaded to your phone and stays there; nothing is uploaded.</string>
+    <string name="sound_add_link_go">Download</string>
+    <string name="sound_add_not_https">The link has to start with https://</string>
+    <string name="sound_add_too_big">The file is larger than 40 MB</string>
+    <string name="sound_add_network">Couldn\'t download it. Check the link and the connection, then try again.</string>
+    <string name="sound_add_not_audio">This isn\'t an audio file the phone can play</string>
 </resources>

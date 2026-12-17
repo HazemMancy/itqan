@@ -839,7 +839,6 @@
     <string name="sound_ringtone">نغمة من الهاتف</string>
     <string name="sound_file">ملف صوتي من الهاتف</string>
     <string name="sound_pick_ringtone">اختر نغمة من نغمات الهاتف…</string>
-    <string name="sound_pick_file">اختر ملفا صوتيا من الهاتف…</string>
     <string name="sound_vibrate">اهتزاز فقط</string>
     <string name="sound_silent">صامت (إشعار بلا صوت ولا اهتزاز)</string>
     <string name="sound_download">تنزيل (%1$s م.ب)</string>
@@ -876,4 +875,14 @@
     <string name="hijri_saudi_sub">بتقويم أم القرى وإعلانات المحكمة العليا لرؤية الهلال، ويتحدّث تلقائيا.</string>
     <string name="hijri_calendar_sub">بتقويم أم القرى المحسوب وحده، بلا إعلانات الرؤية.</string>
     <string name="hijri_adjust">تعديل التاريخ (أيام)</string>
+    <string name="sound_remove">حذف</string>
+    <string name="sound_add_file">أضف أذانا من ملف</string>
+    <string name="sound_add_link">أضف أذانا من رابط</string>
+    <string name="sound_add_link_title">أذان من رابط</string>
+    <string name="sound_add_link_text">الصق رابط https لملف صوتي. يُنزَّل الملف إلى هاتفك ويبقى فيه، ولا يُرفع إلى أي مكان.</string>
+    <string name="sound_add_link_go">تنزيل</string>
+    <string name="sound_add_not_https">الرابط يجب أن يبدأ بـ https://</string>
+    <string name="sound_add_too_big">الملف أكبر من ٤٠ م.ب</string>
+    <string name="sound_add_network">تعذّر التنزيل، تأكد من الرابط والإنترنت ثم حاول مرة أخرى</string>
+    <string name="sound_add_not_audio">هذا ليس ملفا صوتيا يستطيع الهاتف تشغيله</string>
 </resources>
