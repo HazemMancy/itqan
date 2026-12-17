@@ -351,6 +351,9 @@ def augment(audio, lp, rng, voices, phone_p=0.35):
 
 
 # ---------------------------------------------------------------------------------------------------------------- sync
+NEW_CKPT = "ckpt-last-new.pt"  # a new checkpoint while it is being swapped in
+
+
 class Sync:
     """The work folder mirrored in a prerelease: shards as shard-NNNNN.pt, the checkpoint as ckpt-last.pt."""
 
@@ -359,7 +362,7 @@ class Sync:
         self.api = "https://api.github.com/repos/%s" % REPO
         self.rel = None
 
-    def _call(self, method, url, data=None, ctype="application/json", tries=4):
+    def _call(self, method, url, data=None, ctype="application/json", tries=8):
         hdr = {"Authorization": "Bearer " + self.token, "Accept": "application/vnd.github+json",
                "X-GitHub-Api-Version": "2022-11-28", "Content-Type": ctype}
         for k in range(tries):
@@ -369,6 +372,8 @@ class Sync:
                     body = r.read()
                     return json.loads(body) if body else None
             except urllib.error.HTTPError as e:
+                if e.code == 404 and method == "DELETE" and k > 0:
+                    return None  # an earlier try that GitHub answered with an error did delete it
                 if e.code in (401, 403, 404, 422) or k == tries - 1:
                     raise
                 log("GitHub answered %d, trying again" % e.code)
@@ -376,7 +381,7 @@ class Sync:
                 if k == tries - 1:
                     raise
                 log("GitHub call failed (%s), trying again" % e)
-            time.sleep(10 * (k + 1))
+            time.sleep(min(300, 15 * 2 ** k))  # 15 s, 30 s, 1 min, 2 min, 4 min, then 5 min: about 17 minutes in all
 
     def release(self):
         if self.rel is None:
@@ -418,6 +423,13 @@ class Sync:
 
     def pull(self, work):
         have = self.assets()
+        if NEW_CKPT in have:  # an upload whose swap was cut off: keep whichever checkpoint GitHub got last
+            if "ckpt-last.pt" not in have or have[NEW_CKPT]["created_at"] > have["ckpt-last.pt"]["created_at"]:
+                have["ckpt-last.pt"] = have[NEW_CKPT]
+            del have[NEW_CKPT]
+            path = self.local(work, "ckpt-last.pt")
+            if os.path.exists(path):
+                os.remove(path)  # the two can have the same size, so size alone can't tell which one is here
         n = 0
         for name, a in sorted(have.items()):
             path = self.local(work, name)
@@ -453,11 +465,33 @@ class Sync:
             old = have.get(name)
             if old and old["size"] == os.path.getsize(path) and name not in force:
                 continue
-            if old:
-                self._call("DELETE", "%s/releases/assets/%d" % (self.api, old["id"]))
+            # Upload the new copy first under another name, and only then take the old one away and rename, so a
+            # GitHub error part way never leaves the prerelease without a copy.
+            tmp = NEW_CKPT if name == "ckpt-last.pt" else name + ".new"
+            if tmp in have:  # left over from a swap that was cut off; the file going up now is newer
+                self._call("DELETE", "%s/releases/assets/%d" % (self.api, have[tmp]["id"]))
+            if not old:
+                with open(path, "rb") as f:
+                    self._call("POST", "%s?name=%s" % (up, name), f.read(), "application/octet-stream")
+                log("uploaded", name, "to", self.tag)
+                continue
             with open(path, "rb") as f:
-                self._call("POST", "%s?name=%s" % (up, name), f.read(), "application/octet-stream")
+                new = self._call("POST", "%s?name=%s" % (up, tmp), f.read(), "application/octet-stream")
+            self._call("DELETE", "%s/releases/assets/%d" % (self.api, old["id"]))
+            self._call("PATCH", "%s/releases/assets/%d" % (self.api, new["id"]), json.dumps({"name": name}).encode())
             log("uploaded", name, "to", self.tag)
+
+    def try_push(self, work, force=(), rounds=1):
+        """push, but a GitHub failure is logged and returns False instead of stopping the run."""
+        for r in range(rounds):
+            try:
+                self.push(work, force)
+                return True
+            except Exception as e:  # noqa: BLE001 - kept going; the next checkpoint tries again
+                log("could not upload to GitHub (%s)" % e)
+                if r < rounds - 1:
+                    time.sleep(300)
+        return False
 
 
 def _sync(a):
@@ -670,7 +704,14 @@ def train(a, sync=None):
             os.replace(last + ".tmp", last)
             log("checkpoint saved at step", step)
             if sync and (step % a.sync_every == 0 or step == a.steps or stop):
-                sync.push(a.work, force=("ckpt-last.pt",))
+                last_one = stop or step == a.steps
+                if not sync.try_push(a.work, force=("ckpt-last.pt",), rounds=4 if last_one else 1):
+                    if last_one:
+                        log(">>> لم يُرفع آخر حفظ (الخطوة %d) إلى GitHub. التشغيل القادم يكمل من آخر حفظ مرفوع." % step)
+                        log(">>> The last checkpoint (step %d) did not reach GitHub; the next run goes on from the "
+                            "last one that did." % step)
+                        return False
+                    log("training goes on; the next checkpoint tries the upload again")
         if stop:
             log("stopping before the session limit at step", step, "; run again to go on")
             return False
