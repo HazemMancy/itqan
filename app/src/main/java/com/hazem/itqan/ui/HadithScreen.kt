@@ -97,6 +97,8 @@ object HadithOpen {
     val search = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     /** A narrator search ("narrator-search:<name, URL-encoded>"). */
     val narrators = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    /** One hadith by its id (the hadith of the day on Home). */
+    val hadith = kotlinx.coroutines.flow.MutableStateFlow<Int?>(null)
 }
 
 @Composable
@@ -137,6 +139,12 @@ fun HadithScreen() {
         HadithOpen.narrators.value = null
         narratorQuery = q
         if (stack.last() != "narrators") stack = stack + "narrators"
+    }
+    val askedHadith by HadithOpen.hadith.collectAsState()
+    LaunchedEffect(askedHadith) {
+        val id = askedHadith ?: return@LaunchedEffect
+        HadithOpen.hadith.value = null
+        if (stack.last() != "hadith:$id") stack = stack + "hadith:$id"
     }
     val page = stack.last()
     val parts = page.split(':')

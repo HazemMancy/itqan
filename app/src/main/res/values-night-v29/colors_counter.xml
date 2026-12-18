@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The counter's dark colours, from Android 10 only: on Android 8 and 9 the notification shade stays light in the
+     phone's night mode, so the counter keeps its light colours there. -->
 <resources>
     <color name="counter_before">#F28B82</color>
     <color name="counter_after">#81C995</color>

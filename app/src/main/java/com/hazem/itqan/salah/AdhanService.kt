@@ -37,8 +37,10 @@ class AdhanService : Service() {
         fun start(context: Context, prayer: Int, at: Long, sound: Uri): Boolean = try {
             ContextCompat.startForegroundService(
                 context,
+                // The sound goes as text, not as the intent's data: Android stops an app that hands a file:// link to a
+                // service in an intent's data.
                 Intent(context, AdhanService::class.java).setAction(ACTION_PLAY)
-                    .putExtra("prayer", prayer).putExtra("at", at).setData(sound),
+                    .putExtra("prayer", prayer).putExtra("at", at).putExtra("sound", sound.toString()),
             )
             true
         } catch (e: Exception) {
@@ -68,11 +70,19 @@ class AdhanService : Service() {
         release()
         prayer = intent.getIntExtra("prayer", 0).coerceIn(0, 4)
         at = intent.getLongExtra("at", System.currentTimeMillis())
-        val sound = intent.data
-        ServiceCompat.startForeground(
-            this, SalahAlarms.prayerNotificationId(prayer), notification(playing = true),
-            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0,
-        )
+        val sound = intent.getStringExtra("sound")?.let { Uri.parse(it) }
+        try {
+            ServiceCompat.startForeground(
+                this, SalahAlarms.prayerNotificationId(prayer), notification(playing = true),
+                if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0,
+            )
+        } catch (e: Exception) {
+            // Android didn't let the adhan play now (a battery saver, say): the prayer's alert comes anyway, with the
+            // phone's own notification sound, and Itqan keeps running.
+            android.util.Log.w("ItqanAdhan", "adhan not started", e)
+            finish(fallback = true)
+            return START_NOT_STICKY
+        }
         val s = Store.get(this).current.settings.salah
         val am = getSystemService(AudioManager::class.java)
         val quiet = am.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
@@ -130,6 +140,8 @@ class AdhanService : Service() {
                 .setDeleteIntent(stopIntent(this, prayer))
                 .setOngoing(true)
                 .setTimeoutAfter(0)
+                // Shown at once, as a pop-up, not after Android's usual short wait for a service's notification.
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         }
         return n.build()
     }

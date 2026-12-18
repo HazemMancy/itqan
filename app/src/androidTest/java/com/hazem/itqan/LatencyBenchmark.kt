@@ -145,6 +145,8 @@ class LatencyBenchmark {
         ReciteEngine.load(app)
         waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
         assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        // The reader of this test has read the Quranic Teacher notice that Itqan's model needs before first use.
+        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(harakatNoticeSeen = true) }
         HarakatModel.ensure(app)
         waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
         assertTrue("tashkeel model failed: ${HarakatModel.state.value}", HarakatModel.ready)

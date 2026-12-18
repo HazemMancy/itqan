@@ -210,10 +210,18 @@ def fix_virtue(v):
     return v
 
 
+# A typo in the open copy's vowels: "على كل شيءٍ قديرٌ" (genitive after على, then the predicate), as the same
+# words read in every other dhikr of the book.
+TFIX = {"شَيْءِ قَدِيرِ": "شَيْءٍ قَدِيرٌ"}
+
+
 def item(row, ref, virtue="", count=None):
     c = count if count is not None else (row[3] or 1)
     v = fix_virtue(row[2] or "") or fix_virtue(virtue)
-    return {"text": clean(row[1]), "count": int(c), "virtue": clean(v), "ref": clean(ref)}
+    text = clean(row[1])
+    for bad, good in TFIX.items():
+        text = text.replace(bad, good)
+    return {"text": text, "count": int(c), "virtue": clean(v), "ref": clean(ref)}
 
 
 def ref_of(pairs):

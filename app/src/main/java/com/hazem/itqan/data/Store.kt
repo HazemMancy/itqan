@@ -29,11 +29,14 @@ data class Settings(
     /** How soon a suspected wrong or added word is shown and announced. */
     val detectSpeed: DetectSpeed = DetectSpeed.INSTANT,
     /**
-     * Experimental: after each ayah, an on-device model (HisnLabs Tajweed v2) checks the harakat, and a letter read with
-     * another haraka counts as a mistake, with the same alert and tries. The model is downloaded the first time. On by
-     * default since 1.0.8.
+     * Experimental: after each ayah, an on-device model checks the harakat, and a letter read with another haraka counts
+     * as a mistake, with the same alert and tries. The model is downloaded the first time. On by default since 1.0.8.
      */
     val harakatCheck: Boolean = true,
+    /** Which model the harakat check uses ([com.hazem.itqan.harakat.HarakatModel.Choice]): Itqan's own ("itqan", from 1.9.8) or the previous one ("hisn"). */
+    val harakatModel: String = "itqan",
+    /** The reader has seen the Quranic Teacher notice that Itqan's model needs before first use (its licence, QML 1.0). */
+    val harakatNoticeSeen: Boolean = false,
     /** Listen and repeat: the reciter (an Islamic Network audio edition), and how many times each ayah and the range play. */
     val reciter: String = "ar.husary",
     val ayahRepeat: Int = 3,
@@ -100,8 +103,11 @@ data class SalahSettings(
     val hanafi: Boolean = false,
     /** Minutes added to each prayer's time (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha), to match the local mosque. */
     val adjust: List<Int> = List(6) { 0 },
-    /** A notification at each of the five prayers' times, for the prayers in [alertPrayers] (0 Fajr .. 4 Isha). */
-    val prayerAlerts: Boolean = false,
+    /**
+     * A notification at each of the five prayers' times, for the prayers in [alertPrayers] (0 Fajr .. 4 Isha). On from
+     * 1.9.8, with [countdown] and [dhikr]; see [NOTIF_ON_198].
+     */
+    val prayerAlerts: Boolean = true,
     val alertPrayers: Set<Int> = setOf(0, 1, 2, 3, 4),
     /**
      * What each prayer's alert sounds like (0 Fajr .. 4 Isha): "default" (Android's notification sound), "adhan:<id>" (an
@@ -113,12 +119,18 @@ data class SalahSettings(
     val adhanWhenSilent: Boolean = false,
     /**
      * A live counter in the notification shade and on the lock screen: from [countdownBefore] minutes before each prayer in
-     * [countdownPrayers], counting down to the adhan, then counting up for [countdownAfter] minutes after it.
+     * [countdownPrayers] (0..4 the five prayers, 5 sunrise), counting down to the adhan (or sunrise), then counting up for
+     * [countdownAfter] minutes after it.
      */
-    val countdown: Boolean = false,
+    val countdown: Boolean = true,
     val countdownPrayers: Set<Int> = setOf(0, 1, 2, 3, 4),
     val countdownBefore: Int = 30,
     val countdownAfter: Int = 30,
+    /**
+     * With sunrise in the counter ([com.hazem.itqan.salah.Salah.SUNRISE_CHOICE] in [countdownPrayers]), the alert at
+     * sunrise: "vibrate", "soft" (Itqan's own soft chime) or "silent". Never an adhan.
+     */
+    val sunriseSound: String = SOUND_VIBRATE,
     /**
      * Whose month announcements set the Hijri date ([com.hazem.itqan.data.HijriMonths]): "auto" (Egypt's Dar al-Ifta in
      * Egypt, Saudi Arabia's elsewhere), "EG", "SA", or "UQ" (the Umm al-Qura calendar alone); and days added to it.
@@ -133,17 +145,28 @@ data class SalahSettings(
     val sleep: Boolean = false,
     val sleepHour: Int = 22,
     val sleepMinute: Int = 30,
-    /** A short dhikr shown every [dhikrHours] hours between 8:00 and 22:00. */
-    val dhikr: Boolean = false,
-    val dhikrHours: Int = 3,
+    /** A short dhikr ([com.hazem.itqan.adhkar.Adhkar.REMINDERS]) every [dhikrMinutes] minutes between 8:00 and 22:00. */
+    val dhikr: Boolean = true,
+    val dhikrMinutes: Int = DHIKR_MINUTES_DEFAULT,
     /** Today's wird, [wirdMinutes] after Fajr. */
     val wird: Boolean = false,
     val wirdMinutes: Int = 45,
 )
 
 const val SOUND_DEFAULT = "default"
+const val SOUND_SOFT = "soft"
 const val SOUND_VIBRATE = "vibrate"
 const val SOUND_SILENT = "silent"
+
+/** Written with the prayer settings from 1.9.8; settings without it get the three reminders turned on once. */
+internal const val NOTIF_ON_198 = "notifOn198"
+
+/** The gaps the reader can pick between dhikr reminders, in minutes. */
+val DHIKR_MINUTES_CHOICES = listOf(30, 60, 120, 180, 240, 360)
+const val DHIKR_MINUTES_DEFAULT = 60
+
+/** The nearest of [DHIKR_MINUTES_CHOICES] to [minutes]. */
+fun dhikrChoice(minutes: Int): Int = DHIKR_MINUTES_CHOICES.minBy { kotlin.math.abs(it - minutes) }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -257,19 +280,24 @@ class Store private constructor(private val prefs: SharedPreferences) {
 
         /**
          * A backup file: the progress, the plan, the mistake history and the settings, as JSON; [hadith] adds the hadith
-         * bookmarks and the reader's notes (kept apart, so a file from an older version restores without them).
+         * bookmarks and the reader's notes, and [dhikr] the dhikr counts and the tasbih (each kept apart, so a file from
+         * an older version restores without them).
          */
-        fun backup(d: AppData, appVersion: String, hadith: JSONObject? = null): String = JSONObject().apply {
+        fun backup(d: AppData, appVersion: String, hadith: JSONObject? = null, dhikr: JSONObject? = null): String = JSONObject().apply {
             put("app", BACKUP_APP)
             put("format", BACKUP_FORMAT)
             put("appVersion", appVersion)
             put("savedAt", System.currentTimeMillis())
             put("data", encode(d))
             if (hadith != null) put("hadith", hadith)
+            if (dhikr != null) put("dhikr", dhikr)
         }.toString(1)
 
         /** The hadith bookmarks and notes in a backup file, or null when it has none (an older file, or not a backup). */
         fun hadithPart(text: String): JSONObject? = runCatching { JSONObject(text).optJSONObject("hadith") }.getOrNull()
+
+        /** The dhikr counts and the tasbih in a backup file, or null when it has none (a file from before 1.9.8). */
+        fun dhikrPart(text: String): JSONObject? = runCatching { JSONObject(text).optJSONObject("dhikr") }.getOrNull()
 
         /**
          * Reads a backup file, or returns null when it isn't one. What belongs to this phone only (update checks) stays
@@ -311,6 +339,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("countdownPrayers", JSONArray(s.countdownPrayers.sorted()))
             put("countdownBefore", s.countdownBefore)
             put("countdownAfter", s.countdownAfter)
+            put("sunriseSound", s.sunriseSound)
             put("hijriSource", s.hijriSource)
             put("hijriAdjust", s.hijriAdjust)
             put("afterPrayer", s.afterPrayer)
@@ -320,13 +349,20 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("sleepHour", s.sleepHour)
             put("sleepMinute", s.sleepMinute)
             put("dhikr", s.dhikr)
-            put("dhikrHours", s.dhikrHours)
+            put("dhikrMinutes", s.dhikrMinutes)
+            put(NOTIF_ON_198, true)
             put("wird", s.wird)
             put("wirdMinutes", s.wirdMinutes)
         }
 
         fun decodeSalah(o: JSONObject): SalahSettings {
             fun ints(name: String): List<Int>? = o.optJSONArray(name)?.let { a -> List(a.length()) { a.optInt(it) } }
+            // Settings saved before 1.9.8 lack the mark: the prayer alerts, the counter and the dhikr reminder come on once
+            // for everyone, even where one was off. From then on the reader's own choice is kept.
+            val turnOn = !o.has(NOTIF_ON_198)
+            val alertPrayers = ints("alertPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4)
+            // 0..4 the five prayers, 5 sunrise (com.hazem.itqan.salah.Salah.SUNRISE_CHOICE).
+            val countdownPrayers = ints("countdownPrayers")?.filter { it in 0..5 }?.toSet() ?: setOf(0, 1, 2, 3, 4)
             return SalahSettings(
                 lat = if (o.has("lat")) o.optDouble("lat").takeIf { !it.isNaN() } else null,
                 lon = if (o.has("lon")) o.optDouble("lon").takeIf { !it.isNaN() } else null,
@@ -339,15 +375,16 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 method = if (o.isNull("method")) null else o.optString("method").ifBlank { null },
                 hanafi = o.optBoolean("hanafi", false),
                 adjust = ints("adjust")?.takeIf { it.size == 6 }?.map { it.coerceIn(-30, 30) } ?: List(6) { 0 },
-                prayerAlerts = o.optBoolean("prayerAlerts", false),
-                alertPrayers = ints("alertPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4),
+                prayerAlerts = turnOn || o.optBoolean("prayerAlerts", true),
+                alertPrayers = if (turnOn && alertPrayers.isEmpty()) setOf(0, 1, 2, 3, 4) else alertPrayers,
                 sounds = o.optJSONArray("sounds")?.let { a -> List(5) { a.optString(it, SOUND_DEFAULT).ifBlank { SOUND_DEFAULT } } }
                     ?: List(5) { SOUND_DEFAULT },
                 adhanWhenSilent = o.optBoolean("adhanWhenSilent", false),
-                countdown = o.optBoolean("countdown", false),
-                countdownPrayers = ints("countdownPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4),
+                countdown = turnOn || o.optBoolean("countdown", true),
+                countdownPrayers = if (turnOn && countdownPrayers.none { it in 0..4 }) countdownPrayers + setOf(0, 1, 2, 3, 4) else countdownPrayers,
                 countdownBefore = o.optInt("countdownBefore", 30).coerceIn(5, 120),
                 countdownAfter = o.optInt("countdownAfter", 30).coerceIn(0, 120),
+                sunriseSound = o.optString("sunriseSound", SOUND_VIBRATE).takeIf { it in setOf(SOUND_VIBRATE, SOUND_SOFT, SOUND_SILENT) } ?: SOUND_VIBRATE,
                 hijriSource = o.optString("hijriSource", "auto").takeIf { it in setOf("auto", "EG", "SA", "UQ") } ?: "auto",
                 hijriAdjust = o.optInt("hijriAdjust", 0).coerceIn(-2, 2),
                 afterPrayer = o.optBoolean("afterPrayer", false),
@@ -356,8 +393,13 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 sleep = o.optBoolean("sleep", false),
                 sleepHour = o.optInt("sleepHour", 22).coerceIn(0, 23),
                 sleepMinute = o.optInt("sleepMinute", 30).coerceIn(0, 59),
-                dhikr = o.optBoolean("dhikr", false),
-                dhikrHours = o.optInt("dhikrHours", 3).coerceIn(1, 6),
+                dhikr = turnOn || o.optBoolean("dhikr", true),
+                dhikrMinutes = when {
+                    o.has("dhikrMinutes") -> dhikrChoice(o.optInt("dhikrMinutes", DHIKR_MINUTES_DEFAULT))
+                    // Before 1.9.8 the gap was in hours; a reader who had the reminder on keeps theirs.
+                    o.optBoolean("dhikr", false) && o.has("dhikrHours") -> dhikrChoice(o.optInt("dhikrHours", 1).coerceIn(1, 6) * 60)
+                    else -> DHIKR_MINUTES_DEFAULT
+                },
                 wird = o.optBoolean("wird", false),
                 wirdMinutes = o.optInt("wirdMinutes", 45).coerceIn(0, 120),
             )
@@ -378,6 +420,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mistakeSound", s.mistakeSound)
                 put("harakatCheck", s.harakatCheck)
                 put(HARAKAT_DEFAULT_ON, true)
+                put("harakatModel", s.harakatModel)
+                put("harakatNoticeSeen", s.harakatNoticeSeen)
                 put("alertStrength", s.alertStrength.name)
                 put("detectSpeed", s.detectSpeed.name)
                 put("reciter", s.reciter)
@@ -446,6 +490,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mistakeSound = s.optBoolean("mistakeSound", true),
                 // 1.0.8 turns the check on for everyone once; after that the reader's choice stands.
                 harakatCheck = if (s.has(HARAKAT_DEFAULT_ON)) s.optBoolean("harakatCheck", true) else true,
+                harakatModel = s.optString("harakatModel", "itqan").takeIf { it == "itqan" || it == "hisn" } ?: "itqan",
+                harakatNoticeSeen = s.optBoolean("harakatNoticeSeen", false),
                 alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,
                 detectSpeed = DetectSpeed.entries.firstOrNull { it.name == s.optString("detectSpeed") } ?: DetectSpeed.INSTANT,
                 reciter = s.optString("reciter", "ar.husary").ifBlank { "ar.husary" },

@@ -67,9 +67,9 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MutunScreen(onBack: () -> Unit, startBayt: Int = 0) {
+fun MutunScreen(onBack: () -> Unit, startBayt: Int = 0, startBook: Mutun.Book = Mutun.Book.SHATIBIYYA) {
     val context = LocalContext.current
-    var bookName by rememberSaveable { mutableStateOf(Mutun.Book.SHATIBIYYA.name) }
+    var bookName by rememberSaveable { mutableStateOf(startBook.name) }
     // Opened from a coloured word of a riwaya Mushaf: the Shatibiyya at that bayt, which stays marked.
     var marked by rememberSaveable { mutableIntStateOf(startBayt) }
     // The book of the marked bayt: the Shatibiyya when opened from a riwaya Mushaf, or the book of a search result.
@@ -111,7 +111,7 @@ fun MutunScreen(onBack: () -> Unit, startBayt: Int = 0) {
                 FilterChip(
                     selected = b == book,
                     onClick = { if (b != book) { bookName = b.name; marked = 0; scope.launch { list.scrollToItem(0) } } },
-                    label = { Text(stringResource(bookShort(b))) },
+                    label = { Text(stringResource(bookShortTitle(b))) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.GreenText),
                 )
             }
@@ -244,7 +244,7 @@ private fun MutunSearch(onPick: (Mutun.Book, Int) -> Unit, onDismiss: () -> Unit
                         itemsIndexed(r.take(MAX_RESULTS), key = { _, it -> it.first.name + it.second.n }) { _, (b, bayt) ->
                             Column(Modifier.fillMaxWidth().clickable { onPick(b, bayt.n) }.padding(vertical = 8.dp)) {
                                 Text(
-                                    stringResource(R.string.mutun_ref, stringResource(bookShort(b)), num(bayt.n)),
+                                    stringResource(R.string.mutun_ref, stringResource(bookShortTitle(b)), num(bayt.n)),
                                     style = MaterialTheme.typography.labelMedium, color = Palette.GoldText,
                                 )
                                 Text(
@@ -321,13 +321,13 @@ private fun colored(s: String): AnnotatedString {
     }
 }
 
-private fun bookTitle(b: Mutun.Book) = when (b) {
+internal fun bookTitle(b: Mutun.Book) = when (b) {
     Mutun.Book.SHATIBIYYA -> R.string.mutun_shatibiyya_full
     Mutun.Book.DURRA -> R.string.mutun_durra_full
     Mutun.Book.TAIBA -> R.string.mutun_taiba_full
 }
 
-private fun bookShort(b: Mutun.Book) = when (b) {
+internal fun bookShortTitle(b: Mutun.Book) = when (b) {
     Mutun.Book.SHATIBIYYA -> R.string.mutun_shatibiyya
     Mutun.Book.DURRA -> R.string.mutun_durra
     Mutun.Book.TAIBA -> R.string.mutun_taiba

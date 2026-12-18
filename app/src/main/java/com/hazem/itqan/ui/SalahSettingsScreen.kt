@@ -57,6 +57,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
+import com.hazem.itqan.data.DHIKR_MINUTES_CHOICES
 import com.hazem.itqan.data.SalahSettings
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.data.placeName
@@ -271,7 +272,7 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                 SwitchRow(stringResource(R.string.salah_dhikr), stringResource(R.string.salah_dhikr_sub), s.dhikr) { on ->
                     if (on) turnOn { it.copy(dhikr = true) } else set { it.copy(dhikr = false) }
                 }
-                if (s.dhikr) Stepper(stringResource(R.string.salah_dhikr_hours), s.dhikrHours, 1, 6) { v -> set { it.copy(dhikrHours = v) } }
+                if (s.dhikr) DhikrEvery(s.dhikrMinutes, arabic) { v -> set { it.copy(dhikrMinutes = v) } }
                 SwitchRow(stringResource(R.string.salah_wird), stringResource(if (noPlace) R.string.salah_needs_place else R.string.salah_wird_sub), s.wird) { on ->
                     if (on) turnOn { it.copy(wird = true) } else set { it.copy(wird = false) }
                 }
@@ -416,6 +417,36 @@ fun CityPickerScreen(store: Store, onBack: () -> Unit) {
                         listOf(if (arabic) c.name else c.arabic, java.util.Locale("", c.country).getDisplayCountry(java.util.Locale(if (arabic) "ar" else "en")))
                             .filter { it.isNotBlank() }.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** How often the dhikr reminder comes: half an hour to six hours, in two rows of three. */
+@Composable
+private fun DhikrEvery(minutes: Int, arabic: Boolean, onPick: (Int) -> Unit) {
+    val labels = mapOf(
+        30 to R.string.dhikr_every_30, 60 to R.string.dhikr_every_60, 120 to R.string.dhikr_every_120,
+        180 to R.string.dhikr_every_180, 240 to R.string.dhikr_every_240, 360 to R.string.dhikr_every_360,
+    )
+    Text(stringResource(R.string.salah_dhikr_every), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+    for (row in DHIKR_MINUTES_CHOICES.chunked(3)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (m in row) {
+                val on = m == minutes
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .background(if (on) Palette.Green else Palette.Line, RoundedCornerShape(50))
+                        .clickable { onPick(m) }
+                        .padding(vertical = 7.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        localDigits(stringResource(labels.getValue(m)), arabic),
+                        style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Palette.Ink, maxLines = 1,
                     )
                 }
             }

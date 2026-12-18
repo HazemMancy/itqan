@@ -1,8 +1,9 @@
 name: Student model
 
-# Publishes the distilled tashkeel model that Itqan downloads (prerelease "student-v1"): the files of Hazem's
-# itqan-student.zip (prerelease "student-src-v1", checked against its SHA-256), unchanged, with the licence and notice
-# of Quran Muaalem, the model it was distilled from. The release is a prerelease, so the in-app updater never sees it.
+# Publishes the distilled tashkeel model that Itqan downloads (prerelease "student-v3", from 1.9.8): the files of
+# itqan-student-v3.zip (round 3, step 48,000, trained on Kaggle; prerelease "student-src-v3", checked against its
+# SHA-256), unchanged, with the licence and notice of Quran Muaalem, the model it was distilled from. The release is a
+# prerelease, so the in-app updater never sees it. ("student-v1" holds the first student, which the app never used.)
 
 on:
   workflow_dispatch:
@@ -18,24 +19,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      TAG: student-v1
-      STUDENT_SHA256: 9520a7cf73eb7ce7ae82ff18ae4adc441e20ed948a2ff2293f852a0ec2f13fb6
+      TAG: student-v3
+      SRC: https://github.com/HazemMancy/itqan/releases/download/student-src-v3/itqan-student-v3.zip
+      STUDENT_SHA256: 54f3e829f8b01a39ecf104e58a8f046abc65fd89443c9b56604f7631e9a378bd
+      # The int8 file the app downloads (HarakatModel.kt checks the same SHA-256).
+      INT8_SHA256: f84861d39c0515d2ff0fcc5c32db4151c1cdfe46ab33194435452e63731ef873
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
       - name: Files
         run: |
           set -e
-          curl -fsSL --retry 4 -o student.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v1/itqan-student.zip
+          curl -fsSL --retry 4 -o student.zip "$SRC"
           echo "$STUDENT_SHA256  student.zip" | sha256sum -c -
           mkdir out && unzip -q student.zip -d out
+          echo "$INT8_SHA256  out/student-int8.onnx" | sha256sum -c -
           base=https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1
           curl -fsSL --retry 4 -o out/LICENSE-muaalem.txt "$base/LICENSE-muaalem.txt"
           curl -fsSL --retry 4 -o out/NOTICE-muaalem.txt "$base/NOTICE-muaalem.txt"
           cat > out/README.txt <<'EOF'
           Itqan's tashkeel model: the encoder of tarteel-ai/whisper-base-ar-quran (Apache 2.0) with a phoneme head,
           trained to reproduce the phoneme level of Quran Muaalem (obadx/muaalem-model-v3_2) on recitations from the
-          tarteel-ai/everyayah dataset, with training/distill.py in this repository. It is a derivative of Quran Muaalem
+          tarteel-ai/everyayah dataset, with training/distill.py in this repository (round 3, step 48,000). It is a derivative of Quran Muaalem
           and is shared under the same terms (LICENSE-muaalem.txt, NOTICE-muaalem.txt).
           Input: Whisper log-mel [1, 80, frames] at 100 frames per second. Output: log-probabilities [1, frames/2, 43].
           This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance

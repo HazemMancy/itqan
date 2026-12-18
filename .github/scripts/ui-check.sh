@@ -69,32 +69,62 @@ for i in 1 2 3; do
   note "cold start $i: ${t} ms"
   sleep 3
 done
+# A new install opens in Arabic (Android 13+ keeps the choice as the app's own language).
+sleep 2
+shot ar-first-open
+first_lang=$(adb shell cmd locale get-app-locales $PKG 2>/dev/null | tr -d '\r')
+case "$first_lang" in
+  *"[ar"*) note "first opening in Arabic ($first_lang)";;
+  *) note "WRONG: first opening not in Arabic ($first_lang)"; hijri_bad=1;;
+esac
+# The checks below read English, so switch before the notice is read.
+adb shell cmd locale set-app-locales $PKG --locales en || true
+sleep 4
+# Itqan's tashkeel model needs the Quranic Teacher notice read before it is first used (its licence asks for that):
+# the notice shows on the first launch, and "I understand" starts the model's download.
+dump
+if grep -q 'Quranic Teacher' /tmp/ui.xml; then
+  shot en-harakat-notice
+  if tap "I understand"; then note "tashkeel model notice shown before first use, accepted"; fi
+  # Once read, the notice stays read: it must not come back after the app is closed and opened again.
+  adb shell am force-stop $PKG; sleep 1
+  adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 4
+  dump
+  if grep -q 'Quranic Teacher' /tmp/ui.xml; then
+    note "WRONG: the tashkeel model notice came back after a restart"; hijri_bad=1; tap "I understand" || true
+  else note "the tashkeel model notice stays read after a restart"; fi
+else
+  note "WRONG: the tashkeel model notice did not show on the first launch"; hijri_bad=1
+fi
 # The first launch downloads the Mushaf and the tashkeel model in the background.
 sleep 40
 
-walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settings Back Mushaf Mistakes Prayer Hadith
-  local p=$1 today=$2 recite=$3 review=$4 progress=$5 settings=$6 back=$7 mushaf=$8 mistakes=$9 prayer=${10} hadith=${11}
-  tap "$today"; shot "${p}-today"
-  tap "$recite"; sleep 2; shot "${p}-recite"
-  tap "$prayer"; sleep 1; shot "${p}-prayer"; swipe 50 80 50 30; sleep 1; shot "${p}-prayer2"
-  tap "$hadith"; sleep 1; shot "${p}-hadith"
+walk() { # $1: name prefix; $2..: labels for Home Quran Mushafs Memorize Review Progress Settings Back Mushaf Mistakes Prayer Hadith Adhkar
+  local p=$1 home=$2 quran=$3 mushafs=$4 memorize=$5 review=$6 progress=$7 settings=$8 back=$9 mushaf=${10} mistakes=${11} prayer=${12} hadith=${13} adhkar=${14}
+  tap "$home"; sleep 1; shot "${p}-home"; swipe 50 80 50 30; sleep 1; shot "${p}-home2"; swipe 50 80 50 30; sleep 1; shot "${p}-home3"
+  tap "$quran"; sleep 1; shot "${p}-quran"; swipe 50 80 50 30; sleep 1; shot "${p}-quran2"
+  tap "$memorize"; sleep 1; shot "${p}-today"
+  if tap "$mistakes"; then shot "${p}-mistakes"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
   tap "$review"; shot "${p}-review"
   tap "$progress"; shot "${p}-progress"
-  tap "$today"
+  tap "$mushafs"
+  tap "$prayer"; sleep 1; shot "${p}-prayer"; swipe 50 80 50 30; sleep 1; shot "${p}-prayer2"
+  tap "$hadith"; sleep 1; shot "${p}-hadith"
+  tap "$adhkar"; sleep 1; shot "${p}-adhkar"; swipe 50 80 50 30; sleep 1; shot "${p}-adhkar2"
+  tap "$home"
   if tap "$settings"; then shot "${p}-settings"; swipe 50 80 50 25; sleep 1; shot "${p}-settings2"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
   if tap "$mushaf"; then sleep 3; shot "${p}-mushaf"; swipe 15 50 85 50; sleep 2; shot "${p}-mushaf-swiped"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
-  if tap "$mistakes"; then shot "${p}-mistakes"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 }
 
 ENGINE_DL="$(sed -n 's/.*name="engine_download">\(.*\)<\/string>.*/\1/p' app/src/main/res/values-en/strings.xml)"
-EN=(Today Recite Review Progress Settings Back Mushaf "Mistake history" Prayer Hadith)
-AR=("اليوم" "التلاوة" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء" "الصلاة" "الحديث")
+EN=(Home Quran Mushafs Memorize Review Progress Settings Back Mushaf "Mistake history" Prayer Hadith Adhkar)
+AR=("الرئيسية" "القرآن" "المصاحف" "الحفظ" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء" "الصلاة" "الحديث" "الأذكار")
 
 adb shell cmd locale set-app-locales $PKG --locales en || true
 sleep 2
 walk en-light "${EN[@]}"
 
-# The Hijri date on Today: the Umm al-Qura date of the device's day (from Java's own Umm al-Qura table), and the next
+# The Hijri date on Home: the Umm al-Qura date of the device's day (from Java's own Umm al-Qura table), and the next
 # day's once the device clock passes midnight while Today stays open.
 screen_has() {
   dump
@@ -103,8 +133,8 @@ screen_has() {
 hijri_of() { java .github/scripts/Hijri.java "$1" 2>/dev/null; }
 day=$(adb shell date +%F | tr -d '\r')
 want=$(hijri_of "$day")
-tap Today
-if screen_has "$want"; then note "Hijri date on Today for $day: $want (right)"; else note "WRONG Hijri date on Today for $day: expected $want"; grep -o 'text="[^"]*AH"' /tmp/ui.xml | head -n 2 | while IFS= read -r l; do note "  screen: $l"; done; hijri_bad=1; fi
+tap Home
+if screen_has "$want"; then note "Hijri date on Home for $day: $want (right)"; else note "WRONG Hijri date on Home for $day: expected $want"; grep -o 'text="[^"]*AH"' /tmp/ui.xml | head -n 2 | while IFS= read -r l; do note "  screen: $l"; done; hijri_bad=1; fi
 shot en-today-hijri
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 if [ "$(adb shell id -u | tr -d '\r')" = 0 ]; then
@@ -137,11 +167,15 @@ to_tabs() {
     python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && return 0
     adb shell input keyevent KEYCODE_BACK; sleep 1
   done
+  # Another app may be in front (the launcher after the widget): open Itqan again before calling it lost.
+  adb shell am start -n $PKG/$ACT >/dev/null; sleep 2; dump
+  python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && { note "back to the tabs after reopening Itqan"; return 0; }
+  shot tabs-lost; grep -o 'text="[^"]\+"' /tmp/ui.xml | head -n 8 | while IFS= read -r l; do note "  screen: $l"; done
   note "WRONG: couldn't get back to the tabs"; salah_bad=1
 }
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1 || true
-tap Today
+tap Home
 tap Prayer
 salah_shot en-prayer-noplace
 if tap "Set place"; then
@@ -166,16 +200,39 @@ if tap "Set place"; then
     xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml Cairo 2) && adb shell input tap $xy && sleep 2 || note "WRONG: Cairo not in the city search"
     if has_text '30.0626, 31.2497'; then note "Cairo picked from the list: 30.0626, 31.2497"; else note "WRONG: picking Cairo didn't set its place"; salah_bad=1; fi
   fi
-  # Every reminder on (the notification permission is already granted, so no dialog).
-  for label in "Alert at each prayer time" "Prayer counter in notifications" "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep" "A short dhikr through the day" "Wird reminder after Fajr"; do
+  # 1.9.8: the prayer alert, the counter and the dhikr reminder are on from the start; the other reminders are then
+  # turned on too (the notification permission is already granted, so no dialog).
+  for label in "Alert at each prayer time" "Prayer counter in notifications" "A dhikr reminder through the day"; do
+    st=""
+    for i in 1 2 3 4; do
+      dump; st=$(python3 .github/scripts/switch_state.py /tmp/ui.xml "$label") && break; st=""
+      swipe 50 75 50 45; sleep 1
+    done
+    if [ "$st" = on ]; then note "on from the start: $label"
+    else note "WRONG: not on from the start (${st:-no switch}): $label"; salah_bad=1; fi
+  done
+  swipe 50 30 50 85; sleep 1; swipe 50 30 50 85; sleep 1
+  for label in "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep" "Wird reminder after Fajr"; do
     ok=0
-    for i in 1 2 3; do
+    for i in 1 2 3 4 5 6 7 8; do
       dump
       if xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$label"); then adb shell input tap $xy; sleep 1; ok=1; break; fi
       swipe 50 75 50 45; sleep 1
     done
     [ $ok = 1 ] || { note "WRONG: no switch for $label"; salah_bad=1; }
   done
+  # Sunrise in the counter (1.9.8): its chip shows the sunrise alert's three choices; the soft sound is picked.
+  sun=""
+  for i in 1 2 3 4; do
+    dump; sun=$(python3 .github/scripts/find_below.py /tmp/ui.xml "Prayer counter in notifications" "Sunrise") && break; sun=""
+    if [ $i -le 2 ]; then swipe 50 45 50 70; else swipe 50 70 50 45; fi; sleep 1
+  done
+  if [ -n "$sun" ]; then
+    adb shell input tap $sun; sleep 1
+    if has_text 'Sunrise alert' && has_text 'Soft sound' && has_text 'Vibrate' ; then
+      tap 'Soft sound' >/dev/null; salah_shot en-prayer-sunrise; note "sunrise added to the counter, with its alert set to the soft sound"
+    else note "WRONG: the sunrise chip did not show the sunrise alert's choices"; salah_bad=1; fi
+  else note "WRONG: no Sunrise chip in the prayer counter"; salah_bad=1; fi
   salah_shot en-prayer-settings-on
   # The sound for Fajr: the dialog with every choice.
   # The switches above left the list scrolled down, so look back up first, then down.
@@ -191,6 +248,14 @@ if tap "Set place"; then
     if [ -n "$xy" ]; then
       adb shell input tap $xy; sleep 2; salah_shot en-prayer-sound
       if has_text 'Vibrate only' && has_text 'Add an adhan from a link'; then note "sound choices for Fajr shown"; else note "WRONG: the sound dialog for Fajr is missing choices"; salah_bad=1; fi
+      # Fajr is offered the Fajr adhan only; it downloads from our repository and is checked by size and SHA-256.
+      if has_text 'Fajr adhan' && ! has_text 'Adhan for the other prayers'; then note "Fajr is offered the Fajr adhan only"; else note "WRONG: the Fajr dialog does not offer just the Fajr adhan"; salah_bad=1; fi
+      if tap 'Download (4 MB)'; then
+        for i in $(seq 1 30); do sleep 2; has_text 'Download (4 MB)' || has_text 'Download again' || break; done
+        if has_text 'Download again'; then note "WRONG: the Fajr adhan did not download"; salah_bad=1
+        elif has_text 'Download (4 MB)'; then note "WRONG: the Fajr adhan download did not start"; salah_bad=1
+        else salah_shot en-prayer-sound-adhan; note "the Fajr adhan downloaded from our repository and passed its check"; fi
+      else note "WRONG: no download button for the Fajr adhan"; salah_bad=1; fi
       adb shell input keyevent KEYCODE_BACK; sleep 1
     else note "WRONG: no Fajr row under the alert sounds"; salah_bad=1; fi
   else note "WRONG: no alert sound rows"; salah_bad=1; fi
@@ -202,9 +267,11 @@ if tap "Set place"; then
     sleep 2; salah_shot en-widget-ask
     for b in "Add to home screen" "ADD AUTOMATICALLY" "Add automatically" "Add"; do tap "$b" && break; done
     sleep 2
+    # The launcher can come to the front once the widget is placed: bring Itqan back.
+    adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
   fi
 fi
-to_tabs Today
+to_tabs Home
 salah_shot en-prayer
 cday=$(TZ=Africa/Cairo date +%F)
 for i in 1 2 3; do curl -sfL -o /tmp/adhan.jar https://repo1.maven.org/maven2/com/batoulapps/adhan/adhan/1.2.1/adhan-1.2.1.jar && break; sleep 5; done
@@ -218,6 +285,7 @@ for t in $want_times; do
 done
 if [ -z "$want_times" ]; then note "could not work out the reference times (the Adhan library did not download), times not compared"
 elif [ -z "$missing" ]; then note "Prayer tab shows all six Cairo times"; else note "WRONG: Prayer tab misses:$missing"; salah_bad=1; fi
+tap Adhkar; sleep 1; salah_shot en-adhkar-tab
 for tile in Morning Evening "After prayer" Sleep; do
   if tap "$tile"; then sleep 1; salah_shot "en-adhkar-$(echo "$tile" | tr ' A-Z' '-a-z')"; adb shell input keyevent KEYCODE_BACK; sleep 1; else note "WRONG: no $tile adhkar tile"; salah_bad=1; fi
 done
@@ -235,11 +303,140 @@ if tap Tasbih; then
   sleep 1; salah_shot en-tasbih
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
+
+# The tasbih's free counting: a dhikr picked from the list or typed in, each with its own count, every tap kept for the
+# statistics; then the backup file and Android's own backup, each taken and brought back.
+num_of() { # the text just before the label $1 on screen (a figure sits above its label)
+  python3 -c '
+import sys, xml.etree.ElementTree as ET
+t = [n.get("text") for n in ET.parse("/tmp/ui.xml").getroot().iter("node") if n.get("text")]
+l = sys.argv[1]
+print(t[t.index(l) - 1] if l in t and t.index(l) > 0 else "")' "$1"
+}
+count_xy() { dump; python3 .github/scripts/find_node.py /tmp/ui.xml "0"; }
+stats_today() { # today's total on the statistics page, opened from the Adhkar tab (only the figure goes to stdout)
+  local v
+  { to_tabs Home; tap Adhkar; sleep 1; } >&2
+  if ! tap "Dhikr statistics" >&2; then echo ""; return; fi
+  { tap Day; sleep 1; dump; } >&2
+  v=$(num_of Total)
+  adb shell input keyevent KEYCODE_BACK >&2; sleep 1
+  echo "$v"
+}
+dhikr_bad=0
+if tap Tasbih; then
+  tap Free; sleep 1; salah_shot en-tasbih-free
+  if tap "Change dhikr"; then
+    salah_shot en-tasbih-pick
+    if tap "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"; then
+      xy=$(count_xy) && for i in $(seq 1 7); do adb shell input tap $xy; done
+      sleep 1; dump
+      if grep -q 'text="7"' /tmp/ui.xml && grep -q 'text="Today: 7"' /tmp/ui.xml; then note "tasbih: picked a dhikr from the list and counted 7 on it"; else note "WRONG: the picked dhikr didn't count 7"; dhikr_bad=1; fi
+      salah_shot en-tasbih-counted
+    else note "WRONG: no Subhan Allah wa bihamdih in the tasbih list"; dhikr_bad=1; fi
+  else note "WRONG: no Change dhikr in free counting"; dhikr_bad=1; fi
+  if tap "Change dhikr"; then
+    for i in 1 2 3; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "+ Add your own dhikr" >/dev/null && break; swipe 50 80 50 30; sleep 1; done
+    if tap "+ Add your own dhikr"; then
+      adb shell input text "Ya%sHayyu%sYa%sQayyum"; sleep 1
+      salah_shot en-tasbih-add
+      tap Save
+      xy=$(count_xy) && for i in 1 2 3; do adb shell input tap $xy; done
+      sleep 1; dump
+      if grep -q 'text="Ya Hayyu Ya Qayyum"' /tmp/ui.xml && grep -q 'text="Today: 3"' /tmp/ui.xml; then note "tasbih: own dhikr typed in, picked and counted"; else note "WRONG: own dhikr not added or not counted"; dhikr_bad=1; fi
+      salah_shot en-tasbih-own
+    else note "WRONG: no way to type in one's own dhikr"; dhikr_bad=1; fi
+  fi
+  if tap "Change dhikr"; then
+    salah_shot en-tasbih-pick-counts
+    if tap "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"; then
+      dump; if grep -q 'text="7"' /tmp/ui.xml; then note "tasbih: each dhikr keeps its own count"; else note "WRONG: the first dhikr lost its count"; dhikr_bad=1; fi
+    fi
+  fi
+  if tap "Dhikr statistics"; then
+    sleep 1; salah_shot en-stats-week
+    tap Day; sleep 1; salah_shot en-stats-day
+    adb shell input keyevent KEYCODE_BACK; sleep 1
+  else note "WRONG: no statistics button in the tasbih"; dhikr_bad=1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+T1=$(stats_today)
+if [ "${T1:-0}" -ge 15 ] 2>/dev/null; then note "statistics: today's total $T1 (5 after the prayer, 7, 3 and the adhkar page)"; else note "WRONG: statistics total today is '$T1', want at least 15"; dhikr_bad=1; fi
+
+# The backup file, saved through the system's file picker, then brought back after the counts are cleared.
+open_backup() { # $1: the button
+  to_tabs Home; tap Home
+  tap Settings || return 1
+  for i in 1 2 3 4 5 6 7 8 9 10; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && break; swipe 50 80 50 30; sleep 1; done
+  tap "$1"
+}
+saved=0
+if open_backup "Save backup"; then
+  sleep 3; salah_shot en-backup-picker
+  tap SAVE || tap Save
+  # The note shows under the buttons, which can sit at the screen's bottom edge: bring it up first.
+  sleep 3; swipe 50 70 50 45; sleep 1; dump
+  if grep -q 'text="Backup saved."' /tmp/ui.xml; then note "backup file saved through the file picker"; saved=1; else note "WRONG: the backup file was not saved"; dhikr_bad=1; fi
+  salah_shot en-backup-saved
+else note "WRONG: no Save backup in Settings"; dhikr_bad=1; fi
+if [ "$saved" = 1 ]; then
+  adb shell am force-stop $PKG
+  adb shell run-as $PKG rm -f databases/dhikr.db databases/dhikr.db-journal
+  adb shell am start -n $PKG/$ACT >/dev/null; sleep 4
+  T0=$(stats_today)
+  if [ -z "$T0" ] || [ "$T0" = 0 ]; then note "counts cleared before the restore"; else note "WRONG: counts not cleared ($T0)"; fi
+  bname="itqan-backup-$(adb shell date +%F | tr -d '\r').json"
+  if open_backup "Restore backup"; then
+    sleep 3; salah_shot en-restore-picker
+    if tap "$bname"; then
+      sleep 2; salah_shot en-restore-confirm
+      tap Restore; sleep 3; swipe 50 70 50 45; sleep 1; dump
+      if grep -q 'text="Backup restored."' /tmp/ui.xml; then note "backup file restored"; else note "WRONG: the backup file was not restored"; dhikr_bad=1; fi
+      T2=$(stats_today)
+      if [ "$T2" = "$T1" ]; then note "backup file round trip: today's $T2 adhkar came back"; else note "WRONG: after the restore today shows '$T2', not $T1"; dhikr_bad=1; fi
+      to_tabs Home; tap Adhkar; tap Tasbih; tap Free; tap "Change dhikr"; dump
+      # Own adhkar come after the transmitted ones, below the screen's edge.
+      for i in 1 2 3 4 5; do grep -q 'text="Ya Hayyu Ya Qayyum"' /tmp/ui.xml && break; swipe 50 80 50 40; sleep 1; dump; done
+      if grep -q 'text="Ya Hayyu Ya Qayyum"' /tmp/ui.xml; then note "backup file round trip: own dhikr came back"; else note "WRONG: own dhikr didn't come back"; dhikr_bad=1; fi
+      adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+    else note "WRONG: $bname not offered by the file picker"; dhikr_bad=1; fi
+  else note "WRONG: no Restore backup in Settings"; dhikr_bad=1; fi
+fi
+
+# Android's own backup (here the emulator's local one, as Google's would be): back up, clear the counts, restore.
+adb shell bmgr enable true >/dev/null 2>&1
+adb shell bmgr transport com.android.localtransport/.LocalTransport >/dev/null 2>&1
+bk=$(adb shell bmgr backupnow $PKG 2>&1 | tr -d '\r')
+if echo "$bk" | grep -q "Success"; then
+  adb shell am force-stop $PKG
+  adb shell run-as $PKG rm -f databases/dhikr.db databases/dhikr.db-journal
+  # bmgr restores a backup set by its token (bmgr list sets prints "token : name").
+  tok=$(adb shell bmgr list sets 2>/dev/null | tr -d '\r' | awk '$2==":" {print $1; exit}')
+  rs=$(adb shell bmgr restore "$tok" $PKG 2>&1 | tr -d '\r' | tail -n 1)
+  sleep 3
+  adb shell am start -n $PKG/$ACT >/dev/null; sleep 4
+  # Android clears the app's data before it restores, and with it the notifications permission, as on a new phone:
+  # Itqan asks for it once more (its reminders are on), and the reader allows it.
+  perm=$(adb shell dumpsys package $PKG | tr -d '\r' | grep -o "POST_NOTIFICATIONS: granted=[a-z]*" | head -n 1)
+  note "notifications permission after Android's restore: ${perm:-not listed}"
+  shot en-after-restore; dump
+  if grep -q 'text="Allow"' /tmp/ui.xml; then tap Allow; note "Itqan asked again for notifications after the restore (allowed)"
+  elif echo "$perm" | grep -q "granted=false"; then note "WRONG: notifications are off after the restore and Itqan didn't ask"; dhikr_bad=1
+    adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true; fi
+  T3=$(stats_today)
+  if [ "$T3" = "$T1" ]; then note "Android backup round trip: today's $T3 adhkar came back ($rs)"; else note "WRONG: after Android's restore today shows '$T3', not $T1 ($rs)"; dhikr_bad=1; fi
+else
+  note "Android backup could not run on this emulator: $(echo "$bk" | tail -n 2 | tr '\n' ' ')"
+fi
+to_tabs Home
+if [ "$dhikr_bad" = 1 ]; then salah_bad=1; fi
+tap Prayer; sleep 1
 if tap Qibla; then
   sleep 3; salah_shot en-qibla
   if has_text '136° from north'; then note "qibla for Cairo: 136° from north"; else note "WRONG: qibla bearing for Cairo isn't 136°"; grep -o 'text="[^"]*from north[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done; salah_bad=1; fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
+tap Adhkar; sleep 1
 for i in 1 2 3; do swipe 50 80 50 25; sleep 1; done
 salah_shot en-prayer-chapters
 
@@ -275,12 +472,15 @@ for block in re.split(r"\n(?=\s*(?:RTC|ELAPSED)\S* #\d+)", txt):
         if m: whens[i.group(1) if i else m.group(1)] = int(m.group(1))
 print(len(whens), min(whens.values()) if whens else 0)'; }
 read -r n_alarms next_ms < <(salah_alarms)
+# An alarm ringing this very second is still listed while the next one is already set, so look once more.
+if [ "$n_alarms" != 1 ]; then sleep 15; read -r n_alarms next_ms < <(salah_alarms); fi
 note "Itqan's alarms with every reminder on: $n_alarms (next at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo)"
 if [ "$n_alarms" != 1 ]; then
   note "WRONG: Itqan holds $n_alarms alarms, not one"; salah_bad=1
   adb shell dumpsys alarm | tr -d '\r' | grep -B2 -A3 "SALAH_ALARM" | head -n 40 | while IFS= read -r l; do note "  dumpsys: $l"; done
 fi
 
+note "notifications permission before the reminders: $(adb shell dumpsys package $PKG | tr -d '\r' | grep -o "POST_NOTIFICATIONS: granted=[a-z]*" | head -n 1)"
 # Reminders: the clock is moved just past the next two alarms, and the notifications are read back.
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
@@ -289,9 +489,31 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
     read -r n_alarms next_ms < <(salah_alarms)
     [ "${next_ms:-0}" -gt 0 ] || break
     adb shell date "$(date -u -d @$((next_ms / 1000 + 20)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1
-    sleep 10
+    # A pop-up (the adhan or the dhikr) shows over the screen for a few seconds.
+    sleep 3; salah_shot en-headsup-$round
+    sleep 7
     adb shell dumpsys notification --noredact | tr -d '\r' | grep -A40 "pkg=$PKG" | grep -E "android.title=|android.text=|channel=" | sort -u | head -n 12 | while IFS= read -r l; do note "notification $round: $(echo "$l" | sed 's/^ *//')"; done
   done
+  # 1.9.8 channels: the counter in the shade with one vibration (importance 3, no pop-up), the adhan and the dhikr as
+  # pop-ups (importance 4), and the old silent counter channel gone.
+  adb shell dumpsys notification --noredact | tr -d '\r' > /tmp/notif.txt
+  chan() { grep -o "mId='$1'[^}]*" /tmp/notif.txt | head -n 1; }
+  for c in prayer prayer_counter_v2 dhikr_popup; do note "channel $c: $(chan $c | grep -o "mImportance=[0-9]*\|mVibrationEnabled=[a-z]*\|mSound=[^,]*" | tr '\n' ' ')"; done
+  chan prayer_counter_v2 | grep -q "mImportance=3" && chan prayer_counter_v2 | grep -q "mVibrationEnabled=true" || { note "WRONG: the counter channel is not shade-only with vibration"; salah_bad=1; }
+  chan dhikr_popup | grep -q "mImportance=4" || { note "WRONG: the dhikr channel does not pop up"; salah_bad=1; }
+  chan prayer | grep -q "mImportance=4" || { note "WRONG: the prayer channel does not pop up"; salah_bad=1; }
+  if grep -o "mId='prayer_counter'[^}]*" /tmp/notif.txt | grep -qv "mDeleted=true"; then note "WRONG: the old counter channel is still there"; salah_bad=1; fi
+  # The counter keeps its own row: Android bundles four or more notifications of an app into one group, and the counter
+  # must not be folded into it.
+  cg=$(python3 -c '
+import re, sys
+t = open("/tmp/notif.txt").read()
+for b in re.split(r"(?=NotificationRecord\()", t):
+    if "channel=prayer_counter_v2" in b.split("\n", 1)[0]:
+        print("grouped" if "ranker_group" in b else "own"); break
+')
+  note "counter row: ${cg:-not found}"
+  [ "$cg" = grouped ] && { note "WRONG: the counter was folded into Itqan's notification group"; salah_bad=1; }
   adb shell cmd statusbar expand-notifications; sleep 2
   salah_shot en-notifications
   adb shell cmd statusbar collapse; sleep 1
@@ -314,7 +536,7 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
     else note "counter expand button not found"; fi
     adb shell cmd statusbar collapse; sleep 1
   }
-  got_before=0; got_after=0
+  got_before=0; got_after=0; seen_reminder=0
   adb logcat -c
   for step in 1 2 3 4 5 6 7 8; do
     read -r n_alarms next_ms < <(salah_alarms)
@@ -323,8 +545,13 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
     if [ $((step % 2)) = 0 ]; then adb shell date "$(date -u -d @$((next_ms / 1000 + 75)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1
     else adb shell date "$(date -u -d @$((next_ms / 1000 + 20)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1; fi
     sleep 8
+    # A reminder may time out again once the clock moves on by hours, so each one is counted when it shows.
+    shown=$(adb shell dumpsys notification --noredact | tr -d '\r' | grep -o "channel=[a-z_0-9]*" | sort -u | tr '\n' ' ')
+    note "clock at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo and on: ${shown:-nothing shown}"
+    echo "$shown" | grep -qE "channel=(prayer|prayer_adhan|prayer_vibrate|prayer_silent|adhkar|dhikr_popup|sunrise_soft) " && seen_reminder=1
     counter_on || continue
     phase=$(counter_phase)
+    [ -n "$phase" ] || note "  the counter is on, but its log line is missing"
     [ -n "$phase" ] || continue
     if [ $phase = before ] && [ $got_before = 0 ]; then counter_shots before; got_before=1; note "prayer counter shown (before the adhan)"; fi
     if [ $phase = after ] && [ $got_after = 0 ]; then counter_shots after; got_after=1; note "prayer counter shown (after the adhan)"; fi
@@ -334,7 +561,7 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
   [ $got_after = 1 ] || note "the counter after the adhan never showed while the clock moved"
   adb shell cmd uimode night no >/dev/null 2>&1 || true
   adb shell cmd locale set-app-locales $PKG --locales "" >/dev/null 2>&1 || true
-  if adb shell dumpsys notification --noredact | grep -q "pkg=$PKG.*" && adb shell dumpsys notification --noredact | grep -q "channel=\(prayer\|adhkar\)"; then note "reminders shown when the clock reached them"; else note "WRONG: no reminder shown when the clock reached the alarm"; salah_bad=1; fi
+  if [ $seen_reminder = 1 ]; then note "reminders shown when the clock reached them"; else note "WRONG: no reminder shown when the clock reached the alarm"; salah_bad=1; fi
   read -r n_alarms next_ms < <(salah_alarms)
   note "after the reminders: $n_alarms alarm, next at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo"
   adb shell settings put global auto_time 1
@@ -344,13 +571,16 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
 else
   note "reminder check skipped: no root on this emulator"
 fi
+# From here on the hourly dhikr pop-up could land on a button the check is about to tap (it once did, opening the tasbih
+# in place of the Shatibiyya's chapters): pop-ups stay in the shade for the rest of the run.
+adb shell settings put global heads_up_notifications_enabled 0 >/dev/null 2>&1 || true
 # Wake-ups over the run, for the battery report.
 adb shell dumpsys alarm | tr -d '\r' | grep -A3 "u0a[0-9]*:$PKG\|$PKG +" | head -n 8 | while IFS= read -r l; do note "alarm stats: $l"; done
 adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
-to_tabs Today
+to_tabs Home
 
 # Holding an ayah on the Mushaf page opens its copy and share options, with the ayah's text.
-tap Today
+tap Home
 if tap Mushaf; then
   sleep 3
   read -r W H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1 | tr -d '\r')
@@ -368,7 +598,7 @@ if tap Mushaf; then
 fi
 
 # Riwayat Mushafs: choose Warsh, let its pack download from our repository, read a page, hold an ayah, then back to Hafs.
-tap Today
+tap Home
 if tap Mushaf; then
   sleep 3
   if tap Hafs; then
@@ -490,6 +720,8 @@ if tap Mushaf; then
 fi
 
 # Recitation: start listening for a few seconds (the emulator's microphone sends silence) and stop.
+to_tabs Home
+tap Home
 tap Recite
 # The recognition model downloads on the first visit to Recite, after a tap.
 if tap "$ENGINE_DL"; then
@@ -531,7 +763,7 @@ PY
   adb shell input tap $xy; sleep 2
 }
 hadith_bad=0
-to_tabs Today
+to_tabs Home
 tap Hadith; sleep 1; shot en-hadith-download
 if tap "Download the hadith books"; then
   t0=$(date +%s)
@@ -564,6 +796,12 @@ if tap Bookmarks; then
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 shot en-hadith-home-after
+# The hadith of the day on Home, now that the books are on the phone.
+to_tabs Home; tap Home; sleep 1
+for i in 1 2 3; do swipe 50 80 50 30; sleep 1; done
+shot en-home-daily; dump
+if grep -q 'text="Sahih al-Bukhari, no\. [0-9]*"\|text="Sahih Muslim, no\. [0-9]*"' /tmp/ui.xml; then note "Home: hadith of the day $(grep -o 'text="Sahih [^"]*, no\. [0-9]*"' /tmp/ui.xml | head -n 1)"
+else note "WRONG: no hadith of the day on Home after the download"; hadith_bad=1; fi
 hadith_search en-hadith-search-plain "الأعمال بالنيات"
 hadith_search en-hadith-search-tashkeel "بِالنِّيَّاتِ"
 hadith_search en-hadith-search-wrong "بُالنِّيَّاتِ"
@@ -573,7 +811,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 
 # Musnad Ahmad and al-Darimi (a second download on the hadith home page), the narrators (Taqrib al-Tahdhib) and a
 # hadith's chain matched to them.
-to_tabs Today
+to_tabs Home
 tap Hadith; sleep 1
 for i in 1 2 3 4 5; do dump; grep -q 'text="Download both books"' /tmp/ui.xml && break; swipe 50 80 50 25; sleep 1; done
 shot en-hadith-more-card
@@ -739,23 +977,24 @@ PY
   else note "WRONG: no Sharh and takhrij button"; hadith_bad=1; fi
 fi
 crashed && { note "WRONG: crash on the hadith page"; hadith_bad=1; }
-to_tabs Today
+to_tabs Home
 
 # One page for every source and licence (1.7.1): Settings, About, sources and licences.
-tap Today
+tap Home
 if tap Settings; then
   for i in 1 2 3 4 5 6 7 8; do has_text "About, sources and licences" && break; swipe 50 80 50 25; sleep 1; done
   if tap "About, sources and licences"; then
     sleep 1; shot en-about
-    for i in 1 2 3 4 5 6; do has_text "Narrators of the chains" && break; swipe 50 80 50 25; sleep 1; done
-    if has_text "Sources and licences" || has_text "Narrators of the chains"; then shot en-about-sources; note "the about page lists the sources"; else note "WRONG: no sources on the about page"; hadith_bad=1; fi
+    about_src=0; has_text "Sources and licences" && about_src=1
+    for i in 1 2 3 4 5 6 7 8 9 10; do has_text "Narrators of the chains" && break; swipe 50 80 50 25; sleep 1; done
+    if [ "$about_src" = 1 ] || has_text "Sources and licences" || has_text "Narrators of the chains"; then shot en-about-sources; note "the about page lists the sources"; else note "WRONG: no sources on the about page"; hadith_bad=1; fi
   else note "WRONG: no About, sources and licences in the settings"; hadith_bad=1; fi
-  to_tabs Today
+  to_tabs Home
 fi
 
 # Every download in one place (1.7.2): Settings, Downloads. Each section shows, a small sharh book downloads from its row,
 # and the reciters have their own button.
-tap Today
+tap Home
 if tap Settings; then
   for i in 1 2 3 4 5 6 7 8; do has_text 'text="Open downloads"' && break; swipe 50 80 50 25; sleep 1; done
   if tap "Open downloads"; then
@@ -785,6 +1024,8 @@ if tap Settings; then
       shot en-downloads-done
     else note "the sharh row was already on the phone or not found (see en-downloads)"; fi
     for i in 1 2 3 4 5 6 7 8 9 10 11 12; do has_text 'text="Download all reciters"' && break; swipe 50 80 50 25; sleep 1; done
+    # A fling can carry the button past between two looks: if so, come back up in short steps.
+    for i in 1 2 3 4 5 6 7 8; do has_text 'text="Download all reciters"' && break; swipe 50 30 50 60; sleep 1; done
     shot en-downloads-reciters
     if has_text 'text="Download all reciters"'; then note "the reciters section shows on the downloads page"; else note "WRONG: no reciters on the downloads page"; hadith_bad=1; fi
     # Short swipes so a fling can't carry the heading past between two looks; if the end of the page comes first,
@@ -796,21 +1037,23 @@ if tap Settings; then
     else note "WRONG: no whole-surah section on the downloads page"; hadith_bad=1; fi
   else note "WRONG: no Downloads in the settings"; hadith_bad=1; fi
   crashed && { note "WRONG: crash on the downloads page"; hadith_bad=1; }
-  to_tabs Today
+  to_tabs Home
 fi
 
 # Whole-surah recitations (1.8.1): pick one in Settings, then the Mushaf's listen button downloads the page's surah from
 # our repository and plays it whole. Then back to an ayah-by-ayah reciter.
-tap Today
+tap Home
 if tap Settings; then
   for i in 1 2 3 4 5 6 7 8; do has_text 'text="Reciter for listening"' && break; swipe 50 80 50 25; sleep 1; done
   if tap "Reciter for listening"; then
     sleep 1
     for i in $(seq 1 12); do has_text 'text="Whole surahs"' && break; swipe 50 70 50 35; sleep 1; done
+    # The section's title can show with its reciters still below the dialog's edge: scroll on until one is in view.
+    for i in 1 2 3 4 5 6; do has_text 'text="Abdul Rashid Sufi"' && break; swipe 50 70 50 45; sleep 1; done
     shot en-reciters-whole
     if tap "Abdul Rashid Sufi"; then
       note "a whole-surah recitation chosen in Settings"
-      to_tabs Today
+      to_tabs Home
       if tap Mushaf; then
         sleep 3
         if tap "Listen to the page"; then
@@ -827,7 +1070,7 @@ if tap Settings; then
         fi
         adb shell input keyevent KEYCODE_BACK; sleep 1
       fi
-      to_tabs Today
+      to_tabs Home
       if tap Settings; then
         for i in 1 2 3 4 5 6 7 8; do has_text 'text="Reciter for listening"' && break; swipe 50 80 50 25; sleep 1; done
         tap "Reciter for listening" && sleep 1 && tap "Mahmoud Khalil Al-Husary"
@@ -835,7 +1078,7 @@ if tap Settings; then
     else note "WRONG: no whole-surah recitation in the reciter list"; hijri_bad=1; fi
   fi
   crashed && { note "WRONG: crash with a whole-surah recitation"; hijri_bad=1; }
-  to_tabs Today
+  to_tabs Home
 fi
 
 # Quran search, opened the same way; tapping a result opens its Mushaf page with the ayah marked.
@@ -910,7 +1153,7 @@ sleep 3
 gallery ar-widget-sizes false
 gallery ar-widget-sizes-dark true
 walk ar-light "${AR[@]}"
-to_tabs "اليوم"
+to_tabs "الرئيسية"
 tap "الحديث"; sleep 1; shot ar-hadith-home
 if tap "صحيح البخاري"; then shot ar-hadith-book; tap "كتاب بدء الوحي" && { sleep 1; shot ar-hadith-section; adb shell input keyevent KEYCODE_BACK; sleep 1; }; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 hadith_search ar-hadith-search "إنما الأعمال"
@@ -930,9 +1173,39 @@ if tap "التفسير بجوار الصفحات"; then sleep 3; shot ar-tafsir-
 adb shell input keyevent KEYCODE_BACK; sleep 1
 if [ "$tafsir_bad" = 1 ]; then salah_bad=1; fi
 
+# Sample counts for a year, only for the statistics screenshots (the checks above used real taps).
+rm -f /tmp/dhikr-seed.db
+python3 .github/scripts/dhikr_seed.py /tmp/dhikr-seed.db "$(adb shell date +%F | tr -d '\r')"
+adb shell am force-stop $PKG
+adb exec-in run-as $PKG sh -c 'cat > databases/dhikr.db' < /tmp/dhikr-seed.db
+adb shell run-as $PKG rm -f databases/dhikr.db-journal
+adb shell am start -n $PKG/$ACT >/dev/null; sleep 4
+note "the Arabic statistics screenshots use a year of sample counts"
+
 adb shell cmd uimode night yes
 sleep 3
 walk ar-dark "${AR[@]}"
+to_tabs "الرئيسية"
+tap "الأذكار"; sleep 1; shot ar-dark-adhkar-stats
+if tap "إحصاء الأذكار"; then
+  sleep 1; shot ar-dark-stats-week; swipe 50 80 50 30; sleep 1; shot ar-dark-stats-week2; swipe 50 30 50 80; sleep 1
+  tap "الشهر"; sleep 1; shot ar-dark-stats-month
+  tap "السنة"; sleep 1; shot ar-dark-stats-year
+  tap "اليوم"; sleep 1; shot ar-dark-stats-day
+  dump; if grep -q 'text="الأكثر ذكرًا"' /tmp/ui.xml; then note "Arabic statistics: the adhkar said most are listed"; else note "WRONG: Arabic statistics show no list"; salah_bad=1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+else note "WRONG: no dhikr statistics card in the Arabic Adhkar tab"; salah_bad=1; fi
+if tap "المسبحة"; then
+  tap "حر"; sleep 1; shot ar-dark-tasbih-free
+  if tap "تغيير الذكر"; then shot ar-dark-tasbih-pick; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+to_tabs "الرئيسية"
+if tap "الإعدادات"; then
+  for i in 1 2 3 4 5 6 7 8 9 10; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "حفظ نسخة" >/dev/null && break; swipe 50 80 50 30; sleep 1; done
+  shot ar-dark-backup
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
 adb shell cmd uimode night no
 
 rotate 1

@@ -52,6 +52,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,6 +112,8 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            CrashCard()
+
             // Language
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleSmall)
@@ -286,7 +292,11 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                HarakatRow(s.harakatCheck) { on ->
+                HarakatRow(s.harakatCheck, s.harakatModel, onModel = { key ->
+                    store.updateSettings { it.copy(harakatModel = key) }
+                    // The chosen model is downloaded and the other one removed.
+                    HarakatModel.ensure(context)
+                }) { on ->
                     store.updateSettings { it.copy(harakatCheck = on) }
                     if (on) HarakatModel.ensure(context)
                 }
@@ -446,8 +456,8 @@ Tilawa v3 listener models, CC BY 4.0, loaded from this app's own copy on GitHub.
 ONNX Runtime by Microsoft, MIT License.
 
 Harakat check
-HisnLabs Tajweed v2 (https://huggingface.co/HisnLabs/tajweed-v2), Apache License 2.0, loaded from this app's own copy on GitHub.
-Its base encoder is tarteel-ai/whisper-base-ar-quran (Apache 2.0) and its teacher labels come from Quran Muaalem (obadx/muaalem-model-v3_2, github.com/obadx/quran-muaalem, Copyright (c) 2025 obadx). Versions up to 1.8.2 also offered Quran Muaalem itself (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt) as an optional accurate check.
+The Itqan model (Itqan's own, the default since 1.9.8): the encoder of tarteel-ai/whisper-base-ar-quran (Apache 2.0) with a phoneme head, trained by Itqan (training/ in its repository) to reproduce Quran Muaalem (obadx/muaalem-model-v3_2, github.com/obadx/quran-muaalem, Copyright (c) 2025 obadx) on recordings of the tarteel-ai/everyayah dataset. A derivative of Quran Muaalem, shared under the same terms (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt), loaded from this app's own copy on GitHub.
+The previous model, which can be chosen in Settings: HisnLabs Tajweed v2 (https://huggingface.co/HisnLabs/tajweed-v2), Apache License 2.0, loaded from this app's own copy on GitHub. Its base encoder is tarteel-ai/whisper-base-ar-quran (Apache 2.0) and its teacher labels come from Quran Muaalem. Versions up to 1.8.2 also offered Quran Muaalem itself (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt) as an optional accurate check.
 
 Mushaf pages
 The Madinah Mushaf (1421 H) of the King Fahd Glorious Quran Printing Complex (https://qurancomplex.gov.sa): its page fonts (QCF v2) and surah-title font, © KFGQPC, free to use in software. The page fonts download from the nuqayah/qpc-fonts mirror. Line layout via the Quranic Universal Library (https://qul.tarteel.ai), from manaf/KFGQPC-Madinah-Mushaf.
@@ -479,6 +489,9 @@ Listen and repeat plays recordings by their reciters, as published per ayah by t
 
 Prayer times and qibla
 Prayer times are worked out on the phone by Adhan (github.com/batoulapps/adhan-java), MIT License, Copyright (c) 2016 Batoul Apps, and were checked against AlAdhan (aladhan.com) for 14 cities. The qibla is the great-circle direction to the Kaaba. City list from GeoNames (geonames.org), CC BY 4.0.
+
+Adhan
+The Fajr adhan and the adhan for the other prayers were supplied by Itqan's developer, Hazem ElMancy, who states that their source explicitly permits redistributing them. The Fajr adhan's volume was lowered by 8 dB so that it no longer distorts; nothing else was changed. Copies, with the original Fajr file, are kept in this app's GitHub repository (resources branch, adhan/v1), and the app downloads them from there.
 
 Hijri date
 The first day of each Hijri month as announced by Egypt's Dar al-Ifta (dar-alifta.org) in its crescent statement, and as published in the official Umm al-Qura gazette (uqn.gov.sa) from the Umm al-Qura calendar and the Supreme Court's statements (Saudi Arabia). The months, each with its statement's link, are kept in app/src/main/assets/hijri/months.json in this app's GitHub repository and read from there. Between announcements the date carries on by the Umm al-Qura calendar in Android's ICU library.
@@ -685,20 +698,36 @@ private fun ProgressDialog(text: String, fraction: Float?, onDismiss: () -> Unit
 }
 
 /**
- * The experimental harakat check: a switch, and the state of its model (downloaded the first time it is turned on, about
- * 23 MB), with progress while it downloads and a way to try again if the download failed.
+ * The experimental harakat check: a switch, which model it uses (Itqan's own, or the previous one), and the state of that
+ * model (downloaded the first time it is turned on, 23 to 26 MB), with progress while it downloads and a way to try again
+ * if the download failed.
  */
 @Composable
-private fun HarakatRow(on: Boolean, onChange: (Boolean) -> Unit) {
+private fun HarakatRow(on: Boolean, modelKey: String, onModel: (String) -> Unit, onChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val model by HarakatModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(on) {
+    LaunchedEffect(on, modelKey) {
         HarakatModel.refresh(context)
         // Turned on before, but the model isn't on the phone (or a download was cut off): fetch it again.
         if (on && HarakatModel.state.value == HarakatModel.State.Missing) HarakatModel.ensure(context)
     }
-    SwitchRow(stringResource(R.string.settings_harakat), stringResource(R.string.settings_harakat_sub), on, onChange)
+    val size = localDigits("${HarakatModel.Choice.of(modelKey).sizeMb}", isArabic())
+    SwitchRow(stringResource(R.string.settings_harakat), stringResource(R.string.settings_harakat_sub, size), on, onChange)
     if (!on) return
+    Text(stringResource(R.string.harakat_model_title), style = MaterialTheme.typography.bodyLarge)
+    Spacer(Modifier.height(4.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((choice, label) in listOf(HarakatModel.Choice.ITQAN to R.string.harakat_model_itqan, HarakatModel.Choice.HISN to R.string.harakat_model_previous)) {
+            FilterChip(
+                selected = HarakatModel.Choice.of(modelKey) == choice,
+                onClick = { if (HarakatModel.Choice.of(modelKey) != choice) onModel(choice.key) },
+                label = { Text(stringResource(label)) },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.GreenText),
+            )
+        }
+    }
+    Text(stringResource(R.string.harakat_model_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+    Spacer(Modifier.height(4.dp))
     when (val m = model) {
         is HarakatModel.State.Downloading -> {
             Text(
@@ -780,12 +809,23 @@ private fun BackupCard(store: Store) {
     var note by remember { mutableStateOf<Int?>(null) }
     var pending by remember { mutableStateOf<com.hazem.itqan.data.AppData?>(null) }
     var pendingHadith by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var pendingDhikr by remember { mutableStateOf<com.hazem.itqan.adhkar.DhikrStats.Snapshot?>(null) }
+    // The note under the buttons can sit below the screen's edge after the file picker closes, so it is also shown
+    // as a short toast.
+    LaunchedEffect(note) { note?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() } }
+    val scope = rememberCoroutineScope()
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        note = runCatching {
-            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.backup(store.current, com.hazem.itqan.BuildConfig.VERSION_NAME, com.hazem.itqan.hadith.HadithPrefs.export(context)).toByteArray()) }
-            R.string.backup_saved
-        }.getOrDefault(R.string.backup_save_failed)
+        scope.launch {
+            val dhikr = com.hazem.itqan.adhkar.DhikrStats.toJson(com.hazem.itqan.adhkar.DhikrLog.snapshot(context))
+            val text = Store.backup(store.current, com.hazem.itqan.BuildConfig.VERSION_NAME, com.hazem.itqan.hadith.HadithPrefs.export(context), dhikr)
+            note = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+                    R.string.backup_saved
+                }.getOrDefault(R.string.backup_save_failed)
+            }
+        }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -799,6 +839,7 @@ private fun BackupCard(store: Store) {
         if (d == null) note = R.string.backup_not_valid else {
             pending = d
             pendingHadith = text?.let { Store.hadithPart(it) }
+            pendingDhikr = text?.let { com.hazem.itqan.adhkar.DhikrStats.fromJson(Store.dhikrPart(it)) }
         }
     }
     ItqanCard(padding = 16.dp) {
@@ -826,11 +867,45 @@ private fun BackupCard(store: Store) {
                 TextButton(onClick = {
                     store.replaceAll(d)
                     com.hazem.itqan.hadith.HadithPrefs.import(context, pendingHadith)
+                    // A file from before 1.9.8 has no dhikr part: the counts on this phone then stay as they are.
+                    val dhikr = pendingDhikr
                     pending = null
-                    note = R.string.backup_restored
+                    pendingDhikr = null
+                    scope.launch {
+                        note = if (dhikr == null || runCatching { com.hazem.itqan.adhkar.DhikrLog.replaceAll(context, dhikr) }.isSuccess) R.string.backup_restored
+                        else R.string.backup_dhikr_failed
+                    }
                 }) { Text(stringResource(R.string.backup_replace), color = Palette.GreenText) }
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
         )
+    }
+}
+
+/**
+ * When Itqan stopped, or a reminder ran into an error, the report kept on the phone ([com.hazem.itqan.CrashLog]): the
+ * reader can share it, by their own choice of app, or delete it. Nothing is sent by itself.
+ */
+@Composable
+private fun CrashCard() {
+    val context = LocalContext.current
+    var report by remember { mutableStateOf(com.hazem.itqan.CrashLog.read(context)) }
+    val text = report ?: return
+    ItqanCard(padding = 16.dp) {
+        Text(stringResource(R.string.crash_title), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.crash_text), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_SUBJECT, "Itqan crash report")
+                    .putExtra(android.content.Intent.EXTRA_TEXT, text)
+                runCatching { context.startActivity(android.content.Intent.createChooser(send, null)) }
+            }) { Text(stringResource(R.string.crash_share), color = Palette.GreenText) }
+            TextButton(onClick = { com.hazem.itqan.CrashLog.clear(context); report = null }) {
+                Text(stringResource(R.string.crash_delete), color = Palette.Muted)
+            }
+        }
     }
 }

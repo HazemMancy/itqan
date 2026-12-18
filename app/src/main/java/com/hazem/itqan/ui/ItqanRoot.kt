@@ -57,9 +57,9 @@ import com.hazem.itqan.widget.SalahWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class Tab(val label: Int) { TODAY(R.string.tab_today), RECITE(R.string.tab_recite), SALAH(R.string.tab_salah), HADITH(R.string.tab_hadith), REVIEW(R.string.tab_review), PROGRESS(R.string.tab_progress) }
+enum class Tab(val label: Int) { HOME(R.string.tab_home), QURAN(R.string.tab_quran), SALAH(R.string.tab_salah), HADITH(R.string.tab_hadith), ADHKAR(R.string.tab_adhkar) }
 
-enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, DOWNLOADS, MUSHAF, MISTAKES, ADHKAR, TASBIH, QIBLA, SALAH_SETTINGS, CITY }
+enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, DOWNLOADS, MUSHAF, MISTAKES, ADHKAR, TASBIH, DHIKR_STATS, QIBLA, SALAH_SETTINGS, CITY, RECITE, MUTUN }
 
 /**
  * What a tapped notification or the widget asked to open ("salah", "adhkar:<chapter>", "tasbih", "wird"). MainActivity
@@ -78,7 +78,9 @@ fun ItqanRoot() {
     // The chosen listening speed holds wherever a recitation starts.
     LaunchedEffect(Unit) { com.hazem.itqan.listen.AyahPlayer.setSpeed(store.current.settings.listenSpeed) }
 
-    var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    var quranPane by rememberSaveable { mutableStateOf(QuranPane.MUSHAF) }
+    var mutunBook by rememberSaveable { mutableStateOf(com.hazem.itqan.mutun.Mutun.Book.SHATIBIYYA) }
     var overlay by rememberSaveable { mutableStateOf(Overlay.NONE) }
     var passageId by rememberSaveable { mutableStateOf<String?>(null) }
     var reciteMode by rememberSaveable { mutableStateOf(ReciteMode.SHOW) }
@@ -88,6 +90,8 @@ fun ItqanRoot() {
     var adhkarId by rememberSaveable { mutableStateOf("morning") }
     // Where the city list goes back to: Prayer settings, or the Qibla screen it was opened from.
     var cityBack by rememberSaveable { mutableStateOf(Overlay.SALAH_SETTINGS) }
+    // Where the dhikr statistics go back to: the tasbih, or the Adhkar tab.
+    var statsBack by rememberSaveable { mutableStateOf(Overlay.NONE) }
     val reciteVm: ReciteViewModel = viewModel()
 
     // A quiet update check each time the app opens, and when it comes back to the front after a few hours. A new
@@ -121,6 +125,7 @@ fun ItqanRoot() {
 
     UpdateDialog(store)
     AfterUpdateDialog(store)
+    HarakatNoticeDialog(store)
 
     val q = quran
     if (q == null) {
@@ -146,8 +151,7 @@ fun ItqanRoot() {
         }
         passageId = p.id
         reciteMode = if (hide) ReciteMode.HIDE else ReciteMode.SHOW
-        overlay = Overlay.NONE
-        tab = Tab.RECITE
+        overlay = Overlay.RECITE
     }
 
     // A search the notification-style intent asked the Mushaf to open with (used by the UI check).
@@ -160,9 +164,15 @@ fun ItqanRoot() {
         PendingOpen.target.value = null
         when {
             open == "salah" -> { overlay = Overlay.NONE; tab = Tab.SALAH }
-            open == "tasbih" -> { tab = Tab.SALAH; overlay = Overlay.TASBIH }
-            open == "wird" -> wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; tab = Tab.TODAY }
-            open.startsWith("adhkar:") -> { adhkarId = open.removePrefix("adhkar:"); tab = Tab.SALAH; overlay = Overlay.ADHKAR }
+            open == "tasbih" -> { tab = Tab.ADHKAR; overlay = Overlay.TASBIH }
+            open.startsWith("tasbih:") -> {
+                // The dhikr reminder opens the tasbih on its own dhikr (an index into the reminders, nothing else).
+                open.removePrefix("tasbih:").toIntOrNull()?.let { com.hazem.itqan.adhkar.Adhkar.REMINDERS.getOrNull(it) }?.let { TasbihOpen.dhikr.value = it }
+                tab = Tab.ADHKAR
+                overlay = Overlay.TASBIH
+            }
+            open == "wird" -> wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; tab = Tab.HOME }
+            open.startsWith("adhkar:") -> { adhkarId = open.removePrefix("adhkar:"); tab = Tab.ADHKAR; overlay = Overlay.ADHKAR }
             open.startsWith("quran-search:") -> {
                 mushafSearch = android.net.Uri.decode(open.removePrefix("quran-search:"))
                 mushafSearchTurn++
@@ -181,13 +191,19 @@ fun ItqanRoot() {
         }
     }
 
-    BackHandler(enabled = overlay != Overlay.NONE || tab != Tab.TODAY) {
+    BackHandler(enabled = overlay != Overlay.NONE || tab != Tab.HOME) {
         when (overlay) {
             Overlay.ABOUT, Overlay.LATENCY, Overlay.DOWNLOADS -> overlay = Overlay.SETTINGS
             Overlay.SETTINGS, Overlay.MUSHAF, Overlay.MISTAKES,
-            Overlay.ADHKAR, Overlay.TASBIH, Overlay.QIBLA, Overlay.SALAH_SETTINGS -> overlay = Overlay.NONE
+            Overlay.ADHKAR, Overlay.TASBIH, Overlay.QIBLA, Overlay.SALAH_SETTINGS, Overlay.MUTUN -> overlay = Overlay.NONE
+            Overlay.RECITE -> {
+                overlay = Overlay.NONE
+                reviewing = false
+                reviewQueue = emptyList()
+            }
             Overlay.CITY -> overlay = cityBack
-            Overlay.NONE -> tab = Tab.TODAY
+            Overlay.DHIKR_STATS -> overlay = statsBack
+            Overlay.NONE -> tab = Tab.HOME
         }
     }
 
@@ -241,7 +257,11 @@ fun ItqanRoot() {
             return
         }
         Overlay.TASBIH -> {
-            SafeArea { TasbihScreen(onBack = { overlay = Overlay.NONE }) }
+            SafeArea { TasbihScreen(onBack = { overlay = Overlay.NONE }, onStats = { statsBack = Overlay.TASBIH; overlay = Overlay.DHIKR_STATS }) }
+            return
+        }
+        Overlay.DHIKR_STATS -> {
+            SafeArea { DhikrStatsScreen(onBack = { overlay = statsBack }) }
             return
         }
         Overlay.QIBLA -> {
@@ -262,21 +282,8 @@ fun ItqanRoot() {
             SafeArea { CityPickerScreen(store, onBack = { overlay = Overlay.SALAH_SETTINGS }) }
             return
         }
-        Overlay.NONE -> {}
-    }
-
-    val screens: @Composable () -> Unit = {
-        when (tab) {
-            Tab.TODAY -> TodayScreen(
-                q, store, progress,
-                onRecite = { openRecite(it, false) },
-                onReviewRecite = { openRecite(it, true) },
-                onAllReviews = { tab = Tab.REVIEW },
-                onSettings = { overlay = Overlay.SETTINGS },
-                onMushaf = { overlay = Overlay.MUSHAF },
-                onMistakes = { overlay = Overlay.MISTAKES },
-            )
-            Tab.RECITE -> {
+        Overlay.RECITE -> {
+            SafeArea {
                 val passage = passageId?.let(Passage::parse) ?: progress.currentWird?.passage ?: plan.first()
                 ReciteScreen(
                     q, store, reciteVm, passage, reciteMode,
@@ -294,18 +301,65 @@ fun ItqanRoot() {
                         reviewing = false
                         reviewQueue = emptyList()
                     }) else null,
+                    onBack = {
+                        overlay = Overlay.NONE
+                        reviewing = false
+                        reviewQueue = emptyList()
+                    },
                 )
             }
+            return
+        }
+        Overlay.MUTUN -> {
+            SafeArea { MutunScreen(onBack = { overlay = Overlay.NONE }, startBook = mutunBook) }
+            return
+        }
+        Overlay.NONE -> {}
+    }
+
+    val screens: @Composable () -> Unit = {
+        when (tab) {
+            Tab.HOME -> HomeScreen(
+                q, store, wirdPortion,
+                HomeNav(
+                    settings = { overlay = Overlay.SETTINGS },
+                    prayer = { tab = Tab.SALAH },
+                    mushaf = { overlay = Overlay.MUSHAF },
+                    recite = {
+                        val p = passageId?.let(Passage::parse) ?: progress.currentWird?.passage ?: plan.first()
+                        openRecite(p, false)
+                    },
+                    wird = { wirdPortion?.let { openRecite(it.passage, false) } ?: run { quranPane = QuranPane.MEMORIZE; tab = Tab.QURAN } },
+                    mutun = { mutunBook = com.hazem.itqan.mutun.Mutun.Book.SHATIBIYYA; overlay = Overlay.MUTUN },
+                    qibla = { overlay = Overlay.QIBLA },
+                    tasbih = { overlay = Overlay.TASBIH },
+                    adhkar = { adhkarId = it; overlay = Overlay.ADHKAR },
+                    hadith = { id -> if (id != null) HadithOpen.hadith.value = id; tab = Tab.HADITH },
+                ),
+            )
+            Tab.QURAN -> QuranTab(
+                q, store, progress,
+                pane = quranPane,
+                onPane = { quranPane = it },
+                onOpenMushaf = { overlay = Overlay.MUSHAF },
+                onRecite = { openRecite(it, false) },
+                onReviewRecite = { openRecite(it, true) },
+                onMistakes = { overlay = Overlay.MISTAKES },
+                onMutun = { mutunBook = it; overlay = Overlay.MUTUN },
+                onSettings = { overlay = Overlay.SETTINGS },
+            )
             Tab.SALAH -> SalahScreen(
                 store,
                 onSettings = { overlay = Overlay.SALAH_SETTINGS },
-                onAdhkar = { adhkarId = it; overlay = Overlay.ADHKAR },
                 onQibla = { overlay = Overlay.QIBLA },
-                onTasbih = { overlay = Overlay.TASBIH },
             )
             Tab.HADITH -> HadithScreen()
-            Tab.REVIEW -> ReviewScreen(q, store, progress, onRecite = { openRecite(it, true) })
-            Tab.PROGRESS -> ProgressScreen(q, progress, data.recitedDays.size, onOpen = { openRecite(it, false) })
+            Tab.ADHKAR -> AdhkarTab(
+                q, store,
+                onAdhkar = { adhkarId = it; overlay = Overlay.ADHKAR },
+                onTasbih = { overlay = Overlay.TASBIH },
+                onStats = { statsBack = Overlay.NONE; overlay = Overlay.DHIKR_STATS },
+            )
         }
     }
     val itemColors = NavigationBarItemDefaults.colors(
@@ -372,10 +426,9 @@ private fun SafeArea(content: @Composable () -> Unit) {
 }
 
 private fun Tab.icon(): ImageVector = when (this) {
-    Tab.TODAY -> ItqanIcons.Home
-    Tab.RECITE -> ItqanIcons.Mic
+    Tab.HOME -> ItqanIcons.Home
+    Tab.QURAN -> ItqanIcons.Quran
     Tab.SALAH -> ItqanIcons.Mosque
-    Tab.HADITH -> ItqanIcons.Book
-    Tab.REVIEW -> ItqanIcons.Review
-    Tab.PROGRESS -> ItqanIcons.Chart
+    Tab.HADITH -> ItqanIcons.Quote
+    Tab.ADHKAR -> ItqanIcons.Touch
 }

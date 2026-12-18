@@ -45,10 +45,10 @@ internal val SOURCES: List<SourceItem> = listOf(
     ),
     SourceItem(
         "فحص التشكيل",
-        "نموذج HisnLabs Tajweed v2 (رخصة Apache 2.0)، وهو نموذج صغير تعلّم من «المعلم القرآني» (Quran Muaalem) لـ obadx، ونص إشعار المعلم القرآني تحت هذه القائمة. وكانت الإصدارات حتى 1.8.2 تتيح المعلم القرآني نفسه فحصًا دقيقًا اختياريًا.",
+        "نموذج Itqan: نموذج إتقان الخاص، وهو نموذج صغير درّبه إتقان ليتعلّم من «المعلم القرآني» (Quran Muaalem) لـ obadx، ويُشارَك بشروط رخصته (QML 1.0)، ونص إشعار المعلم القرآني تحت هذه القائمة. أساسه نموذج tarteel-ai/whisper-base-ar-quran (رخصة Apache 2.0)، وتدرّب على تسجيلات مجموعة tarteel-ai/everyayah، وطريقة تدريبه كاملة في مستودع إتقان (training). ويمكن اختيار النموذج السابق من الإعدادات، وهو HisnLabs Tajweed v2 (رخصة Apache 2.0). وكانت الإصدارات حتى 1.8.2 تتيح المعلم القرآني نفسه فحصًا دقيقًا اختياريًا.",
         "Harakat check",
-        "HisnLabs Tajweed v2 (Apache 2.0), a small model taught by Quran Muaalem by obadx; Quran Muaalem's notice is below this list. Versions up to 1.8.2 also offered Quran Muaalem itself as an optional accurate check.",
-        "https://github.com/HisnLabs/tajweed",
+        "The Itqan model: Itqan's own small model, which Itqan trained to learn from Quran Muaalem by obadx, shared under its licence (QML 1.0); Quran Muaalem's notice is below this list. Its base is tarteel-ai/whisper-base-ar-quran (Apache 2.0), it was trained on recordings of the tarteel-ai/everyayah dataset, and how it was trained is in Itqan's repository (training). The previous model, HisnLabs Tajweed v2 (Apache 2.0), can be chosen in Settings. Versions up to 1.8.2 also offered Quran Muaalem itself as an optional accurate check.",
+        "https://github.com/HazemMancy/itqan/tree/main/training",
     ),
     SourceItem(
         "التلاوات المسموعة",
@@ -104,6 +104,13 @@ internal val SOURCES: List<SourceItem> = listOf(
         "Prayer times and qibla",
         "Worked out on the phone by Adhan (MIT), checked against AlAdhan for 14 cities. City list from GeoNames (CC BY 4.0). The qibla is the great-circle direction to the Kaaba.",
         "https://github.com/batoulapps/adhan-java",
+    ),
+    SourceItem(
+        "الأذان",
+        "أذان الفجر وأذان الصلوات اختياران لتنبيه الصلاة، وليسا الصوت الافتراضي. أعطاهما للتطبيق مطوّره حازم المنسي، وذكر أن مصدرهما يأذن صراحةً بإعادة نشرهما. خُفض صوت أذان الفجر ٨ ديسيبل لأن ملفه كان عاليًا يتشوّه عند التشغيل، ولم يُغيَّر فيه شيء غير ذلك، وأذان الصلوات كما هو. ونسخة كاملة من الملفين، ومعها ملف الفجر الأصلي، في مستودع إتقان (adhan/v1)، ومنه يحمّلهما التطبيق.",
+        "Adhan",
+        "The Fajr adhan and the adhan for the other prayers are choices for prayer alerts, not the default sound. Itqan's developer, Hazem ElMancy, supplied them and states that their source explicitly permits redistributing them. The Fajr adhan's volume was lowered by 8 dB because its file was so loud that it distorted when played; nothing else was changed, and the other adhan is unchanged. A full copy of both, with the original Fajr file, is kept in Itqan's repository (adhan/v1), and the app downloads them from there.",
+        "https://github.com/HazemMancy/itqan/tree/resources/adhan/v1",
     ),
     SourceItem(
         "التاريخ الهجري",

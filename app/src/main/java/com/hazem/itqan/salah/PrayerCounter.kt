@@ -27,18 +27,29 @@ import java.time.Instant
  * single alarm as the reminders ([Events.counterNow], [SalahAlarms]).
  */
 object PrayerCounter {
-    const val CHANNEL = "prayer_counter"
+    /**
+     * From 1.9.8 the counter vibrates once, briefly, when it first shows, and stays in the shade with no pop-up and no
+     * sound. A channel's sound and vibration can't change once it's made, so this is a new channel; the old silent one
+     * ([OLD_CHANNEL]) is removed.
+     */
+    const val CHANNEL = "prayer_counter_v2"
+    private const val OLD_CHANNEL = "prayer_counter"
+    private const val GROUP = "itqan_prayer_counter"
     const val ACTION_HIDE = "com.hazem.itqan.COUNTER_HIDE"
     private const val ID = 130
     private const val PREFS = "prayer_counter"
 
     fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(OLD_CHANNEL) != null) nm.deleteNotificationChannel(OLD_CHANNEL)
+        nm.createNotificationChannel(
+            // Default importance: in the shade and on the lock screen, never popping up over the screen.
             NotificationChannel(CHANNEL, context.getString(R.string.channel_counter), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.channel_counter_desc)
                 setSound(null, null)
-                enableVibration(false)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 300)
                 setShowBadge(false)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             },
@@ -50,69 +61,91 @@ object PrayerCounter {
         val nm = NotificationManagerCompat.from(context)
         val s = Store.get(context).current.settings.salah
         val c = Events.counterNow(s, now, SalahAlarms.isRamadan)
-        val hiddenFor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("hiddenFor", 0)
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // Debug builds only: a counter the screen check showed on purpose stays for its few minutes, though the real
+        // clock has none due (the app's own refresh would otherwise take it away while it is photographed).
+        if (BuildConfig.DEBUG && c == null && prefs.getLong("demoUntil", 0) > now.toEpochMilli()) return
+        val hiddenFor = prefs.getLong("hiddenFor", 0)
         if (c == null || c.second.toEpochMilli() == hiddenFor || !allowed(context)) {
             nm.cancel(ID)
             return
         }
         val (p, at, up) = c
-        val end = at.plusSeconds(s.countdownAfter * 60L)
-        val zone = Salah.zone(s)
         val arabic = context.resources.configuration.locales[0].language == "ar"
-        val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
+        post(context, p, at, up, at.plusSeconds(s.countdownAfter * 60L), Salah.zone(s), s.placeName(arabic), now)
+    }
+
+    /**
+     * Posts the counter for prayer [p] (or sunrise) at [at], counting down before it and up after it ([up]), until [end].
+     *
+     * Every Android version, 8 to 16 and on, and every maker's shade get the same layout of Itqan's own: the prayer,
+     * its adhan time, and the count in a red box with a minus before the adhan or a green box with a plus after it.
+     * Android draws only the frame around it (the app's icon and name, the corners, the buttons) in its own style. The
+     * system's standard counter was used on Android 16 until 1.9.8, but makers draw that one their own way (Samsung's
+     * One UI 9 showed it with no sign and no colour, pressed against the title), so it is no longer used.
+     */
+    internal fun post(context: Context, p: Int, at: Instant, up: Boolean, end: Instant, zone: java.time.ZoneId, place: String, now: Instant = Instant.now()) {
+        val arabic = context.resources.configuration.locales[0].language == "ar"
+        val name = context.getString(Salah.nameOf(p))
+        val sunrise = p == Salah.SUNRISE_CHOICE
         val title = context.getString(R.string.counter_title, name, SalahAlarms.timeText(context, at, zone))
         val hijri = localDigits(HijriDate.of(now.atZone(zone).toLocalDate()).format(arabic), arabic)
-        val line1 = listOf(s.placeName(arabic), hijri).filter { it.isNotBlank() }.joinToString(" | ")
+        val line1 = listOf(place, hijri).filter { it.isNotBlank() }.joinToString(" | ")
         val base = SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli())
+
+        // Closed: the prayer, its adhan time and the count. Open: the place and the Hijri date too, and what the count counts.
+        fun views(layout: Int, big: Boolean) = RemoteViews(context.packageName, layout).also { v ->
+            if (big) v.setTextViewText(R.id.counter_line1, line1)
+            v.setTextViewText(R.id.counter_prayer, name)
+            val adhan = context.getString(if (sunrise) R.string.counter_sunrise_at else R.string.counter_adhan_at, SalahAlarms.timeText(context, at, zone))
+            v.setTextViewText(R.id.counter_time, if (big) adhan else listOf(adhan, place).filter { it.isNotBlank() }.joinToString(" · "))
+            // The clock always counts up from the adhan. Before it, Android writes the time left with its own single
+            // minus (red); after it, a plus (green). Counting down instead made Android add a second minus whenever the
+            // turn round at the adhan came a little late ("−−00:46").
+            v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else null, true)
+            v.setChronometerCountDown(R.id.counter_clock, false)
+            val label = when {
+                sunrise && up -> R.string.counter_label_after_sunrise
+                sunrise -> R.string.counter_label_before_sunrise
+                up -> R.string.counter_label_after
+                else -> R.string.counter_label_before
+            }
+            if (big) v.setTextViewText(R.id.counter_label, context.getString(label))
+            v.setInt(R.id.counter_pill, "setBackgroundResource", if (up) R.drawable.counter_pill_after else R.drawable.counter_pill_before)
+            val color = if (up) R.color.counter_after else R.color.counter_before
+            // Android 12+ looks the colour up when it draws, so it follows the shade's light or dark mode.
+            for (id in if (big) intArrayOf(R.id.counter_clock, R.id.counter_label) else intArrayOf(R.id.counter_clock)) {
+                if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(id, "setTextColor", color)
+                else v.setTextColor(id, context.getColor(color))
+            }
+        }
 
         val b = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            // The title and text are what Android reads aloud and shows where it can't draw the layout (a watch, a car).
             .setContentTitle(title)
             .setContentText(line1)
             .setContentIntent(SalahAlarms.openIntent(context, "salah", 131))
             .setOngoing(true)
+            // It vibrates when it first shows; turning round at the adhan and later refreshes are quiet.
             .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setShowWhen(true)
+            // The adhan time is in the layout; Android's own time in the header would only differ from phone to phone.
+            .setShowWhen(false)
             .setWhen(at.toEpochMilli())
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            // Its own group, so Android never folds it into the bundle it makes of an app's other notifications.
+            .setGroup(GROUP)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setTimeoutAfter((end.toEpochMilli() - now.toEpochMilli()).coerceAtLeast(1_000L))
             .addAction(0, context.getString(R.string.counter_open), SalahAlarms.openIntent(context, "salah", 132))
             .addAction(0, context.getString(R.string.counter_hide), hideIntent(context, at))
-        if (Build.VERSION.SDK_INT >= 36) {
-            // Android 16+: a standard notification, which Android can also show as a live chip in the status bar. A
-            // notification with its own layout can't be shown there.
-            b.setUsesChronometer(true)
-                .setChronometerCountDown(!up)
-                .addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
-        } else {
-            // Closed: the prayer, its adhan time and the count. Open: the place and the Hijri date too, and what the count counts.
-            fun views(layout: Int, big: Boolean) = RemoteViews(context.packageName, layout).also { v ->
-                if (big) v.setTextViewText(R.id.counter_line1, line1)
-                v.setTextViewText(R.id.counter_prayer, name)
-                val adhan = context.getString(R.string.counter_adhan_at, SalahAlarms.timeText(context, at, zone))
-                v.setTextViewText(R.id.counter_time, if (big) adhan else listOf(adhan, s.placeName(arabic)).filter { it.isNotBlank() }.joinToString(" · "))
-                // Before the adhan: a minus, in red. After it: a plus, in green.
-                v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else "\u2212%s", true)
-                v.setChronometerCountDown(R.id.counter_clock, !up)
-                if (big) v.setTextViewText(R.id.counter_label, context.getString(if (up) R.string.counter_label_after else R.string.counter_label_before))
-                v.setInt(R.id.counter_pill, "setBackgroundResource", if (up) R.drawable.counter_pill_after else R.drawable.counter_pill_before)
-                val color = if (up) R.color.counter_after else R.color.counter_before
-                // Android 12+ looks the colour up when it draws, so it follows the shade's light or dark mode.
-                for (id in if (big) intArrayOf(R.id.counter_clock, R.id.counter_label) else intArrayOf(R.id.counter_clock)) {
-                    if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(id, "setTextColor", color)
-                    else v.setTextColor(id, context.getColor(color))
-                }
-            }
-            b.setStyle(NotificationCompat.DecoratedCustomViewStyle())
-                .setCustomContentView(views(R.layout.notif_counter, false))
-                .setCustomBigContentView(views(R.layout.notif_counter_big, true))
-            // For the screen check on GitHub, which photographs the counter before and after the adhan.
-            if (BuildConfig.DEBUG) android.util.Log.i("ItqanCounter", if (up) "after" else "before")
-        }
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(views(R.layout.notif_counter, false))
+            .setCustomBigContentView(views(R.layout.notif_counter_big, true))
+        // For the screen check on GitHub, which photographs the counter before and after the adhan.
+        if (BuildConfig.DEBUG) android.util.Log.i("ItqanCounter", if (up) "after" else "before")
         @Suppress("MissingPermission")
-        nm.notify(ID, b.build())
+        NotificationManagerCompat.from(context).notify(ID, b.build())
     }
 
     /** "Hide" on the counter: gone for this prayer; the next prayer's counter comes as usual. */

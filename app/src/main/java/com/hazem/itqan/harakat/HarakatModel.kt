@@ -7,6 +7,7 @@ import ai.onnxruntime.OrtSession
 import ai.onnxruntime.TensorInfo
 import android.content.Context
 import com.hazem.itqan.BuildConfig
+import com.hazem.itqan.data.Store
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -27,25 +28,59 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * HisnLabs Tajweed v2 (Apache-2.0): a Whisper-base encoder fine-tuned on Quran recitation with a CTC head over the
- * Quranic phonetic script, run on the phone with ONNX Runtime. Its int8 file (about 23 MB) is downloaded once, the first
- * time the harakat check is turned on, and kept in the app's files.
+ * The fast harakat check: a Whisper-base encoder with a CTC head over the Quranic phonetic script, run on the phone with
+ * ONNX Runtime. Two interchangeable models (the same input, output and 43 symbols, fed the same way), chosen in Settings:
+ *
+ * - [Choice.ITQAN], the default since 1.9.8: Itqan's own model, distilled from Quran Muaalem (training/distill.py, round
+ *   3, step 48,000). On the 144-clip test it was right 96.1 / 94.7 / 77.8% (clean / noise / phone audio).
+ * - [Choice.HISN]: HisnLabs Tajweed v2 (Apache-2.0), the check from 1.9.0 to 1.9.7: 95.6 / 93.9 / 78.7%.
+ *
+ * The chosen model's int8 file is downloaded once, from this repository only, and kept in the app's files; the other
+ * one is removed.
  */
 object HarakatModel {
+    enum class Choice(val key: String, val url: String, val sha256: String, val file: String, val sizeMb: Int) {
+        /** Our "student-v3" prerelease (student-model.yml), checked against the SHA-256 in its SHA256SUMS.txt. */
+        ITQAN(
+            "itqan",
+            "https://github.com/HazemMancy/itqan/releases/download/student-v3/student-int8.onnx",
+            "f84861d39c0515d2ff0fcc5c32db4151c1cdfe46ab33194435452e63731ef873",
+            "itqan-student-v3-int8.onnx",
+            26,
+        ),
+        /**
+         * Our unchanged copy of HisnLabs' int8 file (huggingface.co/HisnLabs/tajweed-v2, onnx/model-int8.onnx), in this
+         * repository's "resources-v1" prerelease.
+         */
+        HISN(
+            "hisn",
+            "https://github.com/HazemMancy/itqan/releases/download/resources-v1/tajweed-v2-int8.onnx",
+            "79cca1a2fc7ef81e325a3071a5f26cfec69203ef2c63177549065cdc1022c373",
+            "tajweed-v2-int8.onnx",
+            23,
+        );
+
+        companion object {
+            fun of(key: String): Choice = entries.firstOrNull { it.key == key } ?: ITQAN
+        }
+    }
+
+    /** The model the settings call for now. */
+    fun choice(context: Context): Choice = Choice.of(Store.get(context).current.settings.harakatModel)
+
     /**
-     * Our unchanged copy of HisnLabs' int8 file (huggingface.co/HisnLabs/tajweed-v2, onnx/model-int8.onnx), in this
-     * repository's "resources-v1" prerelease: the only place the app downloads it from.
+     * Itqan's model is a derivative of Quran Muaalem: its licence asks that the reader see its notice before first use
+     * ([com.hazem.itqan.ui.HarakatNoticeDialog]). Until then it is neither downloaded nor used.
      */
-    const val MIRROR_INT8 = "https://github.com/HazemMancy/itqan/releases/download/resources-v1/tajweed-v2-int8.onnx"
-    /** SHA-256 of that file (also in the release's SHA256SUMS.txt): a download that differs is thrown away. */
-    private const val SHA256 = "79cca1a2fc7ef81e325a3071a5f26cfec69203ef2c63177549065cdc1022c373"
-    private const val FILE = "tajweed-v2-int8.onnx"
+    private fun allowed(context: Context): Boolean =
+        choice(context) != Choice.ITQAN || Store.get(context).current.settings.harakatNoticeSeen
+
     /** The end of audio still being recited isn't judged yet: the last letter may be cut in half. */
     private const val CUT_MS = 220f
 
-    /** The download, in megabytes, for the text that says what still needs downloading. */
-    const val SIZE_MB = 23
-    /** The int8 file is about 23 MB; anything far from that is not the model. */
+    /** The download of the chosen model, in megabytes, for the texts that say what still needs downloading. */
+    fun sizeMb(context: Context): Int = choice(context).sizeMb
+    /** Both int8 files are 23 to 26 MB; anything far from that is not the model. */
     private const val MIN_BYTES = 10L * 1024 * 1024
     private const val MAX_BYTES = 60L * 1024 * 1024
     /** The model pads 0.4 s of silence on each side (as its own inference does). */
@@ -74,15 +109,29 @@ object HarakatModel {
     private var melInput = ""
     private var riwayaInput: String? = null
     private var riwayaInt32 = false
+    /** The model the state and the open session are for. */
+    @Volatile private var current: Choice? = null
 
-    private fun file(context: Context) = File(File(context.applicationContext.filesDir, "harakat"), FILE)
+    private fun file(context: Context) = File(File(context.applicationContext.filesDir, "harakat"), choice(context).file)
 
     /** Looks for the model on the phone (call when the app starts or the screen opens). */
     fun refresh(context: Context) {
+        val want = choice(context)
+        if (current != want) {
+            // The reader chose the other model: drop the one in use (its download, its session, its file below).
+            job?.cancel()
+            job = null
+            val old = session
+            session = null
+            scope.launch(worker) { old?.close() }
+            current = want
+            _state.value = State.Missing
+        }
         if (job?.isActive == true || _state.value == State.Ready) return
         val f = file(context)
-        // Only the current model stays: an older model file, or a download that stopped half way, is removed.
-        f.parentFile?.listFiles()?.forEach { if (it.name != FILE) it.delete() }
+        // Only the chosen model stays: the other model's file, or a download that stopped half way, is removed (but not
+        // before the reader has answered the notice, which may send them back to the previous model).
+        if (allowed(context)) f.parentFile?.listFiles()?.forEach { if (it.name != f.name) it.delete() }
         _state.value = if (f.isFile && f.length() in MIN_BYTES..MAX_BYTES) State.Ready else State.Missing
     }
 
@@ -91,7 +140,8 @@ object HarakatModel {
     /** Downloads the model if it isn't on the phone yet. */
     fun ensure(context: Context) {
         refresh(context)
-        if (_state.value == State.Ready || job?.isActive == true) return
+        if (_state.value == State.Ready || job?.isActive == true || !allowed(context)) return
+        val model = choice(context)
         val target = file(context)
         _state.value = State.Downloading(0f)
         job = scope.launch {
@@ -99,7 +149,7 @@ object HarakatModel {
                 target.parentFile?.mkdirs()
                 val part = File(target.path + ".part")
                 part.delete()
-                val conn = open(MIRROR_INT8)
+                val conn = open(model.url)
                 val digest = java.security.MessageDigest.getInstance("SHA-256")
                 try {
                     val total = conn.contentLengthLong
@@ -131,17 +181,18 @@ object HarakatModel {
                     part.delete()
                     throw IOException("unexpected size ${part.length()}")
                 }
-                if (digest.digest().joinToString("") { "%02x".format(it) } != SHA256) {
+                if (digest.digest().joinToString("") { "%02x".format(it) } != model.sha256) {
                     part.delete()
                     throw IOException("the downloaded file is not the expected model")
                 }
                 if (!part.renameTo(target)) throw IOException("could not save the model")
                 // Make sure the file really is the model before calling it ready.
                 withContext(worker) { load(target) }
-                _state.value = State.Ready
+                if (current == model) _state.value = State.Ready
             } catch (e: Throwable) {
                 target.delete()
-                _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
+                // A download stopped because the reader chose the other model is not a failure.
+                if (current == model && e !is kotlinx.coroutines.CancellationException) _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
             }
         }
     }
@@ -202,7 +253,7 @@ object HarakatModel {
      * Returns the words read with another haraka; empty when nothing clear was found or the model isn't ready.
      */
     suspend fun check(context: Context, audio: FloatArray, words: List<String>): List<Harakat.Wrong> = withContext(worker) {
-        if (!ready) return@withContext emptyList()
+        if (!ready || !allowed(context)) return@withContext emptyList()
         val s = load(file(context))
         val d = decode(s, audio.takeLast(MAX_SAMPLES))
         Harakat.compare(words, Harakat.heard(d.symbols, d.probs, d.frames, d.vowels))
@@ -213,7 +264,7 @@ object HarakatModel {
      * [CUT_MS] aren't judged yet. Null when the model isn't ready.
      */
     suspend fun checkOpen(context: Context, audio: FloatArray, words: List<String>, lastIsAyahEnd: Boolean, skipFirst: Boolean): Harakat.Open? = withContext(worker) {
-        if (!ready) return@withContext null
+        if (!ready || !allowed(context)) return@withContext null
         val s = load(file(context))
         val clip = audio.takeLast(MAX_SAMPLES)
         val d = decode(s, clip)
@@ -225,7 +276,7 @@ object HarakatModel {
 
     /** Loads the model and runs it once on a second of silence, so the first real check isn't slowed by either. */
     suspend fun warmUp(context: Context) = withContext(worker) {
-        if (!ready || session != null) return@withContext
+        if (!ready || !allowed(context) || session != null) return@withContext
         runCatching { decode(load(file(context)), FloatArray(16_000)) }
         Unit
     }

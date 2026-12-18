@@ -123,7 +123,7 @@ object SurahAudio {
         if (!f.isFile || sha256(f) != want) {
             val part = File(d, "index-v1.txt.part")
             part.delete()
-            fetch(URL("$BASE$id/index-v1.txt"), part, max = 64 * 1024, progress = null, cancelled = { false })
+            fetchOrRetry(URL("$BASE$id/index-v1.txt"), part, max = 64 * 1024, progress = null, cancelled = { false })
             if (sha256(part) != want) {
                 part.delete()
                 throw IOException("index doesn't match")
@@ -151,13 +151,28 @@ object SurahAudio {
         val idx = index(context, id)
         val len = idx.lengths[surah - 1]
         val part = File(f.path + ".part")
-        fetch(URL("$BASE$id/%03d.mp3".format(java.util.Locale.US, surah)), part, max = len, progress = progress, cancelled = cancelled, resume = true)
+        fetchOrRetry(URL("$BASE$id/%03d.mp3".format(java.util.Locale.US, surah)), part, max = len, progress = progress, cancelled = cancelled, resume = true)
         if (part.length() != len || sha256(part) != idx.hashes[surah - 1]) {
             part.delete()
             throw IOException("audio doesn't match our index")
         }
         if (!part.renameTo(f)) { part.delete(); throw IOException("can't keep the audio") }
         return f
+    }
+
+    /**
+     * [fetch], tried a second time after 2 s when the connection drops or times out (mobile networks often do for a
+     * moment); a resumable download goes on from where the first try stopped. A stop the user asked for is not retried.
+     */
+    private fun fetchOrRetry(url: URL, out: File, max: Long, progress: ((Int) -> Unit)?, cancelled: () -> Boolean, resume: Boolean = false) {
+        try {
+            fetch(url, out, max, progress, cancelled, resume)
+        } catch (e: IOException) {
+            if (cancelled()) throw e
+            Thread.sleep(2_000)
+            if (cancelled()) throw kotlinx.coroutines.CancellationException("stopped")
+            fetch(url, out, max, progress, cancelled, resume)
+        }
     }
 
     /**

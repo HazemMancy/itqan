@@ -7,7 +7,6 @@ import com.hazem.itqan.data.HijriMonths
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.data.ThemeMode
 import com.hazem.itqan.harakat.AccurateModel
-import com.hazem.itqan.recite.ReciteEngine
 import com.hazem.itqan.reminder.Reminder
 import com.hazem.itqan.salah.SalahAlarms
 import com.hazem.itqan.update.Updater
@@ -16,6 +15,9 @@ import com.hazem.itqan.widget.SalahWidget
 class ItqanApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
+        // Before any channel or notification takes its words (Android 8 to 12; Android 13+ does this itself).
+        AppLanguage.apply(this)
         applyTheme(Store.get(this).current.settings.theme)
         Reminder.createChannel(this)
         SalahAlarms.createChannels(this)
@@ -25,8 +27,14 @@ class ItqanApp : Application() {
         // Re-arms the next prayer or adhkar reminder (one alarm at a time), off the main thread.
         Thread { runCatching { SalahAlarms.schedule(this) } }.start()
         Updater.restore(this)
-        // Once the model is on the phone, load it at launch so the Recite tab is ready to listen straight away.
-        if (ReciteEngine.isDownloaded(this)) ReciteEngine.load(this)
+        // The listening model loads when a screen opens (MainActivity), not here: Android also starts the app without a
+        // screen for each reminder, and loading it then only costs memory and battery.
+    }
+
+    // Android puts back the phone's own language when the phone's settings change (rotation, font size, language).
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppLanguage.apply(this)
     }
 
     /**
