@@ -61,7 +61,11 @@ object PrayerCounter {
         val nm = NotificationManagerCompat.from(context)
         val s = Store.get(context).current.settings.salah
         val c = Events.counterNow(s, now, SalahAlarms.isRamadan)
-        val hiddenFor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("hiddenFor", 0)
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // Debug builds only: a counter the screen check showed on purpose stays for its few minutes, though the real
+        // clock has none due (the app's own refresh would otherwise take it away while it is photographed).
+        if (BuildConfig.DEBUG && c == null && prefs.getLong("demoUntil", 0) > now.toEpochMilli()) return
+        val hiddenFor = prefs.getLong("hiddenFor", 0)
         if (c == null || c.second.toEpochMilli() == hiddenFor || !allowed(context)) {
             nm.cancel(ID)
             return

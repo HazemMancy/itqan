@@ -20,6 +20,9 @@ class CounterDemoReceiver : BroadcastReceiver() {
         val now = Instant.now()
         val at = if (after) now.minusSeconds(minutes * 60 + 26) else now.plusSeconds(minutes * 60 + 26)
         val arabic = context.resources.configuration.locales[0].language == "ar"
+        // The app's own refresh leaves this counter alone for 10 minutes, though the real clock has none due.
+        context.getSharedPreferences("prayer_counter", Context.MODE_PRIVATE).edit()
+            .putLong("demoUntil", now.plusSeconds(10 * 60).toEpochMilli()).apply()
         PrayerCounter.post(context, prayer, at, after, at.plusSeconds(30 * 60), ZoneId.of("Africa/Cairo"), if (arabic) "القاهرة" else "Cairo", now)
     }
 }
