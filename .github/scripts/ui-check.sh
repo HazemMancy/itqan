@@ -415,6 +415,14 @@ if echo "$bk" | grep -q "Success"; then
   rs=$(adb shell bmgr restore "$tok" $PKG 2>&1 | tr -d '\r' | tail -n 1)
   sleep 3
   adb shell am start -n $PKG/$ACT >/dev/null; sleep 4
+  # Android clears the app's data before it restores, and with it the notifications permission, as on a new phone:
+  # Itqan asks for it once more (its reminders are on), and the reader allows it.
+  perm=$(adb shell dumpsys package $PKG | tr -d '\r' | grep -o "POST_NOTIFICATIONS: granted=[a-z]*" | head -n 1)
+  note "notifications permission after Android's restore: ${perm:-not listed}"
+  shot en-after-restore; dump
+  if grep -q 'text="Allow"' /tmp/ui.xml; then tap Allow; note "Itqan asked again for notifications after the restore (allowed)"
+  elif echo "$perm" | grep -q "granted=false"; then note "WRONG: notifications are off after the restore and Itqan didn't ask"; dhikr_bad=1
+    adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true; fi
   T3=$(stats_today)
   if [ "$T3" = "$T1" ]; then note "Android backup round trip: today's $T3 adhkar came back ($rs)"; else note "WRONG: after Android's restore today shows '$T3', not $T1 ($rs)"; dhikr_bad=1; fi
 else
@@ -472,6 +480,7 @@ if [ "$n_alarms" != 1 ]; then
   adb shell dumpsys alarm | tr -d '\r' | grep -B2 -A3 "SALAH_ALARM" | head -n 40 | while IFS= read -r l; do note "  dumpsys: $l"; done
 fi
 
+note "notifications permission before the reminders: $(adb shell dumpsys package $PKG | tr -d '\r' | grep -o "POST_NOTIFICATIONS: granted=[a-z]*" | head -n 1)"
 # Reminders: the clock is moved just past the next two alarms, and the notifications are read back.
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
