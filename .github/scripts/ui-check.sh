@@ -88,29 +88,32 @@ fi
 # The first launch downloads the Mushaf and the tashkeel model in the background.
 sleep 40
 
-walk() { # $1: name prefix; $2..: labels for Today Recite Review Progress Settings Back Mushaf Mistakes Prayer Hadith
-  local p=$1 today=$2 recite=$3 review=$4 progress=$5 settings=$6 back=$7 mushaf=$8 mistakes=$9 prayer=${10} hadith=${11}
-  tap "$today"; shot "${p}-today"
-  tap "$recite"; sleep 2; shot "${p}-recite"
-  tap "$prayer"; sleep 1; shot "${p}-prayer"; swipe 50 80 50 30; sleep 1; shot "${p}-prayer2"
-  tap "$hadith"; sleep 1; shot "${p}-hadith"
+walk() { # $1: name prefix; $2..: labels for Home Quran Mushafs Memorize Review Progress Settings Back Mushaf Mistakes Prayer Hadith Adhkar
+  local p=$1 home=$2 quran=$3 mushafs=$4 memorize=$5 review=$6 progress=$7 settings=$8 back=$9 mushaf=${10} mistakes=${11} prayer=${12} hadith=${13} adhkar=${14}
+  tap "$home"; sleep 1; shot "${p}-home"; swipe 50 80 50 30; sleep 1; shot "${p}-home2"; swipe 50 80 50 30; sleep 1; shot "${p}-home3"
+  tap "$quran"; sleep 1; shot "${p}-quran"; swipe 50 80 50 30; sleep 1; shot "${p}-quran2"
+  tap "$memorize"; sleep 1; shot "${p}-today"
+  if tap "$mistakes"; then shot "${p}-mistakes"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
   tap "$review"; shot "${p}-review"
   tap "$progress"; shot "${p}-progress"
-  tap "$today"
+  tap "$mushafs"
+  tap "$prayer"; sleep 1; shot "${p}-prayer"; swipe 50 80 50 30; sleep 1; shot "${p}-prayer2"
+  tap "$hadith"; sleep 1; shot "${p}-hadith"
+  tap "$adhkar"; sleep 1; shot "${p}-adhkar"; swipe 50 80 50 30; sleep 1; shot "${p}-adhkar2"
+  tap "$home"
   if tap "$settings"; then shot "${p}-settings"; swipe 50 80 50 25; sleep 1; shot "${p}-settings2"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
   if tap "$mushaf"; then sleep 3; shot "${p}-mushaf"; swipe 15 50 85 50; sleep 2; shot "${p}-mushaf-swiped"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
-  if tap "$mistakes"; then shot "${p}-mistakes"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 }
 
 ENGINE_DL="$(sed -n 's/.*name="engine_download">\(.*\)<\/string>.*/\1/p' app/src/main/res/values-en/strings.xml)"
-EN=(Today Recite Review Progress Settings Back Mushaf "Mistake history" Prayer Hadith)
-AR=("اليوم" "التلاوة" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء" "الصلاة" "الحديث")
+EN=(Home Quran Mushafs Memorize Review Progress Settings Back Mushaf "Mistake history" Prayer Hadith Adhkar)
+AR=("الرئيسية" "القرآن" "المصاحف" "الحفظ" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء" "الصلاة" "الحديث" "الأذكار")
 
 adb shell cmd locale set-app-locales $PKG --locales en || true
 sleep 2
 walk en-light "${EN[@]}"
 
-# The Hijri date on Today: the Umm al-Qura date of the device's day (from Java's own Umm al-Qura table), and the next
+# The Hijri date on Home: the Umm al-Qura date of the device's day (from Java's own Umm al-Qura table), and the next
 # day's once the device clock passes midnight while Today stays open.
 screen_has() {
   dump
@@ -119,8 +122,8 @@ screen_has() {
 hijri_of() { java .github/scripts/Hijri.java "$1" 2>/dev/null; }
 day=$(adb shell date +%F | tr -d '\r')
 want=$(hijri_of "$day")
-tap Today
-if screen_has "$want"; then note "Hijri date on Today for $day: $want (right)"; else note "WRONG Hijri date on Today for $day: expected $want"; grep -o 'text="[^"]*AH"' /tmp/ui.xml | head -n 2 | while IFS= read -r l; do note "  screen: $l"; done; hijri_bad=1; fi
+tap Home
+if screen_has "$want"; then note "Hijri date on Home for $day: $want (right)"; else note "WRONG Hijri date on Home for $day: expected $want"; grep -o 'text="[^"]*AH"' /tmp/ui.xml | head -n 2 | while IFS= read -r l; do note "  screen: $l"; done; hijri_bad=1; fi
 shot en-today-hijri
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 if [ "$(adb shell id -u | tr -d '\r')" = 0 ]; then
@@ -157,7 +160,7 @@ to_tabs() {
 }
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1 || true
-tap Today
+tap Home
 tap Prayer
 salah_shot en-prayer-noplace
 if tap "Set place"; then
@@ -240,7 +243,7 @@ if tap "Set place"; then
     sleep 2
   fi
 fi
-to_tabs Today
+to_tabs Home
 salah_shot en-prayer
 cday=$(TZ=Africa/Cairo date +%F)
 for i in 1 2 3; do curl -sfL -o /tmp/adhan.jar https://repo1.maven.org/maven2/com/batoulapps/adhan/adhan/1.2.1/adhan-1.2.1.jar && break; sleep 5; done
@@ -254,6 +257,7 @@ for t in $want_times; do
 done
 if [ -z "$want_times" ]; then note "could not work out the reference times (the Adhan library did not download), times not compared"
 elif [ -z "$missing" ]; then note "Prayer tab shows all six Cairo times"; else note "WRONG: Prayer tab misses:$missing"; salah_bad=1; fi
+tap Adhkar; sleep 1; salah_shot en-adhkar-tab
 for tile in Morning Evening "After prayer" Sleep; do
   if tap "$tile"; then sleep 1; salah_shot "en-adhkar-$(echo "$tile" | tr ' A-Z' '-a-z')"; adb shell input keyevent KEYCODE_BACK; sleep 1; else note "WRONG: no $tile adhkar tile"; salah_bad=1; fi
 done
@@ -271,11 +275,13 @@ if tap Tasbih; then
   sleep 1; salah_shot en-tasbih
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
+tap Prayer; sleep 1
 if tap Qibla; then
   sleep 3; salah_shot en-qibla
   if has_text '136° from north'; then note "qibla for Cairo: 136° from north"; else note "WRONG: qibla bearing for Cairo isn't 136°"; grep -o 'text="[^"]*from north[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done; salah_bad=1; fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
+tap Adhkar; sleep 1
 for i in 1 2 3; do swipe 50 80 50 25; sleep 1; done
 salah_shot en-prayer-chapters
 
@@ -383,10 +389,10 @@ fi
 # Wake-ups over the run, for the battery report.
 adb shell dumpsys alarm | tr -d '\r' | grep -A3 "u0a[0-9]*:$PKG\|$PKG +" | head -n 8 | while IFS= read -r l; do note "alarm stats: $l"; done
 adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
-to_tabs Today
+to_tabs Home
 
 # Holding an ayah on the Mushaf page opens its copy and share options, with the ayah's text.
-tap Today
+tap Home
 if tap Mushaf; then
   sleep 3
   read -r W H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1 | tr -d '\r')
@@ -404,7 +410,7 @@ if tap Mushaf; then
 fi
 
 # Riwayat Mushafs: choose Warsh, let its pack download from our repository, read a page, hold an ayah, then back to Hafs.
-tap Today
+tap Home
 if tap Mushaf; then
   sleep 3
   if tap Hafs; then
@@ -526,6 +532,8 @@ if tap Mushaf; then
 fi
 
 # Recitation: start listening for a few seconds (the emulator's microphone sends silence) and stop.
+to_tabs Home
+tap Home
 tap Recite
 # The recognition model downloads on the first visit to Recite, after a tap.
 if tap "$ENGINE_DL"; then
@@ -567,7 +575,7 @@ PY
   adb shell input tap $xy; sleep 2
 }
 hadith_bad=0
-to_tabs Today
+to_tabs Home
 tap Hadith; sleep 1; shot en-hadith-download
 if tap "Download the hadith books"; then
   t0=$(date +%s)
@@ -600,6 +608,12 @@ if tap Bookmarks; then
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 shot en-hadith-home-after
+# The hadith of the day on Home, now that the books are on the phone.
+to_tabs Home; tap Home; sleep 1
+for i in 1 2 3; do swipe 50 80 50 30; sleep 1; done
+shot en-home-daily; dump
+if grep -q 'text="Sahih al-Bukhari, no\. [0-9]*"\|text="Sahih Muslim, no\. [0-9]*"' /tmp/ui.xml; then note "Home: hadith of the day $(grep -o 'text="Sahih [^"]*, no\. [0-9]*"' /tmp/ui.xml | head -n 1)"
+else note "WRONG: no hadith of the day on Home after the download"; hadith_bad=1; fi
 hadith_search en-hadith-search-plain "الأعمال بالنيات"
 hadith_search en-hadith-search-tashkeel "بِالنِّيَّاتِ"
 hadith_search en-hadith-search-wrong "بُالنِّيَّاتِ"
@@ -609,7 +623,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 
 # Musnad Ahmad and al-Darimi (a second download on the hadith home page), the narrators (Taqrib al-Tahdhib) and a
 # hadith's chain matched to them.
-to_tabs Today
+to_tabs Home
 tap Hadith; sleep 1
 for i in 1 2 3 4 5; do dump; grep -q 'text="Download both books"' /tmp/ui.xml && break; swipe 50 80 50 25; sleep 1; done
 shot en-hadith-more-card
@@ -775,10 +789,10 @@ PY
   else note "WRONG: no Sharh and takhrij button"; hadith_bad=1; fi
 fi
 crashed && { note "WRONG: crash on the hadith page"; hadith_bad=1; }
-to_tabs Today
+to_tabs Home
 
 # One page for every source and licence (1.7.1): Settings, About, sources and licences.
-tap Today
+tap Home
 if tap Settings; then
   for i in 1 2 3 4 5 6 7 8; do has_text "About, sources and licences" && break; swipe 50 80 50 25; sleep 1; done
   if tap "About, sources and licences"; then
@@ -787,12 +801,12 @@ if tap Settings; then
     for i in 1 2 3 4 5 6 7 8 9 10; do has_text "Narrators of the chains" && break; swipe 50 80 50 25; sleep 1; done
     if [ "$about_src" = 1 ] || has_text "Sources and licences" || has_text "Narrators of the chains"; then shot en-about-sources; note "the about page lists the sources"; else note "WRONG: no sources on the about page"; hadith_bad=1; fi
   else note "WRONG: no About, sources and licences in the settings"; hadith_bad=1; fi
-  to_tabs Today
+  to_tabs Home
 fi
 
 # Every download in one place (1.7.2): Settings, Downloads. Each section shows, a small sharh book downloads from its row,
 # and the reciters have their own button.
-tap Today
+tap Home
 if tap Settings; then
   for i in 1 2 3 4 5 6 7 8; do has_text 'text="Open downloads"' && break; swipe 50 80 50 25; sleep 1; done
   if tap "Open downloads"; then
@@ -833,12 +847,12 @@ if tap Settings; then
     else note "WRONG: no whole-surah section on the downloads page"; hadith_bad=1; fi
   else note "WRONG: no Downloads in the settings"; hadith_bad=1; fi
   crashed && { note "WRONG: crash on the downloads page"; hadith_bad=1; }
-  to_tabs Today
+  to_tabs Home
 fi
 
 # Whole-surah recitations (1.8.1): pick one in Settings, then the Mushaf's listen button downloads the page's surah from
 # our repository and plays it whole. Then back to an ayah-by-ayah reciter.
-tap Today
+tap Home
 if tap Settings; then
   for i in 1 2 3 4 5 6 7 8; do has_text 'text="Reciter for listening"' && break; swipe 50 80 50 25; sleep 1; done
   if tap "Reciter for listening"; then
@@ -847,7 +861,7 @@ if tap Settings; then
     shot en-reciters-whole
     if tap "Abdul Rashid Sufi"; then
       note "a whole-surah recitation chosen in Settings"
-      to_tabs Today
+      to_tabs Home
       if tap Mushaf; then
         sleep 3
         if tap "Listen to the page"; then
@@ -864,7 +878,7 @@ if tap Settings; then
         fi
         adb shell input keyevent KEYCODE_BACK; sleep 1
       fi
-      to_tabs Today
+      to_tabs Home
       if tap Settings; then
         for i in 1 2 3 4 5 6 7 8; do has_text 'text="Reciter for listening"' && break; swipe 50 80 50 25; sleep 1; done
         tap "Reciter for listening" && sleep 1 && tap "Mahmoud Khalil Al-Husary"
@@ -872,7 +886,7 @@ if tap Settings; then
     else note "WRONG: no whole-surah recitation in the reciter list"; hijri_bad=1; fi
   fi
   crashed && { note "WRONG: crash with a whole-surah recitation"; hijri_bad=1; }
-  to_tabs Today
+  to_tabs Home
 fi
 
 # Quran search, opened the same way; tapping a result opens its Mushaf page with the ayah marked.
@@ -947,7 +961,7 @@ sleep 3
 gallery ar-widget-sizes false
 gallery ar-widget-sizes-dark true
 walk ar-light "${AR[@]}"
-to_tabs "اليوم"
+to_tabs "الرئيسية"
 tap "الحديث"; sleep 1; shot ar-hadith-home
 if tap "صحيح البخاري"; then shot ar-hadith-book; tap "كتاب بدء الوحي" && { sleep 1; shot ar-hadith-section; adb shell input keyevent KEYCODE_BACK; sleep 1; }; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 hadith_search ar-hadith-search "إنما الأعمال"

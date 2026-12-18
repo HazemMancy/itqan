@@ -53,18 +53,16 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * The prayer and adhkar tab: today's prayer times with the next one counting down, the qibla and tasbih, the adhkar of
- * the moment, and every chapter of Hisn al-Muslim.
+ * The prayer tab: today's prayer times with the next one counting down, the qibla and the prayer settings. The adhkar
+ * and the tasbih are on their own tab (AdhkarTab).
  */
 @Composable
-fun SalahScreen(store: Store, onSettings: () -> Unit, onAdhkar: (String) -> Unit, onQibla: () -> Unit, onTasbih: () -> Unit) {
+fun SalahScreen(store: Store, onSettings: () -> Unit, onQibla: () -> Unit) {
     val context = LocalContext.current
     val data by store.data.collectAsStateWithLifecycle()
     val s = data.settings.salah
     val arabic = isArabic()
     val day = rememberToday()
-    var groups by remember { mutableStateOf<List<DhikrGroup>>(emptyList()) }
-    LaunchedEffect(Unit) { groups = withContext(Dispatchers.IO) { Adhkar.groups(context) } }
     // A place set before 1.9.6 kept its name in one language only: look the city up once and keep both names.
     LaunchedEffect(s.lat, s.lon) {
         val la = s.lat ?: return@LaunchedEffect
@@ -177,58 +175,10 @@ fun SalahScreen(store: Store, onSettings: () -> Unit, onAdhkar: (String) -> Unit
                 }
             }
 
-            // Qibla and tasbih.
+            // The qibla; the adhkar and the tasbih have their own tab.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile(stringResource(R.string.qibla), ItqanIcons.Compass, Modifier.weight(1f), onQibla)
-                Tile(stringResource(R.string.tasbih), ItqanIcons.Touch, Modifier.weight(1f), onTasbih)
-            }
-
-            // The adhkar of the moment first, then the rest of the day's.
-            val hour = now.atZone(java.time.ZoneId.systemDefault()).hour
-            val pm = today != null && now.isAfter(today[Salah.ASR])
-            val main = buildList {
-                val morning = Triple(Adhkar.MORNING, R.string.adhkar_morning, ItqanIcons.Sun)
-                val evening = Triple(Adhkar.EVENING, R.string.adhkar_evening, ItqanIcons.Moon)
-                if (pm || (today == null && hour >= 15)) { add(evening); add(morning) } else { add(morning); add(evening) }
-                add(Triple(Adhkar.AFTER_PRAYER, R.string.adhkar_after_prayer, ItqanIcons.Mosque))
-                add(Triple(Adhkar.SLEEP, R.string.adhkar_sleep, ItqanIcons.Moon))
-                add(Triple(Adhkar.WAKING, R.string.adhkar_waking, ItqanIcons.Sun))
-            }
-            Text(stringResource(R.string.adhkar_title), style = MaterialTheme.typography.titleMedium)
-            main.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { (id, label, icon) -> Tile(stringResource(label), icon, Modifier.weight(1f)) { onAdhkar(id) } }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-
-            // Every chapter of the book, by subject.
-            Text(stringResource(R.string.adhkar_all), style = MaterialTheme.typography.titleMedium)
-            groups.forEach { g ->
-                var open by rememberSaveable(g.id) { mutableStateOf(false) }
-                ItqanCard(padding = 0.dp) {
-                    Row(
-                        Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(if (arabic) g.title else g.titleEn, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        Text(num(g.chapters.size), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                        Spacer(Modifier.width(6.dp))
-                        Icon(ItqanIcons.Expand, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(20.dp))
-                    }
-                    if (open) {
-                        g.chapters.forEach { c ->
-                            Row(
-                                Modifier.fillMaxWidth().clickable { onAdhkar(c.id) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(c.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                Text(num(c.items.size), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
-                            }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                    }
-                }
+                Tile(stringResource(R.string.salah_settings), ItqanIcons.Bell, Modifier.weight(1f), onSettings)
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -245,7 +195,7 @@ fun countdown(d: Duration): String {
 }
 
 @Composable
-private fun Tile(label: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun Tile(label: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
         modifier
             .background(Palette.Card, RoundedCornerShape(18.dp))

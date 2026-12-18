@@ -129,6 +129,7 @@ fun ReciteScreen(
     reviewLeft: Int = 0,
     onReviewNext: (() -> Unit)? = null,
     onReviewEnd: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -234,6 +235,9 @@ fun ReciteScreen(
             verticalArrangement = Arrangement.spacedBy(if (side) 8.dp else 10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
+                }
                 Text(
                     stringResource(
                         when (mode) {

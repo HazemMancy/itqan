@@ -420,7 +420,7 @@
 
     <!-- 1.3.0: prayer times, qibla, adhkar, widget -->
     <string name="tab_salah">Prayer</string>
-    <string name="salah_title">Prayer and adhkar</string>
+    <string name="salah_title">Prayer times</string>
     <string name="salah_settings">Prayer settings</string>
     <string name="salah_next">Next prayer</string>
     <string name="salah_no_place_title">Set your place for prayer times</string>
@@ -903,4 +903,29 @@
     <string name="sound_vibrate_short">Vibrate</string>
     <string name="sound_soft">Soft sound</string>
     <string name="sound_silent_short">Silent</string>
+    <!-- 1.9.8: Home, Quran and Adhkar tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_quran">Quran</string>
+    <string name="tab_adhkar">Adhkar</string>
+    <string name="quran_title">The Holy Quran</string>
+    <string name="quran_pane_mushaf">Mushafs</string>
+    <string name="quran_pane_memorize">Memorize</string>
+    <string name="quran_open_mushaf">Open the Mushaf</string>
+    <string name="quran_choose_mushaf">Choose a Mushaf</string>
+    <string name="quran_choose_mushaf_sub">Hafs, or one of the seven riwayat of the King Fahd Complex</string>
+    <string name="home_prayer_in">in %1$s</string>
+    <string name="home_wird_done">Today\'s wird is done</string>
+    <string name="home_wird_go">Tap to recite</string>
+    <string name="home_mutun">Poems</string>
+    <string name="home_ayah">Ayah of the day</string>
+    <string name="home_hadith">Hadith of the day</string>
+    <string name="home_dua">Du\'a of the day</string>
+    <string name="home_ayah_ref">Surah %1$s, ayah %2$s</string>
+    <string name="home_hadith_ref">%1$s, no. %2$s</string>
+    <string name="home_hadith_get">Download the hadith books to see a hadith from Sahih al-Bukhari or Sahih Muslim here every day.</string>
+    <string name="home_hisn_ref">Hisn al-Muslim: %1$s</string>
+    <string name="adhkar_daily">Adhkar of the day and night</string>
+    <string name="adhkar_tab_title">Adhkar and du\'a</string>
+    <string name="adhkar_quran_duas">Du\'as from the Quran</string>
+    <string name="adhkar_sunnah_duas">Du\'as from the authentic Sunnah</string>
 </resources>

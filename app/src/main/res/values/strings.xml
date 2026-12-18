@@ -430,7 +430,7 @@
 
     <!-- 1.3.0: prayer times, qibla, adhkar, widget -->
     <string name="tab_salah">الصلاة</string>
-    <string name="salah_title">الصلاة والأذكار</string>
+    <string name="salah_title">مواقيت الصلاة</string>
     <string name="salah_settings">إعدادات الصلاة</string>
     <string name="salah_next">الصلاة القادمة</string>
     <string name="salah_no_place_title">حدّد مكانك لمواقيت الصلاة</string>
@@ -922,4 +922,29 @@
     <string name="sound_vibrate_short">اهتزاز</string>
     <string name="sound_soft">صوت خفيف</string>
     <string name="sound_silent_short">صامت</string>
+    <!-- 1.9.8: Home, Quran and Adhkar tabs -->
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_quran">القرآن</string>
+    <string name="tab_adhkar">الأذكار</string>
+    <string name="quran_title">القرآن الكريم</string>
+    <string name="quran_pane_mushaf">المصاحف</string>
+    <string name="quran_pane_memorize">الحفظ</string>
+    <string name="quran_open_mushaf">افتح المصحف</string>
+    <string name="quran_choose_mushaf">اختر المصحف</string>
+    <string name="quran_choose_mushaf_sub">رواية حفص أو إحدى الروايات السبع من مجمع الملك فهد</string>
+    <string name="home_prayer_in">بعد %1$s</string>
+    <string name="home_wird_done">أتممت ورد اليوم</string>
+    <string name="home_wird_go">اضغط للتسميع</string>
+    <string name="home_mutun">المتون</string>
+    <string name="home_ayah">آية اليوم</string>
+    <string name="home_hadith">حديث اليوم</string>
+    <string name="home_dua">دعاء اليوم</string>
+    <string name="home_ayah_ref">سورة %1$s، الآية %2$s</string>
+    <string name="home_hadith_ref">%1$s، رقم %2$s</string>
+    <string name="home_hadith_get">نزّل كتب الحديث ليظهر هنا كل يوم حديث من صحيح البخاري أو صحيح مسلم.</string>
+    <string name="home_hisn_ref">حصن المسلم: %1$s</string>
+    <string name="adhkar_daily">أذكار اليوم والليلة</string>
+    <string name="adhkar_tab_title">الأذكار والدعاء</string>
+    <string name="adhkar_quran_duas">أدعية من القرآن الكريم</string>
+    <string name="adhkar_sunnah_duas">أدعية من السنة الصحيحة</string>
 </resources>

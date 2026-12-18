@@ -83,6 +83,7 @@ fun TodayScreen(
     onSettings: () -> Unit,
     onMushaf: () -> Unit,
     onMistakes: () -> Unit,
+    showHeader: Boolean = true,
 ) {
     // Today follows the clock while the screen is open: at midnight the Hijri and Gregorian dates (and today's plan) move on.
     val day = rememberToday()
@@ -111,7 +112,7 @@ fun TodayScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (showHeader) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.greeting), style = MaterialTheme.typography.headlineSmall)
                 Text(hijri, style = MaterialTheme.typography.titleSmall, color = Palette.GreenText)
@@ -122,7 +123,7 @@ fun TodayScreen(
             }
         }
 
-        MushafDownloadCard(store)
+        if (showHeader) MushafDownloadCard(store)
 
         StreakCard(progress.streak(today), Streaks.longest(data.recitedDays), today in data.recitedDays, data.settings.reminderOn, onSettings)
 
