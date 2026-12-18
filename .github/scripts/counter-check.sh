@@ -38,8 +38,14 @@ PY
 note "Android API $api: $(adb shell getprop ro.build.version.release | tr -d '\r')"
 adb install -r -g app-debug.apk >/dev/null || { note "WRONG: install failed"; exit 1; }
 # Open Itqan once, as anyone would after installing it: it sets Arabic for itself.
-adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 8
+adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 10
+shot first-open
 adb shell input keyevent KEYCODE_HOME; sleep 1
+if [ "$api" -ge 33 ]; then
+  l=$(adb shell cmd locale get-app-locales $PKG 2>/dev/null | tr -d '\r')
+  note "Itqan's language after its first opening: ${l:-not set}"
+  echo "$l" | grep -q "ar" || { note "WRONG: Itqan didn't set Arabic for itself on its first opening"; bad=1; }
+fi
 
 for mode in light dark; do
   if [ $mode = dark ]; then

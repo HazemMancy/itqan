@@ -26,15 +26,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Itqan opens in Arabic. English is a choice in Settings, which Android then remembers for the app.
+        super.onCreate(savedInstanceState)
+        // Itqan opens in Arabic. English is a choice in Settings, which Android then remembers for the app. This has to
+        // come after super.onCreate: on Android 13 and up AppCompat reaches Android's language service only through a
+        // screen that has started, and before it the choice was silently dropped, so a new install there opened in the
+        // phone's own language. Android redraws the screen once in Arabic. A new key, so phones where it was dropped get
+        // Arabic now; a language already chosen (Arabic or English) is kept.
         val prefs = getSharedPreferences("itqan", MODE_PRIVATE)
-        if (!prefs.getBoolean("localeInitialized", false)) {
-            prefs.edit().putBoolean("localeInitialized", true).apply()
+        if (!prefs.getBoolean("localeInitialized2", false)) {
+            prefs.edit().putBoolean("localeInitialized2", true).apply()
             if (AppCompatDelegate.getApplicationLocales().isEmpty) {
                 AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
             }
         }
-        super.onCreate(savedInstanceState)
         // The language now on screen, for the notifications and the widget on Android 8 to 12.
         AppLanguage.remember(this)
         // The system lays every screen out below the status bar and above the navigation bar, so no screen can slide
