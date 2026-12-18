@@ -395,6 +395,8 @@ if [ "$saved" = 1 ]; then
       T2=$(stats_today)
       if [ "$T2" = "$T1" ]; then note "backup file round trip: today's $T2 adhkar came back"; else note "WRONG: after the restore today shows '$T2', not $T1"; dhikr_bad=1; fi
       to_tabs Home; tap Adhkar; tap Tasbih; tap Free; tap "Change dhikr"; dump
+      # Own adhkar come after the transmitted ones, below the screen's edge.
+      for i in 1 2 3 4 5; do grep -q 'text="Ya Hayyu Ya Qayyum"' /tmp/ui.xml && break; swipe 50 80 50 40; sleep 1; dump; done
       if grep -q 'text="Ya Hayyu Ya Qayyum"' /tmp/ui.xml; then note "backup file round trip: own dhikr came back"; else note "WRONG: own dhikr didn't come back"; dhikr_bad=1; fi
       adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
     else note "WRONG: $bname not offered by the file picker"; dhikr_bad=1; fi
@@ -545,7 +547,7 @@ for b in re.split(r"(?=NotificationRecord\()", t):
   [ $got_after = 1 ] || note "the counter after the adhan never showed while the clock moved"
   adb shell cmd uimode night no >/dev/null 2>&1 || true
   adb shell cmd locale set-app-locales $PKG --locales "" >/dev/null 2>&1 || true
-  if adb shell dumpsys notification --noredact | grep -q "pkg=$PKG.*" && adb shell dumpsys notification --noredact | grep -q "channel=\(prayer\|adhkar\)"; then note "reminders shown when the clock reached them"; else note "WRONG: no reminder shown when the clock reached the alarm"; salah_bad=1; fi
+  if adb shell dumpsys notification --noredact | grep -q "pkg=$PKG.*" && adb shell dumpsys notification --noredact | grep -q "channel=\(prayer\|adhkar\|dhikr\)"; then note "reminders shown when the clock reached them"; else note "WRONG: no reminder shown when the clock reached the alarm"; salah_bad=1; fi
   read -r n_alarms next_ms < <(salah_alarms)
   note "after the reminders: $n_alarms alarm, next at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo"
   adb shell settings put global auto_time 1
