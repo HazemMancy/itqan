@@ -79,7 +79,8 @@ if grep -q 'Quranic Teacher' /tmp/ui.xml; then
   # Once read, the notice stays read: it must not come back after the app is closed and opened again.
   adb shell am force-stop $PKG; sleep 1
   adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 4
-  if has_text 'Quranic Teacher'; then
+  dump
+  if grep -q 'Quranic Teacher' /tmp/ui.xml; then
     note "WRONG: the tashkeel model notice came back after a restart"; hijri_bad=1; tap "I understand" || true
   else note "the tashkeel model notice stays read after a restart"; fi
 else
@@ -156,6 +157,10 @@ to_tabs() {
     python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && return 0
     adb shell input keyevent KEYCODE_BACK; sleep 1
   done
+  # Another app may be in front (the launcher after the widget): open Itqan again before calling it lost.
+  adb shell am start -n $PKG/$ACT >/dev/null; sleep 2; dump
+  python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && { note "back to the tabs after reopening Itqan"; return 0; }
+  shot tabs-lost; grep -o 'text="[^"]\+"' /tmp/ui.xml | head -n 8 | while IFS= read -r l; do note "  screen: $l"; done
   note "WRONG: couldn't get back to the tabs"; salah_bad=1
 }
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
@@ -241,6 +246,8 @@ if tap "Set place"; then
     sleep 2; salah_shot en-widget-ask
     for b in "Add to home screen" "ADD AUTOMATICALLY" "Add automatically" "Add"; do tap "$b" && break; done
     sleep 2
+    # The launcher can come to the front once the widget is placed: bring Itqan back.
+    adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
   fi
 fi
 to_tabs Home
