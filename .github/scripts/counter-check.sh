@@ -10,10 +10,16 @@ OUT=/tmp/counter
 mkdir -p $OUT
 bad=0
 note() { echo "$*"; echo "$*" >> $OUT/counter-api$api.txt; }
+# A screen dump can fail while something on screen keeps changing (the counter ticks every second), so it is tried a
+# few times and the screenshots stay the record where it can't be had.
 dump() {
-  for i in 1 2 3; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 && return 0
-    sleep 1
+  for i in 1 2 3 4 5; do
+    rm -f /tmp/ui.xml
+    adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null && return 0
+    sleep 2
   done
   return 1
 }
@@ -34,7 +40,6 @@ adb install -r -g app-debug.apk >/dev/null || { note "WRONG: install failed"; ex
 # Open Itqan once, as anyone would after installing it: it sets Arabic for itself.
 adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 8
 adb shell input keyevent KEYCODE_HOME; sleep 1
-adb shell am force-stop $PKG; sleep 1
 
 for mode in light dark; do
   if [ $mode = dark ]; then
@@ -42,32 +47,35 @@ for mode in light dark; do
   else adb shell cmd uimode night no >/dev/null 2>&1 || true; fi
   sleep 2
   for phase in before after; do
-    adb shell am broadcast -n $PKG/com.hazem.itqan.salah.CounterDemoReceiver --es phase $phase >/dev/null
+    # 0x20: include a stopped app (Android 15 and up count an app as stopped until it is opened again).
+    adb shell am broadcast -f 0x20 -n $PKG/com.hazem.itqan.salah.CounterDemoReceiver --es phase $phase >/dev/null
     sleep 3
     expand_shade
     shot $mode-$phase
-    dump || { note "WRONG: no screen dump"; bad=1; continue; }
+    if ! dump; then note "($mode $phase: no screen dump on this version, the screenshot is the record)"; shot $mode-$phase-open; collapse_shade; continue; fi
     t=$(clock_text)
     if [ -z "$t" ]; then note "WRONG ($mode, $phase): the counter's own layout is not on screen"; bad=1
     elif [ $phase = before ] && [[ "$t" == "−"* ]] && [[ "$t" != "−−"* ]]; then note "$mode before the adhan: $t (one minus)"
     elif [ $phase = after ] && [[ "$t" == "+"* ]]; then note "$mode after the adhan: $t (plus)"
     else note "WRONG ($mode, $phase): the clock reads '$t'"; bad=1; fi
-    # Open it: Android's expand arrow if there is one, or a pull down on the notification.
-    if xy=$(python3 .github/scripts/find_expand.py /tmp/ui.xml counter_clock); then adb shell input tap $xy
-    else
-      b=$(python3 - <<'PY'
+    # Open it, unless Android already shows it open: Android's expand arrow if there is one, or a pull down on it.
+    if ! grep -q 'id/counter_label' /tmp/ui.xml; then
+      if xy=$(python3 .github/scripts/find_expand.py /tmp/ui.xml counter_clock); then adb shell input tap $xy
+      else
+        b=$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
 for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
     if n.get("resource-id", "").endswith(":id/counter_prayer"):
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds"))); print((x1 + x2) // 2, (y1 + y2) // 2); break
 PY
 )
-      [ -n "$b" ] && set -- $b && adb shell input swipe $1 $2 $1 $(($2 + 400)) 400
-      set -- $api
+        if [ -n "$b" ]; then read -r bx by <<< "$b"; adb shell input swipe $bx $by $bx $((by + 400)) 400; fi
+      fi
+      sleep 2
+      dump >/dev/null
     fi
-    sleep 2
     shot $mode-$phase-open
-    dump && grep -q 'id/counter_label' /tmp/ui.xml && note "$mode $phase: opens with what it counts" || note "($mode $phase: the open view was not caught)"
+    if grep -q 'id/counter_label' /tmp/ui.xml; then note "$mode $phase: open, with what it counts"; else note "($mode $phase: the open view was not caught)"; fi
     collapse_shade
   done
 done

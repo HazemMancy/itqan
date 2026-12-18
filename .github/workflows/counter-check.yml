@@ -1,6 +1,6 @@
 name: Counter check
 
-# The prayer counter notification on many Android versions (8 to 17): it must look the same on each, with Itqan's own
+# The prayer counter notification on many Android versions (8 to 16): it must look the same on each, with Itqan's own
 # layout, a red box with one minus before the adhan and a green box with a plus after it. The screenshots go to the
 # "ci-screens" prerelease, named counter-api<level>-….
 
@@ -47,8 +47,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 28, 30, 31, 33, 34, 35, 36, 37]
-    continue-on-error: ${{ matrix.api == 37 }}
+        # 37 (Android 17) has no emulator image on GitHub's runners yet.
+        api: [26, 28, 30, 31, 33, 34, 35, 36]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
