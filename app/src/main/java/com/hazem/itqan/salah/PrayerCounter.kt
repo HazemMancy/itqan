@@ -27,18 +27,28 @@ import java.time.Instant
  * single alarm as the reminders ([Events.counterNow], [SalahAlarms]).
  */
 object PrayerCounter {
-    const val CHANNEL = "prayer_counter"
+    /**
+     * From 1.9.8 the counter vibrates once, briefly, when it first shows, and stays in the shade with no pop-up and no
+     * sound. A channel's sound and vibration can't change once it's made, so this is a new channel; the old silent one
+     * ([OLD_CHANNEL]) is removed.
+     */
+    const val CHANNEL = "prayer_counter_v2"
+    private const val OLD_CHANNEL = "prayer_counter"
     const val ACTION_HIDE = "com.hazem.itqan.COUNTER_HIDE"
     private const val ID = 130
     private const val PREFS = "prayer_counter"
 
     fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(OLD_CHANNEL) != null) nm.deleteNotificationChannel(OLD_CHANNEL)
+        nm.createNotificationChannel(
+            // Default importance: in the shade and on the lock screen, never popping up over the screen.
             NotificationChannel(CHANNEL, context.getString(R.string.channel_counter), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.channel_counter_desc)
                 setSound(null, null)
-                enableVibration(false)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 300)
                 setShowBadge(false)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             },
@@ -72,8 +82,8 @@ object PrayerCounter {
             .setContentText(line1)
             .setContentIntent(SalahAlarms.openIntent(context, "salah", 131))
             .setOngoing(true)
+            // It vibrates when it first shows; turning round at the adhan and later refreshes are quiet.
             .setOnlyAlertOnce(true)
-            .setSilent(true)
             .setShowWhen(true)
             .setWhen(at.toEpochMilli())
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

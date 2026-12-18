@@ -92,12 +92,16 @@ class SalahTest {
         assertTrue(hanafi[Salah.ASR].isAfter(base[Salah.ASR].plusSeconds(20 * 60)))
     }
 
-    private val cairo = SalahSettings(lat = 30.0444, lon = 31.2357, place = "القاهرة", country = "EG", cityTz = "Africa/Cairo")
+    // Every reminder off, so each test turns on only what it checks (from 1.9.8 three are on by default).
+    private val cairo = SalahSettings(
+        lat = 30.0444, lon = 31.2357, place = "القاهرة", country = "EG", cityTz = "Africa/Cairo",
+        prayerAlerts = false, countdown = false, dhikr = false,
+    )
     private val noon = ZonedDateTime.of(2026, 12, 14, 12, 0, 0, 0, ZoneId.of("Africa/Cairo")).toInstant()
 
     @Test fun nothingOnMeansNoAlarm() {
         assertTrue(Events.upcoming(cairo, noon, widget = false, localZone = cairoZone).isEmpty())
-        assertTrue(Events.upcoming(SalahSettings(), noon, widget = false, localZone = cairoZone).isEmpty())
+        assertTrue(Events.upcoming(SalahSettings(dhikr = false), noon, widget = false, localZone = cairoZone).isEmpty())
     }
 
     @Test fun remindersPerDay() {
@@ -106,7 +110,7 @@ class SalahTest {
         }
         assertEquals(5, day(cairo.copy(prayerAlerts = true), false))
         assertEquals(3, day(cairo.copy(prayerAlerts = true, alertPrayers = setOf(0, 2, 4)), false))
-        val all = cairo.copy(prayerAlerts = true, afterPrayer = true, morningEvening = true, sleep = true, dhikr = true, wird = true)
+        val all = cairo.copy(prayerAlerts = true, afterPrayer = true, morningEvening = true, sleep = true, dhikr = true, dhikrMinutes = 180, wird = true)
         // 5 prayers, 5 after-prayer, morning, evening, sleep, wird, and a dhikr every 3 hours from 8:00 to 22:00 (8, 11, 14, 17, 20).
         assertEquals(19, day(all, false))
         // The widget alone: its refresh at each of the six times and at midnight.
@@ -152,7 +156,7 @@ class SalahTest {
 
     @Test fun prayerCounter() {
         val at = { h: Int, m: Int -> ZonedDateTime.of(2026, 12, 14, h, m, 0, 0, cairoZone).toInstant() }
-        assertEquals(null, Events.counterNow(cairo, noon)) // off by default
+        assertEquals(null, Events.counterNow(cairo, noon)) // off
         val on = cairo.copy(countdown = true)
         // Dhuhr 11:51, Asr 14:38: at noon Dhuhr counts up, at 14:20 Asr counts down, at 13:00 nothing shows.
         Events.counterNow(on, noon)!!.let { (p, t, up) -> assertEquals(1, p); near("11:51", hm(t, cairoZone)); assertTrue(up) }
@@ -221,7 +225,15 @@ class SalahTest {
         listOf(Adhkar.MORNING, Adhkar.EVENING, Adhkar.SLEEP, Adhkar.WAKING, Adhkar.AFTER_PRAYER).forEach { id ->
             assertNotNull(id, chapters.firstOrNull { it.id == id })
         }
-        assertTrue(Adhkar.SHORT.all { (t, r) -> t.isNotBlank() && r.isNotBlank() })
+        // The dhikr reminder: the seven adhkar chosen for 1.9.8, word for word once the tashkeel is taken off.
+        val plain = Adhkar.REMINDERS.map { it.replace(Regex("[\u064B-\u0652\u0670]"), "") }
+        assertEquals(
+            listOf(
+                "الله أكبر", "لا إله إلا الله", "الحمد لله", "سبحان الله", "سبحان الله وبحمده، سبحان الله العظيم",
+                "لا حول ولا قوة إلا بالله", "اللهم صل وسلم وبارك على نبينا محمد",
+            ),
+            plain,
+        )
     }
 
     @Test fun citiesAsset() {
@@ -236,5 +248,41 @@ class SalahTest {
         assertEquals("Cairo", Cities.search(all, "cairo").first().name)
         assertEquals("Alexandria", Cities.search(all, "اسكندريه").first().name)
         assertEquals("Makkah", Cities.search(all, "مكه").first().name)
+    }
+
+    @Test fun notificationsOnFrom198() {
+        // A new install: the prayer alert, the counter and the dhikr reminder are on; the others are off.
+        val fresh = SalahSettings()
+        assertTrue(fresh.prayerAlerts && fresh.countdown && fresh.dhikr)
+        assertTrue(!fresh.afterPrayer && !fresh.morningEvening && !fresh.sleep && !fresh.wird)
+        assertEquals(60, fresh.dhikrMinutes)
+        // Settings saved by 1.9.7 with all three off, no prayer chosen for the alert, and a 3-hour dhikr: all three
+        // come on once, with the five prayers; the other choices stay as they were.
+        val old = org.json.JSONObject(
+            """{"lat":30.0444,"lon":31.2357,"prayerAlerts":false,"alertPrayers":[],"countdown":false,"countdownPrayers":[5],""" +
+                """"dhikr":false,"dhikrHours":3,"sleep":true,"countdownBefore":20}""",
+        )
+        val up = Store.decodeSalah(old)
+        assertTrue(up.prayerAlerts && up.countdown && up.dhikr && up.sleep)
+        assertEquals(setOf(0, 1, 2, 3, 4), up.alertPrayers)
+        assertEquals(setOf(0, 1, 2, 3, 4, 5), up.countdownPrayers)
+        assertEquals(20, up.countdownBefore)
+        assertEquals(60, up.dhikrMinutes) // the reminder was off, so the new default
+        // A reader who had the dhikr on every 3 hours keeps that.
+        assertEquals(180, Store.decodeSalah(org.json.JSONObject("""{"dhikr":true,"dhikrHours":3}""")).dhikrMinutes)
+        // Once saved by 1.9.8, a reminder the reader turns off stays off.
+        val off = up.copy(prayerAlerts = false, countdown = false, dhikr = false, dhikrMinutes = 30)
+        assertEquals(off, Store.decodeSalah(Store.encodeSalah(off)))
+        // Only the offered gaps are kept.
+        assertEquals(30, Store.decodeSalah(org.json.JSONObject("""{"notifOn198":true,"dhikrMinutes":5}""")).dhikrMinutes)
+    }
+
+    @Test fun dhikrEveryHalfHour() {
+        val s = cairo.copy(dhikr = true, dhikrMinutes = 30)
+        val morning = ZonedDateTime.of(2026, 12, 14, 7, 0, 0, 0, cairoZone).toInstant()
+        val today = Events.upcoming(s, morning, false, cairoZone).filter { it.at.isBefore(morning.plus(Duration.ofHours(17))) }
+        // 8:00, 8:30 ... 22:00: 29 a day, none after 22:00.
+        assertEquals(29, today.count { it.kind == EventKind.DHIKR })
+        assertEquals(LocalTime.of(22, 0), today.last { it.kind == EventKind.DHIKR }.at.atZone(cairoZone).toLocalTime())
     }
 }

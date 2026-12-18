@@ -190,8 +190,19 @@ if tap "Set place"; then
     xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml Cairo 2) && adb shell input tap $xy && sleep 2 || note "WRONG: Cairo not in the city search"
     if has_text '30.0626, 31.2497'; then note "Cairo picked from the list: 30.0626, 31.2497"; else note "WRONG: picking Cairo didn't set its place"; salah_bad=1; fi
   fi
-  # Every reminder on (the notification permission is already granted, so no dialog).
-  for label in "Alert at each prayer time" "Prayer counter in notifications" "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep" "A short dhikr through the day" "Wird reminder after Fajr"; do
+  # 1.9.8: the prayer alert, the counter and the dhikr reminder are on from the start; the other reminders are then
+  # turned on too (the notification permission is already granted, so no dialog).
+  for label in "Alert at each prayer time" "Prayer counter in notifications" "A dhikr reminder through the day"; do
+    st=""
+    for i in 1 2 3 4; do
+      dump; st=$(python3 .github/scripts/switch_state.py /tmp/ui.xml "$label") && break; st=""
+      swipe 50 75 50 45; sleep 1
+    done
+    if [ "$st" = on ]; then note "on from the start: $label"
+    else note "WRONG: not on from the start (${st:-no switch}): $label"; salah_bad=1; fi
+  done
+  swipe 50 30 50 85; sleep 1; swipe 50 30 50 85; sleep 1
+  for label in "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep" "Wird reminder after Fajr"; do
     ok=0
     for i in 1 2 3; do
       dump
@@ -338,9 +349,20 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
     read -r n_alarms next_ms < <(salah_alarms)
     [ "${next_ms:-0}" -gt 0 ] || break
     adb shell date "$(date -u -d @$((next_ms / 1000 + 20)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1
-    sleep 10
+    # A pop-up (the adhan or the dhikr) shows over the screen for a few seconds.
+    sleep 3; salah_shot en-headsup-$round
+    sleep 7
     adb shell dumpsys notification --noredact | tr -d '\r' | grep -A40 "pkg=$PKG" | grep -E "android.title=|android.text=|channel=" | sort -u | head -n 12 | while IFS= read -r l; do note "notification $round: $(echo "$l" | sed 's/^ *//')"; done
   done
+  # 1.9.8 channels: the counter in the shade with one vibration (importance 3, no pop-up), the adhan and the dhikr as
+  # pop-ups (importance 4), and the old silent counter channel gone.
+  adb shell dumpsys notification --noredact | tr -d '\r' > /tmp/notif.txt
+  chan() { grep -o "mId='$1'[^}]*" /tmp/notif.txt | head -n 1; }
+  for c in prayer prayer_counter_v2 dhikr_popup; do note "channel $c: $(chan $c | grep -o "mImportance=[0-9]*\|mVibrationEnabled=[a-z]*\|mSound=[^,]*" | tr '\n' ' ')"; done
+  chan prayer_counter_v2 | grep -q "mImportance=3" && chan prayer_counter_v2 | grep -q "mVibrationEnabled=true" || { note "WRONG: the counter channel is not shade-only with vibration"; salah_bad=1; }
+  chan dhikr_popup | grep -q "mImportance=4" || { note "WRONG: the dhikr channel does not pop up"; salah_bad=1; }
+  chan prayer | grep -q "mImportance=4" || { note "WRONG: the prayer channel does not pop up"; salah_bad=1; }
+  if grep -o "mId='prayer_counter'[^}]*" /tmp/notif.txt | grep -qv "mDeleted=true"; then note "WRONG: the old counter channel is still there"; salah_bad=1; fi
   adb shell cmd statusbar expand-notifications; sleep 2
   salah_shot en-notifications
   adb shell cmd statusbar collapse; sleep 1

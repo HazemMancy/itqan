@@ -108,6 +108,8 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            CrashCard()
+
             // Language
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleSmall)
@@ -855,5 +857,33 @@ private fun BackupCard(store: Store) {
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
         )
+    }
+}
+
+/**
+ * When Itqan stopped, or a reminder ran into an error, the report kept on the phone ([com.hazem.itqan.CrashLog]): the
+ * reader can share it, by their own choice of app, or delete it. Nothing is sent by itself.
+ */
+@Composable
+private fun CrashCard() {
+    val context = LocalContext.current
+    var report by remember { mutableStateOf(com.hazem.itqan.CrashLog.read(context)) }
+    val text = report ?: return
+    ItqanCard(padding = 16.dp) {
+        Text(stringResource(R.string.crash_title), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.crash_text), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_SUBJECT, "Itqan crash report")
+                    .putExtra(android.content.Intent.EXTRA_TEXT, text)
+                runCatching { context.startActivity(android.content.Intent.createChooser(send, null)) }
+            }) { Text(stringResource(R.string.crash_share), color = Palette.GreenText) }
+            TextButton(onClick = { com.hazem.itqan.CrashLog.clear(context); report = null }) {
+                Text(stringResource(R.string.crash_delete), color = Palette.Muted)
+            }
+        }
     }
 }

@@ -465,7 +465,7 @@
     <string name="salah_reminders">Reminders (all off until you turn them on)</string>
     <string name="salah_needs_place">Set your place first</string>
     <string name="salah_prayer_alerts">Alert at each prayer time</string>
-    <string name="salah_prayer_alerts_sub">A notification at the adhan, with the sound you choose for each prayer</string>
+    <string name="salah_prayer_alerts_sub">A pop-up at the adhan, with the sound you choose for each prayer</string>
     <string name="salah_after_prayer">Adhkar after the prayer</string>
     <string name="salah_after_prayer_sub">A reminder of the adhkar after each prayer</string>
     <string name="salah_after_minutes">Minutes after the adhan</string>
@@ -474,9 +474,8 @@
     <string name="salah_sleep">Adhkar before sleep</string>
     <string name="salah_sleep_sub">Every day at %1$s</string>
     <string name="salah_sleep_time">Change time</string>
-    <string name="salah_dhikr">A short dhikr through the day</string>
-    <string name="salah_dhikr_sub">A dhikr from Hisn al-Muslim with its reference, from 8 am to 10 pm</string>
-    <string name="salah_dhikr_hours">Every (hours)</string>
+    <string name="salah_dhikr">A dhikr reminder through the day</string>
+    <string name="salah_dhikr_sub">A short dhikr in a silent pop-up, from 8 am to 10 pm</string>
     <string name="salah_wird">Wird reminder after Fajr</string>
     <string name="salah_wird_sub">Today\'s wird after the Fajr prayer</string>
     <string name="salah_wird_minutes">Minutes after Fajr</string>
@@ -515,7 +514,6 @@
     <string name="notif_evening_text">Tap to read the evening adhkar</string>
     <string name="notif_sleep_title">Adhkar before sleep</string>
     <string name="notif_sleep_text">Tap to read the adhkar before sleep</string>
-    <string name="notif_dhikr_title">Dhikr</string>
     <string name="notif_wird_title">Today\'s wird</string>
     <string name="notif_wird_text">%1$s. Tap to recite</string>
     <string name="notif_wird_text_plain">Tap to start today\'s wird</string>
@@ -840,7 +838,7 @@
     <string name="sound_when_silent">Play even when the phone is silent</string>
     <string name="sound_when_silent_sub">When this is off: on vibrate the phone only vibrates, and on silent or Do Not Disturb the alert shows without sound</string>
     <string name="counter_setting">Prayer counter in notifications</string>
-    <string name="counter_setting_sub">Counts down before the prayer, then up after the adhan, in the notification shade and on the lock screen</string>
+    <string name="counter_setting_sub">Counts down before the prayer, then up after the adhan, in the notification shade and on the lock screen, with one light vibration when it starts and no sound or pop-up</string>
     <string name="counter_before">Starts before the adhan (minutes)</string>
     <string name="counter_after">Keeps going after the adhan (minutes)</string>
     <string name="counter_title">%1$s, %2$s</string>
@@ -856,7 +854,7 @@
     <string name="counter_label_before">until the adhan</string>
     <string name="counter_label_after">since the adhan</string>
     <string name="channel_counter">Prayer counter</string>
-    <string name="channel_counter_desc">The count before and after each prayer, without sound</string>
+    <string name="channel_counter_desc">The count before and after each prayer, with one light vibration when it starts and no sound</string>
     <string name="channel_prayer_adhan">Adhan</string>
     <string name="channel_prayer_adhan_desc">The adhan\'s notification while it plays, with a Stop button</string>
     <string name="channel_prayer_vibrate">Prayer times (vibrate)</string>
@@ -928,4 +926,19 @@
     <string name="adhkar_tab_title">Adhkar and du\'a</string>
     <string name="adhkar_quran_duas">Du\'as from the Quran</string>
     <string name="adhkar_sunnah_duas">Du\'as from the authentic Sunnah</string>
+    <!-- 1.9.8: notifications -->
+    <string name="channel_dhikr">Dhikr reminder</string>
+    <string name="channel_dhikr_desc">A short dhikr in a pop-up, with no sound or vibration</string>
+    <string name="notif_dhikr_text">Tap to open the tasbih counter</string>
+    <string name="salah_dhikr_every">Every</string>
+    <string name="dhikr_every_30">30 min</string>
+    <string name="dhikr_every_60">1 hour</string>
+    <string name="dhikr_every_120">2 hours</string>
+    <string name="dhikr_every_180">3 hours</string>
+    <string name="dhikr_every_240">4 hours</string>
+    <string name="dhikr_every_360">6 hours</string>
+    <string name="crash_title">Itqan stopped once because of an error</string>
+    <string name="crash_text">A report of the last error is kept on your phone only and is never sent by itself. Share it with the developer so it can be fixed, or delete it.</string>
+    <string name="crash_share">Share the report</string>
+    <string name="crash_delete">Delete it</string>
 </resources>

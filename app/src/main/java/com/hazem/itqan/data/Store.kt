@@ -103,8 +103,11 @@ data class SalahSettings(
     val hanafi: Boolean = false,
     /** Minutes added to each prayer's time (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha), to match the local mosque. */
     val adjust: List<Int> = List(6) { 0 },
-    /** A notification at each of the five prayers' times, for the prayers in [alertPrayers] (0 Fajr .. 4 Isha). */
-    val prayerAlerts: Boolean = false,
+    /**
+     * A notification at each of the five prayers' times, for the prayers in [alertPrayers] (0 Fajr .. 4 Isha). On from
+     * 1.9.8, with [countdown] and [dhikr]; see [NOTIF_ON_198].
+     */
+    val prayerAlerts: Boolean = true,
     val alertPrayers: Set<Int> = setOf(0, 1, 2, 3, 4),
     /**
      * What each prayer's alert sounds like (0 Fajr .. 4 Isha): "default" (Android's notification sound), "adhan:<id>" (an
@@ -119,7 +122,7 @@ data class SalahSettings(
      * [countdownPrayers] (0..4 the five prayers, 5 sunrise), counting down to the adhan (or sunrise), then counting up for
      * [countdownAfter] minutes after it.
      */
-    val countdown: Boolean = false,
+    val countdown: Boolean = true,
     val countdownPrayers: Set<Int> = setOf(0, 1, 2, 3, 4),
     val countdownBefore: Int = 30,
     val countdownAfter: Int = 30,
@@ -142,9 +145,9 @@ data class SalahSettings(
     val sleep: Boolean = false,
     val sleepHour: Int = 22,
     val sleepMinute: Int = 30,
-    /** A short dhikr shown every [dhikrHours] hours between 8:00 and 22:00. */
-    val dhikr: Boolean = false,
-    val dhikrHours: Int = 3,
+    /** A short dhikr ([com.hazem.itqan.adhkar.Adhkar.REMINDERS]) every [dhikrMinutes] minutes between 8:00 and 22:00. */
+    val dhikr: Boolean = true,
+    val dhikrMinutes: Int = DHIKR_MINUTES_DEFAULT,
     /** Today's wird, [wirdMinutes] after Fajr. */
     val wird: Boolean = false,
     val wirdMinutes: Int = 45,
@@ -154,6 +157,16 @@ const val SOUND_DEFAULT = "default"
 const val SOUND_SOFT = "soft"
 const val SOUND_VIBRATE = "vibrate"
 const val SOUND_SILENT = "silent"
+
+/** Written with the prayer settings from 1.9.8; settings without it get the three reminders turned on once. */
+internal const val NOTIF_ON_198 = "notifOn198"
+
+/** The gaps the reader can pick between dhikr reminders, in minutes. */
+val DHIKR_MINUTES_CHOICES = listOf(30, 60, 120, 180, 240, 360)
+const val DHIKR_MINUTES_DEFAULT = 60
+
+/** The nearest of [DHIKR_MINUTES_CHOICES] to [minutes]. */
+fun dhikrChoice(minutes: Int): Int = DHIKR_MINUTES_CHOICES.minBy { kotlin.math.abs(it - minutes) }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -331,13 +344,20 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("sleepHour", s.sleepHour)
             put("sleepMinute", s.sleepMinute)
             put("dhikr", s.dhikr)
-            put("dhikrHours", s.dhikrHours)
+            put("dhikrMinutes", s.dhikrMinutes)
+            put(NOTIF_ON_198, true)
             put("wird", s.wird)
             put("wirdMinutes", s.wirdMinutes)
         }
 
         fun decodeSalah(o: JSONObject): SalahSettings {
             fun ints(name: String): List<Int>? = o.optJSONArray(name)?.let { a -> List(a.length()) { a.optInt(it) } }
+            // Settings saved before 1.9.8 lack the mark: the prayer alerts, the counter and the dhikr reminder come on once
+            // for everyone, even where one was off. From then on the reader's own choice is kept.
+            val turnOn = !o.has(NOTIF_ON_198)
+            val alertPrayers = ints("alertPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4)
+            // 0..4 the five prayers, 5 sunrise (com.hazem.itqan.salah.Salah.SUNRISE_CHOICE).
+            val countdownPrayers = ints("countdownPrayers")?.filter { it in 0..5 }?.toSet() ?: setOf(0, 1, 2, 3, 4)
             return SalahSettings(
                 lat = if (o.has("lat")) o.optDouble("lat").takeIf { !it.isNaN() } else null,
                 lon = if (o.has("lon")) o.optDouble("lon").takeIf { !it.isNaN() } else null,
@@ -350,14 +370,13 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 method = if (o.isNull("method")) null else o.optString("method").ifBlank { null },
                 hanafi = o.optBoolean("hanafi", false),
                 adjust = ints("adjust")?.takeIf { it.size == 6 }?.map { it.coerceIn(-30, 30) } ?: List(6) { 0 },
-                prayerAlerts = o.optBoolean("prayerAlerts", false),
-                alertPrayers = ints("alertPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4),
+                prayerAlerts = turnOn || o.optBoolean("prayerAlerts", true),
+                alertPrayers = if (turnOn && alertPrayers.isEmpty()) setOf(0, 1, 2, 3, 4) else alertPrayers,
                 sounds = o.optJSONArray("sounds")?.let { a -> List(5) { a.optString(it, SOUND_DEFAULT).ifBlank { SOUND_DEFAULT } } }
                     ?: List(5) { SOUND_DEFAULT },
                 adhanWhenSilent = o.optBoolean("adhanWhenSilent", false),
-                countdown = o.optBoolean("countdown", false),
-                // 0..4 the five prayers, 5 sunrise (com.hazem.itqan.salah.Salah.SUNRISE_CHOICE).
-                countdownPrayers = ints("countdownPrayers")?.filter { it in 0..5 }?.toSet() ?: setOf(0, 1, 2, 3, 4),
+                countdown = turnOn || o.optBoolean("countdown", true),
+                countdownPrayers = if (turnOn && countdownPrayers.none { it in 0..4 }) countdownPrayers + setOf(0, 1, 2, 3, 4) else countdownPrayers,
                 countdownBefore = o.optInt("countdownBefore", 30).coerceIn(5, 120),
                 countdownAfter = o.optInt("countdownAfter", 30).coerceIn(0, 120),
                 sunriseSound = o.optString("sunriseSound", SOUND_VIBRATE).takeIf { it in setOf(SOUND_VIBRATE, SOUND_SOFT, SOUND_SILENT) } ?: SOUND_VIBRATE,
@@ -369,8 +388,13 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 sleep = o.optBoolean("sleep", false),
                 sleepHour = o.optInt("sleepHour", 22).coerceIn(0, 23),
                 sleepMinute = o.optInt("sleepMinute", 30).coerceIn(0, 59),
-                dhikr = o.optBoolean("dhikr", false),
-                dhikrHours = o.optInt("dhikrHours", 3).coerceIn(1, 6),
+                dhikr = turnOn || o.optBoolean("dhikr", true),
+                dhikrMinutes = when {
+                    o.has("dhikrMinutes") -> dhikrChoice(o.optInt("dhikrMinutes", DHIKR_MINUTES_DEFAULT))
+                    // Before 1.9.8 the gap was in hours; a reader who had the reminder on keeps theirs.
+                    o.optBoolean("dhikr", false) && o.has("dhikrHours") -> dhikrChoice(o.optInt("dhikrHours", 1).coerceIn(1, 6) * 60)
+                    else -> DHIKR_MINUTES_DEFAULT
+                },
                 wird = o.optBoolean("wird", false),
                 wirdMinutes = o.optInt("wirdMinutes", 45).coerceIn(0, 120),
             )

@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.hazem.itqan.CrashLog
 import com.hazem.itqan.MainActivity
 import com.hazem.itqan.R
 import com.hazem.itqan.adhkar.Adhkar
@@ -41,6 +42,8 @@ object SalahAlarms {
     const val CHANNEL_PRAYER_VIBRATE = "prayer_vibrate"
     const val CHANNEL_PRAYER_SILENT = "prayer_silent"
     const val CHANNEL_ADHKAR = "adhkar"
+    /** The dhikr reminder through the day: it pops up on the screen, with no sound and no vibration. */
+    const val CHANNEL_DHIKR = "dhikr_popup"
     /** The sunrise alert with Itqan's own soft chime (res/raw/sunrise_chime.ogg, made by tools/sounds). */
     const val CHANNEL_SUNRISE_SOFT = "sunrise_soft"
     const val ACTION_FIRE = "com.hazem.itqan.SALAH_ALARM"
@@ -95,6 +98,15 @@ object SalahAlarms {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ADHKAR, context.getString(R.string.channel_adhkar), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.channel_adhkar_desc)
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_DHIKR, context.getString(R.string.channel_dhikr), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(R.string.channel_dhikr_desc)
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             },
         )
     }
@@ -202,11 +214,8 @@ object SalahAlarms {
             EventKind.EVENING -> Quint(CHANNEL_ADHKAR, 121, context.getString(R.string.notif_evening_title), context.getString(R.string.notif_evening_text), "adhkar:${Adhkar.EVENING}")
             EventKind.SLEEP -> Quint(CHANNEL_ADHKAR, 122, context.getString(R.string.notif_sleep_title), context.getString(R.string.notif_sleep_text), "adhkar:${Adhkar.SLEEP}")
             EventKind.DHIKR -> {
-                val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                val n = prefs.getInt("dhikrIndex", 0)
-                prefs.edit().putInt("dhikrIndex", n + 1).apply()
-                val (dhikr, ref) = Adhkar.SHORT[n % Adhkar.SHORT.size]
-                Quint(CHANNEL_ADHKAR, 123, context.getString(R.string.notif_dhikr_title), "$dhikr\n($ref)", "tasbih")
+                dhikr(context, e.at)
+                return
             }
             EventKind.WIRD -> Quint(
                 CHANNEL_ADHKAR, 124, context.getString(R.string.notif_wird_title),
@@ -306,6 +315,36 @@ object SalahAlarms {
         NotificationManagerCompat.from(context).notify(id, n)
     }
 
+    /**
+     * The dhikr reminder: one of [Adhkar.REMINDERS], each time the next, as a pop-up with no sound and no vibration that
+     * goes away by itself after a while. Tapping it opens the tasbih counter.
+     */
+    private fun dhikr(context: Context, at: Instant) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val n = prefs.getInt("dhikrIndex", 0).coerceAtLeast(0)
+        prefs.edit().putInt("dhikrIndex", n + 1).apply()
+        val text = Adhkar.REMINDERS[n % Adhkar.REMINDERS.size]
+        val minutes = Store.get(context).current.settings.salah.dhikrMinutes.toLong()
+        val n2 = NotificationCompat.Builder(context, CHANNEL_DHIKR)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(text)
+            .setContentText(context.getString(R.string.notif_dhikr_text))
+            .setContentIntent(openIntent(context, "tasbih", DHIKR_ID))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setWhen(at.toEpochMilli())
+            .setShowWhen(true)
+            .setAutoCancel(true)
+            // Gone before the next one comes.
+            .setTimeoutAfter((minutes * 60_000L - 60_000L).coerceIn(10 * 60_000L, 2 * 3_600_000L))
+            .build()
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(DHIKR_ID, n2)
+    }
+
+    private const val DHIKR_ID = 123
+
     private data class Quint(val channel: String, val id: Int, val title: String, val text: String, val open: String)
 }
 
@@ -324,6 +363,10 @@ class SalahAlarmReceiver : BroadcastReceiver() {
                 com.hazem.itqan.data.HijriMonths.refresh(context.applicationContext) {
                     com.hazem.itqan.widget.SalahWidget.update(context.applicationContext)
                 }
+            } catch (t: Throwable) {
+                // A reminder that fails must never stop the app: it is noted, and the next alarm is set as usual.
+                CrashLog.note(context, t)
+                runCatching { SalahAlarms.schedule(context.applicationContext) }
             } finally {
                 done.finish()
             }
@@ -344,6 +387,10 @@ class SalahRescheduleReceiver : BroadcastReceiver() {
                 com.hazem.itqan.data.HijriMonths.refresh(context.applicationContext) {
                     com.hazem.itqan.widget.SalahWidget.update(context.applicationContext)
                 }
+            } catch (t: Throwable) {
+                // A reminder that fails must never stop the app: it is noted, and the next alarm is set as usual.
+                CrashLog.note(context, t)
+                runCatching { SalahAlarms.schedule(context.applicationContext) }
             } finally {
                 done.finish()
             }

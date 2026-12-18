@@ -1,6 +1,7 @@
 package com.hazem.itqan.salah
 
 import com.hazem.itqan.data.SalahSettings
+import com.hazem.itqan.data.DHIKR_MINUTES_CHOICES
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -80,7 +81,7 @@ object Events {
                 var t = DHIKR_FROM
                 while (!t.isAfter(DHIKR_UNTIL)) {
                     out += SalahEvent(date.atTime(t).atZone(localZone).toInstant(), EventKind.DHIKR)
-                    t = t.plusHours(s.dhikrHours.toLong())
+                    t = t.plusMinutes(s.dhikrMinutes.coerceAtLeast(DHIKR_MINUTES_CHOICES.first()).toLong())
                     if (t == LocalTime.MIDNIGHT || t.isBefore(DHIKR_FROM)) break
                 }
             }
