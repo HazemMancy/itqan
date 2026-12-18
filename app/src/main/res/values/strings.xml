@@ -141,14 +141,14 @@
     <string name="harakat_downloading">جارٍ تنزيل نموذج التشكيل… %1$s٪</string>
     <string name="harakat_failed">تعذّر تنزيل نموذج التشكيل. تأكد من الاتصال وحاول مرة أخرى.</string>
     <string name="harakat_retry">إعادة المحاولة</string>
-    <string name="harakat_notice_title">فحص التشكيل بنموذج إتقان</string>
-    <string name="harakat_notice_intro">صار فحص التشكيل يعمل بنموذج إتقان، وهو نموذج تعلّم من «المعلّم القرآني»، وشرطه أن تقرأ هذا التنبيه قبل استعماله:</string>
+    <string name="harakat_notice_title">فحص التشكيل بنموذج Itqan</string>
+    <string name="harakat_notice_intro">صار فحص التشكيل يعمل بنموذج Itqan، وهو نموذج إتقان الخاص، تعلّم من «المعلّم القرآني»، وشرطه أن تقرأ هذا التنبيه قبل استعماله:</string>
     <string name="harakat_notice_ok">فهمت</string>
     <string name="harakat_notice_previous">استعمل النموذج السابق</string>
     <string name="harakat_model_title">نموذج فحص التشكيل</string>
-    <string name="harakat_model_itqan">نموذج إتقان</string>
+    <string name="harakat_model_itqan">Itqan</string>
     <string name="harakat_model_previous">النموذج السابق</string>
-    <string name="harakat_model_note">نموذج إتقان أدق في التلاوة الواضحة ومع الضجيج، والسابق أدق قليلًا في الصوت الضعيف كصوت الهاتف. يُنزَّل النموذج المختار ويُحذف الآخر.</string>
+    <string name="harakat_model_note">نموذج Itqan أدق في التلاوة الواضحة ومع الضجيج، والسابق أدق قليلًا في الصوت الضعيف كصوت الهاتف. يُنزَّل النموذج المختار ويُحذف الآخر.</string>
     <string name="harakat_ready">نموذج التشكيل جاهز على الهاتف.</string>
     <string name="harakat_missing">سيُنزَّل نموذج التشكيل عند الاتصال بالإنترنت.</string>
     <string name="settings_privacy">التعرّف على تلاوتك يتم على هاتفك، ولا يُرسل صوتك إلى أي مكان.</string>
@@ -763,6 +763,7 @@
     <string name="dl_mushaf">صفحات المصحف (مجمع الملك فهد)</string>
     <string name="dl_engine">نموذج التعرف على التلاوة</string>
     <string name="dl_harakat">نموذج التشكيل (الفحص السريع)</string>
+    <string name="dl_harakat_itqan">نموذج التشكيل Itqan (الفحص السريع)</string>
     <string name="dl_accurate">نموذج الفحص الدقيق (المعلم القرآني)</string>
     <string name="dl_hadith">كتب الحديث: الصحيحان والسنن والموطأ والأربعينات</string>
     <string name="dl_size">%1$s ميجابايت</string>

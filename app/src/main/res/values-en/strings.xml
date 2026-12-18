@@ -134,14 +134,14 @@
     <string name="settings_harakat_sub">After each ayah, the harakat are checked on the phone, and a wrong haraka counts as a mistake with the same alert. The model downloads the first time (about %1$s MB).</string>
     <string name="harakat_downloading">Downloading the harakat model… %1$s%%</string>
     <string name="harakat_failed">The harakat model couldn\'t be downloaded. Check the connection and try again.</string>
-    <string name="harakat_notice_title">The tashkeel check with Itqan\'s model</string>
-    <string name="harakat_notice_intro">The tashkeel check now uses Itqan\'s model, which learned from the Quranic Teacher (Quran Muaalem), whose terms ask you to read this notice before using it:</string>
+    <string name="harakat_notice_title">The tashkeel check with the Itqan model</string>
+    <string name="harakat_notice_intro">The tashkeel check now uses Itqan, Itqan\'s own model, which learned from the Quranic Teacher (Quran Muaalem), whose terms ask you to read this notice before using it:</string>
     <string name="harakat_notice_ok">I understand</string>
     <string name="harakat_notice_previous">Use the previous model</string>
     <string name="harakat_model_title">Tashkeel check model</string>
-    <string name="harakat_model_itqan">Itqan\'s model</string>
+    <string name="harakat_model_itqan">Itqan</string>
     <string name="harakat_model_previous">The previous model</string>
-    <string name="harakat_model_note">Itqan\'s model is more accurate on clear recitation and with noise; the previous one is slightly more accurate on weak, phone-like audio. The chosen model downloads and the other is removed.</string>
+    <string name="harakat_model_note">The Itqan model is more accurate on clear recitation and with noise; the previous one is slightly more accurate on weak, phone-like audio. The chosen model downloads and the other is removed.</string>
     <string name="harakat_retry">Try again</string>
     <string name="harakat_ready">The harakat model is ready on the phone.</string>
     <string name="harakat_missing">The harakat model will download when you\'re online.</string>
@@ -744,6 +744,7 @@
     <string name="dl_mushaf">Mushaf pages (King Fahd Complex)</string>
     <string name="dl_engine">Recitation recognition model</string>
     <string name="dl_harakat">Tashkeel model (fast check)</string>
+    <string name="dl_harakat_itqan">Tashkeel model Itqan (fast check)</string>
     <string name="dl_accurate">Accurate check model (Quranic Teacher)</string>
     <string name="dl_hadith">Hadith books: the Sahihain, the Sunan, al-Muwatta and the forties</string>
     <string name="dl_size">%1$s MB</string>

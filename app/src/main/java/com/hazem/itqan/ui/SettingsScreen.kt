@@ -450,7 +450,7 @@ Tilawa v3 listener models, CC BY 4.0, loaded from this app's own copy on GitHub.
 ONNX Runtime by Microsoft, MIT License.
 
 Harakat check
-Itqan's model (the default since 1.9.8): the encoder of tarteel-ai/whisper-base-ar-quran (Apache 2.0) with a phoneme head, trained by Itqan (training/ in its repository) to reproduce Quran Muaalem (obadx/muaalem-model-v3_2, github.com/obadx/quran-muaalem, Copyright (c) 2025 obadx) on recordings of the tarteel-ai/everyayah dataset. A derivative of Quran Muaalem, shared under the same terms (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt), loaded from this app's own copy on GitHub.
+The Itqan model (Itqan's own, the default since 1.9.8): the encoder of tarteel-ai/whisper-base-ar-quran (Apache 2.0) with a phoneme head, trained by Itqan (training/ in its repository) to reproduce Quran Muaalem (obadx/muaalem-model-v3_2, github.com/obadx/quran-muaalem, Copyright (c) 2025 obadx) on recordings of the tarteel-ai/everyayah dataset. A derivative of Quran Muaalem, shared under the same terms (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt), loaded from this app's own copy on GitHub.
 The previous model, which can be chosen in Settings: HisnLabs Tajweed v2 (https://huggingface.co/HisnLabs/tajweed-v2), Apache License 2.0, loaded from this app's own copy on GitHub. Its base encoder is tarteel-ai/whisper-base-ar-quran (Apache 2.0) and its teacher labels come from Quran Muaalem. Versions up to 1.8.2 also offered Quran Muaalem itself (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt) as an optional accurate check.
 
 Mushaf pages
