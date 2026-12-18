@@ -69,9 +69,19 @@ for i in 1 2 3; do
   note "cold start $i: ${t} ms"
   sleep 3
 done
+# A new install opens in Arabic (Android 13+ keeps the choice as the app's own language).
+sleep 2
+shot ar-first-open
+first_lang=$(adb shell cmd locale get-app-locales $PKG 2>/dev/null | tr -d '\r')
+case "$first_lang" in
+  *"[ar"*) note "first opening in Arabic ($first_lang)";;
+  *) note "WRONG: first opening not in Arabic ($first_lang)"; hijri_bad=1;;
+esac
+# The checks below read English, so switch before the notice is read.
+adb shell cmd locale set-app-locales $PKG --locales en || true
+sleep 4
 # Itqan's tashkeel model needs the Quranic Teacher notice read before it is first used (its licence asks for that):
 # the notice shows on the first launch, and "I understand" starts the model's download.
-sleep 2
 dump
 if grep -q 'Quranic Teacher' /tmp/ui.xml; then
   shot en-harakat-notice
