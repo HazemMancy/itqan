@@ -2,7 +2,7 @@ name: Student model check
 
 # Compares the tashkeel models on real recitation (tools/student/eval.py): HisnLabs Tajweed v2 (current fast check),
 # Quran Muaalem int4 (current accurate check) and the distilled student from the "student-src-v1" prerelease, on
-# clean, noisy and phone-like audio, plus the second and third students (student-src-v2 and -v3, fed as the app feeds HisnLabs), and times them on ARM (closer to a phone) and x86. The reports go to the
+# clean, noisy and phone-like audio, plus the second, third and fourth students (student-src-v2, -v3 and -v4, fed as the app feeds HisnLabs), and times them on ARM (closer to a phone) and x86. The reports go to the
 # ci-screens release as student-eval-*.txt and student-speed-*.txt.
 
 on:
@@ -19,6 +19,7 @@ env:
   STUDENT_SHA256: 9520a7cf73eb7ce7ae82ff18ae4adc441e20ed948a2ff2293f852a0ec2f13fb6
   STUDENT2_SHA256: 56a6fed8f94e95d7a7eae3fc5b66f7d039a65f14aca16cd9aafa90dc797b27d4
   STUDENT3_SHA256: 54f3e829f8b01a39ecf104e58a8f046abc65fd89443c9b56604f7631e9a378bd
+  STUDENT4_SHA256: c63bef7d3566e61e474f181f2732ea74905d36c2515d9ed9fc1c6281ee549ea0
 
 jobs:
   accuracy:
@@ -49,6 +50,9 @@ jobs:
           curl -fsSL --retry 4 -o student3.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v3/itqan-student-v3.zip
           echo "$STUDENT3_SHA256  student3.zip" | sha256sum -c -
           mkdir -p student3 && unzip -q student3.zip -d student3
+          curl -fsSL --retry 4 -o student4.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v4/itqan-student-v4.zip
+          echo "$STUDENT4_SHA256  student4.zip" | sha256sum -c -
+          mkdir -p student4 && unzip -q student4.zip -d student4
           base=https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1
           curl -fsSL --retry 4 -o muaalem.onnx "$base/muaalem-int4-b128.onnx"
           curl -fsSL --retry 4 -o sums.txt "$base/SHA256SUMS.txt"
@@ -60,7 +64,7 @@ jobs:
       - name: Compare
         run: |
           python tools/student/eval.py --title "${{ matrix.variant }}:" \
-            --models muaalem=muaalem.onnx hisn=hisn.onnx student-int8=student/student-int8.onnx app-v2-int8=student2/student-int8.onnx app-v2-fp32=student2/student-fp32.onnx app-v3-int8=student3/student-int8.onnx app-v3-fp32=student3/student-fp32.onnx \
+            --models muaalem=muaalem.onnx hisn=hisn.onnx student-int8=student/student-int8.onnx app-v2-int8=student2/student-int8.onnx app-v2-fp32=student2/student-fp32.onnx app-v3-int8=student3/student-int8.onnx app-v3-fp32=student3/student-fp32.onnx app-v4-int8=student4/student-int8.onnx app-v4-fp32=student4/student-fp32.onnx \
             --vocab student/student-vocab.json --quran app/src/main/assets/quran/quran-uthmani.txt \
             --clips clips --list clips/list.txt --threads 4 --out student-eval-${{ matrix.variant }}.txt 2> err.txt || {
             tail -n 15 err.txt | while read -r line; do echo "::error title=${{ matrix.variant }}::$line"; done
@@ -105,6 +109,9 @@ jobs:
           curl -fsSL --retry 4 -o student3.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v3/itqan-student-v3.zip
           echo "$STUDENT3_SHA256  student3.zip" | sha256sum -c -
           mkdir -p student3 && unzip -q student3.zip -d student3
+          curl -fsSL --retry 4 -o student4.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v4/itqan-student-v4.zip
+          echo "$STUDENT4_SHA256  student4.zip" | sha256sum -c -
+          mkdir -p student4 && unzip -q student4.zip -d student4
           curl -fsSL --retry 4 -o muaalem.onnx https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1/muaalem-int4-b128.onnx
           curl -fsSL --retry 4 -o hisn.onnx https://github.com/HazemMancy/itqan/releases/download/resources-v1/tajweed-v2-int8.onnx
           mkdir -p clips
@@ -115,7 +122,7 @@ jobs:
       - name: Time
         run: |
           python tools/student/eval.py --speed --title "${{ matrix.os }}:" \
-            --models app-v2-int8=student2/student-int8.onnx app-v2-fp32=student2/student-fp32.onnx app-v3-int8=student3/student-int8.onnx app-v3-fp32=student3/student-fp32.onnx student-int8=student/student-int8.onnx hisn=hisn.onnx muaalem=muaalem.onnx \
+            --models app-v2-int8=student2/student-int8.onnx app-v2-fp32=student2/student-fp32.onnx app-v3-int8=student3/student-int8.onnx app-v3-fp32=student3/student-fp32.onnx app-v4-int8=student4/student-int8.onnx app-v4-fp32=student4/student-fp32.onnx student-int8=student/student-int8.onnx hisn=hisn.onnx muaalem=muaalem.onnx \
             --clips clips --out student-speed-${{ matrix.os }}.txt
           echo "::notice title=Speed (${{ matrix.os }})::$(sed 's/%/%25/g' student-speed-${{ matrix.os }}.txt | awk '{printf "%s%s", (NR>1 ? "%0A" : ""), $0}')"
       - name: Publish
