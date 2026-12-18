@@ -54,12 +54,20 @@ for mode in light dark; do
   sleep 2
   for phase in before after; do
     # 0x20: include a stopped app (Android 15 and up count an app as stopped until it is opened again).
-    adb shell am broadcast -f 0x20 -n $PKG/com.hazem.itqan.salah.CounterDemoReceiver --es phase $phase >/dev/null
-    sleep 3
+    # The app's own refresh (its first opening, or a reminder's alarm going off at that moment) takes away a counter
+    # that isn't due by the real clock, so the demo counter is posted again until Android lists it.
+    for try in 1 2 3; do
+      adb shell am broadcast -f 0x20 -n $PKG/com.hazem.itqan.salah.CounterDemoReceiver --es phase $phase >/dev/null
+      sleep 3
+      adb shell dumpsys notification --noredact | tr -d '\r' | grep -q "channel=prayer_counter" && break
+      note "($mode $phase: the demo counter was taken away by the app's own refresh, posting it again)"
+    done
     expand_shade
     shot $mode-$phase
     if ! dump; then note "($mode $phase: no screen dump on this version, the screenshot is the record)"; shot $mode-$phase-open; collapse_shade; continue; fi
     t=$(clock_text)
+    # A dump taken while the shade still opens can miss the counter, so it is read again before it counts as missing.
+    for try in 1 2; do [ -n "$t" ] && break; sleep 2; dump && t=$(clock_text); done
     if [ -z "$t" ]; then note "WRONG ($mode, $phase): the counter's own layout is not on screen"; bad=1
     elif [ $phase = before ] && [[ "$t" == "−"* ]] && [[ "$t" != "−−"* ]]; then note "$mode before the adhan: $t (one minus)"
     elif [ $phase = after ] && [[ "$t" == "+"* ]]; then note "$mode after the adhan: $t (plus)"
