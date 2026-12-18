@@ -527,7 +527,7 @@ for b in re.split(r"(?=NotificationRecord\()", t):
     else note "counter expand button not found"; fi
     adb shell cmd statusbar collapse; sleep 1
   }
-  got_before=0; got_after=0
+  got_before=0; got_after=0; seen_reminder=0
   adb logcat -c
   for step in 1 2 3 4 5 6 7 8; do
     read -r n_alarms next_ms < <(salah_alarms)
@@ -536,8 +536,13 @@ for b in re.split(r"(?=NotificationRecord\()", t):
     if [ $((step % 2)) = 0 ]; then adb shell date "$(date -u -d @$((next_ms / 1000 + 75)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1
     else adb shell date "$(date -u -d @$((next_ms / 1000 + 20)) +%m%d%H%M%Y.%S)" >/dev/null 2>&1; fi
     sleep 8
+    # A reminder may time out again once the clock moves on by hours, so each one is counted when it shows.
+    shown=$(adb shell dumpsys notification --noredact | tr -d '\r' | grep -o "channel=[a-z_0-9]*" | sort -u | tr '\n' ' ')
+    note "clock at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo and on: ${shown:-nothing shown}"
+    echo "$shown" | grep -qE "channel=(prayer|prayer_adhan|prayer_vibrate|prayer_silent|adhkar|dhikr_popup|sunrise_soft) " && seen_reminder=1
     counter_on || continue
     phase=$(counter_phase)
+    [ -n "$phase" ] || note "  the counter is on, but its log line is missing"
     [ -n "$phase" ] || continue
     if [ $phase = before ] && [ $got_before = 0 ]; then counter_shots before; got_before=1; note "prayer counter shown (before the adhan)"; fi
     if [ $phase = after ] && [ $got_after = 0 ]; then counter_shots after; got_after=1; note "prayer counter shown (after the adhan)"; fi
@@ -547,7 +552,7 @@ for b in re.split(r"(?=NotificationRecord\()", t):
   [ $got_after = 1 ] || note "the counter after the adhan never showed while the clock moved"
   adb shell cmd uimode night no >/dev/null 2>&1 || true
   adb shell cmd locale set-app-locales $PKG --locales "" >/dev/null 2>&1 || true
-  if adb shell dumpsys notification --noredact | grep -q "pkg=$PKG.*" && adb shell dumpsys notification --noredact | grep -q "channel=\(prayer\|adhkar\|dhikr\)"; then note "reminders shown when the clock reached them"; else note "WRONG: no reminder shown when the clock reached the alarm"; salah_bad=1; fi
+  if [ $seen_reminder = 1 ]; then note "reminders shown when the clock reached them"; else note "WRONG: no reminder shown when the clock reached the alarm"; salah_bad=1; fi
   read -r n_alarms next_ms < <(salah_alarms)
   note "after the reminders: $n_alarms alarm, next at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo"
   adb shell settings put global auto_time 1
