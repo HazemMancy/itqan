@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug builds only: a screen that draws the home screen widget at each size, light and dark, for the UI check. -->
+<!-- Debug builds only: a screen that draws the home screen widget at each size, light and dark, for the UI check, and a
+     receiver that shows the prayer counter at once, for the counter check on several Android versions. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
             android:name=".widget.WidgetGalleryActivity"
             android:exported="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <receiver
+            android:name=".salah.CounterDemoReceiver"
+            android:exported="true" />
     </application>
 </manifest>

@@ -16,6 +16,8 @@ class ItqanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        // Before any channel or notification takes its words (Android 8 to 12; Android 13+ does this itself).
+        AppLanguage.apply(this)
         applyTheme(Store.get(this).current.settings.theme)
         Reminder.createChannel(this)
         SalahAlarms.createChannels(this)
@@ -27,6 +29,12 @@ class ItqanApp : Application() {
         Updater.restore(this)
         // The listening model loads when a screen opens (MainActivity), not here: Android also starts the app without a
         // screen for each reminder, and loading it then only costs memory and battery.
+    }
+
+    // Android puts back the phone's own language when the phone's settings change (rotation, font size, language).
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppLanguage.apply(this)
     }
 
     /**

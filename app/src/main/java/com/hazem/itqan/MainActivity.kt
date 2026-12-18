@@ -35,6 +35,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
         super.onCreate(savedInstanceState)
+        // The language now on screen, for the notifications and the widget on Android 8 to 12.
+        AppLanguage.remember(this)
         // The system lays every screen out below the status bar and above the navigation bar, so no screen can slide
         // under the clock, the signal or the battery icons, whatever the phone's maker does with window insets.
         WindowCompat.setDecorFitsSystemWindows(window, true)
