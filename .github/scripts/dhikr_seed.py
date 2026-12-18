@@ -55,7 +55,8 @@ def main():
     weights = [9, 7, 6, 8, 3, 4, 5, 6, 7]
     for back in range(365):
         day = today - datetime.timedelta(days=back)
-        if rnd.random() < 0.15:
+        # Today always has counts, so the Day view has its list.
+        if back > 0 and rnd.random() < 0.15:
             continue
         for text, w in zip(CHOICES, weights):
             if rnd.random() < 0.55:

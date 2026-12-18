@@ -810,6 +810,9 @@ private fun BackupCard(store: Store) {
     var pending by remember { mutableStateOf<com.hazem.itqan.data.AppData?>(null) }
     var pendingHadith by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var pendingDhikr by remember { mutableStateOf<com.hazem.itqan.adhkar.DhikrStats.Snapshot?>(null) }
+    // The note under the buttons can sit below the screen's edge after the file picker closes, so it is also shown
+    // as a short toast.
+    LaunchedEffect(note) { note?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() } }
     val scope = rememberCoroutineScope()
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult

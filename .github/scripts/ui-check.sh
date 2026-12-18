@@ -374,7 +374,8 @@ saved=0
 if open_backup "Save backup"; then
   sleep 3; salah_shot en-backup-picker
   tap SAVE || tap Save
-  sleep 3; dump
+  # The note shows under the buttons, which can sit at the screen's bottom edge: bring it up first.
+  sleep 3; swipe 50 70 50 45; sleep 1; dump
   if grep -q 'text="Backup saved."' /tmp/ui.xml; then note "backup file saved through the file picker"; saved=1; else note "WRONG: the backup file was not saved"; dhikr_bad=1; fi
   salah_shot en-backup-saved
 else note "WRONG: no Save backup in Settings"; dhikr_bad=1; fi
@@ -389,7 +390,7 @@ if [ "$saved" = 1 ]; then
     sleep 3; salah_shot en-restore-picker
     if tap "$bname"; then
       sleep 2; salah_shot en-restore-confirm
-      tap Restore; sleep 3; dump
+      tap Restore; sleep 3; swipe 50 70 50 45; sleep 1; dump
       if grep -q 'text="Backup restored."' /tmp/ui.xml; then note "backup file restored"; else note "WRONG: the backup file was not restored"; dhikr_bad=1; fi
       T2=$(stats_today)
       if [ "$T2" = "$T1" ]; then note "backup file round trip: today's $T2 adhkar came back"; else note "WRONG: after the restore today shows '$T2', not $T1"; dhikr_bad=1; fi
@@ -407,7 +408,9 @@ bk=$(adb shell bmgr backupnow $PKG 2>&1 | tr -d '\r')
 if echo "$bk" | grep -q "Success"; then
   adb shell am force-stop $PKG
   adb shell run-as $PKG rm -f databases/dhikr.db databases/dhikr.db-journal
-  rs=$(adb shell bmgr restore $PKG 2>&1 | tr -d '\r' | tail -n 1)
+  # bmgr restores a backup set by its token (bmgr list sets prints "token : name").
+  tok=$(adb shell bmgr list sets 2>/dev/null | tr -d '\r' | awk '$2==":" {print $1; exit}')
+  rs=$(adb shell bmgr restore "$tok" $PKG 2>&1 | tr -d '\r' | tail -n 1)
   sleep 3
   adb shell am start -n $PKG/$ACT >/dev/null; sleep 4
   T3=$(stats_today)
@@ -1005,6 +1008,8 @@ if tap Settings; then
       shot en-downloads-done
     else note "the sharh row was already on the phone or not found (see en-downloads)"; fi
     for i in 1 2 3 4 5 6 7 8 9 10 11 12; do has_text 'text="Download all reciters"' && break; swipe 50 80 50 25; sleep 1; done
+    # A fling can carry the button past between two looks: if so, come back up in short steps.
+    for i in 1 2 3 4 5 6 7 8; do has_text 'text="Download all reciters"' && break; swipe 50 30 50 60; sleep 1; done
     shot en-downloads-reciters
     if has_text 'text="Download all reciters"'; then note "the reciters section shows on the downloads page"; else note "WRONG: no reciters on the downloads page"; hadith_bad=1; fi
     # Short swipes so a fling can't carry the heading past between two looks; if the end of the page comes first,
