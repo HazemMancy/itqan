@@ -56,7 +56,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun askNotificationsOnce() {
         if (Build.VERSION.SDK_INT < 33) return
-        val prefs = getSharedPreferences("itqan", MODE_PRIVATE)
+        // Kept apart from the backed-up settings: a new phone that gets them back must still ask once.
+        val prefs = getSharedPreferences("itqan_device", MODE_PRIVATE)
         if (prefs.getBoolean(ASKED_NOTIFICATIONS, false)) return
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
         val s = Store.get(this).current.settings.salah

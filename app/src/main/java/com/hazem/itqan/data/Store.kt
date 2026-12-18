@@ -280,19 +280,24 @@ class Store private constructor(private val prefs: SharedPreferences) {
 
         /**
          * A backup file: the progress, the plan, the mistake history and the settings, as JSON; [hadith] adds the hadith
-         * bookmarks and the reader's notes (kept apart, so a file from an older version restores without them).
+         * bookmarks and the reader's notes, and [dhikr] the dhikr counts and the tasbih (each kept apart, so a file from
+         * an older version restores without them).
          */
-        fun backup(d: AppData, appVersion: String, hadith: JSONObject? = null): String = JSONObject().apply {
+        fun backup(d: AppData, appVersion: String, hadith: JSONObject? = null, dhikr: JSONObject? = null): String = JSONObject().apply {
             put("app", BACKUP_APP)
             put("format", BACKUP_FORMAT)
             put("appVersion", appVersion)
             put("savedAt", System.currentTimeMillis())
             put("data", encode(d))
             if (hadith != null) put("hadith", hadith)
+            if (dhikr != null) put("dhikr", dhikr)
         }.toString(1)
 
         /** The hadith bookmarks and notes in a backup file, or null when it has none (an older file, or not a backup). */
         fun hadithPart(text: String): JSONObject? = runCatching { JSONObject(text).optJSONObject("hadith") }.getOrNull()
+
+        /** The dhikr counts and the tasbih in a backup file, or null when it has none (a file from before 1.9.8). */
+        fun dhikrPart(text: String): JSONObject? = runCatching { JSONObject(text).optJSONObject("dhikr") }.getOrNull()
 
         /**
          * Reads a backup file, or returns null when it isn't one. What belongs to this phone only (update checks) stays

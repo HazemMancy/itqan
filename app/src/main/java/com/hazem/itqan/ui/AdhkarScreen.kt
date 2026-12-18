@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.hazem.itqan.R
 import com.hazem.itqan.adhkar.Adhkar
 import com.hazem.itqan.adhkar.Dhikr
+import com.hazem.itqan.adhkar.DhikrLog
 import com.hazem.itqan.adhkar.DhikrChapter
 import com.hazem.itqan.ui.theme.Mushaf
 import com.hazem.itqan.ui.theme.Palette
@@ -128,6 +129,7 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit) {
                             onClick = {
                                 if (!finished && i < said.size) {
                                     said[i] = n + 1
+                                    DhikrLog.add(context, d.text)
                                     haptic.performHapticFeedback(if (n + 1 >= d.count) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
                                 }
                             },
@@ -221,86 +223,3 @@ fun shareText(context: Context, text: String) {
     context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
-/** The tasbih: a big button to count on. After the prayer it runs 33 + 33 + 34, as in the hadith (Muslim 1/418). */
-@Composable
-fun TasbihScreen(onBack: () -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    val steps = listOf(
-        "سُبْحَانَ اللَّهِ" to 33,
-        "الْحَمْدُ لِلَّهِ" to 33,
-        "اللَّهُ أَكْبَرُ" to 34,
-    )
-    var afterPrayer by rememberSaveable { mutableStateOf(true) }
-    var step by rememberSaveable { mutableIntStateOf(0) }
-    var count by rememberSaveable { mutableIntStateOf(0) }
-    var total by rememberSaveable { mutableIntStateOf(0) }
-    val finished = afterPrayer && step >= steps.size
-
-    Column(Modifier.fillMaxSize().background(Palette.Cream)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
-            Text(stringResource(R.string.tasbih), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = { step = 0; count = 0; total = 0 }) { Text(stringResource(R.string.adhkar_restart), color = Palette.GreenText) }
-        }
-        // After the prayer (33/33/34) or free counting.
-        Row(Modifier.padding(horizontal = 20.dp).background(Palette.Line, RoundedCornerShape(50)).padding(3.dp)) {
-            listOf(true to R.string.tasbih_after_prayer, false to R.string.tasbih_free).forEach { (mode, label) ->
-                val on = afterPrayer == mode
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .background(if (on) Palette.Green else Color.Transparent, RoundedCornerShape(50))
-                        .clickable { if (!on) { afterPrayer = mode; step = 0; count = 0; total = 0 } }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = if (on) Color.White else Palette.Ink) }
-            }
-        }
-        Column(
-            Modifier.fillMaxSize().padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            if (afterPrayer) {
-                Text(
-                    if (finished) "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ" else steps[step].first,
-                    style = TextStyle(fontFamily = Mushaf, fontSize = if (finished) 22.sp else 34.sp, lineHeight = if (finished) 44.sp else 60.sp, textAlign = TextAlign.Center),
-                    color = Palette.Ink,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    if (finished) stringResource(R.string.tasbih_done) else stringResource(R.string.tasbih_step, num(step + 1), num(steps.size), num(steps[step].second)),
-                    style = MaterialTheme.typography.bodySmall, color = Palette.Muted, textAlign = TextAlign.Center,
-                )
-            }
-            Spacer(Modifier.height(28.dp))
-            Box(
-                Modifier
-                    .size(220.dp)
-                    .background(if (finished) Palette.GreenTint else Palette.Green, CircleShape)
-                    .border(6.dp, Palette.Gold, CircleShape)
-                    .clickable(enabled = !finished) {
-                        count += 1
-                        total += 1
-                        if (afterPrayer && count >= steps[step].second) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            step += 1
-                            count = 0
-                        } else {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (finished) Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(72.dp))
-                else Text(num(count), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 64.sp), color = Color.White)
-            }
-            Spacer(Modifier.height(18.dp))
-            Text(stringResource(R.string.tasbih_total, num(total)), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
-            if (afterPrayer) {
-                Spacer(Modifier.height(16.dp))
-                Text(stringResource(R.string.tasbih_source), style = MaterialTheme.typography.labelSmall, color = Palette.GoldText, textAlign = TextAlign.Center)
-            }
-        }
-    }
-}

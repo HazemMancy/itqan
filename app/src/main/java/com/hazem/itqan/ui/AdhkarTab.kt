@@ -3,6 +3,7 @@ package com.hazem.itqan.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -20,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -54,7 +57,7 @@ import java.time.Instant
  * du'as of the Quran and of the Sunnah ([Daily.DUAS], each with its source), then every chapter of Hisn al-Muslim.
  */
 @Composable
-fun AdhkarTab(quran: Quran, store: Store, onAdhkar: (String) -> Unit, onTasbih: () -> Unit) {
+fun AdhkarTab(quran: Quran, store: Store, onAdhkar: (String) -> Unit, onTasbih: () -> Unit, onStats: () -> Unit) {
     val context = LocalContext.current
     val data by store.data.collectAsStateWithLifecycle()
     val arabic = isArabic()
@@ -102,6 +105,30 @@ fun AdhkarTab(quran: Quran, store: Store, onAdhkar: (String) -> Unit, onTasbih: 
                     row.forEach { (id, label, icon) -> Tile(stringResource(label), icon, Modifier.weight(1f)) { onAdhkar(id) } }
                     if (row.size == 1) Tile(stringResource(R.string.tasbih), ItqanIcons.Touch, Modifier.weight(1f), onTasbih)
                 }
+            }
+            // The dhikr statistics, with today's count so far.
+            val changes by com.hazem.itqan.adhkar.DhikrLog.changes.collectAsState()
+            val todayCount by produceState(0L, changes) {
+                val d = java.time.LocalDate.now()
+                value = com.hazem.itqan.adhkar.DhikrLog.snapshot(context).counts.filter { it.day == d }.sumOf { it.n.toLong() }
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Palette.Card, RoundedCornerShape(18.dp))
+                    .clickable(onClick = onStats)
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(34.dp).background(Palette.GreenTint, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                    Icon(ItqanIcons.Chart, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.dhikr_stats), style = MaterialTheme.typography.labelLarge, color = Palette.Ink)
+                    Text(stringResource(R.string.tasbih_today, num(todayCount)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                }
+                Icon(ItqanIcons.ChevronEnd, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(20.dp))
             }
 
             // The du'as of the Quran: each ayah as the Mushaf writes it, with its surah and number.

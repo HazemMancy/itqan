@@ -293,6 +293,120 @@ if tap Tasbih; then
   sleep 1; salah_shot en-tasbih
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
+
+# The tasbih's free counting: a dhikr picked from the list or typed in, each with its own count, every tap kept for the
+# statistics; then the backup file and Android's own backup, each taken and brought back.
+num_of() { # the text just before the label $1 on screen (a figure sits above its label)
+  python3 -c '
+import sys, xml.etree.ElementTree as ET
+t = [n.get("text") for n in ET.parse("/tmp/ui.xml").getroot().iter("node") if n.get("text")]
+l = sys.argv[1]
+print(t[t.index(l) - 1] if l in t and t.index(l) > 0 else "")' "$1"
+}
+count_xy() { dump; python3 .github/scripts/find_node.py /tmp/ui.xml "0"; }
+stats_today() { # today's total on the statistics page, opened from the Adhkar tab (only the figure goes to stdout)
+  local v
+  { to_tabs Home; tap Adhkar; sleep 1; } >&2
+  if ! tap "Dhikr statistics" >&2; then echo ""; return; fi
+  { tap Day; sleep 1; dump; } >&2
+  v=$(num_of Total)
+  adb shell input keyevent KEYCODE_BACK >&2; sleep 1
+  echo "$v"
+}
+dhikr_bad=0
+if tap Tasbih; then
+  tap Free; sleep 1; salah_shot en-tasbih-free
+  if tap "Change dhikr"; then
+    salah_shot en-tasbih-pick
+    if tap "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"; then
+      xy=$(count_xy) && for i in $(seq 1 7); do adb shell input tap $xy; done
+      sleep 1; dump
+      if grep -q 'text="7"' /tmp/ui.xml && grep -q 'text="Today: 7"' /tmp/ui.xml; then note "tasbih: picked a dhikr from the list and counted 7 on it"; else note "WRONG: the picked dhikr didn't count 7"; dhikr_bad=1; fi
+      salah_shot en-tasbih-counted
+    else note "WRONG: no Subhan Allah wa bihamdih in the tasbih list"; dhikr_bad=1; fi
+  else note "WRONG: no Change dhikr in free counting"; dhikr_bad=1; fi
+  if tap "Change dhikr"; then
+    for i in 1 2 3; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "+ Add your own dhikr" >/dev/null && break; swipe 50 80 50 30; sleep 1; done
+    if tap "+ Add your own dhikr"; then
+      adb shell input text "Ya%sHayyu%sYa%sQayyum"; sleep 1
+      salah_shot en-tasbih-add
+      tap Save
+      xy=$(count_xy) && for i in 1 2 3; do adb shell input tap $xy; done
+      sleep 1; dump
+      if grep -q 'text="Ya Hayyu Ya Qayyum"' /tmp/ui.xml && grep -q 'text="Today: 3"' /tmp/ui.xml; then note "tasbih: own dhikr typed in, picked and counted"; else note "WRONG: own dhikr not added or not counted"; dhikr_bad=1; fi
+      salah_shot en-tasbih-own
+    else note "WRONG: no way to type in one's own dhikr"; dhikr_bad=1; fi
+  fi
+  if tap "Change dhikr"; then
+    salah_shot en-tasbih-pick-counts
+    if tap "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"; then
+      dump; if grep -q 'text="7"' /tmp/ui.xml; then note "tasbih: each dhikr keeps its own count"; else note "WRONG: the first dhikr lost its count"; dhikr_bad=1; fi
+    fi
+  fi
+  if tap "Dhikr statistics"; then
+    sleep 1; salah_shot en-stats-week
+    tap Day; sleep 1; salah_shot en-stats-day
+    adb shell input keyevent KEYCODE_BACK; sleep 1
+  else note "WRONG: no statistics button in the tasbih"; dhikr_bad=1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+T1=$(stats_today)
+if [ "${T1:-0}" -ge 15 ] 2>/dev/null; then note "statistics: today's total $T1 (5 after the prayer, 7, 3 and the adhkar page)"; else note "WRONG: statistics total today is '$T1', want at least 15"; dhikr_bad=1; fi
+
+# The backup file, saved through the system's file picker, then brought back after the counts are cleared.
+open_backup() { # $1: the button
+  to_tabs Home; tap Home
+  tap Settings || return 1
+  for i in 1 2 3 4 5 6 7 8 9 10; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && break; swipe 50 80 50 30; sleep 1; done
+  tap "$1"
+}
+saved=0
+if open_backup "Save backup"; then
+  sleep 3; salah_shot en-backup-picker
+  tap SAVE || tap Save
+  sleep 3; dump
+  if grep -q 'text="Backup saved."' /tmp/ui.xml; then note "backup file saved through the file picker"; saved=1; else note "WRONG: the backup file was not saved"; dhikr_bad=1; fi
+  salah_shot en-backup-saved
+else note "WRONG: no Save backup in Settings"; dhikr_bad=1; fi
+if [ "$saved" = 1 ]; then
+  adb shell am force-stop $PKG
+  adb shell run-as $PKG rm -f databases/dhikr.db databases/dhikr.db-journal
+  adb shell am start -n $PKG/$ACT >/dev/null; sleep 4
+  T0=$(stats_today)
+  if [ -z "$T0" ] || [ "$T0" = 0 ]; then note "counts cleared before the restore"; else note "WRONG: counts not cleared ($T0)"; fi
+  bname="itqan-backup-$(adb shell date +%F | tr -d '\r').json"
+  if open_backup "Restore backup"; then
+    sleep 3; salah_shot en-restore-picker
+    if tap "$bname"; then
+      sleep 2; salah_shot en-restore-confirm
+      tap Restore; sleep 3; dump
+      if grep -q 'text="Backup restored."' /tmp/ui.xml; then note "backup file restored"; else note "WRONG: the backup file was not restored"; dhikr_bad=1; fi
+      T2=$(stats_today)
+      if [ "$T2" = "$T1" ]; then note "backup file round trip: today's $T2 adhkar came back"; else note "WRONG: after the restore today shows '$T2', not $T1"; dhikr_bad=1; fi
+      to_tabs Home; tap Adhkar; tap Tasbih; tap Free; tap "Change dhikr"; dump
+      if grep -q 'text="Ya Hayyu Ya Qayyum"' /tmp/ui.xml; then note "backup file round trip: own dhikr came back"; else note "WRONG: own dhikr didn't come back"; dhikr_bad=1; fi
+      adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+    else note "WRONG: $bname not offered by the file picker"; dhikr_bad=1; fi
+  else note "WRONG: no Restore backup in Settings"; dhikr_bad=1; fi
+fi
+
+# Android's own backup (here the emulator's local one, as Google's would be): back up, clear the counts, restore.
+adb shell bmgr enable true >/dev/null 2>&1
+adb shell bmgr transport com.android.localtransport/.LocalTransport >/dev/null 2>&1
+bk=$(adb shell bmgr backupnow $PKG 2>&1 | tr -d '\r')
+if echo "$bk" | grep -q "Success"; then
+  adb shell am force-stop $PKG
+  adb shell run-as $PKG rm -f databases/dhikr.db databases/dhikr.db-journal
+  rs=$(adb shell bmgr restore $PKG 2>&1 | tr -d '\r' | tail -n 1)
+  sleep 3
+  adb shell am start -n $PKG/$ACT >/dev/null; sleep 4
+  T3=$(stats_today)
+  if [ "$T3" = "$T1" ]; then note "Android backup round trip: today's $T3 adhkar came back ($rs)"; else note "WRONG: after Android's restore today shows '$T3', not $T1 ($rs)"; dhikr_bad=1; fi
+else
+  note "Android backup could not run on this emulator: $(echo "$bk" | tail -n 2 | tr '\n' ' ')"
+fi
+to_tabs Home
+if [ "$dhikr_bad" = 1 ]; then salah_bad=1; fi
 tap Prayer; sleep 1
 if tap Qibla; then
   sleep 3; salah_shot en-qibla
@@ -428,6 +542,9 @@ for b in re.split(r"(?=NotificationRecord\()", t):
 else
   note "reminder check skipped: no root on this emulator"
 fi
+# From here on the hourly dhikr pop-up could land on a button the check is about to tap (it once did, opening the tasbih
+# in place of the Shatibiyya's chapters): pop-ups stay in the shade for the rest of the run.
+adb shell settings put global heads_up_notifications_enabled 0 >/dev/null 2>&1 || true
 # Wake-ups over the run, for the battery report.
 adb shell dumpsys alarm | tr -d '\r' | grep -A3 "u0a[0-9]*:$PKG\|$PKG +" | head -n 8 | while IFS= read -r l; do note "alarm stats: $l"; done
 adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
@@ -1023,9 +1140,39 @@ if tap "التفسير بجوار الصفحات"; then sleep 3; shot ar-tafsir-
 adb shell input keyevent KEYCODE_BACK; sleep 1
 if [ "$tafsir_bad" = 1 ]; then salah_bad=1; fi
 
+# Sample counts for a year, only for the statistics screenshots (the checks above used real taps).
+rm -f /tmp/dhikr-seed.db
+python3 .github/scripts/dhikr_seed.py /tmp/dhikr-seed.db "$(adb shell date +%F | tr -d '\r')"
+adb shell am force-stop $PKG
+adb exec-in run-as $PKG sh -c 'cat > databases/dhikr.db' < /tmp/dhikr-seed.db
+adb shell run-as $PKG rm -f databases/dhikr.db-journal
+adb shell am start -n $PKG/$ACT >/dev/null; sleep 4
+note "the Arabic statistics screenshots use a year of sample counts"
+
 adb shell cmd uimode night yes
 sleep 3
 walk ar-dark "${AR[@]}"
+to_tabs "الرئيسية"
+tap "الأذكار"; sleep 1; shot ar-dark-adhkar-stats
+if tap "إحصاء الأذكار"; then
+  sleep 1; shot ar-dark-stats-week; swipe 50 80 50 30; sleep 1; shot ar-dark-stats-week2; swipe 50 30 50 80; sleep 1
+  tap "الشهر"; sleep 1; shot ar-dark-stats-month
+  tap "السنة"; sleep 1; shot ar-dark-stats-year
+  tap "اليوم"; sleep 1; shot ar-dark-stats-day
+  dump; if grep -q 'text="الأكثر ذكرًا"' /tmp/ui.xml; then note "Arabic statistics: the adhkar said most are listed"; else note "WRONG: Arabic statistics show no list"; salah_bad=1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+else note "WRONG: no dhikr statistics card in the Arabic Adhkar tab"; salah_bad=1; fi
+if tap "المسبحة"; then
+  tap "حر"; sleep 1; shot ar-dark-tasbih-free
+  if tap "تغيير الذكر"; then shot ar-dark-tasbih-pick; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+to_tabs "الرئيسية"
+if tap "الإعدادات"; then
+  for i in 1 2 3 4 5 6 7 8 9 10; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "حفظ نسخة" >/dev/null && break; swipe 50 80 50 30; sleep 1; done
+  shot ar-dark-backup
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
 adb shell cmd uimode night no
 
 rotate 1

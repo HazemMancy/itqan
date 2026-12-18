@@ -47,7 +47,7 @@ object SalahAlarms {
     /** The sunrise alert with Itqan's own soft chime (res/raw/sunrise_chime.ogg, made by tools/sounds). */
     const val CHANNEL_SUNRISE_SOFT = "sunrise_soft"
     const val ACTION_FIRE = "com.hazem.itqan.SALAH_ALARM"
-    /** What a notification opens: "salah", "adhkar:<chapter id>", "tasbih" or "wird". */
+    /** What a notification opens: "salah", "adhkar:<chapter id>", "tasbih", "tasbih:<reminder>" or "wird". */
     const val EXTRA_OPEN = "itqan.open"
     private const val PREFS = "salah_alarm"
 
@@ -317,19 +317,20 @@ object SalahAlarms {
 
     /**
      * The dhikr reminder: one of [Adhkar.REMINDERS], each time the next, as a pop-up with no sound and no vibration that
-     * goes away by itself after a while. Tapping it opens the tasbih counter.
+     * goes away by itself after a while. Tapping it opens the tasbih counter on that dhikr.
      */
     private fun dhikr(context: Context, at: Instant) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val n = prefs.getInt("dhikrIndex", 0).coerceAtLeast(0)
         prefs.edit().putInt("dhikrIndex", n + 1).apply()
-        val text = Adhkar.REMINDERS[n % Adhkar.REMINDERS.size]
+        val index = n % Adhkar.REMINDERS.size
+        val text = Adhkar.REMINDERS[index]
         val minutes = Store.get(context).current.settings.salah.dhikrMinutes.toLong()
         val n2 = NotificationCompat.Builder(context, CHANNEL_DHIKR)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(text)
             .setContentText(context.getString(R.string.notif_dhikr_text))
-            .setContentIntent(openIntent(context, "tasbih", DHIKR_ID))
+            .setContentIntent(openIntent(context, "tasbih:$index", DHIKR_ID))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

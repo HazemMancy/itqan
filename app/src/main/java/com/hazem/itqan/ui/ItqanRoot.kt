@@ -59,7 +59,7 @@ import kotlinx.coroutines.withContext
 
 enum class Tab(val label: Int) { HOME(R.string.tab_home), QURAN(R.string.tab_quran), SALAH(R.string.tab_salah), HADITH(R.string.tab_hadith), ADHKAR(R.string.tab_adhkar) }
 
-enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, DOWNLOADS, MUSHAF, MISTAKES, ADHKAR, TASBIH, QIBLA, SALAH_SETTINGS, CITY, RECITE, MUTUN }
+enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, DOWNLOADS, MUSHAF, MISTAKES, ADHKAR, TASBIH, DHIKR_STATS, QIBLA, SALAH_SETTINGS, CITY, RECITE, MUTUN }
 
 /**
  * What a tapped notification or the widget asked to open ("salah", "adhkar:<chapter>", "tasbih", "wird"). MainActivity
@@ -90,6 +90,8 @@ fun ItqanRoot() {
     var adhkarId by rememberSaveable { mutableStateOf("morning") }
     // Where the city list goes back to: Prayer settings, or the Qibla screen it was opened from.
     var cityBack by rememberSaveable { mutableStateOf(Overlay.SALAH_SETTINGS) }
+    // Where the dhikr statistics go back to: the tasbih, or the Adhkar tab.
+    var statsBack by rememberSaveable { mutableStateOf(Overlay.NONE) }
     val reciteVm: ReciteViewModel = viewModel()
 
     // A quiet update check each time the app opens, and when it comes back to the front after a few hours. A new
@@ -163,6 +165,12 @@ fun ItqanRoot() {
         when {
             open == "salah" -> { overlay = Overlay.NONE; tab = Tab.SALAH }
             open == "tasbih" -> { tab = Tab.ADHKAR; overlay = Overlay.TASBIH }
+            open.startsWith("tasbih:") -> {
+                // The dhikr reminder opens the tasbih on its own dhikr (an index into the reminders, nothing else).
+                open.removePrefix("tasbih:").toIntOrNull()?.let { com.hazem.itqan.adhkar.Adhkar.REMINDERS.getOrNull(it) }?.let { TasbihOpen.dhikr.value = it }
+                tab = Tab.ADHKAR
+                overlay = Overlay.TASBIH
+            }
             open == "wird" -> wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; tab = Tab.HOME }
             open.startsWith("adhkar:") -> { adhkarId = open.removePrefix("adhkar:"); tab = Tab.ADHKAR; overlay = Overlay.ADHKAR }
             open.startsWith("quran-search:") -> {
@@ -194,6 +202,7 @@ fun ItqanRoot() {
                 reviewQueue = emptyList()
             }
             Overlay.CITY -> overlay = cityBack
+            Overlay.DHIKR_STATS -> overlay = statsBack
             Overlay.NONE -> tab = Tab.HOME
         }
     }
@@ -248,7 +257,11 @@ fun ItqanRoot() {
             return
         }
         Overlay.TASBIH -> {
-            SafeArea { TasbihScreen(onBack = { overlay = Overlay.NONE }) }
+            SafeArea { TasbihScreen(onBack = { overlay = Overlay.NONE }, onStats = { statsBack = Overlay.TASBIH; overlay = Overlay.DHIKR_STATS }) }
+            return
+        }
+        Overlay.DHIKR_STATS -> {
+            SafeArea { DhikrStatsScreen(onBack = { overlay = statsBack }) }
             return
         }
         Overlay.QIBLA -> {
@@ -345,6 +358,7 @@ fun ItqanRoot() {
                 q, store,
                 onAdhkar = { adhkarId = it; overlay = Overlay.ADHKAR },
                 onTasbih = { overlay = Overlay.TASBIH },
+                onStats = { statsBack = Overlay.NONE; overlay = Overlay.DHIKR_STATS },
             )
         }
     }

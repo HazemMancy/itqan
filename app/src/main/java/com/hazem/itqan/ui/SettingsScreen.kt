@@ -52,6 +52,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -805,12 +809,20 @@ private fun BackupCard(store: Store) {
     var note by remember { mutableStateOf<Int?>(null) }
     var pending by remember { mutableStateOf<com.hazem.itqan.data.AppData?>(null) }
     var pendingHadith by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var pendingDhikr by remember { mutableStateOf<com.hazem.itqan.adhkar.DhikrStats.Snapshot?>(null) }
+    val scope = rememberCoroutineScope()
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        note = runCatching {
-            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.backup(store.current, com.hazem.itqan.BuildConfig.VERSION_NAME, com.hazem.itqan.hadith.HadithPrefs.export(context)).toByteArray()) }
-            R.string.backup_saved
-        }.getOrDefault(R.string.backup_save_failed)
+        scope.launch {
+            val dhikr = com.hazem.itqan.adhkar.DhikrStats.toJson(com.hazem.itqan.adhkar.DhikrLog.snapshot(context))
+            val text = Store.backup(store.current, com.hazem.itqan.BuildConfig.VERSION_NAME, com.hazem.itqan.hadith.HadithPrefs.export(context), dhikr)
+            note = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+                    R.string.backup_saved
+                }.getOrDefault(R.string.backup_save_failed)
+            }
+        }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -824,6 +836,7 @@ private fun BackupCard(store: Store) {
         if (d == null) note = R.string.backup_not_valid else {
             pending = d
             pendingHadith = text?.let { Store.hadithPart(it) }
+            pendingDhikr = text?.let { com.hazem.itqan.adhkar.DhikrStats.fromJson(Store.dhikrPart(it)) }
         }
     }
     ItqanCard(padding = 16.dp) {
@@ -851,8 +864,14 @@ private fun BackupCard(store: Store) {
                 TextButton(onClick = {
                     store.replaceAll(d)
                     com.hazem.itqan.hadith.HadithPrefs.import(context, pendingHadith)
+                    // A file from before 1.9.8 has no dhikr part: the counts on this phone then stay as they are.
+                    val dhikr = pendingDhikr
                     pending = null
-                    note = R.string.backup_restored
+                    pendingDhikr = null
+                    scope.launch {
+                        note = if (dhikr == null || runCatching { com.hazem.itqan.adhkar.DhikrLog.replaceAll(context, dhikr) }.isSuccess) R.string.backup_restored
+                        else R.string.backup_dhikr_failed
+                    }
                 }) { Text(stringResource(R.string.backup_replace), color = Palette.GreenText) }
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
