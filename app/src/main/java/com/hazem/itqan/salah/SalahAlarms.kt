@@ -99,7 +99,11 @@ object SalahAlarms {
         val now = Instant.now()
         val handled = handledUntil(context, now)
         val from = if (handled.isAfter(now)) handled else now
-        val next = Events.upcoming(s, from, SalahWidget.has(context), ramadan = isRamadan).firstOrNull()
+        val first = Events.upcoming(s, from, SalahWidget.has(context), ramadan = isRamadan).firstOrNull()
+        // The counter's own moments (start, the adhan, end) are never skipped, even when a reminder up to a minute before
+        // one of them already counted that minute as shown.
+        val counter = Events.upcoming(s, now, widget = false, ramadan = isRamadan).firstOrNull { it.kind == EventKind.COUNTER }
+        val next = listOfNotNull(first, counter).minByOrNull { it.at }
         PrayerCounter.refresh(context, now)
         val am = context.getSystemService(AlarmManager::class.java)
         val pi = pending(context)
@@ -108,8 +112,16 @@ object SalahAlarms {
             return null
         }
         val at = next.at.toEpochMilli()
-        if (canExact(context)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        // While the counter counts down, the alarm at the adhan is set as an alarm clock: Android rings those at the exact
+        // second even when the phone sleeps or saves battery, so the counter turns green at the adhan and not late.
+        val shown = Events.counterNow(s, now, isRamadan)
+        val turnRound = shown != null && !shown.third && shown.second == next.at
+        when {
+            turnRound && canExact(context) ->
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(at, openIntent(context, "salah", 134)), pi)
+            canExact(context) -> am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            else -> am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
         return next
     }
 

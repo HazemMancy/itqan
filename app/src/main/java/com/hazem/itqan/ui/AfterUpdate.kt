@@ -61,7 +61,7 @@ fun AfterUpdateDialog(store: Store) {
                         add(Missing(R.string.kept_missing_mushaf, left.coerceAtMost(MushafDownload.DOWNLOAD_MB)))
                     }
                     if (!engine) add(Missing(R.string.kept_missing_engine, ReciteEngine.FIRST_DOWNLOAD_MB))
-                    if (store.current.settings.harakatCheck && !HarakatModel.ready) add(Missing(R.string.kept_missing_harakat, HarakatModel.SIZE_MB))
+                    if (store.current.settings.harakatCheck && !HarakatModel.ready) add(Missing(R.string.kept_missing_harakat, HarakatModel.sizeMb(app)))
                 }
             }
         }

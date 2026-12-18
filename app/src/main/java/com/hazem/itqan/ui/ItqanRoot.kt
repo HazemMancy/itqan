@@ -121,6 +121,7 @@ fun ItqanRoot() {
 
     UpdateDialog(store)
     AfterUpdateDialog(store)
+    HarakatNoticeDialog(store)
 
     val q = quran
     if (q == null) {

@@ -286,7 +286,11 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                HarakatRow(s.harakatCheck) { on ->
+                HarakatRow(s.harakatCheck, s.harakatModel, onModel = { key ->
+                    store.updateSettings { it.copy(harakatModel = key) }
+                    // The chosen model is downloaded and the other one removed.
+                    HarakatModel.ensure(context)
+                }) { on ->
                     store.updateSettings { it.copy(harakatCheck = on) }
                     if (on) HarakatModel.ensure(context)
                 }
@@ -446,8 +450,8 @@ Tilawa v3 listener models, CC BY 4.0, loaded from this app's own copy on GitHub.
 ONNX Runtime by Microsoft, MIT License.
 
 Harakat check
-HisnLabs Tajweed v2 (https://huggingface.co/HisnLabs/tajweed-v2), Apache License 2.0, loaded from this app's own copy on GitHub.
-Its base encoder is tarteel-ai/whisper-base-ar-quran (Apache 2.0) and its teacher labels come from Quran Muaalem (obadx/muaalem-model-v3_2, github.com/obadx/quran-muaalem, Copyright (c) 2025 obadx). Versions up to 1.8.2 also offered Quran Muaalem itself (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt) as an optional accurate check.
+Itqan's model (the default since 1.9.8): the encoder of tarteel-ai/whisper-base-ar-quran (Apache 2.0) with a phoneme head, trained by Itqan (training/ in its repository) to reproduce Quran Muaalem (obadx/muaalem-model-v3_2, github.com/obadx/quran-muaalem, Copyright (c) 2025 obadx) on recordings of the tarteel-ai/everyayah dataset. A derivative of Quran Muaalem, shared under the same terms (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt), loaded from this app's own copy on GitHub.
+The previous model, which can be chosen in Settings: HisnLabs Tajweed v2 (https://huggingface.co/HisnLabs/tajweed-v2), Apache License 2.0, loaded from this app's own copy on GitHub. Its base encoder is tarteel-ai/whisper-base-ar-quran (Apache 2.0) and its teacher labels come from Quran Muaalem. Versions up to 1.8.2 also offered Quran Muaalem itself (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt) as an optional accurate check.
 
 Mushaf pages
 The Madinah Mushaf (1421 H) of the King Fahd Glorious Quran Printing Complex (https://qurancomplex.gov.sa): its page fonts (QCF v2) and surah-title font, © KFGQPC, free to use in software. The page fonts download from the nuqayah/qpc-fonts mirror. Line layout via the Quranic Universal Library (https://qul.tarteel.ai), from manaf/KFGQPC-Madinah-Mushaf.
@@ -685,20 +689,36 @@ private fun ProgressDialog(text: String, fraction: Float?, onDismiss: () -> Unit
 }
 
 /**
- * The experimental harakat check: a switch, and the state of its model (downloaded the first time it is turned on, about
- * 23 MB), with progress while it downloads and a way to try again if the download failed.
+ * The experimental harakat check: a switch, which model it uses (Itqan's own, or the previous one), and the state of that
+ * model (downloaded the first time it is turned on, 23 to 26 MB), with progress while it downloads and a way to try again
+ * if the download failed.
  */
 @Composable
-private fun HarakatRow(on: Boolean, onChange: (Boolean) -> Unit) {
+private fun HarakatRow(on: Boolean, modelKey: String, onModel: (String) -> Unit, onChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val model by HarakatModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(on) {
+    LaunchedEffect(on, modelKey) {
         HarakatModel.refresh(context)
         // Turned on before, but the model isn't on the phone (or a download was cut off): fetch it again.
         if (on && HarakatModel.state.value == HarakatModel.State.Missing) HarakatModel.ensure(context)
     }
-    SwitchRow(stringResource(R.string.settings_harakat), stringResource(R.string.settings_harakat_sub), on, onChange)
+    val size = localDigits("${HarakatModel.Choice.of(modelKey).sizeMb}", isArabic())
+    SwitchRow(stringResource(R.string.settings_harakat), stringResource(R.string.settings_harakat_sub, size), on, onChange)
     if (!on) return
+    Text(stringResource(R.string.harakat_model_title), style = MaterialTheme.typography.bodyLarge)
+    Spacer(Modifier.height(4.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((choice, label) in listOf(HarakatModel.Choice.ITQAN to R.string.harakat_model_itqan, HarakatModel.Choice.HISN to R.string.harakat_model_previous)) {
+            FilterChip(
+                selected = HarakatModel.Choice.of(modelKey) == choice,
+                onClick = { if (HarakatModel.Choice.of(modelKey) != choice) onModel(choice.key) },
+                label = { Text(stringResource(label)) },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.GreenText),
+            )
+        }
+    }
+    Text(stringResource(R.string.harakat_model_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+    Spacer(Modifier.height(4.dp))
     when (val m = model) {
         is HarakatModel.State.Downloading -> {
             Text(

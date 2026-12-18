@@ -29,11 +29,14 @@ data class Settings(
     /** How soon a suspected wrong or added word is shown and announced. */
     val detectSpeed: DetectSpeed = DetectSpeed.INSTANT,
     /**
-     * Experimental: after each ayah, an on-device model (HisnLabs Tajweed v2) checks the harakat, and a letter read with
-     * another haraka counts as a mistake, with the same alert and tries. The model is downloaded the first time. On by
-     * default since 1.0.8.
+     * Experimental: after each ayah, an on-device model checks the harakat, and a letter read with another haraka counts
+     * as a mistake, with the same alert and tries. The model is downloaded the first time. On by default since 1.0.8.
      */
     val harakatCheck: Boolean = true,
+    /** Which model the harakat check uses ([com.hazem.itqan.harakat.HarakatModel.Choice]): Itqan's own ("itqan", from 1.9.8) or the previous one ("hisn"). */
+    val harakatModel: String = "itqan",
+    /** The reader has seen the Quranic Teacher notice that Itqan's model needs before first use (its licence, QML 1.0). */
+    val harakatNoticeSeen: Boolean = false,
     /** Listen and repeat: the reciter (an Islamic Network audio edition), and how many times each ayah and the range play. */
     val reciter: String = "ar.husary",
     val ayahRepeat: Int = 3,

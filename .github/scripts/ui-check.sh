@@ -69,6 +69,16 @@ for i in 1 2 3; do
   note "cold start $i: ${t} ms"
   sleep 3
 done
+# Itqan's tashkeel model needs the Quranic Teacher notice read before it is first used (its licence asks for that):
+# the notice shows on the first launch, and "I understand" starts the model's download.
+sleep 2
+dump
+if grep -q 'Quranic Teacher' /tmp/ui.xml; then
+  shot en-harakat-notice
+  if tap "I understand"; then note "tashkeel model notice shown before first use, accepted"; fi
+else
+  note "WRONG: the tashkeel model notice did not show on the first launch"
+fi
 # The first launch downloads the Mushaf and the tashkeel model in the background.
 sleep 40
 

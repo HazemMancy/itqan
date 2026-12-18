@@ -1143,7 +1143,7 @@ private fun HarakatStatus(ui: ReciteUi, busy: Boolean, modifier: Modifier = Modi
             modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(start = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.harakat_missing_now), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.harakat_missing_now, localDigits("${com.hazem.itqan.harakat.HarakatModel.sizeMb(context)}", isArabic())), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText, modifier = Modifier.weight(1f))
             TextButton(onClick = { com.hazem.itqan.harakat.HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_download), color = Palette.GreenText) }
         }
         is com.hazem.itqan.harakat.HarakatModel.State.Downloading -> Column(

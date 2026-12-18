@@ -45,10 +45,10 @@ internal val SOURCES: List<SourceItem> = listOf(
     ),
     SourceItem(
         "فحص التشكيل",
-        "نموذج HisnLabs Tajweed v2 (رخصة Apache 2.0)، وهو نموذج صغير تعلّم من «المعلم القرآني» (Quran Muaalem) لـ obadx، ونص إشعار المعلم القرآني تحت هذه القائمة. وكانت الإصدارات حتى 1.8.2 تتيح المعلم القرآني نفسه فحصًا دقيقًا اختياريًا.",
+        "نموذج إتقان: نموذج صغير درّبه إتقان ليتعلّم من «المعلم القرآني» (Quran Muaalem) لـ obadx، ويُشارَك بشروط رخصته (QML 1.0)، ونص إشعار المعلم القرآني تحت هذه القائمة. أساسه نموذج tarteel-ai/whisper-base-ar-quran (رخصة Apache 2.0)، وتدرّب على تسجيلات مجموعة tarteel-ai/everyayah، وطريقة تدريبه كاملة في مستودع إتقان (training). ويمكن اختيار النموذج السابق من الإعدادات، وهو HisnLabs Tajweed v2 (رخصة Apache 2.0). وكانت الإصدارات حتى 1.8.2 تتيح المعلم القرآني نفسه فحصًا دقيقًا اختياريًا.",
         "Harakat check",
-        "HisnLabs Tajweed v2 (Apache 2.0), a small model taught by Quran Muaalem by obadx; Quran Muaalem's notice is below this list. Versions up to 1.8.2 also offered Quran Muaalem itself as an optional accurate check.",
-        "https://github.com/HisnLabs/tajweed",
+        "Itqan's model: a small model Itqan trained to learn from Quran Muaalem by obadx, shared under its licence (QML 1.0); Quran Muaalem's notice is below this list. Its base is tarteel-ai/whisper-base-ar-quran (Apache 2.0), it was trained on recordings of the tarteel-ai/everyayah dataset, and how it was trained is in Itqan's repository (training). The previous model, HisnLabs Tajweed v2 (Apache 2.0), can be chosen in Settings. Versions up to 1.8.2 also offered Quran Muaalem itself as an optional accurate check.",
+        "https://github.com/HazemMancy/itqan/tree/main/training",
     ),
     SourceItem(
         "التلاوات المسموعة",

@@ -148,7 +148,7 @@ object Downloads {
             refresh = {}, start = { ReciteEngine.load(it) },
         ),
         DlEntry(
-            "harakat", { stringResource(R.string.dl_harakat) }, HarakatModel.SIZE_MB,
+            "harakat", { stringResource(R.string.dl_harakat) }, HarakatModel.sizeMb(app),
             HarakatModel.state.map {
                 when (it) {
                     HarakatModel.State.Missing -> Dl.Missing

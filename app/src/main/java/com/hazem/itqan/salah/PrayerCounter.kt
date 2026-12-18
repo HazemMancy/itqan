@@ -84,7 +84,7 @@ object PrayerCounter {
             // Android 16+: a standard notification, which Android can also show as a live chip in the status bar. A
             // notification with its own layout can't be shown there.
             b.setUsesChronometer(true)
-                .setChronometerCountDown(!up)
+                .setChronometerCountDown(false)
                 .addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
         } else {
             // Closed: the prayer, its adhan time and the count. Open: the place and the Hijri date too, and what the count counts.
@@ -93,9 +93,11 @@ object PrayerCounter {
                 v.setTextViewText(R.id.counter_prayer, name)
                 val adhan = context.getString(R.string.counter_adhan_at, SalahAlarms.timeText(context, at, zone))
                 v.setTextViewText(R.id.counter_time, if (big) adhan else listOf(adhan, s.placeName(arabic)).filter { it.isNotBlank() }.joinToString(" · "))
-                // Before the adhan: a minus, in red. After it: a plus, in green.
-                v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else "\u2212%s", true)
-                v.setChronometerCountDown(R.id.counter_clock, !up)
+                // The clock always counts up from the adhan. Before it, Android writes the time left with its own single
+                // minus (red); after it, a plus (green). Counting down instead made Android add a second minus whenever the
+                // turn round at the adhan came a little late ("−−00:46").
+                v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else null, true)
+                v.setChronometerCountDown(R.id.counter_clock, false)
                 if (big) v.setTextViewText(R.id.counter_label, context.getString(if (up) R.string.counter_label_after else R.string.counter_label_before))
                 v.setInt(R.id.counter_pill, "setBackgroundResource", if (up) R.drawable.counter_pill_after else R.drawable.counter_pill_before)
                 val color = if (up) R.color.counter_after else R.color.counter_before

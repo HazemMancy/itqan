@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.8
+
+- The tashkeel check now uses Itqan's own model by default: a small model Itqan trained to learn from the Quranic Teacher (Quran Muaalem), about 26 MB, downloaded once from Itqan's repository. On the same 144-clip test it was right 96.1% of the time on clear recitation and 94.7% with noise, against 95.6% and 93.9% for the previous model (HisnLabs Tajweed v2); on weak, phone-like audio it was right 77.8% against 78.7%. Settings > Tashkeel check model can switch back to the previous model at any time; the chosen model downloads and the other is removed. A stronger model is still training.
+- Because Itqan's model learned from the Quranic Teacher, its notice shows once before the model is first used, as the Quranic Teacher's licence asks: "This Quranic Teacher is an artificial-intelligence model that may make mistakes…". You can go on with it or choose the previous model. The notice stays in About.
+- The prayer counter in the notifications showed a double minus ("−−00:46") when it turned round late at the adhan, still reading "باقي على الأذان" after the adhan time. The counter now always shows one sign: a minus before the adhan and a plus after it. The turn at the adhan is now set as an alarm clock for those minutes, which Android rings on time even while the phone is idle, so the counter turns green with a plus at the adhan. A reminder set up to a minute before the adhan no longer swallows the counter's turn.
+- Open issues: none closed or added in this release; 76,978 stay open.
+
 ## 1.9.7
 
 - The prayer counter in the notifications has a new look: the prayer's name and its adhan time, and beside them a coloured box with the counter. Before the adhan it counts down in red with a minus sign ("باقي على الأذان"); after the adhan it counts up in green with a plus sign ("مضى على الأذان"). The colours follow the phone's light or dark mode. On Android 16 the counter keeps the standard look of the status-bar chip.
