@@ -34,6 +34,7 @@ object PrayerCounter {
      */
     const val CHANNEL = "prayer_counter_v2"
     private const val OLD_CHANNEL = "prayer_counter"
+    private const val GROUP = "itqan_prayer_counter"
     const val ACTION_HIDE = "com.hazem.itqan.COUNTER_HIDE"
     private const val ID = 130
     private const val PREFS = "prayer_counter"
@@ -87,6 +88,8 @@ object PrayerCounter {
             .setShowWhen(true)
             .setWhen(at.toEpochMilli())
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            // Its own group, so Android never folds it into the bundle it makes of an app's other notifications.
+            .setGroup(GROUP)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setTimeoutAfter((end.toEpochMilli() - now.toEpochMilli()).coerceAtLeast(1_000L))
             .addAction(0, context.getString(R.string.counter_open), SalahAlarms.openIntent(context, "salah", 132))

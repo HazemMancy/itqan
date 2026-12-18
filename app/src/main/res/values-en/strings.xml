@@ -462,7 +462,7 @@
     <string name="salah_adjust">Adjust minutes to match your mosque</string>
     <string name="salah_adjust_note">The adjustment is added to each prayer\'s worked-out time.</string>
     <string name="salah_ramadan_note">In Ramadan, Isha is two hours after Maghrib, as in the Umm al-Qura calendar.</string>
-    <string name="salah_reminders">Reminders (all off until you turn them on)</string>
+    <string name="salah_reminders">Reminders</string>
     <string name="salah_needs_place">Set your place first</string>
     <string name="salah_prayer_alerts">Alert at each prayer time</string>
     <string name="salah_prayer_alerts_sub">A pop-up at the adhan, with the sound you choose for each prayer</string>

@@ -204,7 +204,7 @@ if tap "Set place"; then
   swipe 50 30 50 85; sleep 1; swipe 50 30 50 85; sleep 1
   for label in "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep" "Wird reminder after Fajr"; do
     ok=0
-    for i in 1 2 3; do
+    for i in 1 2 3 4 5 6 7 8; do
       dump
       if xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$label"); then adb shell input tap $xy; sleep 1; ok=1; break; fi
       swipe 50 75 50 45; sleep 1
@@ -335,6 +335,8 @@ for block in re.split(r"\n(?=\s*(?:RTC|ELAPSED)\S* #\d+)", txt):
         if m: whens[i.group(1) if i else m.group(1)] = int(m.group(1))
 print(len(whens), min(whens.values()) if whens else 0)'; }
 read -r n_alarms next_ms < <(salah_alarms)
+# An alarm ringing this very second is still listed while the next one is already set, so look once more.
+if [ "$n_alarms" != 1 ]; then sleep 15; read -r n_alarms next_ms < <(salah_alarms); fi
 note "Itqan's alarms with every reminder on: $n_alarms (next at $(TZ=Africa/Cairo date -d @$((next_ms / 1000)) '+%F %H:%M') Cairo)"
 if [ "$n_alarms" != 1 ]; then
   note "WRONG: Itqan holds $n_alarms alarms, not one"; salah_bad=1
@@ -363,6 +365,17 @@ if [ "$(adb shell id -u | tr -d '\r')" = 0 ] && [ "${next_ms:-0}" -gt 0 ]; then
   chan dhikr_popup | grep -q "mImportance=4" || { note "WRONG: the dhikr channel does not pop up"; salah_bad=1; }
   chan prayer | grep -q "mImportance=4" || { note "WRONG: the prayer channel does not pop up"; salah_bad=1; }
   if grep -o "mId='prayer_counter'[^}]*" /tmp/notif.txt | grep -qv "mDeleted=true"; then note "WRONG: the old counter channel is still there"; salah_bad=1; fi
+  # The counter keeps its own row: Android bundles four or more notifications of an app into one group, and the counter
+  # must not be folded into it.
+  cg=$(python3 -c '
+import re, sys
+t = open("/tmp/notif.txt").read()
+for b in re.split(r"(?=NotificationRecord\()", t):
+    if "channel=prayer_counter_v2" in b.split("\n", 1)[0]:
+        print("grouped" if "ranker_group" in b else "own"); break
+')
+  note "counter row: ${cg:-not found}"
+  [ "$cg" = grouped ] && { note "WRONG: the counter was folded into Itqan's notification group"; salah_bad=1; }
   adb shell cmd statusbar expand-notifications; sleep 2
   salah_shot en-notifications
   adb shell cmd statusbar collapse; sleep 1

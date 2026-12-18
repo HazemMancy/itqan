@@ -472,7 +472,7 @@
     <string name="salah_adjust">تعديل الدقائق لتطابق مسجدك</string>
     <string name="salah_adjust_note">يُضاف التعديل إلى وقت كل صلاة بعد الحساب.</string>
     <string name="salah_ramadan_note">في رمضان تكون العشاء بعد المغرب بساعتين حسب تقويم أم القرى.</string>
-    <string name="salah_reminders">التنبيهات (كلها مغلقة حتى تفعّلها)</string>
+    <string name="salah_reminders">التنبيهات</string>
     <string name="salah_needs_place">تحتاج تحديد المكان أولاً</string>
     <string name="salah_prayer_alerts">تنبيه عند دخول وقت الصلاة</string>
     <string name="salah_prayer_alerts_sub">إشعار منبثق عند الأذان بالصوت الذي تختاره لكل صلاة</string>
