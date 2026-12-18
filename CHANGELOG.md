@@ -26,6 +26,7 @@
 - On Android 13 and up, a new install of Itqan opened in the phone's own language (English on many phones) instead of Arabic, because Itqan asked for Arabic a moment too early for Android to take it. It now opens in Arabic as intended, and phones where this happened switch to Arabic once, unless English was chosen in Settings.
 - Fixed in this release before it shipped: the tashkeel model choice and the notice were not kept after the app was closed.
 - Open issues: none closed or added in this release; 76,978 stay open.
+- A whole-surah recitation that stops downloading because the connection dropped for a moment now tries once more by itself, going on from where it stopped, before it shows "Couldn't play the recitation".
 
 ## 1.9.7
 

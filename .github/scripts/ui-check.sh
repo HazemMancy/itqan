@@ -1048,6 +1048,8 @@ if tap Settings; then
   if tap "Reciter for listening"; then
     sleep 1
     for i in $(seq 1 12); do has_text 'text="Whole surahs"' && break; swipe 50 70 50 35; sleep 1; done
+    # The section's title can show with its reciters still below the dialog's edge: scroll on until one is in view.
+    for i in 1 2 3 4 5 6; do has_text 'text="Abdul Rashid Sufi"' && break; swipe 50 70 50 45; sleep 1; done
     shot en-reciters-whole
     if tap "Abdul Rashid Sufi"; then
       note "a whole-surah recitation chosen in Settings"
