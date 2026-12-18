@@ -76,8 +76,14 @@ dump
 if grep -q 'Quranic Teacher' /tmp/ui.xml; then
   shot en-harakat-notice
   if tap "I understand"; then note "tashkeel model notice shown before first use, accepted"; fi
+  # Once read, the notice stays read: it must not come back after the app is closed and opened again.
+  adb shell am force-stop $PKG; sleep 1
+  adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 4
+  if has_text 'Quranic Teacher'; then
+    note "WRONG: the tashkeel model notice came back after a restart"; hijri_bad=1; tap "I understand" || true
+  else note "the tashkeel model notice stays read after a restart"; fi
 else
-  note "WRONG: the tashkeel model notice did not show on the first launch"
+  note "WRONG: the tashkeel model notice did not show on the first launch"; hijri_bad=1
 fi
 # The first launch downloads the Mushaf and the tashkeel model in the background.
 sleep 40
@@ -186,6 +192,18 @@ if tap "Set place"; then
     done
     [ $ok = 1 ] || { note "WRONG: no switch for $label"; salah_bad=1; }
   done
+  # Sunrise in the counter (1.9.8): its chip shows the sunrise alert's three choices; the soft sound is picked.
+  sun=""
+  for i in 1 2 3 4; do
+    dump; sun=$(python3 .github/scripts/find_below.py /tmp/ui.xml "Prayer counter in notifications" "Sunrise") && break; sun=""
+    if [ $i -le 2 ]; then swipe 50 45 50 70; else swipe 50 70 50 45; fi; sleep 1
+  done
+  if [ -n "$sun" ]; then
+    adb shell input tap $sun; sleep 1
+    if has_text 'Sunrise alert' && has_text 'Soft sound' && has_text 'Vibrate' ; then
+      tap 'Soft sound' >/dev/null; salah_shot en-prayer-sunrise; note "sunrise added to the counter, with its alert set to the soft sound"
+    else note "WRONG: the sunrise chip did not show the sunrise alert's choices"; salah_bad=1; fi
+  else note "WRONG: no Sunrise chip in the prayer counter"; salah_bad=1; fi
   salah_shot en-prayer-settings-on
   # The sound for Fajr: the dialog with every choice.
   # The switches above left the list scrolled down, so look back up first, then down.
@@ -201,6 +219,14 @@ if tap "Set place"; then
     if [ -n "$xy" ]; then
       adb shell input tap $xy; sleep 2; salah_shot en-prayer-sound
       if has_text 'Vibrate only' && has_text 'Add an adhan from a link'; then note "sound choices for Fajr shown"; else note "WRONG: the sound dialog for Fajr is missing choices"; salah_bad=1; fi
+      # Fajr is offered the Fajr adhan only; it downloads from our repository and is checked by size and SHA-256.
+      if has_text 'Fajr adhan' && ! has_text 'Adhan for the other prayers'; then note "Fajr is offered the Fajr adhan only"; else note "WRONG: the Fajr dialog does not offer just the Fajr adhan"; salah_bad=1; fi
+      if tap 'Download (4 MB)'; then
+        for i in $(seq 1 30); do sleep 2; has_text 'Download (4 MB)' || has_text 'Download again' || break; done
+        if has_text 'Download again'; then note "WRONG: the Fajr adhan did not download"; salah_bad=1
+        elif has_text 'Download (4 MB)'; then note "WRONG: the Fajr adhan download did not start"; salah_bad=1
+        else salah_shot en-prayer-sound-adhan; note "the Fajr adhan downloaded from our repository and passed its check"; fi
+      else note "WRONG: no download button for the Fajr adhan"; salah_bad=1; fi
       adb shell input keyevent KEYCODE_BACK; sleep 1
     else note "WRONG: no Fajr row under the alert sounds"; salah_bad=1; fi
   else note "WRONG: no alert sound rows"; salah_bad=1; fi
@@ -757,8 +783,9 @@ if tap Settings; then
   for i in 1 2 3 4 5 6 7 8; do has_text "About, sources and licences" && break; swipe 50 80 50 25; sleep 1; done
   if tap "About, sources and licences"; then
     sleep 1; shot en-about
-    for i in 1 2 3 4 5 6; do has_text "Narrators of the chains" && break; swipe 50 80 50 25; sleep 1; done
-    if has_text "Sources and licences" || has_text "Narrators of the chains"; then shot en-about-sources; note "the about page lists the sources"; else note "WRONG: no sources on the about page"; hadith_bad=1; fi
+    about_src=0; has_text "Sources and licences" && about_src=1
+    for i in 1 2 3 4 5 6 7 8 9 10; do has_text "Narrators of the chains" && break; swipe 50 80 50 25; sleep 1; done
+    if [ "$about_src" = 1 ] || has_text "Sources and licences" || has_text "Narrators of the chains"; then shot en-about-sources; note "the about page lists the sources"; else note "WRONG: no sources on the about page"; hadith_bad=1; fi
   else note "WRONG: no About, sources and licences in the settings"; hadith_bad=1; fi
   to_tabs Today
 fi

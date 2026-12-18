@@ -484,6 +484,9 @@ Listen and repeat plays recordings by their reciters, as published per ayah by t
 Prayer times and qibla
 Prayer times are worked out on the phone by Adhan (github.com/batoulapps/adhan-java), MIT License, Copyright (c) 2016 Batoul Apps, and were checked against AlAdhan (aladhan.com) for 14 cities. The qibla is the great-circle direction to the Kaaba. City list from GeoNames (geonames.org), CC BY 4.0.
 
+Adhan
+The Fajr adhan and the adhan for the other prayers were supplied by Itqan's developer, Hazem ElMancy, who states that their source explicitly permits redistributing them. The Fajr adhan's volume was lowered by 8 dB so that it no longer distorts; nothing else was changed. Copies, with the original Fajr file, are kept in this app's GitHub repository (resources branch, adhan/v1), and the app downloads them from there.
+
 Hijri date
 The first day of each Hijri month as announced by Egypt's Dar al-Ifta (dar-alifta.org) in its crescent statement, and as published in the official Umm al-Qura gazette (uqn.gov.sa) from the Umm al-Qura calendar and the Supreme Court's statements (Saudi Arabia). The months, each with its statement's link, are kept in app/src/main/assets/hijri/months.json in this app's GitHub repository and read from there. Between announcements the date carries on by the Umm al-Qura calendar in Android's ICU library.
 

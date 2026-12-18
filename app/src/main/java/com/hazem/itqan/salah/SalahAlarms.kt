@@ -19,6 +19,7 @@ import com.hazem.itqan.adhkar.Adhkar
 import com.hazem.itqan.data.HijriDate
 import com.hazem.itqan.data.SOUND_DEFAULT
 import com.hazem.itqan.data.SOUND_SILENT
+import com.hazem.itqan.data.SOUND_SOFT
 import com.hazem.itqan.data.SOUND_VIBRATE
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.data.placeName
@@ -40,6 +41,8 @@ object SalahAlarms {
     const val CHANNEL_PRAYER_VIBRATE = "prayer_vibrate"
     const val CHANNEL_PRAYER_SILENT = "prayer_silent"
     const val CHANNEL_ADHKAR = "adhkar"
+    /** The sunrise alert with Itqan's own soft chime (res/raw/sunrise_chime.ogg, made by tools/sounds). */
+    const val CHANNEL_SUNRISE_SOFT = "sunrise_soft"
     const val ACTION_FIRE = "com.hazem.itqan.SALAH_ALARM"
     /** What a notification opens: "salah", "adhkar:<chapter id>", "tasbih" or "wird". */
     const val EXTRA_OPEN = "itqan.open"
@@ -74,6 +77,18 @@ object SalahAlarms {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_PRAYER_SILENT, context.getString(R.string.channel_prayer_silent), NotificationManager.IMPORTANCE_LOW).apply {
                 description = context.getString(R.string.channel_prayer_silent_desc)
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_SUNRISE_SOFT, context.getString(R.string.channel_sunrise_soft), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.channel_sunrise_soft_desc)
+                setSound(
+                    Uri.parse("android.resource://${context.packageName}/${R.raw.sunrise_chime}"),
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
+                )
+                enableVibration(false)
             },
         )
         PrayerCounter.createChannel(context)
@@ -168,10 +183,14 @@ object SalahAlarms {
 
     fun notify(context: Context, e: SalahEvent) {
         if (!allowedToNotify(context)) return
-        val prayerName = if (e.prayer >= 0) context.getString(Salah.NAMES[Salah.PRAYERS[e.prayer]]) else ""
+        val prayerName = if (e.prayer >= 0) context.getString(Salah.nameOf(e.prayer)) else ""
         val (channel, id, title, text, open) = when (e.kind) {
             EventKind.PRAYER -> {
                 prayer(context, e.prayer, e.at)
+                return
+            }
+            EventKind.SUNRISE -> {
+                sunrise(context, e.at)
                 return
             }
             EventKind.COUNTER -> return
@@ -255,6 +274,36 @@ object SalahAlarms {
         }
         @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(prayerNotificationId(p), prayerNotification(context, channel, p, at).build())
+    }
+
+    /**
+     * Sunrise has come: a short alert by vibration, Itqan's soft chime, or silent, as the reader chose. It never plays an
+     * adhan and never goes through [AdhanService].
+     */
+    private fun sunrise(context: Context, at: Instant) {
+        val s = Store.get(context).current.settings.salah
+        val channel = when (s.sunriseSound) {
+            SOUND_SOFT -> CHANNEL_SUNRISE_SOFT
+            SOUND_SILENT -> CHANNEL_PRAYER_SILENT
+            else -> CHANNEL_PRAYER_VIBRATE
+        }
+        val text = listOf(timeText(context, at, Salah.zone(s)), s.placeName(context)).filter { it.isNotBlank() }.joinToString(" · ")
+        val id = prayerNotificationId(Salah.SUNRISE_CHOICE)
+        val n = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notif_sunrise_title))
+            .setContentText(text)
+            .setContentIntent(openIntent(context, "salah", id))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(if (channel == CHANNEL_PRAYER_SILENT) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setWhen(at.toEpochMilli())
+            .setShowWhen(true)
+            .setAutoCancel(true)
+            .setTimeoutAfter(3_600_000L)
+            .build()
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(id, n)
     }
 
     private data class Quint(val channel: String, val id: Int, val title: String, val text: String, val open: String)

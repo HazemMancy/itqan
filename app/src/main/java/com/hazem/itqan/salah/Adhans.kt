@@ -15,9 +15,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Adhan recordings kept in our own repository and downloaded from there, checked by size and SHA-256. Itqan ships no
- * adhan of its own (Hazem, Dec 17): the list is empty, every prayer starts on the phone's usual notification sound, and
- * the reader adds any adhan they like from a file or a link ([MyAdhans]), or picks a phone sound, vibration or silence.
+ * Adhan recordings kept in our own repository (the resources branch, folder adhan/v1) and downloaded from there, checked
+ * by size and SHA-256. Two are offered as a choice (Hazem, Dec 18): a Fajr adhan for Fajr, and one adhan for the other
+ * four prayers. He supplied both and states that their source permits redistribution; no muezzin's name is shown, at
+ * his request. The Fajr file is his with its volume lowered by 8 dB, because it was encoded too loud and clipped; the
+ * other is his file unchanged (see adhan/v1/README.md there). Every prayer still starts on the phone's usual
+ * notification sound, and the reader can also add any adhan of their own from a file or a link ([MyAdhans]), or pick a
+ * phone sound, vibration or silence.
  */
 object Adhans {
     data class Adhan(
@@ -33,9 +37,35 @@ object Adhans {
         fun name(arabic: Boolean) = if (arabic) nameAr else nameEn
     }
 
-    val ALL: List<Adhan> = emptyList()
+    private const val BASE = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/adhan/v1"
+
+    val ALL: List<Adhan> = listOf(
+        Adhan(
+            "fajr-v1", "أذان الفجر", "Fajr adhan", fajr = true,
+            url = "$BASE/adhan-fajr.mp3", bytes = 4_046_637,
+            sha256 = "7b80930fa52861fafe56d6920eacd979b86e427eece250f236369f4bae3a428e",
+        ),
+        Adhan(
+            "salawat-v1", "أذان الصلوات", "Adhan for the other prayers", fajr = false,
+            url = "$BASE/adhan-salawat.mp3", bytes = 1_735_365,
+            sha256 = "b6c08603b69b27eb821b7e0350da73d6c6c22c773a5dbd3a09683d6e5085fbcb",
+        ),
+    )
 
     fun byId(id: String): Adhan? = ALL.firstOrNull { it.id == id }
+
+    /** The adhans offered for one prayer: the Fajr adhan for Fajr, the other one for the other four. */
+    fun forPrayer(fajr: Boolean): List<Adhan> = ALL.filter { it.fajr == fajr }
+
+    /**
+     * A sound setting made fit for one prayer: a built-in adhan meant for the other kind of prayer becomes the one meant
+     * for this prayer (used when "All prayers" is picked with an adhan). Anything else is kept as it is.
+     */
+    fun fitFor(value: String, fajr: Boolean): String {
+        val a = if (value.startsWith("adhan:")) byId(value.removePrefix("adhan:")) else null
+        if (a == null || a.fajr == fajr) return value
+        return forPrayer(fajr).firstOrNull()?.let { "adhan:${it.id}" } ?: value
+    }
 
     sealed interface State {
         data object Missing : State

@@ -6,6 +6,7 @@ import com.hazem.itqan.data.SalahSettings
 import com.hazem.itqan.data.Settings
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.data.placeName
+import com.hazem.itqan.salah.Adhans
 import com.hazem.itqan.salah.Cities
 import com.hazem.itqan.salah.EventKind
 import com.hazem.itqan.salah.Events
@@ -164,6 +165,50 @@ class SalahTest {
         // The alarm wakes at the start, at the adhan and at the end of each counter.
         val counters = Events.upcoming(on, noon, false, cairoZone).filter { it.kind == EventKind.COUNTER && it.at.isBefore(at(23, 59)) }
         assertEquals(1 + 3 * 3, counters.size) // Dhuhr's end at 12:21, then Asr, Maghrib and Isha
+    }
+
+    @Test fun sunriseCounter() {
+        val at = { h: Int, m: Int -> ZonedDateTime.of(2026, 12, 14, h, m, 0, 0, cairoZone).toInstant() }
+        val on = cairo.copy(countdown = true)
+        // Sunrise (06:43) is off unless chosen: nothing shows between Fajr's end (05:40) and Dhuhr's start.
+        assertEquals(null, Events.counterNow(on, at(6, 30)))
+        assertTrue(Events.upcoming(on, at(5, 0), false, cairoZone).none { it.kind == EventKind.SUNRISE || it.prayer == Salah.SUNRISE_CHOICE })
+        val sun = on.copy(countdownPrayers = setOf(0, 1, 2, 3, 4, Salah.SUNRISE_CHOICE))
+        Events.counterNow(sun, at(6, 30))!!.let { (p, t, up) -> assertEquals(Salah.SUNRISE_CHOICE, p); near("06:43", hm(t, cairoZone)); assertTrue(!up) }
+        Events.counterNow(sun, at(7, 0))!!.let { (p, _, up) -> assertEquals(Salah.SUNRISE_CHOICE, p); assertTrue(up) }
+        assertEquals(null, Events.counterNow(sun, at(7, 20)))
+        // The alarm wakes at the counter's start, at sunrise (with the sunrise alert) and at its end.
+        val morning = Events.upcoming(sun, at(5, 50), false, cairoZone).filter { it.at.isBefore(at(7, 30)) }
+        assertEquals(3, morning.count { it.kind == EventKind.COUNTER && it.prayer == Salah.SUNRISE_CHOICE })
+        assertEquals(1, morning.count { it.kind == EventKind.SUNRISE })
+        near("06:43", hm(morning.first { it.kind == EventKind.SUNRISE }.at, cairoZone))
+        assertEquals(R.string.sunrise, Salah.nameOf(Salah.SUNRISE_CHOICE))
+        assertEquals(R.string.dhuhr, Salah.nameOf(1))
+        // Sunrise and its alert sound are kept in the settings file.
+        val soft = sun.copy(sunriseSound = "soft")
+        assertEquals(soft, Store.decode(Store.encode(AppData(settings = Settings(salah = soft)))).settings.salah)
+        assertEquals("vibrate", SalahSettings().sunriseSound)
+    }
+
+    @Test fun tashkeelSettingsKept() {
+        // The model choice and the notice, once read, survive a restart (they weren't saved in the first 1.9.8 build).
+        val s = Settings(harakatModel = "hisn", harakatNoticeSeen = true)
+        val back = Store.decode(Store.encode(AppData(settings = s))).settings
+        assertEquals("hisn", back.harakatModel)
+        assertTrue(back.harakatNoticeSeen)
+        val fresh = Store.decode(Store.encode(AppData())).settings
+        assertEquals("itqan", fresh.harakatModel)
+        assertTrue(!fresh.harakatNoticeSeen)
+    }
+
+    @Test fun adhansPerPrayer() {
+        assertEquals(listOf("fajr-v1"), Adhans.forPrayer(true).map { it.id })
+        assertEquals(listOf("salawat-v1"), Adhans.forPrayer(false).map { it.id })
+        assertEquals("adhan:salawat-v1", Adhans.fitFor("adhan:fajr-v1", fajr = false))
+        assertEquals("adhan:fajr-v1", Adhans.fitFor("adhan:salawat-v1", fajr = true))
+        assertEquals("adhan:fajr-v1", Adhans.fitFor("adhan:fajr-v1", fajr = true))
+        assertEquals("vibrate", Adhans.fitFor("vibrate", fajr = false))
+        assertTrue(Adhans.ALL.all { it.url.startsWith("https://raw.githubusercontent.com/HazemMancy/itqan/resources/adhan/v1/") && it.sha256.length == 64 && it.bytes > 0 })
     }
 
     @Test fun adhkarAsset() {

@@ -892,4 +892,15 @@
     <string name="sym_from_kashif_editors">From the introduction of al-Kashif\'s editors, Muhammad \'Awwama and Ahmad Muhammad Nimr al-Khatib; al-Dhahabi doesn\'t list it.</string>
     <string name="sym_unexplained">The book\'s introduction doesn\'t explain this symbol.</string>
     <string name="year_ah">%1$s AH</string>
+    <string name="counter_sunrise_at">Sunrise at %s</string>
+    <string name="counter_label_before_sunrise">until sunrise</string>
+    <string name="counter_label_after_sunrise">since sunrise</string>
+    <string name="channel_sunrise_soft">Sunrise (soft sound)</string>
+    <string name="channel_sunrise_soft_desc">The sunrise alert with a short soft chime</string>
+    <string name="notif_sunrise_title">Sunrise</string>
+    <string name="sunrise_alert_title">Sunrise alert</string>
+    <string name="sunrise_alert_sub">At sunrise itself: vibration, a short soft sound, or a silent notification</string>
+    <string name="sound_vibrate_short">Vibrate</string>
+    <string name="sound_soft">Soft sound</string>
+    <string name="sound_silent_short">Silent</string>
 </resources>

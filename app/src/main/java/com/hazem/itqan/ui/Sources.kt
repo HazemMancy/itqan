@@ -106,6 +106,13 @@ internal val SOURCES: List<SourceItem> = listOf(
         "https://github.com/batoulapps/adhan-java",
     ),
     SourceItem(
+        "الأذان",
+        "أذان الفجر وأذان الصلوات اختياران لتنبيه الصلاة، وليسا الصوت الافتراضي. أعطاهما للتطبيق مطوّره حازم المنسي، وذكر أن مصدرهما يأذن صراحةً بإعادة نشرهما. خُفض صوت أذان الفجر ٨ ديسيبل لأن ملفه كان عاليًا يتشوّه عند التشغيل، ولم يُغيَّر فيه شيء غير ذلك، وأذان الصلوات كما هو. ونسخة كاملة من الملفين، ومعها ملف الفجر الأصلي، في مستودع إتقان (adhan/v1)، ومنه يحمّلهما التطبيق.",
+        "Adhan",
+        "The Fajr adhan and the adhan for the other prayers are choices for prayer alerts, not the default sound. Itqan's developer, Hazem ElMancy, supplied them and states that their source explicitly permits redistributing them. The Fajr adhan's volume was lowered by 8 dB because its file was so loud that it distorted when played; nothing else was changed, and the other adhan is unchanged. A full copy of both, with the original Fajr file, is kept in Itqan's repository (adhan/v1), and the app downloads them from there.",
+        "https://github.com/HazemMancy/itqan/tree/resources/adhan/v1",
+    ),
+    SourceItem(
         "التاريخ الهجري",
         "أول كل شهر هجري كما أعلنته دار الإفتاء المصرية في بيان رؤية الهلال (مصر)، وكما نشرته جريدة أم القرى الرسمية من تقويم أم القرى وبيانات المحكمة العليا (السعودية). تُحفظ الشهور مع رابط كل بيان في مستودع التطبيق على GitHub، ويقرؤها التطبيق من هناك. وبين الإعلانات يكمل بتقويم أم القرى في مكتبة ICU في أندرويد.",
         "Hijri date",

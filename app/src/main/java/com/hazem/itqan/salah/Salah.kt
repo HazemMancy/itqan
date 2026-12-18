@@ -79,6 +79,21 @@ object Salah {
 
     val NAMES = listOf(R.string.fajr, R.string.sunrise, R.string.dhuhr, R.string.asr, R.string.maghrib, R.string.isha)
 
+    /**
+     * Sunrise among the counter's choices ([com.hazem.itqan.data.SalahSettings.countdownPrayers]): the five prayers are
+     * 0..4 (their place in [PRAYERS]) and sunrise is 5.
+     */
+    const val SUNRISE_CHOICE = 5
+
+    /** The counter's choices in the order of the day: Fajr, sunrise, Dhuhr, Asr, Maghrib, Isha. */
+    val COUNTER_CHOICES = listOf(0, SUNRISE_CHOICE, 1, 2, 3, 4)
+
+    /** A choice's place in [DayTimes]: one of the five prayers, or sunrise. */
+    fun timeIndex(p: Int): Int = if (p == SUNRISE_CHOICE) SUNRISE else PRAYERS[p]
+
+    /** A choice's name: one of the five prayers, or sunrise. */
+    fun nameOf(p: Int): Int = NAMES[timeIndex(p)]
+
     /** The Kaaba, for the qibla. */
     const val KAABA_LAT = 21.422487
     const val KAABA_LON = 39.826206

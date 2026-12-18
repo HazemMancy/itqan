@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
 import com.hazem.itqan.data.SOUND_DEFAULT
 import com.hazem.itqan.data.SOUND_SILENT
+import com.hazem.itqan.data.SOUND_SOFT
 import com.hazem.itqan.data.SOUND_VIBRATE
 import com.hazem.itqan.data.SalahSettings
 import com.hazem.itqan.salah.Adhans
@@ -67,6 +68,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 internal fun PrayerSoundRows(s: SalahSettings, set: ((SalahSettings) -> SalahSettings) -> Unit) {
+    val context = LocalContext.current
     var editing by rememberSaveable { mutableStateOf(-1) }
     Spacer(Modifier.height(6.dp))
     Text(stringResource(R.string.sound_title), style = MaterialTheme.typography.bodyMedium)
@@ -89,7 +91,12 @@ internal fun PrayerSoundRows(s: SalahSettings, set: ((SalahSettings) -> SalahSet
             // A removed adhan of the reader's own: every prayer that used it goes back to the phone's sound.
             onRemoved = { gone -> set { it.copy(sounds = it.sounds.map { v -> if (v == gone) SOUND_DEFAULT else v }) } },
         ) { value, all ->
-            set { it.copy(sounds = if (all) List(5) { value } else it.sounds.toMutableList().also { l -> l[editing] = value }) }
+            if (all) {
+                // The Fajr adhan goes to Fajr and the other adhan to the other four prayers; any other sound goes to all.
+                val sounds = List(5) { q -> Adhans.fitFor(value, Salah.PRAYERS[q] == Salah.FAJR) }
+                sounds.distinct().forEach { v -> Adhans.byId(v.removePrefix("adhan:"))?.takeIf { v.startsWith("adhan:") }?.let { Adhans.download(context, it) } }
+                set { it.copy(sounds = sounds) }
+            } else set { it.copy(sounds = it.sounds.toMutableList().also { l -> l[editing] = value }) }
         }
     }
 }
@@ -196,7 +203,7 @@ private fun SoundDialog(
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 SoundOption(stringResource(R.string.sound_default), choice == SOUND_DEFAULT) { choice = SOUND_DEFAULT }
-                for (a in Adhans.ALL) {
+                for (a in Adhans.forPrayer(Salah.PRAYERS[prayer] == Salah.FAJR)) {
                     val st by Adhans.state(context, a).collectAsStateWithLifecycle()
                     val id = "adhan:${a.id}"
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -324,8 +331,9 @@ private fun SoundOption(label: String, selected: Boolean, enabled: Boolean = tru
 }
 
 /**
- * The counter in the notification shade: from [SalahSettings.countdownBefore] minutes before each chosen prayer it
- * counts down, and from the adhan it counts up for [SalahSettings.countdownAfter] minutes. It works on Android 8 and
+ * The counter in the notification shade: from [SalahSettings.countdownBefore] minutes before each chosen prayer (or
+ * sunrise) it counts down, and from the adhan (or sunrise) it counts up for [SalahSettings.countdownAfter] minutes.
+ * With sunrise chosen, an alert at sunrise too, by vibration, a soft chime or silent ([SalahSettings.sunriseSound]). It works on Android 8 and
  * up, on the lock screen too; on Android 16 it also shows as a chip in the status bar.
  */
 @Composable
@@ -341,8 +349,9 @@ internal fun CounterRows(
         s.countdown,
     ) { on -> if (on) turnOn { it.copy(countdown = true) } else set { it.copy(countdown = false) } }
     if (!s.countdown) return
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Salah.PRAYERS.forEachIndexed { p, i ->
+    // The five prayers and sunrise, in the order of the day; sunrise starts off.
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (p in Salah.COUNTER_CHOICES) {
             val on = p in s.countdownPrayers
             Box(
                 Modifier
@@ -351,7 +360,25 @@ internal fun CounterRows(
                     .clickable { set { it.copy(countdownPrayers = if (on) it.countdownPrayers - p else it.countdownPrayers + p) } }
                     .padding(vertical = 6.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(stringResource(Salah.NAMES[i]), style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Palette.Ink, maxLines = 1) }
+            ) { Text(stringResource(Salah.nameOf(p)), style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Palette.Ink, maxLines = 1) }
+        }
+    }
+    if (Salah.SUNRISE_CHOICE in s.countdownPrayers) {
+        // At sunrise itself: vibration, Itqan's soft chime, or silent. Never an adhan.
+        Text(stringResource(R.string.sunrise_alert_title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+        Text(stringResource(R.string.sunrise_alert_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((value, label) in listOf(SOUND_VIBRATE to R.string.sound_vibrate_short, SOUND_SOFT to R.string.sound_soft, SOUND_SILENT to R.string.sound_silent_short)) {
+                val on = s.sunriseSound == value
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .background(if (on) Palette.Green else Palette.Line, RoundedCornerShape(50))
+                        .clickable { set { it.copy(sunriseSound = value) } }
+                        .padding(vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Palette.Ink, maxLines = 1) }
+            }
         }
     }
     Stepper(stringResource(R.string.counter_before), s.countdownBefore, 5, 120, step = 5) { v -> set { it.copy(countdownBefore = v) } }

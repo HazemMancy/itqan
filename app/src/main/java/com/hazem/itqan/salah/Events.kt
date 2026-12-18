@@ -8,10 +8,16 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /** What an alarm is for. */
-/** COUNTER: the prayer counter in the notification shade starts, turns from counting down to counting up, or ends. */
-enum class EventKind { PRAYER, COUNTER, AFTER_PRAYER, MORNING, EVENING, SLEEP, DHIKR, WIRD, REFRESH }
+/**
+ * COUNTER: the prayer counter in the notification shade starts, turns from counting down to counting up, or ends.
+ * SUNRISE: sunrise has come, with sunrise in the counter (vibration, a soft sound or silent; never an adhan).
+ */
+enum class EventKind { PRAYER, SUNRISE, COUNTER, AFTER_PRAYER, MORNING, EVENING, SLEEP, DHIKR, WIRD, REFRESH }
 
-/** One moment something is due: a reminder, or (for the home screen widget) a new "next prayer". [prayer] 0..4. */
+/**
+ * One moment something is due: a reminder, or (for the home screen widget) a new "next prayer". [prayer] 0..4 for the
+ * five prayers, or [Salah.SUNRISE_CHOICE] for sunrise.
+ */
 data class SalahEvent(val at: Instant, val kind: EventKind, val prayer: Int = -1)
 
 /**
@@ -50,6 +56,13 @@ object Events {
                         out += SalahEvent(t[i].plus(Duration.ofMinutes(s.countdownAfter.toLong())), EventKind.COUNTER, p)
                     }
                     if (s.afterPrayer) out += SalahEvent(t[i].plus(Duration.ofMinutes(s.afterMinutes.toLong())), EventKind.AFTER_PRAYER, p)
+                }
+                if (s.countdown && Salah.SUNRISE_CHOICE in s.countdownPrayers) {
+                    val sun = t[Salah.SUNRISE]
+                    out += SalahEvent(sun.minus(Duration.ofMinutes(s.countdownBefore.toLong())), EventKind.COUNTER, Salah.SUNRISE_CHOICE)
+                    out += SalahEvent(sun, EventKind.COUNTER, Salah.SUNRISE_CHOICE)
+                    out += SalahEvent(sun.plus(Duration.ofMinutes(s.countdownAfter.toLong())), EventKind.COUNTER, Salah.SUNRISE_CHOICE)
+                    out += SalahEvent(sun, EventKind.SUNRISE, Salah.SUNRISE_CHOICE)
                 }
                 if (s.morningEvening) {
                     out += SalahEvent(t[Salah.FAJR].plus(MORNING_AFTER_FAJR), EventKind.MORNING)
@@ -92,9 +105,9 @@ object Events {
     }
 
     /**
-     * The prayer whose counter shows now, if any: from [SalahSettings.countdownBefore] minutes before its time (counting
-     * down) to [SalahSettings.countdownAfter] minutes after it (counting up). Its index 0..4, its time, and true once the
-     * time has come.
+     * The prayer (or sunrise) whose counter shows now, if any: from [SalahSettings.countdownBefore] minutes before its
+     * time (counting down) to [SalahSettings.countdownAfter] minutes after it (counting up). Its index (0..4, or
+     * [Salah.SUNRISE_CHOICE]), its time, and true once the time has come.
      */
     fun counterNow(s: SalahSettings, now: Instant, ramadan: (LocalDate) -> Boolean = { false }): Triple<Int, Instant, Boolean>? {
         if (!s.countdown) return null
@@ -107,9 +120,9 @@ object Events {
         for (d in -1L..1L) {
             val date = today.plusDays(d)
             val t = Salah.times(lat, lon, date, Salah.method(s), s.hanafi, s.adjust, ramadan(date))
-            Salah.PRAYERS.forEachIndexed { p, i ->
-                if (p !in s.countdownPrayers) return@forEachIndexed
-                val at = t[i]
+            for (p in Salah.COUNTER_CHOICES) {
+                if (p !in s.countdownPrayers) continue
+                val at = t[Salah.timeIndex(p)]
                 if (!now.isBefore(at.minus(before)) && now.isBefore(at)) return Triple(p, at, false)
                 if (!now.isBefore(at) && now.isBefore(at.plus(after))) return Triple(p, at, true)
             }

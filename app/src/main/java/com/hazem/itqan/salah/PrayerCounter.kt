@@ -59,7 +59,8 @@ object PrayerCounter {
         val end = at.plusSeconds(s.countdownAfter * 60L)
         val zone = Salah.zone(s)
         val arabic = context.resources.configuration.locales[0].language == "ar"
-        val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
+        val name = context.getString(Salah.nameOf(p))
+        val sunrise = p == Salah.SUNRISE_CHOICE
         val title = context.getString(R.string.counter_title, name, SalahAlarms.timeText(context, at, zone))
         val hijri = localDigits(HijriDate.of(now.atZone(zone).toLocalDate()).format(arabic), arabic)
         val line1 = listOf(s.placeName(arabic), hijri).filter { it.isNotBlank() }.joinToString(" | ")
@@ -91,14 +92,20 @@ object PrayerCounter {
             fun views(layout: Int, big: Boolean) = RemoteViews(context.packageName, layout).also { v ->
                 if (big) v.setTextViewText(R.id.counter_line1, line1)
                 v.setTextViewText(R.id.counter_prayer, name)
-                val adhan = context.getString(R.string.counter_adhan_at, SalahAlarms.timeText(context, at, zone))
+                val adhan = context.getString(if (sunrise) R.string.counter_sunrise_at else R.string.counter_adhan_at, SalahAlarms.timeText(context, at, zone))
                 v.setTextViewText(R.id.counter_time, if (big) adhan else listOf(adhan, s.placeName(arabic)).filter { it.isNotBlank() }.joinToString(" · "))
                 // The clock always counts up from the adhan. Before it, Android writes the time left with its own single
                 // minus (red); after it, a plus (green). Counting down instead made Android add a second minus whenever the
                 // turn round at the adhan came a little late ("−−00:46").
                 v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else null, true)
                 v.setChronometerCountDown(R.id.counter_clock, false)
-                if (big) v.setTextViewText(R.id.counter_label, context.getString(if (up) R.string.counter_label_after else R.string.counter_label_before))
+                val label = when {
+                    sunrise && up -> R.string.counter_label_after_sunrise
+                    sunrise -> R.string.counter_label_before_sunrise
+                    up -> R.string.counter_label_after
+                    else -> R.string.counter_label_before
+                }
+                if (big) v.setTextViewText(R.id.counter_label, context.getString(label))
                 v.setInt(R.id.counter_pill, "setBackgroundResource", if (up) R.drawable.counter_pill_after else R.drawable.counter_pill_before)
                 val color = if (up) R.color.counter_after else R.color.counter_before
                 // Android 12+ looks the colour up when it draws, so it follows the shade's light or dark mode.

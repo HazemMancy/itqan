@@ -116,12 +116,18 @@ data class SalahSettings(
     val adhanWhenSilent: Boolean = false,
     /**
      * A live counter in the notification shade and on the lock screen: from [countdownBefore] minutes before each prayer in
-     * [countdownPrayers], counting down to the adhan, then counting up for [countdownAfter] minutes after it.
+     * [countdownPrayers] (0..4 the five prayers, 5 sunrise), counting down to the adhan (or sunrise), then counting up for
+     * [countdownAfter] minutes after it.
      */
     val countdown: Boolean = false,
     val countdownPrayers: Set<Int> = setOf(0, 1, 2, 3, 4),
     val countdownBefore: Int = 30,
     val countdownAfter: Int = 30,
+    /**
+     * With sunrise in the counter ([com.hazem.itqan.salah.Salah.SUNRISE_CHOICE] in [countdownPrayers]), the alert at
+     * sunrise: "vibrate", "soft" (Itqan's own soft chime) or "silent". Never an adhan.
+     */
+    val sunriseSound: String = SOUND_VIBRATE,
     /**
      * Whose month announcements set the Hijri date ([com.hazem.itqan.data.HijriMonths]): "auto" (Egypt's Dar al-Ifta in
      * Egypt, Saudi Arabia's elsewhere), "EG", "SA", or "UQ" (the Umm al-Qura calendar alone); and days added to it.
@@ -145,6 +151,7 @@ data class SalahSettings(
 )
 
 const val SOUND_DEFAULT = "default"
+const val SOUND_SOFT = "soft"
 const val SOUND_VIBRATE = "vibrate"
 const val SOUND_SILENT = "silent"
 
@@ -314,6 +321,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("countdownPrayers", JSONArray(s.countdownPrayers.sorted()))
             put("countdownBefore", s.countdownBefore)
             put("countdownAfter", s.countdownAfter)
+            put("sunriseSound", s.sunriseSound)
             put("hijriSource", s.hijriSource)
             put("hijriAdjust", s.hijriAdjust)
             put("afterPrayer", s.afterPrayer)
@@ -348,9 +356,11 @@ class Store private constructor(private val prefs: SharedPreferences) {
                     ?: List(5) { SOUND_DEFAULT },
                 adhanWhenSilent = o.optBoolean("adhanWhenSilent", false),
                 countdown = o.optBoolean("countdown", false),
-                countdownPrayers = ints("countdownPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4),
+                // 0..4 the five prayers, 5 sunrise (com.hazem.itqan.salah.Salah.SUNRISE_CHOICE).
+                countdownPrayers = ints("countdownPrayers")?.filter { it in 0..5 }?.toSet() ?: setOf(0, 1, 2, 3, 4),
                 countdownBefore = o.optInt("countdownBefore", 30).coerceIn(5, 120),
                 countdownAfter = o.optInt("countdownAfter", 30).coerceIn(0, 120),
+                sunriseSound = o.optString("sunriseSound", SOUND_VIBRATE).takeIf { it in setOf(SOUND_VIBRATE, SOUND_SOFT, SOUND_SILENT) } ?: SOUND_VIBRATE,
                 hijriSource = o.optString("hijriSource", "auto").takeIf { it in setOf("auto", "EG", "SA", "UQ") } ?: "auto",
                 hijriAdjust = o.optInt("hijriAdjust", 0).coerceIn(-2, 2),
                 afterPrayer = o.optBoolean("afterPrayer", false),
@@ -381,6 +391,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mistakeSound", s.mistakeSound)
                 put("harakatCheck", s.harakatCheck)
                 put(HARAKAT_DEFAULT_ON, true)
+                put("harakatModel", s.harakatModel)
+                put("harakatNoticeSeen", s.harakatNoticeSeen)
                 put("alertStrength", s.alertStrength.name)
                 put("detectSpeed", s.detectSpeed.name)
                 put("reciter", s.reciter)
@@ -449,6 +461,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mistakeSound = s.optBoolean("mistakeSound", true),
                 // 1.0.8 turns the check on for everyone once; after that the reader's choice stands.
                 harakatCheck = if (s.has(HARAKAT_DEFAULT_ON)) s.optBoolean("harakatCheck", true) else true,
+                harakatModel = s.optString("harakatModel", "itqan").takeIf { it == "itqan" || it == "hisn" } ?: "itqan",
+                harakatNoticeSeen = s.optBoolean("harakatNoticeSeen", false),
                 alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,
                 detectSpeed = DetectSpeed.entries.firstOrNull { it.name == s.optString("detectSpeed") } ?: DetectSpeed.INSTANT,
                 reciter = s.optString("reciter", "ar.husary").ifBlank { "ar.husary" },
