@@ -19,7 +19,9 @@ import com.hazem.itqan.R
 /**
  * The app's colours, light or dark. [dark] is set by [ItqanTheme] before anything is drawn; switching the theme (in
  * Settings, or the phone's own dark mode when Itqan follows it) recreates the screen, so every colour is read afresh.
- * The dark colours keep the same green and gold, lifted so they read on a near-black background.
+ * The dark colours keep the same green and gold, lifted so they read on a near-black background. From 1.11.0 they are
+ * the palette of the star-and-Mushaf logo (green #1E5B45, gold #D4AF5A), every text colour at least 4.5:1 on its
+ * background in both modes; gold is a fill in light mode (GoldText for gold-coloured text).
  */
 object Palette {
     @Volatile var dark = false
@@ -55,20 +57,20 @@ object Palette {
      * Green for text, icons and thin marks on the page or a card. In dark mode the button green is too dim for text on a
      * near-black background, so text takes a lighter green.
      */
-    val GreenText get() = pick(0xFF1E5B45, 0xFF6FCB9F)
-    val Gold get() = pick(0xFFC9A24A, 0xFFD2AE5C)
+    val GreenText get() = pick(0xFF1E5B45, 0xFF86D0AC)
+    val Gold get() = pick(0xFFD4AF5A, 0xFFD4AF5A)
     /** The background of the word being recited. */
     val SoftGold get() = pick(0xFFF3DFA6, 0xFF5C4B1F)
-    val GoldText get() = pick(0xFF8A6416, 0xFFE2C070)
-    val Cream get() = pick(0xFFF7F1E3, 0xFF111614)
-    val Card get() = if (nightPage) Color.Black else pick(0xFFFFFDF7, 0xFF1A211D)
-    val Ink get() = if (nightPage) Color(0xFFF7F7F2) else pick(0xFF1F2A24, 0xFFE9E4D6)
-    val Muted get() = pick(0xFF5D6B63, 0xFF9CAAA2)
+    val GoldText get() = pick(0xFF7A5B14, 0xFFE3C47A)
+    val Cream get() = pick(0xFFF7F1E3, 0xFF0F1A15)
+    val Card get() = if (nightPage) Color.Black else pick(0xFFFFFDF7, 0xFF18261F)
+    val Ink get() = if (nightPage) Color(0xFFF7F7F2) else pick(0xFF1B2620, 0xFFECE6D6)
+    val Muted get() = pick(0xFF55615A, 0xFFA9B3AC)
     val Line get() = pick(0xFFEDE4CC, 0xFF2F3934)
     val NextBg get() = pick(0xFFF7EBCB, 0xFF3A321F)
     val GreenTint get() = pick(0xFFE3EEE7, 0xFF1E3A2D)
     /** Mistakes and errors: the text, and the pale background behind a wrong word. */
-    val Red get() = pick(0xFFB3261E, 0xFFF08A7E)
+    val Red get() = pick(0xFFB3261E, 0xFFF2B8B5)
     val RedBg get() = pick(0xFFFBE9E7, 0xFF4A2421)
     /** Tashkeel (haraka) mistakes: a violet kept apart from the red of word mistakes and from the gold and green. */
     val Haraka get() = pick(0xFF7A3DB8, 0xFFC9A2F2)
