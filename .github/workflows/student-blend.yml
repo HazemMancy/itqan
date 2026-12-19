@@ -1,0 +1,70 @@
+name: Student blend
+
+# Blends the round 3 student (step 48,000) and the round 4 student (best held-out checkpoint) of the run kept in the
+# "distill-work-v2" prerelease, picks the blend on the held-out shard (tools/student/blend.py) and publishes it as the
+# prerelease "student-src-v4b" (itqan-student-v4b.zip with SHA256SUMS.txt), for the 144-clip test (student-eval.yml).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  blend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: student-src-v4b
+      # The published round 3 and round 4 models, to check that the blend's ends are those models.
+      V3_ZIP_SHA256: 54f3e829f8b01a39ecf104e58a8f046abc65fd89443c9b56604f7631e9a378bd
+      V4_ZIP_SHA256: c63bef7d3566e61e474f181f2732ea74905d36c2515d9ed9fc1c6281ee549ea0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Packages
+        run: |
+          python -m pip install -q torch transformers onnx onnxruntime numpy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Checkpoints
+        run: |
+          set -e
+          base=https://github.com/HazemMancy/itqan/releases/download/distill-work-v2
+          for f in ckpt-step48000.pt ckpt-best.pt shard-00199.pt teacher-vocab.json; do
+            curl -fsSL --retry 4 -o "$f" "$base/$f"
+          done
+          ls -l
+      - name: Blend
+        run: python tools/student/blend.py --a ckpt-step48000.pt --b ckpt-best.pt --held shard-00199.pt --vocab teacher-vocab.json --out out
+      - name: Check the ends against the published models
+        run: |
+          set -e
+          curl -fsSL --retry 4 -o v3.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v3/itqan-student-v3.zip
+          curl -fsSL --retry 4 -o v4.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v4/itqan-student-v4.zip
+          echo "$V3_ZIP_SHA256  v3.zip" | sha256sum -c -
+          echo "$V4_ZIP_SHA256  v4.zip" | sha256sum -c -
+          mkdir v3 v4 && unzip -q v3.zip -d v3 && unzip -q v4.zip -d v4
+          python - <<'PY'
+          import numpy as np, onnxruntime as ort
+          x = np.random.default_rng(1).standard_normal((1, 80, 600)).astype(np.float32)
+          run = lambda p: ort.InferenceSession(p, providers=["CPUExecutionProvider"]).run(None, {"mel": x})[0]
+          b = run("out/student-fp32.onnx")
+          for name in ("v3", "v4"):
+              print(name, "max difference from the blend: %.4f" % float(np.abs(run(name + "/student-fp32.onnx") - b).max()))
+          PY
+      - name: Publish
+        run: |
+          set -e
+          cat out/blend-report.txt
+          (cd out && zip -q ../itqan-student-v4b.zip student-int8.onnx student-fp32.onnx student-vocab.json)
+          sha256sum itqan-student-v4b.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "${{ github.ref_name }}" --title "Itqan student v4b (blend of rounds 3 and 4)" \
+              --notes "A blend of the round 3 and round 4 students, chosen on the held-out shard; for the 144-clip test only. A derivative of Quran Muaalem, under the Quran Muaalem License 1.0. This is not an app release."
+          fi
+          gh release upload "$TAG" itqan-student-v4b.zip SHA256SUMS.txt out/blend-report.txt --clobber
