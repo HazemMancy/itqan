@@ -39,6 +39,35 @@ class MistakeAlert(context: Context) {
         return true
     }
 
+    /**
+     * A tashkeel mistake: always lighter than [fire] at any strength. One light tap of vibration and, if asked, a quiet
+     * short tone. Merged with an alert just before, like [fire].
+     */
+    fun fireLight(vibrate: Boolean, sound: Boolean): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (now - last < GAP_MS) return false
+        last = now
+        if (vibrate) vibrator?.let { v ->
+            runCatching {
+                if (!v.hasVibrator()) return@runCatching
+                v.vibrate(
+                    when {
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+                        v.hasAmplitudeControl() -> VibrationEffect.createOneShot(25, 70)
+                        else -> VibrationEffect.createOneShot(20, VibrationEffect.DEFAULT_AMPLITUDE)
+                    },
+                )
+            }
+        }
+        if (sound) runCatching {
+            val t = light ?: ToneGenerator(AudioManager.STREAM_MUSIC, LIGHT_VOLUME).also { light = it }
+            t.startTone(ToneGenerator.TONE_PROP_ACK, 70)
+        }
+        return true
+    }
+
+    private var light: ToneGenerator? = null
+
     private fun vibrate(strength: AlertStrength) {
         val v = vibrator ?: return
         runCatching {
@@ -78,12 +107,17 @@ class MistakeAlert(context: Context) {
 
     fun release() {
         runCatching { tone?.release() }
+        runCatching { light?.release() }
         tone = null
+        light = null
         toneFor = null
     }
 
     private companion object {
         const val GAP_MS = 600L
+
+        /** The tashkeel tone: below the soft word tone (35%). */
+        const val LIGHT_VOLUME = 20
 
         /** Strong uses the alarm volume, so a phone with its media volume down still beeps clearly. */
         fun stream(s: AlertStrength) = if (s == AlertStrength.STRONG) AudioManager.STREAM_ALARM else AudioManager.STREAM_MUSIC

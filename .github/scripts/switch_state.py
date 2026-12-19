@@ -23,6 +23,19 @@ while n is not None:
         print("on" if n.get("checked") == "true" else "off")
         sys.exit(0)
     n = parent.get(n)
+# A row whose description runs over several lines centres its switch on the whole row, below the label's line: look in
+# the label's row (its ancestors, up to three levels) for the one switch it holds.
+n = parent.get(hit)
+for _ in range(3):
+    if n is None:
+        break
+    sw = [c for c in n.iter("node") if c.get("checkable") == "true"]
+    if len(sw) == 1:
+        print("on" if sw[0].get("checked") == "true" else "off")
+        sys.exit(0)
+    if len(sw) > 1:
+        break
+    n = parent.get(n)
 b = box(hit)
 for n in root.iter("node"):
     o = box(n)
