@@ -1,30 +1,39 @@
 """Training on Kaggle: one run of the notebook in training/kaggle.ipynb.
 
-Round 5 (now): starts from HisnLabs Tajweed v2 (Apache-2.0), the model the app used from 1.9.0, instead of from our
-own round 3 or 4. HisnLabs' model is the same size and shape as ours and learned from real learners' recordings; here it
-goes on learning from the full Quran Muaalem teacher on the 50,000 recitations that rounds 3 and 4 labelled (read from
-the prerelease distill-work-v2, not labelled again), with round 4's phone and noise audio, half of the clips through a
-phone. The checkpoint kept is the one with the best held-out score with clean, harder and phone weighted alike (round 4
-weighted the phone twice and lost on noise), and the first score is HisnLabs' own, so the round can only hand on a
-model that does better on that check.
+Round 5 (now) starts from HisnLabs Tajweed v2 (Apache-2.0), the model the app used from 1.9.0, instead of from our own
+round 3 or 4. HisnLabs' model is the same size and shape as ours and learned from real learners' recordings. Round 5
+also fixes how the teacher's readings line up with the student's frames (distill.app_target): rounds 2 to 4 squeezed
+them into the first half of the time.
 
-The first run of round 5 fetches HisnLabs' files from Hugging Face once (training/hisn_init.py), checks the student made
-from them against our copy of HisnLabs' int8 file, and keeps both in the prerelease hisn-src-v1. Each run then
-downloads what earlier runs finished, goes on, uploads the checkpoint to distill-work-v3 as it goes, and stops by itself
-after 11 hours, before Kaggle's 12-hour limit. Run the notebook again (Save Version) until it says it is done. The
-model goes to the prerelease student-src-v5.
+1. Teacher test (first run only, about an hour): Quran Muaalem against uabbas79/quran-phoneme-w2v-bert (MIT) on the
+   144-clip test, plus the listening test with w2v-bert as the listener (tools/student/teacher_test.py). The reports and
+   the decision go to the prerelease teacher-test-v1.
+2. If w2v-bert won: its readings of the 50,000 recitations of distill-work-v2 go to distill-work-v5, one shard at a time
+   (training/teacher_w2vbert.py relabel), and our copy of its files to w2vbert-src-v1. Otherwise the Quran Muaalem
+   readings in distill-work-v2 are used as they are.
+3. The student made from HisnLabs' files (first time: training/hisn_init.py, kept in hisn-src-v1) goes on learning from
+   the winning teacher, with round 4's phone and noise audio, half of the clips through a phone. The checkpoint kept is
+   the one with the best held-out score with clean, harder and phone weighted alike, and the first score is HisnLabs'
+   own, so the round can only hand on a model that does better on that check. Checkpoints go to distill-work-v3
+   (Quran Muaalem) or distill-work-v6 (w2v-bert).
+
+Each run downloads what earlier runs finished, goes on, and stops by itself after 11 hours, before Kaggle's 12-hour
+limit. Run the notebook again (Save Version) until it says it is done. The model goes to the prerelease student-src-v5.
 
 The GitHub token comes from Kaggle's Secrets (Add-ons > Secrets, label GITHUB_TOKEN), never from the notebook's text.
 """
 import os
 import shutil
+import json
 import subprocess
 import sys
+import time
 import urllib.request
 
 REPO_URL = "https://github.com/HazemMancy/itqan"
-SYNC_TAG = os.environ.get("ITQAN_SYNC_TAG", "distill-work-v3")
-SHARDS_FROM = os.environ.get("ITQAN_SHARDS_FROM", "distill-work-v2")
+SYNC_TAG = os.environ.get("ITQAN_SYNC_TAG", "")          # default: distill-work-v3, or distill-work-v6 with w2v-bert
+SHARDS_FROM = os.environ.get("ITQAN_SHARDS_FROM", "")    # default: distill-work-v2, or distill-work-v5 with w2v-bert
+TEACHER = os.environ.get("ITQAN_TEACHER", "test")        # test (the teacher test decides), muaalem or w2vbert
 CLIPS = int(os.environ.get("ITQAN_CLIPS", "50000"))
 STEPS = int(os.environ.get("ITQAN_STEPS", "24000"))
 PHASE_START = int(os.environ.get("ITQAN_PHASE_START", "0"))
@@ -101,10 +110,42 @@ def main():
                                        if " %s " % c in enc) or "none")
     env = dict(os.environ, GITHUB_TOKEN=tok)
     train = os.path.join(CODE, "training")
+    started = time.time()
+    teacher = TEACHER
+    if teacher == "test":
+        say("أختبر أولاً نموذج w2v-bert مقابل المعلّم الحالي على المقاطع الـ144 (أول مرة فقط، حوالي ساعة).",
+            "First: w2v-bert against Quran Muaalem on the 144 clips (first run only, about an hour).")
+        tt = subprocess.run([sys.executable, os.path.join(CODE, "tools", "student", "teacher_test.py"),
+                             "--work", os.path.join(WORK, "teacher-test")], cwd=train, env=env)
+        if tt.returncode != 0:
+            say("لم يكتمل اختبار المعلّم (انظر الرسائل أعلاه). أرسل لي آخر الرسائل.",
+                "The teacher test did not finish (see above).")
+            sys.exit(tt.returncode)
+        teacher = json.load(open(os.path.join(WORK, "teacher-test", "teacher-test.json"), encoding="utf-8"))["winner"]
+    shards_from = SHARDS_FROM or ("distill-work-v5" if teacher == "w2vbert" else "distill-work-v2")
+    sync_tag = SYNC_TAG or ("distill-work-v6" if teacher == "w2vbert" else "distill-work-v3")
+    say("المعلّم في هذه الجولة: %s." % ("w2v-bert" if teacher == "w2vbert" else "Quran Muaalem"),
+        "Round 5's teacher: %s (recitations from %s, checkpoints in %s)." % (teacher, shards_from, sync_tag))
+    if teacher == "w2vbert":
+        os.makedirs(os.path.join(WORK, "w2v"), exist_ok=True)
+        if not os.path.exists(os.path.join(WORK, "w2v", "teacher-test.json")):
+            shutil.copy(os.path.join(WORK, "teacher-test", "teacher-test.json"), os.path.join(WORK, "w2v", "teacher-test.json"))
+        left = max(0.5, HOURS - (time.time() - started) / 3600)
+        rl = subprocess.run([sys.executable, "teacher_w2vbert.py", "relabel", "--work", os.path.join(WORK, "w2v"),
+                             "--src-tag", "distill-work-v2", "--dst-tag", shards_from, "--hours", "%.2f" % left],
+                            cwd=train, env=env)
+        if rl.returncode == 3:
+            say("انتهت هذه الجلسة أثناء تجهيز المقاطع بالمعلّم الجديد، وحُفظ ما تمّ. شغّل الدفتر مرة أخرى (Save Version).",
+                "This session ended while relabelling; what was done is saved. Run the notebook again (Save Version).")
+            return
+        if rl.returncode != 0:
+            say("توقف تجهيز المقاطع بالمعلّم الجديد بخطأ (انظر الرسائل أعلاه). أرسل لي آخر الرسائل.",
+                "Relabelling stopped with an error (see above).")
+            sys.exit(rl.returncode)
     if INIT.startswith("https://") and not exists(INIT):
         say("أول مرة في الجولة الخامسة: أنزّل ملفات HisnLabs من Hugging Face وأحوّلها لنموذجنا وأتأكد منها.",
             "First run of round 5: fetching HisnLabs' files from Hugging Face, building our student from them, checking it.")
-        urllib.request.urlretrieve(REPO_URL + "/releases/download/%s/teacher-vocab.json" % SHARDS_FROM,
+        urllib.request.urlretrieve(REPO_URL + "/releases/download/%s/teacher-vocab.json" % shards_from,
                                    os.path.join(WORK, "teacher-vocab.json"))
         made = subprocess.run([sys.executable, "hisn_init.py", "--work", WORK], cwd=train, env=env)
         if made.returncode != 0:
@@ -112,10 +153,13 @@ def main():
                 "Round 5's starting point could not be made (see above).")
             sys.exit(made.returncode)
     run = subprocess.run([sys.executable, "distill.py", "all", "--work", WORK, "--clips", str(CLIPS), "--steps", str(STEPS),
-                          "--sync", SYNC_TAG, "--shards-from", SHARDS_FROM, "--init", INIT,
-                          "--stop-after", str(HOURS), "--phase-start", str(PHASE_START),
+                          "--sync", sync_tag, "--shards-from", shards_from, "--init", INIT,
+                          "--stop-after", "%.2f" % max(0.5, HOURS - (time.time() - started) / 3600),
+                          "--phase-start", str(PHASE_START),
                           "--lr", LR, "--warmup", WARMUP, "--eval-every", EVAL_EVERY, "--phone-p", PHONE_P,
-                          "--score-weights", SCORE, "--recipe", "round 5: started from HisnLabs Tajweed v2 (Apache-2.0)"],
+                          "--score-weights", SCORE, "--recipe", "round 5: started from HisnLabs Tajweed v2 (Apache-2.0), teacher %s, teacher frames "
+                          "stretched to the student's 20 ms" % ("uabbas79/quran-phoneme-w2v-bert" if teacher == "w2vbert"
+                                                                 else "Quran Muaalem")],
                          cwd=train, env=env)
     if run.returncode != 0:
         say("توقف التدريب بخطأ (انظر الرسائل أعلاه). ما تمّ محفوظ في المستودع؛ أرسل لي آخر الرسائل.",
