@@ -1,18 +1,18 @@
 """Training on Kaggle: one run of the notebook in training/kaggle.ipynb.
 
-Round 4 (now): goes on from round 3's finished model (step 48000, kept in the prerelease distill-work-v2) for 48,000
-more steps, with a fresh warm-up and a higher learning rate for the restart, on 50,000 labelled recitations (20,000 more
-than before; the first run labels them). What the student hears is much closer to a real phone: real speech codecs
-(Opus as in WhatsApp calls and voice notes, AMR and GSM as in phone calls, MP3, AAC) through ffmpeg, a phone's gain
-control, a microphone's colour, soft filters as real phones have, a higher or lower voice apart from the speed, and
-hiss after the phone; 70% of the clips pass through a phone. The 24 ayahs of the 144-clip test are kept out of training,
-so the test stays fair. Every 2,000 steps a fixed held-out check (clean, harder, phone) scores the model, and the best
-one is the model exported, not just the last. The first run keeps round 3's own checkpoint in the prerelease as
-ckpt-step48000.pt before going on. The model goes to the prerelease student-src-v4.
+Round 5 (now): starts from HisnLabs Tajweed v2 (Apache-2.0), the model the app used from 1.9.0, instead of from our
+own round 3 or 4. HisnLabs' model is the same size and shape as ours and learned from real learners' recordings; here it
+goes on learning from the full Quran Muaalem teacher on the 50,000 recitations that rounds 3 and 4 labelled (read from
+the prerelease distill-work-v2, not labelled again), with round 4's phone and noise audio, half of the clips through a
+phone. The checkpoint kept is the one with the best held-out score with clean, harder and phone weighted alike (round 4
+weighted the phone twice and lost on noise), and the first score is HisnLabs' own, so the round can only hand on a
+model that does better on that check.
 
-Each run downloads what earlier runs finished from distill-work-v2, goes on, uploads the checkpoint as it goes, and
-stops by itself after 11 hours, before Kaggle's 12-hour limit. Run the notebook again (Save Version) until it says it
-is done.
+The first run of round 5 fetches HisnLabs' files from Hugging Face once (training/hisn_init.py), checks the student made
+from them against our copy of HisnLabs' int8 file, and keeps both in the prerelease hisn-src-v1. Each run then
+downloads what earlier runs finished, goes on, uploads the checkpoint to distill-work-v3 as it goes, and stops by itself
+after 11 hours, before Kaggle's 12-hour limit. Run the notebook again (Save Version) until it says it is done. The
+model goes to the prerelease student-src-v5.
 
 The GitHub token comes from Kaggle's Secrets (Add-ons > Secrets, label GITHUB_TOKEN), never from the notebook's text.
 """
@@ -20,21 +20,35 @@ import os
 import shutil
 import subprocess
 import sys
+import urllib.request
 
 REPO_URL = "https://github.com/HazemMancy/itqan"
-SYNC_TAG = "distill-work-v2"
+SYNC_TAG = os.environ.get("ITQAN_SYNC_TAG", "distill-work-v3")
+SHARDS_FROM = os.environ.get("ITQAN_SHARDS_FROM", "distill-work-v2")
 CLIPS = int(os.environ.get("ITQAN_CLIPS", "50000"))
-STEPS = int(os.environ.get("ITQAN_STEPS", "96000"))
-PHASE_START = int(os.environ.get("ITQAN_PHASE_START", "48000"))
-LR = os.environ.get("ITQAN_LR", "8e-5")
-WARMUP = os.environ.get("ITQAN_WARMUP", "1000")
-EVAL_EVERY = os.environ.get("ITQAN_EVAL_EVERY", "2000")
-PHONE_P = os.environ.get("ITQAN_PHONE_P", "0.7")
-PUBLISH_TAG = os.environ.get("ITQAN_PUBLISH_TAG", "student-src-v4")
+STEPS = int(os.environ.get("ITQAN_STEPS", "24000"))
+PHASE_START = int(os.environ.get("ITQAN_PHASE_START", "0"))
+LR = os.environ.get("ITQAN_LR", "5e-5")
+WARMUP = os.environ.get("ITQAN_WARMUP", "500")
+EVAL_EVERY = os.environ.get("ITQAN_EVAL_EVERY", "1000")
+PHONE_P = os.environ.get("ITQAN_PHONE_P", "0.5")
+SCORE = os.environ.get("ITQAN_SCORE_WEIGHTS", "1,1,1")
+INIT = os.environ.get("ITQAN_INIT", REPO_URL + "/releases/download/hisn-src-v1/hisn-init.pt")
+PUBLISH_TAG = os.environ.get("ITQAN_PUBLISH_TAG", "student-src-v5")
 HOURS = float(os.environ.get("ITQAN_HOURS", "11"))
 BASE = "/tmp/itqan-kaggle"
 WORK = os.path.join(BASE, "work")
 CODE = os.path.join(BASE, "code")
+
+
+def exists(url):
+    """True when a release file answers at this address."""
+    try:
+        req = urllib.request.Request(url, method="HEAD")
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status == 200
+    except Exception:  # noqa: BLE001 - not there (or not reachable)
+        return False
 
 
 def say(ar, en):
@@ -87,9 +101,21 @@ def main():
                                        if " %s " % c in enc) or "none")
     env = dict(os.environ, GITHUB_TOKEN=tok)
     train = os.path.join(CODE, "training")
+    if INIT.startswith("https://") and not exists(INIT):
+        say("أول مرة في الجولة الخامسة: أنزّل ملفات HisnLabs من Hugging Face وأحوّلها لنموذجنا وأتأكد منها.",
+            "First run of round 5: fetching HisnLabs' files from Hugging Face, building our student from them, checking it.")
+        urllib.request.urlretrieve(REPO_URL + "/releases/download/%s/teacher-vocab.json" % SHARDS_FROM,
+                                   os.path.join(WORK, "teacher-vocab.json"))
+        made = subprocess.run([sys.executable, "hisn_init.py", "--work", WORK], cwd=train, env=env)
+        if made.returncode != 0:
+            say("لم يكتمل تجهيز نقطة البداية (انظر الرسائل أعلاه). أرسل لي آخر الرسائل.",
+                "Round 5's starting point could not be made (see above).")
+            sys.exit(made.returncode)
     run = subprocess.run([sys.executable, "distill.py", "all", "--work", WORK, "--clips", str(CLIPS), "--steps", str(STEPS),
-                          "--sync", SYNC_TAG, "--stop-after", str(HOURS), "--phase-start", str(PHASE_START),
-                          "--lr", LR, "--warmup", WARMUP, "--eval-every", EVAL_EVERY, "--phone-p", PHONE_P],
+                          "--sync", SYNC_TAG, "--shards-from", SHARDS_FROM, "--init", INIT,
+                          "--stop-after", str(HOURS), "--phase-start", str(PHASE_START),
+                          "--lr", LR, "--warmup", WARMUP, "--eval-every", EVAL_EVERY, "--phone-p", PHONE_P,
+                          "--score-weights", SCORE, "--recipe", "round 5: started from HisnLabs Tajweed v2 (Apache-2.0)"],
                          cwd=train, env=env)
     if run.returncode != 0:
         say("توقف التدريب بخطأ (انظر الرسائل أعلاه). ما تمّ محفوظ في المستودع؛ أرسل لي آخر الرسائل.",
