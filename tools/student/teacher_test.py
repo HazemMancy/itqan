@@ -2,8 +2,7 @@
 
 Both full-size teachers (Quran Muaalem in float32, as training/distill.py runs it, and w2v-bert) are put through the same
 144-clip test as the app's models (eval.py: 24 ayahs by 6 reciters from cdn.islamic.network, clean, with noise, and as a
-phone hears them), with HisnLabs and our v3 model alongside for reference. The same run times the ayahs of whole
-passages with w2v-bert as a listener (listen_test.py), to see whether a stronger listener changes the harakat check. w2v-bert becomes round 5's teacher only if, on
+phone hears them), with HisnLabs and our v3 model alongside for reference. w2v-bert becomes round 5's teacher only if, on
 all three, it confirms at least as many correct words as Quran Muaalem ("right"), catches planted haraka changes nearly as
 well (at most 1 point fewer), and confirms more in total. The reports and teacher-test.json go to the prerelease
 teacher-test-v1; a later run reads the decision from there instead of testing again.
@@ -76,8 +75,6 @@ def main():
     D._get(REPO + "distill-work-v2/teacher-vocab.json", os.path.join(a.work, "teacher-vocab.json"))
     D._get(REPO + "resources-v1/tajweed-v2-int8.onnx", os.path.join(a.work, "hisn.onnx"))
     D._get(REPO + "student-v3/student-int8.onnx", os.path.join(a.work, "v3.onnx"))
-    D._get("https://raw.githubusercontent.com/HazemMancy/itqan/resources/tilawa/v3/reference/ref-v3.json",
-           os.path.join(a.work, "ref-v3.json"))
     voc = json.load(open(os.path.join(a.work, "teacher-vocab.json"), encoding="utf-8"))
     # Which input features make w2v-bert read like Quran Muaalem, on 40 recitations of the held-out shard
     import torch
@@ -102,19 +99,6 @@ def main():
                            check=True)
             res[v] = scores(rep)
             reports.append(rep)
-            # The listening test with w2v-bert as the listener (Tilawa's part runs on GitHub: listen-test.yml)
-            lrep = os.path.join(a.work, "listen-test-w2vbert-%s.txt" % v)
-            got = subprocess.run([sys.executable, os.path.join(HERE, "listen_test.py"), "--variant", v,
-                                  "--ref", os.path.join(a.work, "ref-v3.json"), "--quran", quran,
-                                  "--vocab", os.path.join(a.work, "teacher-vocab.json"),
-                                  "--app", "app-hisn=" + os.path.join(a.work, "hisn.onnx"),
-                                  "--app", "app-v3=" + os.path.join(a.work, "v3.onnx"),
-                                  "--listener", "w2vbert=%s:%s" % (folder, way), "--work", os.path.join(a.work, "listen-" + v),
-                                  "--out", lrep])
-            if got.returncode == 0 and os.path.exists(lrep):
-                reports.append(lrep)
-            else:
-                print("the listening test with w2v-bert failed on", v, "(the teacher test goes on)")
     win = decide(res)
     d = {"winner": "w2vbert" if win else "muaalem", "revision": rev, "features": way,
          "features_disagreement_with_muaalem": round(diff, 4), "scores": res,

@@ -62,55 +62,202 @@ def ayah_audio(who, n, variant, rng):
 
 
 # --------------------------------------------------------------------------------------------------------- listeners
-def tilawa(spec, threads):
-    import tilawa_listener as T
-    model, manifest = spec.split(":", 1)
-    lis = T.Listener(model, manifest, threads)
+# A listener turns audio into pieces with their times, [(text, ms)], and says how its pieces and its reference split
+# into words. Each is scored against the reference written the way it writes: Tilawa, Zipformer and w2v-bert against
+# Tilawa's pronounced Quran reference (ref-v3.json), FastConformer against the written Uthmani text. Letters are
+# compared on their consonants (ء for every hamza; alif, alif maqsura and vowel signs left out), words on the consonants
+# of each word.
+class Listener:
+    bounds = True   # whether its output marks where words end
 
-    def run(audio):
-        ids = lis.logp(audio).argmax(1)
+    def pieces(self, audio):
+        raise NotImplementedError
+
+    def words(self, pieces):
+        """The heard words (strings), or None when it doesn't mark them."""
+        return None
+
+    def ref_words(self, s, ay):
+        return [w for w in REF[(s, ay)].split("|") if w]
+
+
+def consonants(text):
+    out = []
+    for c in text:
+        if c in "\u0623\u0625\u0622\u0624\u0626\u0621":
+            out.append("\u0621")
+        elif c == "\u06ba":
+            out.append("\u0646")
+        elif c == "\u0629":
+            out.append("\u0647")
+        elif c in "\u0627\u0649\u0671\u0640":
+            continue
+        elif "\u0628" <= c <= "\u064a":
+            out.append(c)
+    return "".join(out)
+
+
+class Tilawa(Listener):
+    def __init__(self, spec, threads):
+        import tilawa_listener as T
+        model, manifest = spec.split(":", 1)
+        self.lis = T.Listener(model, manifest, threads)
+
+    def pieces(self, audio):
+        ids = self.lis.logp(audio).argmax(1)
         out, prev = [], 0
         for f, i in enumerate(ids):
             if i != prev and i != 0:
-                s = lis.symbols[i]
-                s = LONG.get(s, s)
-                if s != "foreign":
-                    out.append((s, f * FRAME_MS))
+                sym = LONG.get(self.lis.symbols[i], self.lis.symbols[i])
+                if sym != "foreign":
+                    out.append((sym, f * FRAME_MS))
             prev = i
         return out
-    return run
+
+    def words(self, pieces):
+        return [w for w in "".join(p for p, _ in pieces).split("|") if w]
 
 
-def w2vbert(spec, vocab):
-    """The w2v-bert teacher as a listener: its symbols turned into Tilawa's (letters as they are, short vowels a i u,
-    a madd letter after its vowel the long vowel A I U); used only to time the ayahs."""
-    import torch
-    sys.path.insert(0, os.path.join(HERE, "..", "..", "training"))
-    import teacher_w2vbert as W
-    folder, _, way = spec.partition(":")
-    t = W.Teacher(folder, vocab, "cuda" if torch.cuda.is_available() else "cpu", way or "processor")
-    short = {"\u064e": "a", "\u064f": "u", "\u0650": "i"}
-    madd = {"\u0627": "A", "\u06e6": "I", "\u06e5": "U"}
+class W2vBert(Listener):
+    """The w2v-bert teacher as a listener (no word marks)."""
+    bounds = False
 
-    def run(audio):
-        ids = t.logp(audio).argmax(-1).tolist()
+    def __init__(self, spec, vocab):
+        import torch
+        sys.path.insert(0, os.path.join(HERE, "..", "..", "training"))
+        import teacher_w2vbert as W
+        folder, _, way = spec.partition(":")
+        self.vocab = vocab
+        self.t = W.Teacher(folder, vocab, "cuda" if torch.cuda.is_available() else "cpu", way or "processor")
+
+    def pieces(self, audio):
+        ids = self.t.logp(audio).argmax(-1).tolist()
         out, prev = [], 0
         for f, i in enumerate(ids):
             if i != prev and i != 0:
-                c = vocab[i]
-                if c in short:
-                    out.append((short[c], f * FRAME_MS))
-                elif c in madd:
-                    if out and out[-1][0] in ("a", "i", "u", "A", "I", "U"):
-                        if out[-1][0] in "aiu":
-                            out[-1] = (madd[c], out[-1][1])
-                    else:
-                        out.append((madd[c], f * FRAME_MS))
-                elif "\u0621" <= c <= "\u064a" or c == "\u06ba":
-                    out.append((c, f * FRAME_MS))
+                out.append((self.vocab[i], f * FRAME_MS))
             prev = i
         return out
-    return run
+
+
+class Zipformer(Listener):
+    """Muno459/zipformer_p-quran (NPL-1.1): streaming CTC on phoneme units, run with sherpa-onnx as its card says."""
+
+    def __init__(self, folder, threads):
+        import sherpa_onnx
+        units = json.load(open(os.path.join(folder, "phoneme_units.json"), encoding="utf-8"))
+        if isinstance(units, dict) and not all(isinstance(v, int) for v in units.values()):
+            units = units.get("units") or units.get("vocab") or units.get("tokens") or units
+        if isinstance(units, dict):
+            id2u = {int(i): u for u, i in units.items()}
+        else:
+            id2u = dict(enumerate(units))
+        tokens = os.path.join(folder, "tokens.txt")
+        self.names = {}
+        with open(tokens, "w", encoding="utf-8") as f:
+            for i in range(max(id2u) + 1):
+                u = str(id2u.get(i, "<unk%d>" % i))
+                name = u.replace(" ", "") or "<sp>"
+                self.names[name] = u
+                f.write("%s %d\n" % (name, i))
+        print("zipformer units (first 12):", [id2u.get(i) for i in range(12)], "of", len(id2u))
+        onnx = sorted(x for x in os.listdir(folder) if x.endswith(".onnx"))
+        model = os.path.join(folder, next((x for x in onnx if "int8" in x), onnx[0]))
+        print("zipformer model:", os.path.basename(model))
+        self.rec = sherpa_onnx.OnlineRecognizer.from_zipformer2_ctc(tokens=tokens, model=model, num_threads=threads,
+                                                                   sample_rate=16000, feature_dim=80, decoding_method="greedy_search")
+        self.bound = {n for n, u in self.names.items() if n in ("|", "\u2581", "<sp>", "_", "<space>") or not u.strip()}
+        self.table = self._table(folder)
+
+    @staticmethod
+    def _table(folder):
+        """Its own pronounced reference, per ayah, when quran_text2phoneme.json has one in a shape read here."""
+        path = os.path.join(folder, "quran_text2phoneme.json")
+        if not os.path.exists(path):
+            return None
+        raw = json.load(open(path, encoding="utf-8"))
+        sample = list(raw.items())[:2] if isinstance(raw, dict) else raw[:2]
+        print("zipformer reference table:", type(raw).__name__, len(raw), str(sample)[:300])
+        out = {}
+        items = raw.items() if isinstance(raw, dict) else enumerate(raw)
+        for k, v in items:
+            if isinstance(v, dict):
+                key = (v.get("surah") or v.get("sura") or v.get("s"), v.get("ayah") or v.get("aya") or v.get("a"))
+                val = v.get("phonemes") or v.get("phoneme") or v.get("p")
+            else:
+                m = re.match(r"^(\d+)[:|_ -](\d+)$", str(k))
+                key = (int(m.group(1)), int(m.group(2))) if m else (None, None)
+                val = v
+            if key[0] is None or val is None:
+                continue
+            if isinstance(val, list):
+                val = " ".join(val) if all(isinstance(x, str) and len(x) > 1 for x in val) else "".join(map(str, val))
+            out[(int(key[0]), int(key[1]))] = str(val)
+        print("zipformer reference: %d ayahs read" % len(out))
+        return out or None
+
+    def ref_words(self, s, ay):
+        if self.table and (s, ay) in self.table:
+            t = self.table[(s, ay)]
+            return [w for w in re.split(r"[ |\u2581]+", t) if w]
+        return Listener.ref_words(self, s, ay)
+
+    def pieces(self, audio):
+        st = self.rec.create_stream()
+        st.accept_waveform(16000, np.asarray(audio, np.float32))
+        st.accept_waveform(16000, np.zeros(16000, np.float32))
+        st.input_finished()
+        while self.rec.is_ready(st):
+            self.rec.decode_stream(st)
+        r = self.rec.get_result_all(st)
+        return [("|" if t in self.bound else self.names.get(t, t), int(ts * 1000)) for t, ts in zip(r.tokens, r.timestamps)]
+
+    def words(self, pieces):
+        if not any(p == "|" for p, _ in pieces):
+            return None
+        return [w for w in "".join(p for p, _ in pieces).split("|") if w]
+
+
+class FastConformer(Listener):
+    """Muno459/fastconformer-quran (NPL-1.1, from NVIDIA's FastConformer, CC BY 4.0): offline CTC writing vowelled
+    Arabic text, run with NeMo as its card says. Scored against the written Uthmani text."""
+
+    def __init__(self, nemo):
+        import torch
+        from nemo.collections.asr.models import ASRModel
+        self.m = ASRModel.restore_from(nemo, map_location="cuda" if torch.cuda.is_available() else "cpu").eval()
+        self.torch = torch
+
+    def pieces(self, audio):
+        t = self.torch
+        dev = next(self.m.parameters()).device
+        x = t.as_tensor(np.asarray(audio, np.float32))[None].to(dev)
+        with t.no_grad():
+            out = self.m.forward(input_signal=x, input_signal_length=t.tensor([x.shape[1]], device=dev))
+        lp = out[0][0]
+        frame_ms = len(audio) / 16 / max(1, lp.shape[0])
+        blank = lp.shape[-1] - 1
+        ids = lp.argmax(-1).tolist()
+        res, prev = [], blank
+        for f, i in enumerate(ids):
+            if i != prev and i != blank:
+                piece = self.m.tokenizer.ids_to_tokens([i])[0]
+                if piece.startswith("\u2581"):
+                    res.append(("|", int(f * frame_ms)))
+                    piece = piece[1:]
+                if piece:
+                    res.append((piece, int(f * frame_ms)))
+            prev = i
+        return res
+
+    def words(self, pieces):
+        return [w for w in "".join(p for p, _ in pieces).split("|") if w]
+
+    def ref_words(self, s, ay):
+        return TEXT[(s, ay)]
+
+
+REF, TEXT = {}, {}
 
 
 # ---------------------------------------------------------------------------------------------------------- scoring
@@ -189,14 +336,15 @@ def main():
         lines.append(s)
         open(a.out, "w", encoding="utf-8").write("\n".join(lines) + "\n")
 
-    ref = {(x["s"], x["a"]): x["p"] for x in json.load(open(a.ref, encoding="utf-8"))["ayahs"]}
+    REF.update({(x["s"], x["a"]): x["p"] for x in json.load(open(a.ref, encoding="utf-8"))["ayahs"]})
     vocab = json.load(open(a.vocab, encoding="utf-8"))["vocab"]
     order, n = {}, 0
     for line in open(a.quran, encoding="utf-8"):
-        p = line.split("|", 2)
+        p = line.rstrip("\n").split("|", 2)
         if len(p) == 3:
             n += 1
             order[(int(p[0]), int(p[1]))] = n
+            TEXT[(int(p[0]), int(p[1]))] = p[2].split()
     os.makedirs(a.work, exist_ok=True)
     rng = np.random.default_rng(7)
     # Passages: the ayahs of each reciter one after another, with the true boundaries
@@ -218,7 +366,17 @@ def main():
     listeners = {}
     for spec in a.listener:
         name, path = spec.split("=", 1)
-        listeners[name] = w2vbert(path, vocab) if name.startswith("w2vbert") else tilawa(path, a.threads)
+        try:
+            if name.startswith("w2vbert"):
+                listeners[name] = W2vBert(path, vocab)
+            elif name.startswith("zipformer"):
+                listeners[name] = Zipformer(path, a.threads)
+            elif name.startswith("fastconformer"):
+                listeners[name] = FastConformer(path)
+            else:
+                listeners[name] = Tilawa(path, a.threads)
+        except Exception as e:  # noqa: BLE001 - the others are still tested
+            out("%-14s could not be loaded: %s: %s" % (name, type(e).__name__, str(e)[:300]))
     windows = {"perfect": {}}
     iso_dir = os.path.join(a.work, "isolated")
     os.makedirs(iso_dir, exist_ok=True)
@@ -231,35 +389,51 @@ def main():
             name = "%s-%d_%d.f32" % (who, s, ay)
             x.tofile(os.path.join(iso_dir, name))
             iso_items.append((name, s, ay))
-    for lname, run in listeners.items():
-        # Its own errors on the single ayahs (Tilawa only: other listeners write other symbols)
-        se = sn = we = wn = 0
-        if not lname.startswith("tilawa"):
-            passages_own = []
-        else:
-            passages_own = passages
+    for lname, lis in listeners.items():
+        # Its own errors on the single ayahs, against the reference written its way (not for w2v-bert, which writes
+        # doubled letters and no word ends)
+        le = ln = we = wn = 0
+        words_ok = True
         t0 = time.time()
-        for who, parts in passages_own:
+        for who, parts in passages:
             for (s, ay), x in parts:
-                h = [c for c, _ in run(x)]
-                r = [c for c in ref[(s, ay)] if c != "|"]
-                se += align([c for c in h if c != "|"], r)[1]
-                sn += len(r)
-                hw, rw = words_of(h), words_of(list(ref[(s, ay)]))
-                we += word_edits(hw, rw)
-                wn += len(rw)
+                try:
+                    got = lis.pieces(x)
+                except Exception as e:  # noqa: BLE001 - noted, the clip counts as all wrong
+                    out("%-14s error on %s %d:%d: %s" % (lname, who, s, ay, e))
+                    got = []
+                if not lis.bounds:
+                    continue
+                rw = [consonants(w) for w in lis.ref_words(s, ay)]
+                hc = consonants("".join(p for p, _ in got if p != "|"))
+                le += align(list(hc), list("".join(rw)))[1]
+                ln += len("".join(rw))
+                hw = lis.words(got)
+                if hw is None:
+                    words_ok = False
+                else:
+                    we += word_edits([consonants(w) for w in hw if consonants(w)], [w for w in rw if w])
+                    wn += len([w for w in rw if w])
         speed = (time.time() - t0) / (sum(len(x) for _, p in passages for _, x in p) / RATE)
-        if lname.startswith("tilawa"):
-            out("%-14s single ayahs: %.1f%% of symbols wrong, %.1f%% of words wrong (%.3f s per s of audio)"
-                % (lname, 100 * se / max(1, sn), 100 * we / max(1, wn), speed))
-        # Its timing of the ayahs in the passages
+        against = "the written text" if isinstance(lis, FastConformer) else "Tilawa's pronounced reference" if not (
+            isinstance(lis, Zipformer) and lis.table) else "its own pronounced reference"
+        if lis.bounds:
+            out("%-14s single ayahs: %.1f%% of letters wrong%s, against %s (%.3f s per s of audio)"
+                % (lname, 100 * le / max(1, ln), (", %.1f%% of words wrong" % (100 * we / max(1, wn))) if words_ok else "",
+                   against, speed))
+        # Its timing of the ayahs in the passages, from its letters matched to the reference's
         found = {}
         for who, parts in passages:
             audio = np.concatenate([x for _, x in parts])
-            heard = [(c, t) for c, t in run(audio) if c != "|"]
+            try:
+                got = lis.pieces(audio)
+            except Exception as e:  # noqa: BLE001
+                out("%-14s error on a passage of %s: %s" % (lname, who, e))
+                continue
+            heard = [(c, t) for p, t in got if p != "|" for c in consonants(p)]
             r, owner = [], []
             for (s, ay), _ in parts:
-                syms = [c for c in ref[(s, ay)] if c != "|"]
+                syms = list(consonants("".join(lis.ref_words(s, ay)) if lis.bounds else REF[(s, ay)]))
                 r += syms
                 owner += [(s, ay)] * len(syms)
             at, _ = align([c for c, _ in heard], r)
@@ -273,13 +447,11 @@ def main():
         windows[lname] = found
         errs_s = [found[k][0] - v[0] for k, v in windows["perfect"].items() if k in found]
         errs_e = [found[k][1] - v[1] for k, v in windows["perfect"].items() if k in found]
-        cover = sum(1 for k, v in windows["perfect"].items() if k in found and found[k][0] - LEAD_MS <= v[0]
-                    and found[k][1] + TAIL_MS >= v[1])
         out("%-14s ayah timing: %d of %d ayahs found; start off by %d ms (median), %d ms (9 in 10); end off by %d ms "
-            "(median), %d ms (9 in 10); the check's audio holds the whole ayah for %d of %d"
+            "(median), %d ms (9 in 10), against the recordings' edges (their silences included)"
             % (lname, len(found), n_ayahs, np.median(np.abs(errs_s)) if errs_s else -1,
                np.percentile(np.abs(errs_s), 90) if errs_s else -1, np.median(np.abs(errs_e)) if errs_e else -1,
-               np.percentile(np.abs(errs_e), 90) if errs_e else -1, cover, n_ayahs))
+               np.percentile(np.abs(errs_e), 90) if errs_e else -1))
     # The harakat check on each listener's windows
     res = {"isolated": eval_set(a.app, a.vocab, a.quran, iso_dir, iso_items, a.variant + " isolated:", a.threads)}
     for lname, found in windows.items():

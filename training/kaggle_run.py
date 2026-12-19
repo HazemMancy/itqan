@@ -6,8 +6,9 @@ also fixes how the teacher's readings line up with the student's frames (distill
 them into the first half of the time.
 
 1. Teacher test (first run only, about an hour): Quran Muaalem against uabbas79/quran-phoneme-w2v-bert (MIT) on the
-   144-clip test, plus the listening test with w2v-bert as the listener (tools/student/teacher_test.py). The reports and
-   the decision go to the prerelease teacher-test-v1.
+   144-clip test (tools/student/teacher_test.py). Then the listening models (Tilawa, Zipformer, FastConformer and
+   w2v-bert) on the same recitations (tools/student/listen_kaggle.py; the Zipformer and the FastConformer only with the
+   HF_TOKEN secret of a Hugging Face account that accepted their terms). The reports go to the prerelease teacher-test-v1.
 2. If w2v-bert won: its readings of the 50,000 recitations of distill-work-v2 go to distill-work-v5, one shard at a time
    (training/teacher_w2vbert.py relabel), and our copy of its files to w2vbert-src-v1. Otherwise the Quran Muaalem
    readings in distill-work-v2 are used as they are.
@@ -62,6 +63,18 @@ def exists(url):
 
 def say(ar, en):
     print("\n>>> " + ar + "\n>>> " + en + "\n", flush=True)
+
+
+def secret(name):
+    """A Kaggle secret, or "" when it isn't there."""
+    t = os.environ.get(name, "").strip()
+    if t:
+        return t
+    try:
+        from kaggle_secrets import UserSecretsClient
+        return (UserSecretsClient().get_secret(name) or "").strip()
+    except Exception:  # noqa: BLE001 - not added
+        return ""
 
 
 def token():
@@ -122,6 +135,15 @@ def main():
                 "The teacher test did not finish (see above).")
             sys.exit(tt.returncode)
         teacher = json.load(open(os.path.join(WORK, "teacher-test", "teacher-test.json"), encoding="utf-8"))["winner"]
+    # Which listening model hears the words best (Tilawa, Zipformer, FastConformer, w2v-bert): once, about an hour.
+    # The Zipformer and the FastConformer need the HF_TOKEN secret of an account that accepted their terms.
+    hf = secret("HF_TOKEN")
+    say("أقارن نماذج السماع (تلاوة وZipformer وFastConformer وw2v-bert) على نفس المقاطع (مرة واحدة، حوالي ساعة).",
+        "Comparing the listening models on the same clips (once, about an hour).")
+    lk = subprocess.run([sys.executable, os.path.join(CODE, "tools", "student", "listen_kaggle.py"),
+                         "--work", os.path.join(WORK, "listen")], cwd=train, env=dict(env, HF_TOKEN=hf))
+    if lk.returncode != 0:
+        print("the listening comparison stopped with an error (training goes on)")
     shards_from = SHARDS_FROM or ("distill-work-v5" if teacher == "w2vbert" else "distill-work-v2")
     sync_tag = SYNC_TAG or ("distill-work-v6" if teacher == "w2vbert" else "distill-work-v3")
     say("المعلّم في هذه الجولة: %s." % ("w2v-bert" if teacher == "w2vbert" else "Quran Muaalem"),
