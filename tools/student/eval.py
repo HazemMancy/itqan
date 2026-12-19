@@ -6,6 +6,7 @@ Models (any subset, by name=path):
   student  the distilled student (int8 or fp32): Whisper log-mel, 10 s pieces each padded with silence to 30 s
   hisnpad  HisnLabs fed the same way as the student
   mix      hisnpad and student together (path "hisn.onnx+student.onnx"): their probabilities averaged
+  mixapp   two models fed as the app feeds HisnLabs (path "a.onnx+b.onnx"): their probabilities averaged
 
 All four give the same 42 phoneme symbols (Muaalem's script; index 0 is the CTC blank). For every ayah clip the script
 replays the app's whole-ayah comparison (a port of Harakat.kt, as in tools/muaalem/diag.py):
@@ -91,6 +92,11 @@ def logmel(audio):
 class Model:
     def __init__(self, name, path, threads):
         self.name, self.path = name, path
+        if name.startswith("mixapp"):  # "mixapp-x=a.onnx+b.onnx": two models fed as the app feeds them, averaged
+            a, b = path.split("+", 1)
+            self.parts = [Model("app-a", a, threads), Model("app-b", b, threads)]
+            self.kind, self.size_mb = "mixapp", sum(m.size_mb for m in self.parts)
+            return
         if name.startswith("mix"):  # "mix=hisn.onnx+student.onnx": the two small models' probabilities averaged
             a, b = path.split("+", 1)
             self.parts = [Model("hisnpad", a, threads), Model("student", b, threads)]
@@ -112,6 +118,10 @@ class Model:
             return (lp[0] if lp.ndim == 3 else lp), 0.0
         if self.kind in ("student", "hisnpad"):
             return self.student_logp(audio), 0.0
+        if self.kind == "mixapp":
+            (a, off), (b, _) = (m.logp(audio) for m in self.parts)
+            n = min(len(a), len(b))
+            return np.logaddexp(a[:n], b[:n]) - np.log(2.0), off
         if self.kind == "mix":
             a, b = (m.logp(audio)[0] for m in self.parts)
             n = min(len(a), len(b))
