@@ -48,7 +48,7 @@ class MainActivity : AppCompatActivity() {
         // Arabic now; a language already chosen (Arabic or English) is kept.
         val prefs = getSharedPreferences("itqan", MODE_PRIVATE)
         if (!prefs.getBoolean("localeInitialized2", false)) {
-            prefs.edit().putBoolean("localeInitialized2", true).apply()
+            prefs.edit().putBoolean("localeInitialized2", true).putBoolean(LOCALE_PENDING, true).apply()
             if (AppCompatDelegate.getApplicationLocales().isEmpty) {
                 AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
             }
@@ -61,7 +61,6 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) takeOpen(intent)
         // Once the model is on the phone, load it as Itqan opens so the Recite tab is ready to listen straight away.
         if (ReciteEngine.isDownloaded(this)) ReciteEngine.load(this)
-        if (!askNotificationsOnce()) askBatteryOnce()
         setContent {
             ItqanTheme {
                 ItqanRoot()
@@ -87,6 +86,28 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         takeOpen(intent)
+    }
+
+    private var asksDone = false
+
+    override fun onResume() {
+        super.onResume()
+        // The Arabic set on a new install can be lost when another screen comes up before Itqan's own has started (the
+        // battery question did, in a check run). On a new install, until Android has kept the language, set Arabic again;
+        // after that a choice made in Android's own settings, "System default" included, is left alone.
+        val prefs = getSharedPreferences("itqan", MODE_PRIVATE)
+        if (prefs.getBoolean(LOCALE_PENDING, false)) {
+            if (AppCompatDelegate.getApplicationLocales().isEmpty && localeTries < 2) {
+                localeTries++
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
+                return
+            }
+            prefs.edit().putBoolean(LOCALE_PENDING, false).apply()
+        }
+        // The questions come once Itqan's screen is up in its language, never before it, so they can't cost it.
+        if (asksDone) return
+        asksDone = true
+        window.decorView.post { if (!isFinishing && !askNotificationsOnce()) askBatteryOnce() }
     }
 
     /** Asks for notifications once (Android 13+); true when the question is on screen (its answer goes on to battery). */
@@ -142,5 +163,8 @@ class MainActivity : AppCompatActivity() {
         const val ASKED_NOTIFICATIONS = "askedNotifications198"
         const val ASKED_BATTERY = "askedBattery1100"
         const val ASKED_MAKER = "askedMakerBattery1100"
+        const val LOCALE_PENDING = "localePending1100"
+        /** Arabic set again at most twice in one run, so the questions can never be held back for good. */
+        private var localeTries = 0
     }
 }
