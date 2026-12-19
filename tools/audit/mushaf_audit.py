@@ -7,13 +7,13 @@ Usage: mushaf_audit.py RESOURCES_DIR REPO_DIR OUT_DIR
 Writes OUT_DIR/MUSHAF-AUDIT.md (counts per Mushaf, with examples) and OUT_DIR/mushaf-audit.tsv (every difference).
 
 What is compared:
-1. Hafs, the Mushaf pages: the app draws each word with the Complex's own QCF page fonts (layout.txt says which glyph
-   on which page and line). Checked: the page and line where every aya starts and ends, and the number of words of
-   every aya, against the Complex's Hafs developer data (hafsData_v18.json).
+1. Hafs, the Mushaf pages (mushaf/layout.txt, built from the Complex's Word file UthmanicHafs v22): the page and line
+   where every aya starts and ends, and the number of words of every aya, against the Complex's Hafs developer data
+   (hafsData_v18.json); and every word against the Word file itself, line by line.
 2. Hafs, the written text (recitation, search, the ayah of the day, tafsir; app/src/main/assets/quran/
-   quran-uthmani.txt): character by character against the Complex's aya_text in the same file.
-3. The seven riwayat: the text of every aya in the packs the app downloads (riwayat/v2, and v3 where it exists),
-   character by character against the Complex's developer data for that riwaya, and the page and line of every aya.
+   quran-kfgqpc.txt): character by character against the Word file and against hafsData_v18's aya_text.
+3. The seven riwayat: the text of every aya in the packs the app downloads (riwayat/v2), character by character
+   against the Complex's developer data for that riwaya, and the page and line of every aya.
 """
 import collections
 import glob
@@ -135,16 +135,39 @@ def main():
         if len(words) != len(kwords):
             bad_words += 1
             tsv.append("hafs-pages\t%d\t%d\twords\t%d\t%d" % (s, a, len(words), len(kwords)))
-    md.append("## 1. Hafs Mushaf pages (the Complex's QCF page fonts)\n")
-    md.append("- ayas: %d; start page or line different: %d; end line different: %d; word count different: %d\n"
-              % (len(hafs), bad_start, bad_end, bad_words))
+    # Every line of the pages against the Word file, word for word.
+    sys.path.insert(0, os.path.join(repo, ".github", "scripts"))
+    import riwayat as rw
+    word_pages = []
+    rw.build("hafs", os.path.join(res, "sources", "kfgqpc"), "UthmanicHafs_V22", "UthmanicHafs v22", "hafs", None,
+             layout=word_pages)
+    app_pages = open(os.path.join(repo, "app", "src", "main", "assets", "mushaf", "layout.txt"), encoding="utf-8").read()
+    app_lines = [l for l in app_pages.split("\n") if l]
+    word_lines = [re.sub(r"^(S \d+) .*", r"\1", re.sub(r"^B .*", "B", l)) for p in word_pages for l in p.split("\n") if l]
+    line_diff = sum(1 for x, y in zip(app_lines, word_lines) if x != y) + abs(len(app_lines) - len(word_lines))
+    for n, (x, y) in enumerate(zip(app_lines, word_lines)):
+        if x != y:
+            tsv.append("hafs-lines\t\t\tline %d\t%s\t%s" % (n + 1, x, y))
+    md.append("## 1. Hafs Mushaf pages (built from the Complex's Word file UthmanicHafs v22)\n")
+    md.append("- ayas: %d; start page or line different from hafsData_v18: %d; end line different: %d; word count "
+              "different: %d\n- lines of the 604 pages different from the Word file: %d of %d\n"
+              % (len(hafs), bad_start, bad_end, bad_words, line_diff, len(word_lines)))
 
     # 2. Hafs written text
     tz = {}
-    for line in open(os.path.join(repo, "app", "src", "main", "assets", "quran", "quran-uthmani.txt"), encoding="utf-8"):
+    for line in open(os.path.join(repo, "app", "src", "main", "assets", "quran", "quran-kfgqpc.txt"), encoding="utf-8"):
         p = line.rstrip("\n").split("|", 2)
         if len(p) == 3:
-            tz[(int(p[0]), int(p[1]))] = p[2]
+            tz[(int(p[0]), int(p[1]))] = p[2].replace("~", " ")
+    wf = collections.defaultdict(list)
+    for p in word_pages:
+        for l in p.split("\n"):
+            if l[:1] in "TC":
+                for tok in l[2:].split(" "):
+                    q = tok.split(":", 3)
+                    if q[2] == "w":
+                        wf[(int(q[0]), int(q[1]))].append(q[3].replace("~", " "))
+    word_same = sum(1 for k in hafs if tz.get(k) == " ".join(wf[k]))
     same = letters_diff = 0
     ops = collections.Counter()
     for k, r in sorted(hafs.items()):
@@ -158,9 +181,10 @@ def main():
         for op, x, y in d:
             ops[(op, x, y)] += 1
         tsv.append("hafs-text\t%d\t%d\t%d edits\t%s\t%s" % (k[0], k[1], len(d), a, b))
-    md.append("## 2. Hafs written text (quran-uthmani.txt, from Tanzil)\n")
-    md.append("- ayas identical to the Complex: %d of %d; ayas whose letters (without signs) differ: %d\n"
-              % (same, len(hafs), letters_diff))
+    md.append("## 2. Hafs written text (quran-kfgqpc.txt)\n")
+    md.append("- ayas identical to the Complex's Word file UthmanicHafs v22: %d of %d\n" % (word_same, len(hafs)))
+    md.append("- ayas identical to hafsData_v18's aya_text: %d of %d; ayas whose letters (without signs) differ: %d"
+              " (the remaining differences are between the Complex's two files)\n" % (same, len(hafs), letters_diff))
     md.append("- most frequent differences (app -> Complex):\n")
     for (op, x, y), n in ops.most_common(25):
         md.append("  - %s %s -> %s: %d" % (op, name(x) if x else "-", name(y) if y else "-", n))
@@ -169,8 +193,7 @@ def main():
     # 3. Riwayat
     md.append("## 3. The seven riwayat packs\n")
     for rid, folder in RIWAYAT:
-        packs = sorted(glob.glob(os.path.join(res, "riwayat", "v3", "riwayat-%s-v3.db.gz" % rid))) or \
-            sorted(glob.glob(os.path.join(res, "riwayat", "v2", "riwayat-%s-v2.db.gz" % rid)))
+        packs = sorted(glob.glob(os.path.join(res, "riwayat", "v2", "riwayat-%s-v2.db.gz" % rid)))
         data = glob.glob(os.path.join(kf, folder, "*.json"))
         if not packs or not data:
             md.append("- %s: pack or data missing" % rid)
