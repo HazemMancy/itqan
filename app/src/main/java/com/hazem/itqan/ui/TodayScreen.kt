@@ -123,8 +123,6 @@ fun TodayScreen(
             }
         }
 
-        if (showHeader) MushafDownloadCard(store)
-
         StreakCard(progress.streak(today), Streaks.longest(data.recitedDays), today in data.recitedDays, data.settings.reminderOn, onSettings)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

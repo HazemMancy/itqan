@@ -107,7 +107,6 @@ import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.listen.AyahPlayer
-import com.hazem.itqan.mushaf.MushafDownload
 import com.hazem.itqan.mushaf.MushafFonts
 import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.recite.AyahRef
@@ -119,8 +118,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * The Mushaf, page by page as in the printed Madinah Mushaf (1421 H, 604 pages of 15 lines): every line holds the
- * same words as the print, in the King Fahd Complex font of that page. In landscape or on a tablet it can open on two
+ * The Mushaf, page by page as the King Fahd Complex prints its Hafs Mushaf (604 pages of 15 lines): every line holds
+ * the words of the Complex's own file for that line, in its Hafs font. In landscape or on a tablet it can open on two
  * facing pages, the odd page on the right as in a printed Mushaf.
  */
 @Composable
@@ -249,7 +248,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
             TafsirBookChips(tafsirBook, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) { id ->
                 store.updateSettings { it.copy(tafsirBook = id) }
             }
-        } else MushafDownloadCard(store, Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
+        }
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalAyahHold provides { held = it }) {
             HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
@@ -415,56 +414,31 @@ private fun ActionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 private const val AYAH_TAG = "ayah"
 
 /**
- * One Mushaf page as printed: the 15 lines of the Madinah Mushaf in the King Fahd Complex page font, scaled to the
- * space, with the page number below. The page's font downloads the first time the page opens; until then, or without
- * the internet, the page shows its ayahs in the app's font.
+ * One Mushaf page as printed: the 15 lines of the King Fahd Complex's Hafs Mushaf in its own Hafs font, scaled to the
+ * space, with the page number below. Both the pages and the font are inside the app.
  */
 @Composable
 private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Modifier, fitWidth: Boolean = false, onTap: (AyahRef) -> Unit) {
     val night = LocalNightPage.current
     val context = LocalContext.current
-    var attempt by remember { mutableIntStateOf(0) }
     val layout by produceState(MushafLayout.loaded()) { value = runCatching { MushafLayout.pages(context) }.getOrNull() }
-    val font by produceState<PageFont>(PageFont.Loading, page, attempt) {
-        value = PageFont.Loading
-        value = MushafFonts.page(context, page)?.let { PageFont.Ready(it) } ?: PageFont.Failed
-    }
-    LaunchedEffect(page) { MushafFonts.prefetch(context, page) }
-    // A page that couldn't get its font opens properly as soon as the whole-Mushaf download brings it.
-    val download by MushafDownload.state.collectAsStateWithLifecycle()
-    LaunchedEffect(download) { if (font == PageFont.Failed && MushafFonts.isCached(context, page)) attempt++ }
+    val face = remember { MushafFonts.hafs(context) }
     Column(
         modifier.background(Palette.page(night) { Palette.Card }, RoundedCornerShape(16.dp))
             .border(1.dp, if (night) NightBorder else Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Filling the width, the page is as tall as its text; until its font is ready it keeps a page's proportions.
+        // Filling the width, the page is as tall as its text; until its layout is read it keeps a page's proportions.
         val pageLayout = layout?.getOrNull(page - 1)
-        val exact = font is PageFont.Ready && pageLayout != null
         val area = when {
             !fitWidth -> Modifier.weight(1f).fillMaxWidth()
-            exact -> Modifier.fillMaxWidth()
+            pageLayout != null -> Modifier.fillMaxWidth()
             else -> Modifier.fillMaxWidth().aspectRatio(PAGE_ASPECT)
         }
         Box(area) {
-            when (val f = font) {
-                is PageFont.Ready -> if (pageLayout != null) ExactPage(pageLayout, f.face, playing, fitWidth, onTap) else ReflowText(quran, page, playing, onTap)
-                PageFont.Loading -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = Palette.GreenText, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.size(10.dp))
-                    Text(stringResource(R.string.mushaf_font_loading), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                }
-                PageFont.Failed -> Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.mushaf_font_failed), style = MaterialTheme.typography.bodySmall, color = Palette.Ink)
-                            MushafFonts.lastError?.let { Text(stringResource(R.string.mushaf_dl_reason, mushafErrorText(it)), style = MaterialTheme.typography.labelSmall, color = Palette.Muted) }
-                        }
-                        TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.retry), color = Palette.GreenText) }
-                    }
-                    Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 4.dp)) { ReflowText(quran, page, playing, onTap) }
-                }
-            }
+            if (pageLayout != null) ExactPage(pageLayout, face, playing, fitWidth, onTap)
+            else if (layout == null) Box(Modifier.fillMaxSize())
+            else ReflowText(quran, page, playing, onTap)
         }
         Text(num(page), style = MaterialTheme.typography.labelMedium, color = Palette.page(night) { Palette.PageLabel })
     }
@@ -472,12 +446,6 @@ private fun MushafPage(quran: Quran, page: Int, playing: AyahRef?, modifier: Mod
 
 /** The thin edge of a night page, just visible against a dark screen. */
 internal val NightBorder = Color(0xFF2B2B2B)
-
-private sealed interface PageFont {
-    data object Loading : PageFont
-    data object Failed : PageFont
-    class Ready(val face: Typeface) : PageFont
-}
 
 /** A word of the page placed on its line: [left] and [width] in pixels. */
 internal class Placed(val word: MushafLayout.Word, val left: Float, val width: Float)

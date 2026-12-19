@@ -290,20 +290,6 @@
     <string name="ayah_share_ref">Surah %1$s, ayah %2$s</string>
     <string name="mushaf_ayah_title">%1$s · Ayah %2$s</string>
     <string name="mushaf_tap_hint">Tap any ayah to recite or listen from there. Hold it to copy it with tashkeel or share it.</string>
-    <string name="mushaf_font_loading">Downloading this Mushaf page\'s font…</string>
-    <string name="mushaf_font_failed">Couldn\'t download the page\'s font, so it shows in the app\'s font for now.</string>
-    <string name="mushaf_dl_title">The whole Mushaf on your phone</string>
-    <string name="mushaf_dl_running">Downloading: %1$s of %2$s pages (%3$s%%). It picks up where it stopped if the connection drops.</string>
-    <string name="mushaf_dl_idle">Download every Mushaf page once, so each page opens at once, even offline. %1$s of %2$s pages are on your phone; the whole download is about %3$s MB.</string>
-    <string name="mushaf_dl_failed">The download stopped at %1$s of %2$s pages. Tap Try again to continue where it stopped.</string>
-    <string name="mushaf_dl_reason">Reason: %1$s</string>
-    <string name="mushaf_dl_pause">Pause</string>
-    <string name="mushaf_dl_start">Download</string>
-    <string name="mushaf_dl_resume">Resume</string>
-    <string name="mushaf_dl_done">The whole Mushaf is on your phone and works offline.</string>
-    <string name="mushaf_dl_speed">Speed: %1$s</string>
-    <string name="mushaf_dl_kbps">%1$s KB/s</string>
-    <string name="mushaf_dl_mbps">%1$s MB/s</string>
     <string name="mushaf_err_offline">No internet connection</string>
     <string name="mushaf_err_timeout">The connection is too slow and timed out</string>
     <string name="mushaf_err_lost">The connection dropped; it carries on where it stopped</string>
@@ -378,7 +364,6 @@
     <string name="kept_title">Updated to %1$s</string>
     <string name="kept_all">Everything was kept: the Mushaf, the recitation model, the tashkeel model, reciter audio and your progress. Nothing needs downloading.</string>
     <string name="kept_some">Your progress and downloads were kept. Still to download:</string>
-    <string name="kept_missing_mushaf">The rest of the Mushaf pages</string>
     <string name="kept_missing_engine">The recitation model</string>
     <string name="kept_missing_harakat">The tashkeel model</string>
     <string name="kept_mb">about %1$s MB</string>
@@ -739,7 +724,6 @@
     <string name="dl_reciters_confirm_title">Download all %1$s reciters?</string>
     <string name="dl_reciters_confirm">That is more than %1$s GB. The phone has %2$s GB free. One reciter downloads at a time, and you can pause any of them.</string>
     <string name="dl_reciters_yes">Download all</string>
-    <string name="dl_mushaf">Mushaf pages (King Fahd Complex)</string>
     <string name="dl_engine">Recitation recognition model</string>
     <string name="dl_harakat">Tashkeel model (fast check)</string>
     <string name="dl_harakat_itqan">Tashkeel model Itqan (fast check)</string>

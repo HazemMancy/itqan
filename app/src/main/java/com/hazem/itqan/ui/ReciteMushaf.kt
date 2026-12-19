@@ -153,13 +153,11 @@ fun nextPortion(quran: Quran, p: Passage, twoPages: Boolean): Passage? {
 }
 
 /**
- * Gets the passage's pages ready to show on the Mushaf: the layout and every page font of its pages. True when all are
- * on the phone (downloading what is missing); false when one can't be had, so the recitation shows the plain text.
+ * Gets the passage's pages ready to show on the Mushaf: the layout of the pages (the font is inside the app). False only
+ * when the layout can't be read, so the recitation shows the plain text.
  */
-suspend fun preparePages(context: Context, passage: Passage, twoPages: Boolean): Boolean = withContext(Dispatchers.IO) {
-    runCatching { MushafLayout.pages(context) }.isSuccess &&
-        passageUnits(passage, twoPages).flatten().all { MushafFonts.ensure(context, it) }
-}
+suspend fun preparePages(context: Context, @Suppress("UNUSED_PARAMETER") passage: Passage, @Suppress("UNUSED_PARAMETER") twoPages: Boolean): Boolean =
+    withContext(Dispatchers.IO) { runCatching { MushafLayout.pages(context) }.isSuccess }
 
 /**
  * The recitation on the Mushaf itself: the passage's page in portrait, or two facing pages in landscape and on a
@@ -228,7 +226,7 @@ private fun RecitePage(page: Int, marks: PageMarks, modifier: Modifier, fitWidth
     val context = LocalContext.current
     val night = LocalNightPage.current
     val layout by produceState(MushafLayout.loaded()) { value = runCatching { MushafLayout.pages(context) }.getOrNull() }
-    val face by produceState<Typeface?>(null, page) { value = MushafFonts.page(context, page) }
+    val face: Typeface? = remember { MushafFonts.hafs(context) }
     Column(
         modifier.background(Palette.page(night) { Palette.Card }, RoundedCornerShape(16.dp))
             .border(1.dp, if (night) NightBorder else Palette.Line, RoundedCornerShape(16.dp)).padding(8.dp),

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.0
+
+- A new icon: an eight-pointed star around an open Mushaf, gold and cream on green, with a one-colour version for Android 13's themed icons and the notifications. The app's colours follow it: the same green, a warmer gold, and dark mode a little deeper, every text colour readable at 4.5:1 or more in both modes.
+- The Hafs Mushaf now follows the King Fahd Complex's own files exactly: every page and every line as in the Complex's Word file of its Hafs Mushaf (UthmanicHafs v22), each ayah starting on the page and line of the Complex's developer data, in the Complex's own Hafs font. Before, the words were the Complex's page fonts but their arrangement on the lines came from another library, and about 480 of the 604 pages broke their lines differently from the Complex (al-Nisa's title, for one, stood at the foot of page 76 instead of the head of page 77).
+- The Mushaf is now inside the app, all 604 pages, with nothing to download: the 200 MB of page fonts that the Mushaf used to download are no longer needed, and are removed from the phone.
+- Every ayah the app writes outside the Mushaf pages (recitation, search, the ayah of the day, tafsir, copy and share, mistakes, du'as) is now the Complex's own Hafs text in its font, with the Mushaf's pause, sakt and sajda signs as the Complex prints them. Before it was Tanzil's text, which matched the Complex letter for letter in only 63 of 6,236 ayahs (it writes the same reading with other Unicode marks). The listener still follows Tanzil's text, whose every word was checked to read as the Complex's.
+- The Warsh and Qunbul Mushafs show the Complex's text exactly as its files have it again: the twelve words that 1.9.3 corrected from the Shatibiyya and al-Nashr (اللاتي in Warsh, 4:135 and 10:16 in Qunbul) are back as the Complex writes them.
+
 ## 1.9.9
 
 - The tabs at the bottom are in a new order: Quran on the far right, then Hadith, Home in the middle, then Prayer, and Adhkar on the far left (in English, the same from left to right). The app still opens on Home.

@@ -10,16 +10,16 @@ internal class SourceItem(val titleAr: String, val bodyAr: String, val titleEn: 
 internal val SOURCES: List<SourceItem> = listOf(
     SourceItem(
         "نص القرآن الكريم",
-        "نص المصحف بالرسم العثماني من موقع Tanzil، منقول كما هو دون تغيير بشرط الموقع.",
+        "نص مصحف حفص لمجمع الملك فهد لطباعة المصحف الشريف (الإصدار ٢٢) بخطه، وهو ما يظهر في التطبيق كله وما يُنسخ ويُشارك ويُبحث فيه، حقوقه للمجمع، مجاني لا يجوز تعديله ولا بيعه. ويتابع محرّك الاستماع نص Tanzil العثماني المنقول كما هو بشرط الموقع، وقد طوبقت كل كلمة منه بكلمة المجمع فوُجدت تُقرأ مثلها.",
         "Quran text",
-        "The Uthmani text from Tanzil, reproduced verbatim as Tanzil asks.",
-        "https://tanzil.net",
+        "The King Fahd Complex's Hafs text (version 22), in its own font: what the whole app shows, copies, shares and searches, © KFGQPC, free, and not to be changed or sold. The listening engine follows Tanzil's Uthmani text, reproduced verbatim as Tanzil asks; every word of it was checked to read as the Complex's.",
+        "https://qurancomplex.gov.sa",
     ),
     SourceItem(
         "صفحات المصحف",
-        "مصحف المدينة النبوية (١٤٢١هـ) لمجمع الملك فهد لطباعة المصحف الشريف: خطوط الصفحات (QCF v2) وخط أسماء السور، حقوقها للمجمع، ومتاحة للاستعمال في البرامج مجانًا. ترتيب الأسطر من مكتبة القرآن الموحدة (QUL).",
+        "مصحف حفص لمجمع الملك فهد لطباعة المصحف الشريف: كل صفحة وسطر كما في ملف المجمع (UthmanicHafs v22)، وتبدأ كل آية في الصفحة والسطر اللذين تذكرهما بيانات المجمع للمطورين، بخط المجمع لحفص وخط أسماء السور، حقوقها للمجمع، مجانية لا يجوز تعديلها ولا بيعها. وتُحفظ نسخة كاملة من الملفات في مستودع إتقان.",
         "Mushaf pages",
-        "The Madinah Mushaf (1421 H) of the King Fahd Complex: its page fonts (QCF v2) and surah-title font, © KFGQPC, free to use in software. Line layout from the Quranic Universal Library (QUL).",
+        "The King Fahd Complex's Hafs Mushaf: every page and line as in the Complex's file (UthmanicHafs v22), each ayah starting on the page and line of the Complex's developer data, in the Complex's Hafs font and surah-title font, © KFGQPC, free, and not to be changed or sold. A full copy of the files is kept in Itqan's repository.",
         "https://qurancomplex.gov.sa",
     ),
     SourceItem(

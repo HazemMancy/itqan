@@ -174,8 +174,6 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 var pickReciter by remember { mutableStateOf(false) }
                 Text(stringResource(R.string.settings_mushaf), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
-                MushafDownloadCard(store, showDone = true)
-                Spacer(Modifier.height(6.dp))
                 SwitchRow(stringResource(R.string.settings_two_pages), stringResource(R.string.settings_two_pages_sub), s.mushafTwoPages) { on ->
                     store.updateSettings { it.copy(mushafTwoPages = on) }
                 }
@@ -448,7 +446,7 @@ Source code: https://github.com/HazemMancy/itqan
 Developed by Hazem ElMancy.
 
 Quran text
-The Uthmani Quran text is from Tanzil (https://tanzil.net), reproduced verbatim as Tanzil asks. It is taken from Tilawa's reference (ref-v3), built with quran-transcript 0.6.4 (MIT).
+The Quran text shown, copied, shared and searched is the King Fahd Glorious Quran Printing Complex's Hafs text (https://qurancomplex.gov.sa), from its Word file UthmanicHafs v22, © KFGQPC, free, and not to be changed or sold. The listening engine follows the Uthmani text from Tanzil (https://tanzil.net), reproduced verbatim as Tanzil asks, taken from Tilawa's reference (ref-v3), built with quran-transcript 0.6.4 (MIT); every word of it reads as the Complex's (checked word by word in the repository, .github/scripts/hafs_layout.py).
 
 Recitation recognition
 Tilawa (https://tilawa.dev, github.com/yazinsai/tilawa), MIT License, Copyright (c) 2026 yazinsai. Runs on your phone.
@@ -460,7 +458,7 @@ The Itqan model (Itqan's own, the default since 1.9.8): the encoder of tarteel-a
 The previous model, which can be chosen in Settings: HisnLabs Tajweed v2 (https://huggingface.co/HisnLabs/tajweed-v2), Apache License 2.0, loaded from this app's own copy on GitHub. Its base encoder is tarteel-ai/whisper-base-ar-quran (Apache 2.0) and its teacher labels come from Quran Muaalem. Versions up to 1.8.2 also offered Quran Muaalem itself (Quran Muaalem License 1.0, licenses/QML-1.0-QuranMuaalem.txt) as an optional accurate check.
 
 Mushaf pages
-The Madinah Mushaf (1421 H) of the King Fahd Glorious Quran Printing Complex (https://qurancomplex.gov.sa): its page fonts (QCF v2) and surah-title font, © KFGQPC, free to use in software. The page fonts download from the nuqayah/qpc-fonts mirror. Line layout via the Quranic Universal Library (https://qul.tarteel.ai), from manaf/KFGQPC-Madinah-Mushaf.
+The Hafs Mushaf of the King Fahd Glorious Quran Printing Complex (https://qurancomplex.gov.sa): every page and line as in the Complex's Word file UthmanicHafs v22, each ayah starting on the page and line of the Complex's developer data (hafsData v18), in the Complex's Hafs font (uthmanic_hafs_v22) and surah-title font (QCF2BSML), © KFGQPC, free, and not to be changed or sold. A full copy of the files is kept in Itqan's repository.
 
 Fonts
 Amiri Quran, Copyright 2010-2022 The Amiri Quran Project Authors, SIL Open Font License 1.1.

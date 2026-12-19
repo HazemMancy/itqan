@@ -21,9 +21,6 @@ import com.hazem.itqan.BuildConfig
 import com.hazem.itqan.R
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.harakat.HarakatModel
-import com.hazem.itqan.mushaf.MushafDownload
-import com.hazem.itqan.mushaf.MushafFonts
-import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.recite.ReciteEngine
 import com.hazem.itqan.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +30,7 @@ import kotlinx.coroutines.withContext
 data class Missing(val label: Int, val mb: Int)
 
 /**
- * Once after each update: says that the Mushaf, the models and the reciter audio were kept, or lists what still needs
+ * Once after each update: says that the models and the reciter audio were kept, or lists what still needs
  * downloading and its size, with a button to fetch it now. A fresh install says nothing (its first launch downloads).
  */
 @Composable
@@ -48,18 +45,12 @@ fun AfterUpdateDialog(store: Store) {
         val app = context.applicationContext
         val list: List<Missing>? = withContext(Dispatchers.IO) {
             HarakatModel.refresh(app)
-            val (pages, bytes) = runCatching { MushafFonts.cachedCount(app) }.getOrNull() ?: (0 to 0L)
             val engine = ReciteEngine.isDownloaded(app)
-            val firstInstall = seen == null && !engine && pages == 0 && store.current.recitedDays.isEmpty()
+            val firstInstall = seen == null && !engine && store.current.recitedDays.isEmpty()
             if (firstInstall) {
                 null
             } else {
                 buildList<Missing> {
-                    if (pages < MushafLayout.PAGE_COUNT) {
-                        val total: Long = runCatching { MushafFonts.manifest(app).totalBytes }.getOrNull() ?: (MushafDownload.DOWNLOAD_MB * 1_048_576L)
-                        val left = ((total - bytes).coerceAtLeast(1_048_576L) / 1_048_576L).toInt()
-                        add(Missing(R.string.kept_missing_mushaf, left.coerceAtMost(MushafDownload.DOWNLOAD_MB)))
-                    }
                     if (!engine) add(Missing(R.string.kept_missing_engine, ReciteEngine.FIRST_DOWNLOAD_MB))
                     if (store.current.settings.harakatCheck && !HarakatModel.ready) add(Missing(R.string.kept_missing_harakat, HarakatModel.sizeMb(app)))
                 }
@@ -103,14 +94,9 @@ fun AfterUpdateDialog(store: Store) {
                 TextButton(onClick = close) { Text(stringResource(R.string.ok), color = Palette.GreenText) }
             } else {
                 TextButton(onClick = {
-                    val s = store.current.settings
                     for (m in list) when (m.label) {
                         R.string.kept_missing_engine -> ReciteEngine.load(context)
                         R.string.kept_missing_harakat -> HarakatModel.ensure(context)
-                        R.string.kept_missing_mushaf -> {
-                            store.updateSettings { it.copy(mushafAutoDownload = true) }
-                            MushafDownload.start(context)
-                        }
                     }
                     close()
                 }) { Text(stringResource(R.string.kept_download_now), color = Palette.GreenText) }

@@ -83,9 +83,9 @@ def docx_pages(path):
     return pages
 
 
-def build(rid, qpc, folder, stem, dev, out, hafs=None):
+def build(rid, qpc, folder, stem, dev, out, hafs=None, layout=None):
     """Checks and parses one Mushaf; with [hafs] (its words, from build('hafs', ...)) writes the pack. Returns the
-    Mushaf's words [(surah, ayah, word, text)]."""
+    Mushaf's words [(surah, ayah, word, text)]. With [layout] (a list) the 604 pages in the layout format go into it."""
     pages = docx_pages(os.path.join(qpc, 'qpc-fonts', folder, stem + '.docx'))
     assert len(pages) == 604, (rid, len(pages))
     font_path = [os.path.join(qpc, 'qpc-fonts', folder, f) for f in sorted(os.listdir(os.path.join(qpc, 'qpc-fonts', folder))) if f.endswith('.ttf')][0]
@@ -157,6 +157,8 @@ def build(rid, qpc, folder, stem, dev, out, hafs=None):
     out_pages = ['P%d\n' % (pi + 1) + '\n'.join([r[0] + ' ' + r[1] for r in rows] + ['E'] * (15 - len(rows)))
                  for pi, rows in enumerate(out_pages)]
     assert sura == 114, (rid, sura)
+    if layout is not None:
+        layout.extend(out_pages)
 
     # The Complex's developer data: aya starts and counts.
     data = json.load(open([os.path.join(qpc, 'developer-data', dev, f) for f in os.listdir(os.path.join(qpc, 'developer-data', dev)) if f.endswith('.json')][0]))
