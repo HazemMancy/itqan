@@ -16,7 +16,7 @@ them into the first half of the time.
    the winning teacher, with round 4's phone and noise audio, half of the clips through a phone. The checkpoint kept is
    the one with the best held-out score with clean, harder and phone weighted alike, and the first score is HisnLabs'
    own, so the round can only hand on a model that does better on that check. Checkpoints go to distill-work-v3
-   (Quran Muaalem) or distill-work-v6 (w2v-bert).
+   (Quran Muaalem) or distill-work-v7 (w2v-bert).
 
 Each run downloads what earlier runs finished, goes on, and stops by itself after 11 hours, before Kaggle's 12-hour
 limit. Run the notebook again (Save Version) until it says it is done. The model goes to the prerelease student-src-v5.
@@ -32,15 +32,16 @@ import time
 import urllib.request
 
 REPO_URL = "https://github.com/HazemMancy/itqan"
-SYNC_TAG = os.environ.get("ITQAN_SYNC_TAG", "")          # default: distill-work-v3, or distill-work-v6 with w2v-bert
+SYNC_TAG = os.environ.get("ITQAN_SYNC_TAG", "")          # default: distill-work-v3, or distill-work-v7 with w2v-bert
 SHARDS_FROM = os.environ.get("ITQAN_SHARDS_FROM", "")    # default: distill-work-v2, or distill-work-v5 with w2v-bert
 TEACHER = os.environ.get("ITQAN_TEACHER", "test")        # test (the teacher test decides), muaalem or w2vbert
 CLIPS = int(os.environ.get("ITQAN_CLIPS", "50000"))
 STEPS = int(os.environ.get("ITQAN_STEPS", "24000"))
 PHASE_START = int(os.environ.get("ITQAN_PHASE_START", "0"))
-LR = os.environ.get("ITQAN_LR", "5e-5")
-WARMUP = os.environ.get("ITQAN_WARMUP", "500")
-EVAL_EVERY = os.environ.get("ITQAN_EVAL_EVERY", "1000")
+LR = os.environ.get("ITQAN_LR", "1e-5")
+WARMUP = os.environ.get("ITQAN_WARMUP", "2000")
+HEAD_LR_MULT = os.environ.get("ITQAN_HEAD_LR_MULT", "1")   # HisnLabs' head is already trained: no faster head
+EVAL_EVERY = os.environ.get("ITQAN_EVAL_EVERY", "500")
 PHONE_P = os.environ.get("ITQAN_PHONE_P", "0.5")
 SCORE = os.environ.get("ITQAN_SCORE_WEIGHTS", "1,1,1")
 INIT = os.environ.get("ITQAN_INIT", REPO_URL + "/releases/download/hisn-src-v1/hisn-init.pt")
@@ -145,7 +146,9 @@ def main():
     if lk.returncode != 0:
         print("the listening comparison stopped with an error (training goes on)")
     shards_from = SHARDS_FROM or ("distill-work-v5" if teacher == "w2vbert" else "distill-work-v2")
-    sync_tag = SYNC_TAG or ("distill-work-v6" if teacher == "w2vbert" else "distill-work-v3")
+    # distill-work-v6 held the first try (lr 5e-5, head x10, warm-up 500), which took HisnLabs' held-out score from 10.8
+    # to 26.4 by step 1000; v7 starts again from HisnLabs with the gentler recipe above.
+    sync_tag = SYNC_TAG or ("distill-work-v7" if teacher == "w2vbert" else "distill-work-v3")
     say("المعلّم في هذه الجولة: %s." % ("w2v-bert" if teacher == "w2vbert" else "Quran Muaalem"),
         "Round 5's teacher: %s (recitations from %s, checkpoints in %s)." % (teacher, shards_from, sync_tag))
     if teacher == "w2vbert":
@@ -178,7 +181,7 @@ def main():
                           "--sync", sync_tag, "--shards-from", shards_from, "--init", INIT,
                           "--stop-after", "%.2f" % max(0.5, HOURS - (time.time() - started) / 3600),
                           "--phase-start", str(PHASE_START),
-                          "--lr", LR, "--warmup", WARMUP, "--eval-every", EVAL_EVERY, "--phone-p", PHONE_P,
+                          "--lr", LR, "--warmup", WARMUP, "--head-lr-mult", HEAD_LR_MULT, "--eval-every", EVAL_EVERY, "--phone-p", PHONE_P,
                           "--score-weights", SCORE, "--recipe", "round 5: started from HisnLabs Tajweed v2 (Apache-2.0), teacher %s, teacher frames "
                           "stretched to the student's 20 ms" % ("uabbas79/quran-phoneme-w2v-bert" if teacher == "w2vbert"
                                                                  else "Quran Muaalem")],

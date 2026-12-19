@@ -858,7 +858,7 @@ def train(a, sync=None):
     model.to(device)
     opt = torch.optim.AdamW([
         {"params": model.enc.parameters(), "lr": a.lr},
-        {"params": model.head.parameters(), "lr": a.lr * 10},
+        {"params": model.head.parameters(), "lr": a.lr * a.head_lr_mult},
     ], weight_decay=0.01)
     ck = os.path.join(a.work, "ckpt")
     os.makedirs(ck, exist_ok=True)
@@ -920,7 +920,7 @@ def train(a, sync=None):
     for mels, tl, lens in dl:
         if step >= a.steps:
             break
-        for g, base in zip(opt.param_groups, (a.lr, a.lr * 10)):
+        for g, base in zip(opt.param_groups, (a.lr, a.lr * a.head_lr_mult)):
             g["lr"] = base * sched(step)
         mels, tl = mels.to(device), tl.to(device)
         with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=device == "cuda"):
@@ -1120,6 +1120,8 @@ def main():
     ap.add_argument("--batch", type=int, default=12)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--warmup", type=int, default=500)
+    ap.add_argument("--head-lr-mult", type=float, default=10.0,
+                    help="the head's learning rate as a multiple of --lr (10 for a new head; 1 when the head is already trained)")
     ap.add_argument("--ctc-weight", type=float, default=0.3)
     ap.add_argument("--save-every", type=int, default=250)
     ap.add_argument("--eval-every", type=int, default=2000)
