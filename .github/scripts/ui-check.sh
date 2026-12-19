@@ -474,6 +474,10 @@ gallery en-widget-sizes-dark true
 # The widget on the home screen.
 adb shell input keyevent KEYCODE_HOME; sleep 3
 salah_shot en-widget-home
+# The app's icon among the others (the app drawer), for the preview.
+swipe 50 85 50 25; sleep 3
+shot en-app-drawer
+adb shell input keyevent KEYCODE_HOME; sleep 1
 if adb shell dumpsys appwidget | tr -d '\r' | awk '/^Widgets:/{w=1; next} /^[^ ]/{w=0} w' | grep -q "$PKG"; then note "widget added to the home screen"; else note "widget not added (the launcher may not allow it here)"; fi
 adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
 
