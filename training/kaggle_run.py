@@ -95,6 +95,37 @@ def token():
     return t.strip()
 
 
+def hf_status():
+    """Reads the HF_TOKEN secret once and puts it in the environment, so every step that reaches Hugging Face (the
+    teacher, the recitations, the listening models) uses it. Says whether it was found and what it can open; the token
+    itself is never printed."""
+    hf = secret("HF_TOKEN")
+    if not hf:
+        say("لم أجد سرّ HF_TOKEN. من Add-ons ثم Secrets علّم على HF_TOKEN لهذا الدفتر (التدريب يكمل بدونه، لكن نموذجي "
+            "Zipformer وFastConformer لن يُختبرا).",
+            "No HF_TOKEN secret: tick it under Add-ons > Secrets (training goes on without it, the two gated listeners are skipped).")
+        return
+    os.environ["HF_TOKEN"] = hf
+    try:
+        from huggingface_hub import HfApi
+        api = HfApi(token=hf)
+        api.whoami()
+        ok = []
+        if not hasattr(api, "auth_check"):
+            print("HF_TOKEN found and valid", flush=True)
+            return
+        for repo in ("Muno459/zipformer_p-quran", "Muno459/fastconformer-quran"):
+            try:
+                api.auth_check(repo)
+                ok.append(repo.split("/")[1] + ": yes")
+            except Exception:  # noqa: BLE001 - terms not accepted, or no access
+                ok.append(repo.split("/")[1] + ": NO (accept its terms on Hugging Face)")
+        print("HF_TOKEN found and valid;", "; ".join(ok), flush=True)
+    except Exception as e:  # noqa: BLE001 - old huggingface_hub, or the token was revoked
+        print("HF_TOKEN found, but Hugging Face did not accept it (%s): make a new one and put it in the secret"
+              % type(e).__name__, flush=True)
+
+
 def main():
     gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
                          capture_output=True, text=True)
@@ -116,6 +147,7 @@ def main():
     subprocess.run([sys.executable, "-m", "pip", "uninstall", "-q", "-y", "gcsfs"], check=False)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers>=4.46", "datasets>=2.19,<4",
                     "safetensors", "onnx", "onnxruntime", "huggingface_hub", "soundfile", "librosa"], check=True)
+    hf_status()
     if not shutil.which("ffmpeg"):  # the phone codecs need it; without it training goes on without them
         subprocess.run("apt-get -qq update && apt-get -qq install -y ffmpeg", shell=True, check=False)
     enc = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout \
@@ -138,7 +170,7 @@ def main():
         teacher = json.load(open(os.path.join(WORK, "teacher-test", "teacher-test.json"), encoding="utf-8"))["winner"]
     # Which listening model hears the words best (Tilawa, Zipformer, FastConformer, w2v-bert): once, about an hour.
     # The Zipformer and the FastConformer need the HF_TOKEN secret of an account that accepted their terms.
-    hf = secret("HF_TOKEN")
+    hf = os.environ.get("HF_TOKEN", "")
     say("أقارن نماذج السماع (تلاوة وZipformer وFastConformer وw2v-bert) على نفس المقاطع (مرة واحدة، حوالي ساعة).",
         "Comparing the listening models on the same clips (once, about an hour).")
     lk = subprocess.run([sys.executable, os.path.join(CODE, "tools", "student", "listen_kaggle.py"),
