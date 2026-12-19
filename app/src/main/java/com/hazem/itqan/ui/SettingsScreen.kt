@@ -308,7 +308,8 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     Text(stringResource(R.string.settings_harakat_alert), style = MaterialTheme.typography.bodyLarge)
                     Text(stringResource(R.string.settings_harakat_alert_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                     Spacer(Modifier.height(4.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Three chips on one line where they fit, and the last one below where they don't (never cut off).
+                    WrapChips {
                         HarakatAlert.entries.forEach { level ->
                             FilterChip(
                                 selected = s.harakatAlert == level,
@@ -408,6 +409,12 @@ fun DetectSpeed.label() = when (this) {
     DetectSpeed.INSTANT -> R.string.detect_instant
     DetectSpeed.BALANCED -> R.string.detect_balanced
     DetectSpeed.CONFIRMED -> R.string.detect_confirmed
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun WrapChips(content: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
 private fun HarakatAlert.label() = when (this) {
