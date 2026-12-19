@@ -73,11 +73,13 @@ fun QuranTab(
 ) {
     val data by store.data.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
-        Text(
-            stringResource(R.string.quran_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp),
-        )
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.quran_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            SettingsGear(onSettings)
+        }
         PaneSwitch(QuranPane.entries, pane, onPane) { stringResource(it.label) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (pane) {

@@ -102,7 +102,7 @@ object HadithOpen {
 }
 
 @Composable
-fun HadithScreen() {
+fun HadithScreen(onSettings: () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         HadithPrefs.load(context)
@@ -116,7 +116,7 @@ fun HadithScreen() {
     }
     val state by HadithData.state.collectAsState()
     if (state != HadithData.State.Ready) {
-        HadithDownload(state)
+        HadithDownload(state, onSettings)
         return
     }
     var stack by rememberSaveable { mutableStateOf(listOf("home")) }
@@ -181,6 +181,7 @@ fun HadithScreen() {
             onBookmarks = { push("bookmarks") },
             onContinue = { push("section:${it.book}:${it.section}:${it.id}") },
             onNarrators = { push("narrators") },
+            onSettings = onSettings,
         )
     }
     }
@@ -188,10 +189,10 @@ fun HadithScreen() {
 
 /** Before the books are on the phone: what they are, their size and source, and the download. */
 @Composable
-private fun HadithDownload(state: HadithData.State) {
+private fun HadithDownload(state: HadithData.State, onSettings: () -> Unit) {
     val context = LocalContext.current
     LazyColumn(Modifier.fillMaxSize().background(Palette.Cream), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { HadithTitle(stringResource(R.string.hadith_title), null, null) }
+        item { HadithTitle(stringResource(R.string.hadith_title), null, null) { SettingsGear(onSettings) } }
         item {
             ItqanCard {
                 Text(stringResource(R.string.hadith_intro), style = MaterialTheme.typography.bodyLarge, color = Palette.Ink)
@@ -232,7 +233,7 @@ private fun HadithDownload(state: HadithData.State) {
 }
 
 @Composable
-internal fun HadithTitle(title: String, subtitle: String?, onBack: (() -> Unit)?) {
+internal fun HadithTitle(title: String, subtitle: String?, onBack: (() -> Unit)?, trailing: (@Composable () -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
@@ -242,6 +243,7 @@ internal fun HadithTitle(title: String, subtitle: String?, onBack: (() -> Unit)?
             Text(title, style = MaterialTheme.typography.headlineSmall, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
         }
+        trailing?.invoke()
     }
 }
 
@@ -292,6 +294,7 @@ private fun HadithHome(
     onBookmarks: () -> Unit,
     onContinue: (LastRead) -> Unit,
     onNarrators: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val arabic = isArabic()
@@ -316,7 +319,7 @@ private fun HadithHome(
         }
     }
     LazyColumn(Modifier.fillMaxSize().background(Palette.Cream), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Box(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) { HadithTitle(stringResource(R.string.hadith_title), stringResource(R.string.hadith_subtitle), null) } }
+        item { Box(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) { HadithTitle(stringResource(R.string.hadith_title), stringResource(R.string.hadith_subtitle), null) { SettingsGear(onSettings) } } }
         item { SearchField(query, onQuery, onSubmit = { if (query.isNotBlank()) onSearch() }) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

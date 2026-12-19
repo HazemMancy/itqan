@@ -57,7 +57,7 @@ import java.time.Instant
  * du'as of the Quran and of the Sunnah ([Daily.DUAS], each with its source), then every chapter of Hisn al-Muslim.
  */
 @Composable
-fun AdhkarTab(quran: Quran, store: Store, onAdhkar: (String) -> Unit, onTasbih: () -> Unit, onStats: () -> Unit) {
+fun AdhkarTab(quran: Quran, store: Store, onAdhkar: (String) -> Unit, onTasbih: () -> Unit, onStats: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
     val data by store.data.collectAsStateWithLifecycle()
     val arabic = isArabic()
@@ -82,11 +82,13 @@ fun AdhkarTab(quran: Quran, store: Store, onAdhkar: (String) -> Unit, onTasbih: 
     val pm = asr?.let { now.isAfter(it) } ?: (now.atZone(zone).hour >= 15)
 
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
-        Text(
-            stringResource(R.string.adhkar_tab_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
-        )
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.adhkar_tab_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            SettingsGear(onSettings)
+        }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.9
+
+- The tabs at the bottom are in a new order: Quran on the far right, then Hadith, Home in the middle, then Prayer, and Adhkar on the far left (in English, the same from left to right). The app still opens on Home.
+- Every tab has the same settings gear at the top, and it always opens the app's settings, as on Home. On the Prayer tab the gear used to open the prayer settings, which the "Prayer settings" button below the times still opens.
+- The two tashkeel check models (Itqan and the previous model) both download once (about 49 MB) and stay on the phone, so switching between them in Settings is instant. Before, choosing one model downloaded it and removed the other. Itqan's model still waits until its notice has been seen.
+- Itqan's two adhans are now the prayers' sound: "أذان الفجر" (Fajr adhan) for Fajr and "أذان الصلوات" (adhan for the other prayers) for Dhuhr, Asr, Maghrib and Isha. They download by themselves when the app opens (about 6 MB), with nothing to tap; until they are on the phone, the alert uses the phone's notification sound. This update sets them for everyone once, also where another sound was chosen. Each prayer's sound can still be changed in the prayer settings, and from now on that choice is kept.
+
 ## 1.9.8
 
 - The tashkeel check now uses Itqan's own model, named Itqan, by default: a small model Itqan trained to learn from the Quranic Teacher (Quran Muaalem), about 26 MB, downloaded once from Itqan's repository. On the same 144-clip test it was right 96.1% of the time on clear recitation and 94.7% with noise, against 95.6% and 93.9% for the previous model (HisnLabs Tajweed v2); on weak, phone-like audio it was right 77.8% against 78.7%. Settings > Tashkeel check model (Itqan, or the previous model) can switch back to the previous model at any time; the chosen model downloads and the other is removed. A stronger model is still training.

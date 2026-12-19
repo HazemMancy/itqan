@@ -1,6 +1,8 @@
 package com.hazem.itqan
 
 import com.hazem.itqan.adhkar.Adhkar
+import com.hazem.itqan.data.ADHAN_ON_199
+import com.hazem.itqan.data.ADHAN_SOUNDS
 import com.hazem.itqan.data.AppData
 import com.hazem.itqan.data.SalahSettings
 import com.hazem.itqan.data.Settings
@@ -142,6 +144,11 @@ class SalahTest {
             adhanWhenSilent = true, countdown = true, countdownPrayers = setOf(1, 3), countdownBefore = 45, countdownAfter = 10,
         )
         assertEquals(sounds, Store.decode(Store.encode(AppData(settings = Settings(salah = sounds)))).settings.salah)
+        // 1.9.9: settings saved before it get Itqan's two adhans once, whatever sound was chosen; after that the choice stays.
+        val old = Store.encodeSalah(sounds).apply { remove(ADHAN_ON_199) }
+        assertEquals(ADHAN_SOUNDS, Store.decodeSalah(old).sounds)
+        assertEquals(listOf("adhan:fajr-v1", "adhan:salawat-v1", "adhan:salawat-v1", "adhan:salawat-v1", "adhan:salawat-v1"), ADHAN_SOUNDS)
+        assertEquals(ADHAN_SOUNDS, SalahSettings().sounds)
     }
 
     @Test fun placeNameFollowsLanguage() {
