@@ -179,6 +179,24 @@ class Zipformer(Listener):
         sample = list(raw.items())[:2] if isinstance(raw, dict) else raw[:2]
         print("zipformer reference table:", type(raw).__name__, len(raw), str(sample)[:300])
         out = {}
+        # A table keyed by the ayah's text in everyday spelling (vowelled), not by its number: matched to the ayah through
+        # the King Fahd Complex's everyday-spelling text of each ayah (hafsData_v18's aya_text_emlaey, kept beside
+        # this script), both reduced to bare letters.
+        if isinstance(raw, dict) and raw and not any(re.match(r"^\d+[:|_ -]\d+$", str(k)) for k in list(raw)[:20]):
+            def bare(t):
+                t = re.sub("[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]", "", str(t))
+                t = re.sub("[أإآٱ]", "ا", t).replace("ى", "ي").replace("ة", "ه").replace("ؤ", "و").replace("ئ", "ي")
+                return re.sub(r"\s+", " ", t).strip()
+            em = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ayah_emlaey.json"), encoding="utf-8"))
+            by_text = {}
+            for ref, t in em.items():
+                s, a = ref.split(":")
+                by_text.setdefault(bare(t), []).append((int(s), int(a)))
+            for k, v in raw.items():
+                for ref in by_text.get(bare(k), []):
+                    out[ref] = " ".join(v) if isinstance(v, list) else str(v)
+            print("zipformer reference: %d ayahs read (by their text)" % len(out))
+            return out or None
         items = raw.items() if isinstance(raw, dict) else enumerate(raw)
         for k, v in items:
             if isinstance(v, dict):

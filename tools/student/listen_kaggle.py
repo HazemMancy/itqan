@@ -83,6 +83,8 @@ def main():
     py = sys.executable
     f = gated(GATED["fastconformer"], a.work, hf)
     nemo = f and next((os.path.join(dp, x) for dp, _, fs in os.walk(f) for x in fs if x.endswith(".nemo")), None)
+    if f and not nemo:
+        print("fastconformer: fetched, but no .nemo file in", f, sorted(os.path.relpath(os.path.join(dp, x), f) for dp, _, fs in os.walk(f) for x in fs)[:20])
     if nemo:
         venv = os.path.join(a.work, "nemo-venv")
         ok = os.path.exists(os.path.join(venv, "bin", "python")) or subprocess.run([sys.executable, "-m", "venv", venv]).returncode == 0
