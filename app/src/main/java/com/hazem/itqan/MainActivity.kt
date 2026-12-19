@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.res.stringResource
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.recite.ReciteEngine
 import com.hazem.itqan.salah.MakerBattery
@@ -105,9 +108,15 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putBoolean(LOCALE_PENDING, false).apply()
         }
         // The questions come once Itqan's screen is up in its language, never before it, so they can't cost it.
+        // A short wait lets a screen that Android is about to redraw in Arabic go first; a question set off from it would
+        // be lost with it. The new screen asks instead, and nothing is marked as asked until a question is on screen.
         if (asksDone) return
         asksDone = true
-        window.decorView.post { if (!isFinishing && !askNotificationsOnce()) askBatteryOnce() }
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                if (!askNotificationsOnce()) askBatteryOnce()
+            } else asksDone = false
+        }, 700)
     }
 
     /** Asks for notifications once (Android 13+); true when the question is on screen (its answer goes on to battery). */

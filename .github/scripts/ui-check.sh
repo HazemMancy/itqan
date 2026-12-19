@@ -66,10 +66,14 @@ crashed() { adb logcat -d -b crash | grep -q "$PKG" ; }
 # default). Its screen is kept for the preview; Back answers it, and the emulator is then told to exempt the app so the
 # question stays out of the later screens.
 adb shell am start -W -n $PKG/$ACT >/dev/null
-sleep 6
+asked=""
+for i in $(seq 1 10); do
+  sleep 2
+  dump
+  if grep -qi "background\|battery\|الخلفية\|البطارية" /tmp/ui.xml; then asked=$((i * 2)); break; fi
+done
 shot battery-ask
-dump
-if grep -qi "background\|battery\|الخلفية\|البطارية" /tmp/ui.xml; then note "battery question shown at first opening"; else note "WRONG: no battery question at first opening"; hijri_bad=1; fi
+if [ -n "$asked" ]; then note "battery question shown at first opening (after ${asked} s)"; else note "WRONG: no battery question at first opening"; hijri_bad=1; fi
 adb shell input keyevent KEYCODE_BACK
 sleep 2
 adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
