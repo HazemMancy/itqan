@@ -250,12 +250,19 @@ if tap "Set place"; then
       if has_text 'Vibrate only' && has_text 'Add an adhan from a link'; then note "sound choices for Fajr shown"; else note "WRONG: the sound dialog for Fajr is missing choices"; salah_bad=1; fi
       # Fajr is offered the Fajr adhan only; it downloads from our repository and is checked by size and SHA-256.
       if has_text 'Fajr adhan' && ! has_text 'Adhan for the other prayers'; then note "Fajr is offered the Fajr adhan only"; else note "WRONG: the Fajr dialog does not offer just the Fajr adhan"; salah_bad=1; fi
-      if tap 'Download (4 MB)'; then
-        for i in $(seq 1 30); do sleep 2; has_text 'Download (4 MB)' || has_text 'Download again' || break; done
-        if has_text 'Download again'; then note "WRONG: the Fajr adhan did not download"; salah_bad=1
-        elif has_text 'Download (4 MB)'; then note "WRONG: the Fajr adhan download did not start"; salah_bad=1
-        else salah_shot en-prayer-sound-adhan; note "the Fajr adhan downloaded from our repository and passed its check"; fi
-      else note "WRONG: no download button for the Fajr adhan"; salah_bad=1; fi
+      # 1.9.9: the two adhans are every prayer's sound by default and download by themselves when the app opens, so
+      # the dialog shows no Download button for them.
+      got=""
+      for i in $(seq 1 30); do
+        got=$(adb shell run-as $PKG ls files/adhan 2>/dev/null | tr -d '\r' | tr '\n' ' ')
+        echo "$got" | grep -q 'fajr-v1.mp3' && echo "$got" | grep -q 'salawat-v1.mp3' && break
+        sleep 2
+      done
+      salah_shot en-prayer-sound-adhan
+      if echo "$got" | grep -q 'fajr-v1.mp3' && echo "$got" | grep -q 'salawat-v1.mp3'; then
+        note "both adhans downloaded by themselves and passed their check (files: $got)"
+      else note "WRONG: the adhans did not download by themselves (files: ${got:-none})"; salah_bad=1; fi
+      if has_text 'Download (4 MB)'; then note "WRONG: the Fajr adhan still offers a download"; salah_bad=1; fi
       adb shell input keyevent KEYCODE_BACK; sleep 1
     else note "WRONG: no Fajr row under the alert sounds"; salah_bad=1; fi
   else note "WRONG: no alert sound rows"; salah_bad=1; fi
@@ -1219,6 +1226,11 @@ sleep 2
 # Memory and frames after the walk.
 pss=$(adb shell dumpsys meminfo $PKG | sed -n 's/^ *TOTAL PSS: *\([0-9]*\).*/\1/p; s/^ *TOTAL *\([0-9]*\) .*/\1/p' | head -n 1 | tr -d '\r')
 note "memory after the walk: ${pss} KB PSS"
+# 1.9.9: both tashkeel models are kept on the phone (the chosen one, then the other), so switching needs no download.
+models=$(adb shell run-as $PKG ls files/harakat 2>/dev/null | tr -d '\r' | tr '\n' ' ')
+if echo "$models" | grep -q 'itqan-student-v3-int8.onnx' && echo "$models" | grep -q 'tajweed-v2-int8.onnx'; then
+  note "both tashkeel models are on the phone: $models"
+else note "WRONG: both tashkeel models should be on the phone (files: ${models:-none})"; hijri_bad=1; fi
 adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|99th percentile" | tr -d '\r' | while IFS= read -r l; do note "frames: $l"; done
 
 if crashed; then
