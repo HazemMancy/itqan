@@ -14,6 +14,7 @@ listener that was skipped can now be fetched.
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -30,6 +31,37 @@ GATED = {"zipformer": "Muno459/zipformer_p-quran", "fastconformer": "Muno459/fas
 
 def pip(*pkgs):
     return subprocess.run([sys.executable, "-m", "pip", "install", "-q", *pkgs]).returncode == 0
+
+
+def has_pip(vpy):
+    return os.path.exists(vpy) and subprocess.run([vpy, "-m", "pip", "--version"], capture_output=True).returncode == 0
+
+
+def make_venv(venv):
+    """A separate Python environment for NeMo. Kaggle's Python has no ensurepip, so `python -m venv` stops halfway: then
+    the environment is made without pip, and pip is used from outside it (pip's --python), or virtualenv makes it."""
+    vpy = os.path.join(venv, "bin", "python")
+    if has_pip(vpy) or os.path.exists(os.path.join(venv, ".outside-pip")):
+        return True
+    shutil.rmtree(venv, ignore_errors=True)
+    if subprocess.run([sys.executable, "-m", "venv", venv]).returncode == 0 and has_pip(vpy):
+        return True
+    shutil.rmtree(venv, ignore_errors=True)
+    if pip("virtualenv") and subprocess.run([sys.executable, "-m", "virtualenv", "-q", venv]).returncode == 0 and has_pip(vpy):
+        return True
+    shutil.rmtree(venv, ignore_errors=True)
+    if subprocess.run([sys.executable, "-m", "venv", "--without-pip", venv]).returncode == 0 and os.path.exists(vpy):
+        open(os.path.join(venv, ".outside-pip"), "w").close()
+        return True
+    print("could not make a separate Python environment for NeMo")
+    return False
+
+
+def vpip(vpy, *args):
+    """pip inside the NeMo environment: its own pip, or this Python's pip aimed at it (pip 22.3 and later)."""
+    if has_pip(vpy):
+        return subprocess.run([vpy, "-m", "pip", *args]).returncode == 0
+    return subprocess.run([sys.executable, "-m", "pip", "--python", vpy, *args]).returncode == 0
 
 
 def gated(repo, work, hf):
@@ -87,10 +119,10 @@ def main():
         print("fastconformer: fetched, but no .nemo file in", f, sorted(os.path.relpath(os.path.join(dp, x), f) for dp, _, fs in os.walk(f) for x in fs)[:20])
     if nemo:
         venv = os.path.join(a.work, "nemo-venv")
-        ok = os.path.exists(os.path.join(venv, "bin", "python")) or subprocess.run([sys.executable, "-m", "venv", venv]).returncode == 0
         vpy = os.path.join(venv, "bin", "python")
-        ok = ok and subprocess.run([vpy, "-m", "pip", "install", "-q", "nemo_toolkit[asr]", "onnxruntime", "kaldi-native-fbank",
-                                    "sherpa-onnx", "huggingface_hub", "safetensors", "torchaudio"]).returncode == 0
+        ok = make_venv(venv)
+        ok = ok and vpip(vpy, "install", "-q", "nemo_toolkit[asr]", "onnxruntime", "kaldi-native-fbank",
+                         "sherpa-onnx", "huggingface_hub", "safetensors", "torchaudio")
         ok = ok and subprocess.run([vpy, "-c", "import nemo.collections.asr, onnxruntime, sherpa_onnx, kaldi_native_fbank"]).returncode == 0
         if ok:
             py = vpy
