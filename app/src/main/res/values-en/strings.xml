@@ -136,7 +136,7 @@
     <string name="latency_confirmed">confirmed</string>
     <string name="latency_alert_row">From about the start of the word: %1$s · from first suspicion: %2$s</string>
     <string name="settings_harakat">Harakat check</string>
-    <string name="settings_harakat_sub">After each ayah, the harakat are checked on the phone, and a wrong haraka counts as a mistake with the same alert. Both models download the first time (about %1$s MB).</string>
+    <string name="settings_harakat_sub">After each ayah, the harakat are checked on the phone, and a wrong haraka counts as a mistake, with a lighter alert than a wrong word. Both models download the first time (about %1$s MB).</string>
     <string name="harakat_downloading">Downloading the harakat model… %1$s%%</string>
     <string name="harakat_failed">The harakat model couldn\'t be downloaded. Check the connection and try again.</string>
     <string name="harakat_notice_title">The tashkeel check with the Itqan model</string>

@@ -142,7 +142,7 @@
     <string name="latency_confirmed">مؤكد</string>
     <string name="latency_alert_row">من بداية الكلمة تقريبًا: %1$s · من أول اشتباه: %2$s</string>
     <string name="settings_harakat">فحص التشكيل</string>
-    <string name="settings_harakat_sub">بعد كل آية يُفحص تشكيل الحروف على الهاتف، والحركة الخاطئة تُعدّ خطأ بالتنبيه نفسه. يُنزَّل النموذجان أول مرة (نحو %1$s ميجابايت).</string>
+    <string name="settings_harakat_sub">بعد كل آية يُفحص تشكيل الحروف على الهاتف، والحركة الخاطئة تُعدّ خطأ، بتنبيه أخف من تنبيه الكلمة الخاطئة. يُنزَّل النموذجان أول مرة (نحو %1$s ميجابايت).</string>
     <string name="harakat_downloading">جارٍ تنزيل نموذج التشكيل… %1$s٪</string>
     <string name="harakat_failed">تعذّر تنزيل نموذج التشكيل. تأكد من الاتصال وحاول مرة أخرى.</string>
     <string name="harakat_retry">إعادة المحاولة</string>
