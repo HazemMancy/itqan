@@ -120,6 +120,8 @@ class Model:
             return self.student_logp(audio), 0.0
         if self.kind == "mixapp":
             (a, off), (b, _) = (m.logp(audio) for m in self.parts)
+            # HisnLabs gives raw scores, the students log-probabilities: both made log-probabilities before the average.
+            a, b = (x - np.logaddexp.reduce(x, axis=-1, keepdims=True) for x in (a, b))
             n = min(len(a), len(b))
             return np.logaddexp(a[:n], b[:n]) - np.log(2.0), off
         if self.kind == "mix":
