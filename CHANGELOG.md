@@ -2,6 +2,7 @@
 
 ## 1.10.0
 
+- Each prayer's alert now carries one short line that encourages the prayer, changing from day to day: a verse from the King Fahd Complex's Hafs text, or the Prophet's words from Sahih al-Bukhari or Sahih Muslim, quoted exactly, with its sura and verse or its book and number under it when the alert is opened.
 - A new icon: an eight-pointed star around an open Mushaf, gold and cream on green, with a one-colour version for Android 13's themed icons and for the notifications. The app's colours follow it: the same green, a warmer gold, and a slightly deeper dark mode, every text colour readable at 4.5:1 or more in both modes.
 - A tashkeel mistake is now announced more lightly than a wrong word: one light tap of vibration, always weaker than the word alert at any strength. Settings > Tashkeel mistake alert offers a light vibration (the default), a vibration with a soft short tone, or on screen only. The mistake still shows in its own colour either way, and a wrong word keeps its full alert.
 - The prayer counter in the notifications now stays until its time is over: from the minutes before the adhan to the minutes after it set in the prayer settings (30 by default). The Hide button is gone, and on phones that let any notification be swiped away (Android 14 and later), a counter that is swiped away or cleared comes straight back, quietly. Phones that close apps to save battery can still stop it, so the prayer settings now offer, when it is needed, to let Itqan run without battery limits, in one tap that Android asks about itself.

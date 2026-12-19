@@ -248,10 +248,16 @@ object SalahAlarms {
         val s = Store.get(context).current.settings.salah
         val name = context.getString(Salah.NAMES[Salah.PRAYERS[prayer]])
         val text = listOf(timeText(context, at, Salah.zone(s)), s.placeName(context)).filter { it.isNotBlank() }.joinToString(" · ")
+        // One short line to encourage the prayer, with its source and the time and place when the alert is opened.
+        val line = PrayerLines.of(Salah.PRAYERS[prayer], at.atZone(Salah.zone(s)).toLocalDate())
+        val arabic = context.resources.configuration.locales[0].language == "ar"
+        val big = if (line == null) text
+        else listOf(line.text, if (arabic) line.sourceAr else line.sourceEn, text).filter { it.isNotBlank() }.joinToString("\n")
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.notif_prayer_title, name))
-            .setContentText(text)
+            .setContentText(line?.text ?: text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(big))
             .setContentIntent(openIntent(context, "salah", prayerNotificationId(prayer)))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(if (channel == CHANNEL_PRAYER_SILENT) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
