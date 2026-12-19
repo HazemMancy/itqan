@@ -62,6 +62,21 @@ tap() {
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 crashed() { adb logcat -d -b crash | grep -q "$PKG" ; }
 
+# 1.10.0: the first opening asks Android's question to leave Itqan out of battery saving (the reminders are on by
+# default). Its screen is kept for the preview; Back answers it, and the emulator is then told to exempt the app so the
+# question stays out of the later screens.
+adb shell am start -W -n $PKG/$ACT >/dev/null
+asked=""
+for i in $(seq 1 10); do
+  sleep 2
+  dump
+  if grep -qi "background\|battery\|الخلفية\|البطارية" /tmp/ui.xml; then asked=$((i * 2)); break; fi
+done
+shot battery-ask
+if [ -n "$asked" ]; then note "battery question shown at first opening (after ${asked} s)"; else note "WRONG: no battery question at first opening"; hijri_bad=1; fi
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
 # Cold start, three times (the first one also unpacks the app).
 for i in 1 2 3; do
   adb shell am force-stop $PKG
@@ -112,7 +127,7 @@ walk() { # $1: name prefix; $2..: labels for Home Quran Mushafs Memorize Review 
   tap "$hadith"; sleep 1; shot "${p}-hadith"
   tap "$adhkar"; sleep 1; shot "${p}-adhkar"; swipe 50 80 50 30; sleep 1; shot "${p}-adhkar2"
   tap "$home"
-  if tap "$settings"; then shot "${p}-settings"; swipe 50 80 50 25; sleep 1; shot "${p}-settings2"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+  if tap "$settings"; then shot "${p}-settings"; swipe 50 80 50 25; sleep 1; shot "${p}-settings2"; swipe 50 80 50 40; sleep 1; shot "${p}-settings3"; swipe 50 80 50 40; sleep 1; shot "${p}-settings4"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
   if tap "$mushaf"; then sleep 3; shot "${p}-mushaf"; swipe 15 50 85 50; sleep 2; shot "${p}-mushaf-swiped"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 }
 
@@ -463,6 +478,10 @@ gallery en-widget-sizes-dark true
 # The widget on the home screen.
 adb shell input keyevent KEYCODE_HOME; sleep 3
 salah_shot en-widget-home
+# The app's icon among the others (the app drawer), for the preview.
+swipe 50 85 50 25; sleep 3
+shot en-app-drawer
+adb shell input keyevent KEYCODE_HOME; sleep 1
 if adb shell dumpsys appwidget | tr -d '\r' | awk '/^Widgets:/{w=1; next} /^[^ ]/{w=0} w' | grep -q "$PKG"; then note "widget added to the home screen"; else note "widget not added (the launcher may not allow it here)"; fi
 adb shell am start -n $PKG/$ACT >/dev/null; sleep 2
 

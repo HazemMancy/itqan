@@ -9,6 +9,7 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hazem.itqan.data.DetectSpeed
+import com.hazem.itqan.data.HarakatAlert
 import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.PortionState
 import com.hazem.itqan.data.Quran
@@ -164,6 +165,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private val suspectedAt = HashMap<String, Long>()
     /** Suspected wrong or added words waiting out [EARLY_HOLD_MS] before they show and alert. */
     private val pending = HashMap<String, TilawaEvent.Checker>()
+
+    /** Engine reports found to be the basmala or the isti'adha before an ayah: dropped, whatever the engine says of them later. */
+    private val preambleIds = HashSet<String>()
     /** Mistakes the engine has confirmed in this take. */
     private val confirmedIds = HashSet<String>()
     /** Mistakes shown before the engine confirmed them (early), for counting the ones it later drops. */
@@ -248,6 +252,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     internal var testWords: ((AyahRef, List<String>) -> List<String>)? = null
     /** Test only: the wall-clock time of the take's audio time 0, and when the engine first placed the reader on each word. */
     internal val testAudioStart: Long get() = audioStart
+
+    /** For tests: how many engine reports of the last take were the basmala or the isti'adha. */
+    internal val testPreamble: Int get() = preambleIds.size
     internal fun testFirstSeen(): Map<WordPos, Long> = HashMap(firstSeen)
 
     private var takeId = 0
@@ -312,6 +319,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         pending.clear()
         confirmedIds.clear()
         shownEarly.clear()
+        preambleIds.clear()
         speed = store.current.settings.detectSpeed
         ring.clear()
         HarakatModel.refresh(getApplication())
@@ -528,6 +536,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val top = e.observed.firstOrNull()
         // A lock somewhere the reader wasn't heading waits for a few words before anything on the page moves: one word
         // that sounds like another ayah's (a repeated phrase, a similar opening) is not yet a jump there.
+        // The basmala said before the ayah due: the engine may place the reader on al-Fatiha 1:1 (or the basmala in
+        // an-Naml 30), which would count as reciting from outside the passage. It is left out (1.10.0).
+        if (e.state == "locked" && top != null && q != null && basmalaLock(q, _ui.value, top)) {
+            if (e.withdrawn.isNotEmpty()) _ui.update { u -> u.copy(recited = u.recited - e.withdrawn.map { it.toPos() }.toSet()) }
+            return
+        }
         if (e.state == "locked" && top != null && q != null && unconfirmed(q, _ui.value, top)) {
             if (e.withdrawn.isNotEmpty()) _ui.update { u -> u.copy(recited = u.recited - e.withdrawn.map { it.toPos() }.toSet()) }
             return
@@ -608,6 +622,22 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      * placed, or a jump of more than two words away from the word the reader was on; in memorization, outside the page,
      * a start at a later ayah than the page's first, or a jump forward that would leave words unheard.
      */
+    /**
+     * Whether the lock [top] is only the basmala (al-Fatiha 1:1, or the end of an-Naml 30), outside the passage, said
+     * before the ayah due where the basmala may come ([Preamble.accepted]) and before any of its words were heard.
+     */
+    private fun basmalaLock(q: Quran, u: ReciteUi, top: TilawaEvent.Candidate): Boolean {
+        val p = u.passage ?: return false
+        if (u.mode == ReciteMode.FREE) return false
+        val start = top.spanStart.toPos()
+        val word = top.word.toPos()
+        fun inBasmala(w: WordPos) = (w.surah == 1 && w.ayah == 1) || (w.surah == 27 && w.ayah == 30 && w.word >= 5)
+        if (!inBasmala(start) || !inBasmala(word) || p.contains(word.surah, word.ayah)) return false
+        val due = nextAyah(u, q) ?: return false
+        if (u.recited.any { it.surah == p.surah && it.ayah == due }) return false
+        return Preamble.accepted(p.surah, due, 1, takeStart ?: WordPos(p.surah, due, 1)).first
+    }
+
     private fun unconfirmed(q: Quran, u: ReciteUi, top: TilawaEvent.Candidate): Boolean {
         val start = top.spanStart.toPos()
         val word = top.word.toPos()
@@ -654,7 +684,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         wasOff = u.offPassage != null
         if (fresh.isEmpty() && !off) return
         val s = store.current.settings
-        if (s.mistakeVibrate || s.mistakeSound) alert.fire(s.mistakeVibrate, s.mistakeSound, s.alertStrength)
+        // A word mistake (or leaving the passage) gets the full alert; a tashkeel mistake alone a lighter one.
+        if (off || fresh.any { it.errorClass != HARAKA }) {
+            if (s.mistakeVibrate || s.mistakeSound) alert.fire(s.mistakeVibrate, s.mistakeSound, s.alertStrength)
+        } else if (s.harakatAlert != HarakatAlert.SCREEN) {
+            alert.fireLight(vibrate = true, sound = s.harakatAlert == HarakatAlert.VIBRATE_SOUND)
+        }
         val now = SystemClock.elapsedRealtime()
         for (m in fresh) {
             if (m.errorClass == HARAKA) continue // found after the ayah: not a detection-speed measure
@@ -731,6 +766,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (u0.mode != ReciteMode.FREE && p0 != null && takeStart?.let { at < it } == true) return
         // The experimental tajweed notes are gone: only word mistakes count.
         if (e.errorClass !in WORD_CLASSES) return
+        // The basmala or the isti'adha said before the first ayah: not words added to it (1.10.0).
+        if (e.id in preambleIds || isPreamble(e, at)) {
+            preambleIds.add(e.id)
+            pending.remove(e.id)
+            if (_ui.value.mistakes.any { it.id == e.id }) _ui.update { u -> u.copy(mistakes = u.mistakes.filterNot { it.id == e.id }) }
+            return
+        }
         // The reader went on past the page's last ayah into the next page: not a word added to this one.
         if (rolling && e.errorClass == "added_word" && p0 != null && at.surah == p0.surah && at.ayah == p0.toAyah) return
         if (e.errorClass in WORD_CLASSES) {
@@ -783,6 +825,20 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun WordRef.toPos() = WordPos(surah, ayah, word)
+
+    /**
+     * Whether [e] is the basmala or the isti'adha said before the ayah that opens a surah or the take ([Preamble]): an
+     * added word made of them, or a "wrong" first word that is all of them (the engine took them for that word).
+     */
+    private fun isPreamble(e: TilawaEvent.Checker, at: WordPos): Boolean {
+        val (basmala, istiadha) = Preamble.accepted(at.surah, at.ayah, at.word, takeStart)
+        if (!basmala && !istiadha) return false
+        return when (e.errorClass) {
+            "added_word" -> Preamble.matches(e.observed, basmala, istiadha)
+            "wrong_word" -> Preamble.matches(e.observed, basmala, istiadha, minConsonants = 5)
+            else -> false
+        }
+    }
 
     /** What the engine heard instead of the expected word, when it gives it as Arabic text (for the mistake popup). */
     private fun heardText(e: TilawaEvent.Checker): String? =
@@ -860,6 +916,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         pending.clear()
         confirmedIds.clear()
         shownEarly.clear()
+        preambleIds.clear()
         lastAyah = null
         ayahStartMs = 0L
         partialJob = null

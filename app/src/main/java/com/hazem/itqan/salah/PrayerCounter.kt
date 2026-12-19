@@ -35,9 +35,16 @@ object PrayerCounter {
     const val CHANNEL = "prayer_counter_v2"
     private const val OLD_CHANNEL = "prayer_counter"
     private const val GROUP = "itqan_prayer_counter"
+    /** The Hide button of counters posted before 1.10.0; it now only brings the counter back. */
     const val ACTION_HIDE = "com.hazem.itqan.COUNTER_HIDE"
+    /** The counter was swiped away or cleared: it comes back until its time is over (1.10.0). */
+    const val ACTION_DISMISSED = "com.hazem.itqan.COUNTER_DISMISSED"
     private const val ID = 130
     private const val PREFS = "prayer_counter"
+
+    /** For tests only (CounterTest): the counter due now, in place of the prayer times'. */
+    @androidx.annotation.VisibleForTesting
+    @Volatile internal var testDue: Triple<Int, Instant, Boolean>? = null
 
     fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -56,23 +63,27 @@ object PrayerCounter {
         )
     }
 
-    /** Shows, turns round or takes away the counter, as the time and the settings call for now. */
-    fun refresh(context: Context, now: Instant = Instant.now()) {
+    /**
+     * Shows, turns round or takes away the counter, as the time and the settings call for now. From 1.10.0 it can't be
+     * put away before its time is over (the adhan plus the minutes after it set in the prayer settings): Android 14 and
+     * later let any notification be swiped away, so a counter swiped away or cleared is posted again at once, quietly
+     * ([quiet]).
+     */
+    fun refresh(context: Context, now: Instant = Instant.now(), quiet: Boolean = false) {
         val nm = NotificationManagerCompat.from(context)
         val s = Store.get(context).current.settings.salah
-        val c = Events.counterNow(s, now, SalahAlarms.isRamadan)
+        val c = testDue ?: Events.counterNow(s, now, SalahAlarms.isRamadan)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         // Debug builds only: a counter the screen check showed on purpose stays for its few minutes, though the real
         // clock has none due (the app's own refresh would otherwise take it away while it is photographed).
         if (BuildConfig.DEBUG && c == null && prefs.getLong("demoUntil", 0) > now.toEpochMilli()) return
-        val hiddenFor = prefs.getLong("hiddenFor", 0)
-        if (c == null || c.second.toEpochMilli() == hiddenFor || !allowed(context)) {
+        if (c == null || !allowed(context)) {
             nm.cancel(ID)
             return
         }
         val (p, at, up) = c
         val arabic = context.resources.configuration.locales[0].language == "ar"
-        post(context, p, at, up, at.plusSeconds(s.countdownAfter * 60L), Salah.zone(s), s.placeName(arabic), now)
+        post(context, p, at, up, at.plusSeconds(s.countdownAfter * 60L), Salah.zone(s), s.placeName(arabic), now, quiet)
     }
 
     /**
@@ -84,7 +95,10 @@ object PrayerCounter {
      * system's standard counter was used on Android 16 until 1.9.8, but makers draw that one their own way (Samsung's
      * One UI 9 showed it with no sign and no colour, pressed against the title), so it is no longer used.
      */
-    internal fun post(context: Context, p: Int, at: Instant, up: Boolean, end: Instant, zone: java.time.ZoneId, place: String, now: Instant = Instant.now()) {
+    internal fun post(
+        context: Context, p: Int, at: Instant, up: Boolean, end: Instant, zone: java.time.ZoneId, place: String,
+        now: Instant = Instant.now(), quiet: Boolean = false,
+    ) {
         val arabic = context.resources.configuration.locales[0].language == "ar"
         val name = context.getString(Salah.nameOf(p))
         val sunrise = p == Salah.SUNRISE_CHOICE
@@ -138,7 +152,9 @@ object PrayerCounter {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setTimeoutAfter((end.toEpochMilli() - now.toEpochMilli()).coerceAtLeast(1_000L))
             .addAction(0, context.getString(R.string.counter_open), SalahAlarms.openIntent(context, "salah", 132))
-            .addAction(0, context.getString(R.string.counter_hide), hideIntent(context, at))
+            // Swiped away or cleared before its time is over: posted again (no Hide button from 1.10.0).
+            .setDeleteIntent(dismissedIntent(context))
+            .setSilent(quiet)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(views(R.layout.notif_counter, false))
             .setCustomBigContentView(views(R.layout.notif_counter_big, true))
@@ -148,15 +164,9 @@ object PrayerCounter {
         NotificationManagerCompat.from(context).notify(ID, b.build())
     }
 
-    /** "Hide" on the counter: gone for this prayer; the next prayer's counter comes as usual. */
-    fun hide(context: Context, prayerAt: Long) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("hiddenFor", prayerAt).apply()
-        NotificationManagerCompat.from(context).cancel(ID)
-    }
-
-    private fun hideIntent(context: Context, at: Instant): PendingIntent = PendingIntent.getBroadcast(
-        context, 133,
-        Intent(context, SalahAlarmReceiver::class.java).setAction(ACTION_HIDE).putExtra("at", at.toEpochMilli()),
+    private fun dismissedIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
+        context, 134,
+        Intent(context, SalahAlarmReceiver::class.java).setAction(ACTION_DISMISSED),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
