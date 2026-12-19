@@ -38,30 +38,32 @@ def has_pip(vpy):
 
 
 def make_venv(venv):
-    """A separate Python environment for NeMo. Kaggle's Python has no ensurepip, so `python -m venv` stops halfway: then
-    the environment is made without pip, and pip is used from outside it (pip's --python), or virtualenv makes it."""
+    """A separate Python 3.11 environment for NeMo, made with uv. Kaggle's own Python (3.13 by now) has no ensurepip,
+    and NeMo's packages are not ready for it, so uv brings its own Python 3.11 with pip seeded in."""
     vpy = os.path.join(venv, "bin", "python")
-    if has_pip(vpy) or os.path.exists(os.path.join(venv, ".outside-pip")):
+    if has_pip(vpy):
         return True
     shutil.rmtree(venv, ignore_errors=True)
-    if subprocess.run([sys.executable, "-m", "venv", venv]).returncode == 0 and has_pip(vpy):
+    if pip("uv") and subprocess.run([sys.executable, "-m", "uv", "venv", "-q", "--python", "3.11", "--seed", venv],
+                                    env=dict(os.environ, UV_CACHE_DIR=venv + "-cache")).returncode == 0 and has_pip(vpy):
         return True
     shutil.rmtree(venv, ignore_errors=True)
-    if pip("virtualenv") and subprocess.run([sys.executable, "-m", "virtualenv", "-q", venv]).returncode == 0 and has_pip(vpy):
-        return True
-    shutil.rmtree(venv, ignore_errors=True)
-    if subprocess.run([sys.executable, "-m", "venv", "--without-pip", venv]).returncode == 0 and os.path.exists(vpy):
-        open(os.path.join(venv, ".outside-pip"), "w").close()
-        return True
-    print("could not make a separate Python environment for NeMo")
+    print("could not make a Python 3.11 environment for NeMo")
     return False
 
 
 def vpip(vpy, *args):
-    """pip inside the NeMo environment: its own pip, or this Python's pip aimed at it (pip 22.3 and later)."""
-    if has_pip(vpy):
-        return subprocess.run([vpy, "-m", "pip", *args]).returncode == 0
-    return subprocess.run([sys.executable, "-m", "pip", "--python", vpy, *args]).returncode == 0
+    """Packages into the NeMo environment, with uv (much faster than pip for NeMo's long list)."""
+    venv = os.path.dirname(os.path.dirname(vpy))
+    return subprocess.run([sys.executable, "-m", "uv", "pip", "install", "-q", "--python", vpy, *args],
+                          env=dict(os.environ, UV_CACHE_DIR=venv + "-cache")).returncode == 0
+
+
+# NeMo 3.0 still uses torch.jit.script, which newer torch removed ("torch.jit has no attribute script"), and it needs
+# wrapt without listing it: both are pinned here. Checked: this list installs and imports on Python 3.11.
+NEMO_PKGS = ["torch==2.8.0", "torchaudio==2.8.0", "nemo_toolkit[asr]", "wrapt", "onnxruntime", "kaldi-native-fbank",
+             "sherpa-onnx", "huggingface_hub", "safetensors", "transformers", "soundfile", "librosa", "numpy"]
+VERSION = 2  # listen-models.json from before version 2 had the Zipformer's blank in the wrong place: test again
 
 
 def gated(repo, work, hf):
@@ -72,7 +74,7 @@ def gated(repo, work, hf):
     try:
         return snapshot_download(repo, local_dir=os.path.join(work, repo.split("/")[1]), token=hf or None, allow_patterns=allow)
     except Exception as e:  # noqa: BLE001 - gated without access, or no token
-        print("%s: not fetched (%s: %s)" % (repo, type(e).__name__, str(e)[:200]))
+        print("%s: not fetched (%s: %s)" % (repo, type(e).__name__, str(e)[:200].replace(hf, "***") if hf else str(e)[:200]))
         return None
 
 
@@ -92,7 +94,8 @@ def main():
     full = {"tilawa-full", "tilawa-lite", "zipformer", "fastconformer"}
     if "listen-models.json" in have:
         D._get(have["listen-models.json"]["browser_download_url"], os.path.join(a.work, "done.json"))
-        done = json.load(open(os.path.join(a.work, "done.json"), encoding="utf-8")).get("listeners", [])
+        meta = json.load(open(os.path.join(a.work, "done.json"), encoding="utf-8"))
+        done = meta.get("listeners", []) if meta.get("version", 1) >= VERSION else []
         if full <= set(done) or not hf:
             print("listening test already done with", done)
             return
@@ -121,9 +124,9 @@ def main():
         venv = os.path.join(a.work, "nemo-venv")
         vpy = os.path.join(venv, "bin", "python")
         ok = make_venv(venv)
-        ok = ok and vpip(vpy, "install", "-q", "nemo_toolkit[asr]", "onnxruntime", "kaldi-native-fbank",
-                         "sherpa-onnx", "huggingface_hub", "safetensors", "torchaudio")
-        ok = ok and subprocess.run([vpy, "-c", "import nemo.collections.asr, onnxruntime, sherpa_onnx, kaldi_native_fbank"]).returncode == 0
+        ok = ok and vpip(vpy, *NEMO_PKGS)
+        ok = ok and subprocess.run([vpy, "-c", "from nemo.collections.asr.models import ASRModel; import onnxruntime, sherpa_onnx, "
+                                    "kaldi_native_fbank, transformers, torchaudio"]).returncode == 0
         if ok:
             py = vpy
             specs.append("fastconformer=" + nemo)
@@ -161,7 +164,7 @@ def main():
         if subprocess.run(args).returncode == 0 and os.path.exists(rep):
             reports.append(rep)
     meta = os.path.join(a.work, "listen-models.json")
-    json.dump({"listeners": names, "skipped": missing}, open(meta, "w"), indent=1)
+    json.dump({"version": VERSION, "listeners": names, "skipped": missing}, open(meta, "w"), indent=1)
     up = sync.rel["upload_url"].split("{")[0]
     have = sync.assets()
     for path in reports + [meta]:
@@ -170,6 +173,8 @@ def main():
             sync._call("DELETE", "%s/releases/assets/%d" % (sync.api, have[name]["id"]))
         with open(path, "rb") as fh:
             sync._call("POST", "%s?name=%s" % (up, name), fh.read(), "application/octet-stream")
+    shutil.rmtree(os.path.join(a.work, "nemo-venv"), ignore_errors=True)  # about 10 GB: give the disk back to training
+    shutil.rmtree(os.path.join(a.work, "nemo-venv-cache"), ignore_errors=True)
     print("listening test done with", names, "skipped", missing)
 
 
