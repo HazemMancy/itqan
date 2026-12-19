@@ -327,6 +327,22 @@ class LatencyBenchmark {
         log("BASMALA free recitation, basmala then 67:1: heard ${free.heardAyahs}, mistakes ${show(free)}, basmala reports dropped ${v.testPreamble}")
         if (free.mistakes.any { it.at.surah == 67 }) problems += "free recitation: mistakes on 67 after the basmala: ${show(free)}"
 
+        // The same with the tashkeel check on (the fast check, as the app ships), which hears from 1.5 s before the ayah.
+        v.testChecks = true to false
+        for ((label, pcm) in listOf("with the basmala" to basmala + audio(67, 1), "without it" to audio(67, 1))) {
+            val t = take(v, Passage(67, 1, 1), pcm)
+            log("BASMALA tashkeel check on, 67:1 $label: shown ${t.firstShown.values.map { it.second }}, tashkeel marks ${t.haraka.keys.map { "${it.ayah}:${it.word}" }}")
+            if (label == "with the basmala" && t.firstShown.values.any { it.second != HARAKA }) problems += "word mistakes on 67:1 after the basmala with the tashkeel check on"
+        }
+        v.testChecks = false to false
+
+        // From the end of at-Tahrim on into al-Mulk, as the take goes on to the next page: 66:12, the basmala, 67:1-2.
+        v.nextPassage = { p -> if (p.surah == 66) Passage(67, 1, 2) else null }
+        val roll = run(v, Passage(66, 12, 12), ReciteMode.SHOW, audio(66, 12) + basmala + audio(67, 1) + audio(67, 2))
+        v.nextPassage = null
+        log("BASMALA page roll 66:12 -> basmala -> 67:1-2: mistakes ${show(roll)}, basmala reports dropped ${v.testPreamble}, words of 67 placed ${roll.recited.count { it.surah == 67 }}")
+        if (roll.mistakes.isNotEmpty()) problems += "page roll into al-Mulk with the basmala: ${show(roll)}"
+
         val plain = run(v, Passage(67, 1, 1), ReciteMode.SHOW, audio(67, 1))
         log("BASMALA 67:1 without it: mistakes ${show(plain)}")
 

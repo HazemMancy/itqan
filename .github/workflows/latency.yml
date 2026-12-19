@@ -41,8 +41,8 @@ jobs:
           out=app/src/androidTest/assets/latency
           mkdir -p "$out"
           # 67:1-5 are 5242-5246 and 112:1 is 6222 in the whole-Quran numbering.
-          # 1:1 (the basmala) is 1 and 9:1 is 1236.
-          for pair in 67_1:5242 67_2:5243 67_3:5244 67_5:5246 112_1:6222 1_1:1 9_1:1236; do
+          # 1:1 (the basmala) is 1, 9:1 is 1236 and 66:12 is 5241.
+          for pair in 67_1:5242 67_2:5243 67_3:5244 67_5:5246 112_1:6222 1_1:1 9_1:1236 66_12:5241; do
             name=${pair%%:*}; n=${pair##*:}
             curl -fsSL --retry 4 -o "/tmp/$name.mp3" "https://cdn.islamic.network/quran/audio/128/ar.husary/$n.mp3"
             ffmpeg -loglevel error -y -i "/tmp/$name.mp3" -ac 1 -ar 16000 -f f32le "$out/$name.f32"
