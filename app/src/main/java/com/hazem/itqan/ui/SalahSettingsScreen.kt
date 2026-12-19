@@ -66,6 +66,7 @@ import com.hazem.itqan.salah.City
 import com.hazem.itqan.salah.Locate
 import com.hazem.itqan.salah.PrayerMethod
 import com.hazem.itqan.salah.Salah
+import com.hazem.itqan.salah.MakerBattery
 import com.hazem.itqan.salah.SalahAlarms
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.widget.SalahWidget
@@ -295,14 +296,24 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                 }
                 // 1.10.0: phones that close apps to save battery can stop the counter and the alerts; Android lets the
                 // reader exempt Itqan in one tap.
-                if (anyReminder && !unrestricted) {
+                // A phone whose maker has a battery manager of its own also gets one tap to that maker's screen.
+                val maker = remember { MakerBattery.makerName(context) }
+                if (anyReminder && (!unrestricted || maker != null)) {
                     Spacer(Modifier.height(8.dp))
                     Box(Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(12.dp)) {
                         Column {
-                            Text(stringResource(R.string.salah_battery_title), style = MaterialTheme.typography.titleSmall)
-                            Text(stringResource(R.string.salah_battery_text), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                            TextButton(onClick = { SalahAlarms.askUnrestricted(context) }) {
-                                Text(stringResource(R.string.salah_battery_allow), color = Palette.GreenText)
+                            Text(stringResource(if (unrestricted) R.string.maker_battery_title else R.string.salah_battery_title), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                if (unrestricted && maker != null) stringResource(R.string.maker_battery_text, maker) else stringResource(R.string.salah_battery_text),
+                                style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (!unrestricted) TextButton(onClick = { SalahAlarms.askUnrestricted(context) }) {
+                                    Text(stringResource(R.string.salah_battery_allow), color = Palette.GreenText)
+                                }
+                                if (maker != null) TextButton(onClick = { MakerBattery.open(context) }) {
+                                    Text(stringResource(R.string.maker_battery_open, maker), color = Palette.GreenText)
+                                }
                             }
                         }
                     }

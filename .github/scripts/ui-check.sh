@@ -62,6 +62,17 @@ tap() {
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 crashed() { adb logcat -d -b crash | grep -q "$PKG" ; }
 
+# 1.10.0: the first opening asks Android's question to leave Itqan out of battery saving (the reminders are on by
+# default). Its screen is kept for the preview; Back answers it, and the emulator is then told to exempt the app so the
+# question stays out of the later screens.
+adb shell am start -W -n $PKG/$ACT >/dev/null
+sleep 6
+shot battery-ask
+dump
+if grep -qi "background\|battery\|الخلفية\|البطارية" /tmp/ui.xml; then note "battery question shown at first opening"; else note "WRONG: no battery question at first opening"; hijri_bad=1; fi
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
 # Cold start, three times (the first one also unpacks the app).
 for i in 1 2 3; do
   adb shell am force-stop $PKG

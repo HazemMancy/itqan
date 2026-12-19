@@ -3,16 +3,24 @@ package com.hazem.itqan
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.res.stringResource
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.recite.ReciteEngine
+import com.hazem.itqan.salah.MakerBattery
 import com.hazem.itqan.salah.SalahAlarms
 import com.hazem.itqan.ui.ItqanRoot
 import com.hazem.itqan.ui.PendingOpen
@@ -23,7 +31,13 @@ class MainActivity : AppCompatActivity() {
     // notifications need the reader's leave, so Itqan asks once; the answer sets the next alarm either way.
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         Thread { runCatching { SalahAlarms.schedule(applicationContext) } }.start()
+        askBatteryOnce()
     }
+
+    // From 1.10.0 Itqan also asks once to be left out of battery saving, so the adhan and the counter keep their time,
+    // then, on a phone whose maker stops apps with a battery manager of its own, offers that maker's screen in one tap.
+    private val askBattery = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { offerMakerOnce() }
+    private val makerDialog = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,10 +61,25 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) takeOpen(intent)
         // Once the model is on the phone, load it as Itqan opens so the Recite tab is ready to listen straight away.
         if (ReciteEngine.isDownloaded(this)) ReciteEngine.load(this)
-        askNotificationsOnce()
+        if (!askNotificationsOnce()) askBatteryOnce()
         setContent {
             ItqanTheme {
                 ItqanRoot()
+                makerDialog.value?.let { name ->
+                    AlertDialog(
+                        onDismissRequest = { makerDialog.value = null; makerAsked() },
+                        title = { Text(stringResource(R.string.maker_battery_title)) },
+                        text = { Text(stringResource(R.string.maker_battery_text, name)) },
+                        confirmButton = {
+                            TextButton(onClick = { makerDialog.value = null; makerAsked(); MakerBattery.open(this@MainActivity) }) {
+                                Text(stringResource(R.string.maker_battery_open, name))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { makerDialog.value = null; makerAsked() }) { Text(stringResource(R.string.maker_battery_later)) }
+                        },
+                    )
+                }
             }
         }
     }
@@ -60,16 +89,46 @@ class MainActivity : AppCompatActivity() {
         takeOpen(intent)
     }
 
-    private fun askNotificationsOnce() {
-        if (Build.VERSION.SDK_INT < 33) return
+    /** Asks for notifications once (Android 13+); true when the question is on screen (its answer goes on to battery). */
+    private fun askNotificationsOnce(): Boolean {
+        if (Build.VERSION.SDK_INT < 33) return false
         // Kept apart from the backed-up settings: a new phone that gets them back must still ask once.
         val prefs = getSharedPreferences("itqan_device", MODE_PRIVATE)
-        if (prefs.getBoolean(ASKED_NOTIFICATIONS, false)) return
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
-        val s = Store.get(this).current.settings.salah
-        if (!(s.prayerAlerts || s.countdown || s.dhikr)) return
+        if (prefs.getBoolean(ASKED_NOTIFICATIONS, false)) return false
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
+        if (!reminders()) return false
         prefs.edit().putBoolean(ASKED_NOTIFICATIONS, true).apply()
         askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        return true
+    }
+
+    private fun reminders(): Boolean {
+        val s = Store.get(this).current.settings.salah
+        return s.prayerAlerts || s.countdown || s.dhikr
+    }
+
+    /** Android's own question to leave Itqan out of battery saving, once; then the maker's screen, once. */
+    private fun askBatteryOnce() {
+        if (!reminders()) return
+        val prefs = getSharedPreferences("itqan_device", MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 23 && !SalahAlarms.unrestricted(this) && !prefs.getBoolean(ASKED_BATTERY, false)) {
+            prefs.edit().putBoolean(ASKED_BATTERY, true).apply()
+            val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+            if (runCatching { askBattery.launch(ask) }.isSuccess) return
+        }
+        offerMakerOnce()
+    }
+
+    private fun offerMakerOnce() {
+        val name = MakerBattery.makerName(this) ?: return
+        val prefs = getSharedPreferences("itqan_device", MODE_PRIVATE)
+        if (prefs.getBoolean(ASKED_MAKER, false)) return
+        makerDialog.value = name
+    }
+
+    /** Marked once the reader has answered, so a dialog lost to a screen redraw comes back at the next opening. */
+    private fun makerAsked() {
+        getSharedPreferences("itqan_device", MODE_PRIVATE).edit().putBoolean(ASKED_MAKER, true).apply()
     }
 
     /** A notification or the widget names the screen to open; ItqanRoot opens it. */
@@ -81,5 +140,7 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val ASKED_NOTIFICATIONS = "askedNotifications198"
+        const val ASKED_BATTERY = "askedBattery1100"
+        const val ASKED_MAKER = "askedMakerBattery1100"
     }
 }
