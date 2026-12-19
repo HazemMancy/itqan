@@ -300,20 +300,6 @@
     <string name="ayah_share_ref">سورة %1$s، الآية %2$s</string>
     <string name="mushaf_ayah_title">سورة %1$s · الآية %2$s</string>
     <string name="mushaf_tap_hint">المس أي آية لتسمّع منها أو تستمع إليها، واضغط عليها مطولا لنسخها بالتشكيل أو مشاركتها.</string>
-    <string name="mushaf_font_loading">جارٍ تنزيل خط هذه الصفحة من المصحف…</string>
-    <string name="mushaf_font_failed">تعذّر تنزيل خط الصفحة، فهي معروضة بخط التطبيق مؤقتًا.</string>
-    <string name="mushaf_dl_title">المصحف كاملًا على هاتفك</string>
-    <string name="mushaf_dl_running">جارٍ التنزيل: %1$s من %2$s صفحة (%3$s٪). يكمل من حيث توقف إذا انقطع.</string>
-    <string name="mushaf_dl_idle">نزّل صفحات المصحف كلها مرة واحدة لتفتح كل صفحة فورًا ولو بلا إنترنت. على الهاتف %1$s من %2$s صفحة، والتنزيل كله نحو %3$s ميجابايت.</string>
-    <string name="mushaf_dl_failed">توقف التنزيل عند %1$s من %2$s صفحة. اضغط «حاول مجددًا» ليكمل من حيث توقف.</string>
-    <string name="mushaf_dl_reason">السبب: %1$s</string>
-    <string name="mushaf_dl_pause">إيقاف مؤقت</string>
-    <string name="mushaf_dl_start">تنزيل</string>
-    <string name="mushaf_dl_resume">متابعة</string>
-    <string name="mushaf_dl_done">المصحف كله على هاتفك، ويعمل بلا إنترنت.</string>
-    <string name="mushaf_dl_speed">السرعة: %1$s</string>
-    <string name="mushaf_dl_kbps">%1$s كيلوبايت في الثانية</string>
-    <string name="mushaf_dl_mbps">%1$s ميجابايت في الثانية</string>
     <string name="mushaf_err_offline">لا يوجد اتصال بالإنترنت</string>
     <string name="mushaf_err_timeout">الاتصال بطيء جدًا وانتهت المهلة</string>
     <string name="mushaf_err_lost">انقطع الاتصال أثناء التنزيل، وسيكمل من حيث توقف</string>
@@ -388,7 +374,6 @@
     <string name="kept_title">تم التحديث إلى %1$s</string>
     <string name="kept_all">بقي كل شيء كما هو: المصحف ونموذج التلاوة ونموذج التشكيل وتلاوات القرّاء وتقدّمك، فلا حاجة لتنزيل شيء.</string>
     <string name="kept_some">تقدّمك وما نُزِّل محفوظ، وبقي تنزيل ما يلي:</string>
-    <string name="kept_missing_mushaf">بقية صفحات المصحف</string>
     <string name="kept_missing_engine">نموذج التعرّف على التلاوة</string>
     <string name="kept_missing_harakat">نموذج فحص التشكيل</string>
     <string name="kept_mb">نحو %1$s ميجابايت</string>
@@ -758,7 +743,6 @@
     <string name="dl_reciters_confirm_title">تنزيل كل القراء (%1$s)؟</string>
     <string name="dl_reciters_confirm">الحجم أكثر من %1$s جيجابايت، والمساحة المتاحة على الهاتف %2$s جيجابايت. يُنزَّل قارئ واحد في كل مرة، ويمكنك إيقاف أي منهم مؤقتًا.</string>
     <string name="dl_reciters_yes">تنزيل الكل</string>
-    <string name="dl_mushaf">صفحات المصحف (مجمع الملك فهد)</string>
     <string name="dl_engine">نموذج التعرف على التلاوة</string>
     <string name="dl_harakat">نموذج التشكيل (الفحص السريع)</string>
     <string name="dl_harakat_itqan">نموذج التشكيل Itqan (الفحص السريع)</string>

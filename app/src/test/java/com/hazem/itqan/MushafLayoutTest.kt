@@ -43,9 +43,10 @@ class MushafLayoutTest {
         val lines = pages.flatMap { it.lines }
         assertEquals((1..114).toList(), lines.filterIsInstance<MushafLayout.Line.SurahTitle>().map { it.surah })
         assertEquals(112, lines.count { it == MushafLayout.Line.Basmala })
-        // Every word has a glyph from the page fonts' private range.
+        // Every word is Arabic text of the Complex's Hafs font; every ayah-end marker is its number in Arabic-Indic digits.
         lines.filterIsInstance<MushafLayout.Line.Text>().flatMap { it.words }.forEach { w ->
-            assertTrue(w.glyph.isNotEmpty() && w.glyph.all { it == ' ' || it.code in 0xF000..0xFDFF })
+            if (w.marker) assertEquals(w.ayah.toString().map { "٠١٢٣٤٥٦٧٨٩"[it - '0'] }.joinToString(""), w.glyph)
+            else assertTrue(w.glyph, w.glyph.isNotEmpty() && w.glyph.all { it == ' ' || it.code in 0x0600..0x06FF || it.code in 0x08D3..0x08FF })
         }
     }
 
@@ -70,10 +71,10 @@ class MushafLayoutTest {
         assertEquals(114, (1..114).map { MushafLayout.surahNameGlyph(it) }.toSet().size)
     }
 
-    @Test fun parsesSplitGlyphs() {
-        val p = MushafLayout.parse("P1\n" + "E\n".repeat(14) + "T 7:47:w:\uFC81~\uFC82 7:47:m:\uFC83\n")
+    @Test fun parsesTheRubSignBeforeItsWord() {
+        val p = MushafLayout.parse("P1\n" + "E\n".repeat(14) + "T 2:26:w:۞~إِنَّ 2:26:m:٢٦\n")
         val words = (p[0].lines[14] as MushafLayout.Line.Text).words
-        assertEquals("\uFC81 \uFC82", words[0].glyph)
+        assertEquals("۞ إِنَّ", words[0].glyph)
         assertTrue(words[1].marker)
     }
 
@@ -94,16 +95,29 @@ class MushafLayoutTest {
             }
             assertEquals("$ref", text.getValue(ref), next - 1)
         }
-        val merged = byAyah.getValue(37 to 130)[2]
-        assertTrue(merged.covers(3) && merged.covers(4))
+        // The three words the Complex writes as one: لَّوۡمَا, مَالِيَ, وَمَالِيَ.
+        assertTrue(byAyah.getValue(15 to 7)[0].let { it.covers(1) && it.covers(2) })
+        assertTrue(byAyah.getValue(27 to 20)[3].let { it.covers(4) && it.covers(5) })
+        assertTrue(byAyah.getValue(36 to 22)[0].let { it.covers(1) && it.covers(2) })
+        // 37:130 writes إِلۡ يَاسِينَ as two words, as the reading text does.
+        assertTrue(byAyah.getValue(37 to 130)[2].let { it.covers(3) && !it.covers(4) })
     }
 
-    @Test fun fontListCoversEveryPage() {
-        val rows = File("src/main/assets/mushaf/fonts.txt").readLines().filter { it.isNotBlank() }.map { it.split(' ') }
-        assertEquals((1..MushafLayout.PAGE_COUNT).toList(), rows.map { it[0].toInt() })
-        rows.forEach { r ->
-            assertTrue(r[1].toLong() in 20_000L..3_000_000L)
-            assertTrue(r[2].matches(Regex("[0-9a-f]{64}")))
+    @Test fun shownTextIsTheLayoutsWordsAndMapsToTheReadingText() {
+        val shown = com.hazem.itqan.data.Quran.parseShown(File("src/main/assets/quran/quran-kfgqpc.txt").readLines(Charsets.UTF_8).asSequence())
+        val quran = com.hazem.itqan.data.Quran.parse(File("src/main/assets/quran/quran-uthmani.txt").readLines(Charsets.UTF_8).asSequence(), shown)
+        val words = pages.flatMap { p -> p.lines.filterIsInstance<MushafLayout.Line.Text>().flatMap { it.words } }.filter { !it.marker }
+        val byAyah = words.groupBy { it.surah to it.ayah }
+        for ((ref, list) in byAyah) {
+            val a = quran.ayah(ref.first, ref.second)
+            assertEquals("$ref", list.map { it.glyph }, a.shown)
+            list.forEachIndexed { k, w ->
+                assertEquals("$ref", w.first..w.last, a.readingOf(k + 1))
+                for (n in w.first..w.last) assertEquals("$ref", k + 1, a.shownOf(n))
+            }
         }
+        // The Complex's text carries the Mushaf's own marks: a pause sign in 2:2, the sajda sign in 7:206.
+        assertTrue(quran.ayah(2, 2).text.contains('ۛ'))
+        assertTrue(quran.ayah(7, 206).text.contains('۩'))
     }
 }

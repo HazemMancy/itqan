@@ -51,7 +51,6 @@ import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.listen.AyahPlayer
 import com.hazem.itqan.listen.SurahAudio
 import com.hazem.itqan.listen.ReciterDownload
-import com.hazem.itqan.mushaf.MushafDownload
 import com.hazem.itqan.recite.EngineState
 import com.hazem.itqan.recite.ReciteEngine
 import com.hazem.itqan.tafsir.TafsirData
@@ -116,21 +115,7 @@ object Downloads {
 
     fun quran(context: Context, store: Store): List<DlEntry> {
     val app = context.applicationContext
-    return listOf(
-        DlEntry(
-            "mushaf", { stringResource(R.string.dl_mushaf) }, MushafDownload.DOWNLOAD_MB,
-            MushafDownload.state.map {
-                when (it) {
-                    MushafDownload.State.Unknown -> Dl.Missing
-                    is MushafDownload.State.Idle -> if (it.done <= 0) Dl.Missing else Dl.Partial(it.done.toFloat() / it.total.coerceAtLeast(1))
-                    is MushafDownload.State.Running -> Dl.Running(it.done.toFloat() / it.total.coerceAtLeast(1))
-                    is MushafDownload.State.Failed -> Dl.Failed(it.reason)
-                    MushafDownload.State.Complete -> Dl.Ready
-                }
-            },
-            refresh = { MushafDownload.refresh(it) }, start = { MushafDownload.start(it) }, pause = { MushafDownload.pause(it) },
-        ),
-    ) + RiwayatData.RIWAYAT.map { r ->
+    return RiwayatData.RIWAYAT.map { r ->
         r.pack.entry("riwaya-${r.id}", onDelete = { c -> RiwayatData.delete(c, r) }) {
             stringResource(R.string.dl_riwaya, if (isArabic()) r.nameAr else r.nameEn)
         }

@@ -15,7 +15,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalConfiguration
-import com.hazem.itqan.mushaf.MushafFonts
 import com.hazem.itqan.mushaf.MushafLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -187,10 +186,8 @@ fun ReciteScreen(
     val twoPages = data.settings.mushafTwoPages && wideScreen(config)
     // The surah's pages (or two-page spreads) to recite, page by page as in the Mushaf.
     val units = remember(passage.surah, twoPages) { surahUnits(quran, passage.surah, twoPages) }
-    // Recitation shows the Mushaf page itself once its page fonts are on the phone; until then, the ayahs as text.
-    val quickReady = remember(passage, twoPages) {
-        MushafLayout.loaded() != null && passageUnits(passage, twoPages).flatten().all { MushafFonts.isCached(context, it) }
-    }
+    // Recitation shows the Mushaf page itself once the pages' layout is read (at once after the app's first opening).
+    val quickReady = remember(passage, twoPages) { MushafLayout.loaded() != null }
     val pagesReady by produceState(quickReady, passage, twoPages) { if (!value) value = preparePages(context, passage, twoPages) }
     val busy = ui.listening || ui.phase == Phase.FINISHING
 
@@ -633,27 +630,25 @@ private fun AyahWords(
     onlyHeard: Boolean = false,
 ) {
     val haraka = ui.harakaWords
-    // The Mushaf's pause marks (waqf signs, the sakta and the sajda sign) after their words; shown only, never recited.
-    val context = LocalContext.current
-    val allMarks by produceState(emptyMap<Long, Map<Int, String>>()) { value = AyahText.load(context) }
-    val marks = AyahText.marksOf(allMarks, ayah.surah, ayah.number)
+    // The ayah as the Complex's Mushaf writes it, word by word, with its pause marks; each word stands for one word of
+    // the reading text the listener follows (two for the three words the Mushaf joins), and takes their state.
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        ayah.words.forEachIndexed { i, word ->
-            val pos = WordPos(ayah.surah, ayah.number, i + 1)
+        ayah.shown.forEachIndexed { k, word ->
+            val all = ayah.readingOf(k + 1).map { WordPos(ayah.surah, ayah.number, it) }
+            val pos = all.first()
             // Free recitation shows only what was said: a word joins the line when it is heard (or marked as a mistake).
-            if (onlyHeard && pos !in ui.recited && pos !in mistakes) return@forEachIndexed
+            if (onlyHeard && all.none { it in ui.recited || it in mistakes }) return@forEachIndexed
             Word(
                 word,
-                current = ui.listening && ui.current == pos,
-                recited = pos in ui.recited,
-                mistake = pos in mistakes,
+                current = ui.listening && ui.current in all,
+                recited = all.all { it in ui.recited },
+                mistake = all.any { it in mistakes },
                 cleanAyah = clean,
                 style = style,
-                harakaOnly = pos in haraka,
-                suspect = pos in ui.suspects,
-                onTap = onTap?.let { { it(pos) } },
+                harakaOnly = all.any { it in haraka },
+                suspect = all.any { it in ui.suspects },
+                onTap = onTap?.let { { it(all.firstOrNull { p -> p in mistakes } ?: pos) } },
             )
-            marks?.get(i + 1)?.let { Text(it, style = style.copy(color = Palette.Muted)) }
         }
         if (!onlyHeard || WordPos(ayah.surah, ayah.number, ayah.words.size) in ui.recited) {
             Text(ayahMarker(ayah.number), style = style.copy(color = if (clean) Palette.GreenText else Palette.Gold))
@@ -691,7 +686,7 @@ private fun HiddenAyah(ayah: Ayah, isNext: Boolean, hint: Boolean, hintAt: WordP
                 .padding(horizontal = 10.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (isNext && hint) Text(ayah.words.take(upTo).joinToString(" ") + " …", style = style.copy(color = Palette.GoldText))
+            if (isNext && hint) Text(ayah.shown.take(ayah.shownOf(upTo)).joinToString(" ") + " …", style = style.copy(color = Palette.GoldText))
         }
         Spacer(Modifier.size(6.dp))
         Text(ayahMarker(ayah.number), style = style.copy(color = Palette.Gold))
@@ -768,7 +763,7 @@ private fun harakaName(c: Char): String = when (c) {
 /** The latest mistake, said plainly in one short line under the page, with a way to recite that ayah again. */
 @Composable
 private fun MistakeCard(quran: Quran, m: Mistake, free: Boolean, onRetry: () -> Unit, onClose: () -> Unit) {
-    val word = runCatching { quran.ayah(m.at.surah, m.at.ayah).words[m.at.word - 1] }.getOrDefault("")
+    val word = runCatching { quran.ayah(m.at.surah, m.at.ayah).let { it.shown[it.shownOf(m.at.word) - 1] } }.getOrDefault("")
     val retry = if (free) stringResource(R.string.retry_short) else stringResource(R.string.retry_ayah_short, num(m.at.ayah))
     MistakeNote(mistakeColor(m), mistakeBg(m), mistakeText(m, word), retry, onRetry, onClose)
 }
@@ -856,7 +851,7 @@ private fun MistakeDialog(
     retryLabel: String, onRetry: () -> Unit, onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val word = runCatching { quran.ayah(at.surah, at.ayah).words[at.word - 1] }.getOrDefault("")
+    val word = runCatching { quran.ayah(at.surah, at.ayah).let { it.shown[it.shownOf(at.word) - 1] } }.getOrDefault("")
     val haraka = list.all { it.errorClass == HARAKA }
     AlertDialog(
         onDismissRequest = onDismiss,

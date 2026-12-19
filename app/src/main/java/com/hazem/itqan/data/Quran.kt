@@ -8,9 +8,24 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** One ayah: its words exactly as Tanzil's Uthmani text has them (the same word list Tilawa tracks). */
-data class Ayah(val surah: Int, val number: Int, val words: List<String>) {
-    val text: String get() = words.joinToString(" ")
+/**
+ * One ayah. [words] is the reading text the listening engine and the tashkeel check follow (Tanzil's Uthmani text, the
+ * word list Tilawa tracks); [shown] the same ayah as the King Fahd Complex's Mushaf writes it, word by word, which is
+ * what the app shows. Both read the same, word for word (checked by .github/scripts/hafs_layout.py), but for three words
+ * that the Complex writes as one and the reading text as two ([com.hazem.itqan.mushaf.MushafLayout.JOINED]). [shown]
+ * is [words] where the Complex's text isn't loaded (tests).
+ */
+data class Ayah(val surah: Int, val number: Int, val words: List<String>, val shown: List<String> = words) {
+    /** The ayah as the Complex's Mushaf writes it, with its pause, sajda and rub' marks. */
+    val text: String get() = shown.joinToString(" ")
+
+    private val joined: Int? get() = if (shown === words) null else com.hazem.itqan.mushaf.MushafLayout.JOINED[surah to number]
+
+    /** The shown word (from 1) that reading word [n] (from 1) is part of. */
+    fun shownOf(n: Int): Int = joined?.let { j -> if (n > j) n - 1 else n } ?: n
+
+    /** The reading words (from 1) that shown word [k] (from 1) stands for. */
+    fun readingOf(k: Int): IntRange = joined?.let { j -> if (k < j) k..k else if (k == j) k..k + 1 else (k + 1)..(k + 1) } ?: k..k
 }
 
 data class Surah(val number: Int, val nameAr: String, val nameEn: String, val ayahCount: Int)
@@ -35,8 +50,10 @@ data class Passage(val surah: Int, val fromAyah: Int, val toAyah: Int) {
 }
 
 /**
- * The Quran text, loaded from assets/quran/quran-uthmani.txt. Each line is `surah|ayah|words`. The text is Tanzil's
- * Uthmani text (tanzil.net), taken verbatim from Tilawa's ref-v3 reference so that word positions match the engine.
+ * The Quran text, loaded from assets/quran/quran-kfgqpc.txt (what the app shows: the King Fahd Complex's Hafs text,
+ * from its Word file "UthmanicHafs v22", see MushafLayout) and assets/quran/quran-uthmani.txt (what the engine reads:
+ * Tanzil's Uthmani text, taken verbatim from Tilawa's ref-v3 reference so that word positions match the engine). Each
+ * line is `surah|ayah|words`; in the Complex's text `~` joins ۞ to the word after it.
  */
 class Quran(private val ayahs: List<List<Ayah>>) {
     val surahs: List<Surah> = SurahNames.list.mapIndexed { i, (ar, en) -> Surah(i + 1, ar, en, ayahs[i].size) }
@@ -65,6 +82,7 @@ class Quran(private val ayahs: List<List<Ayah>>) {
 
     companion object {
         const val ASSET = "quran/quran-uthmani.txt"
+        const val SHOWN_ASSET = "quran/quran-kfgqpc.txt"
 
         /** First ayah of each juz (Hafs, standard Madani division). */
         val JUZ_STARTS: List<Pair<Int, Int>> = listOf(
@@ -73,7 +91,13 @@ class Quran(private val ayahs: List<List<Ayah>>) {
             29 to 46, 33 to 31, 36 to 28, 39 to 32, 41 to 47, 46 to 1, 51 to 31, 58 to 1, 67 to 1, 78 to 1,
         )
 
-        fun parse(lines: Sequence<String>): Quran {
+        /** The Complex's words of each ayah, by `surah * 1000 + ayah`. */
+        fun parseShown(lines: Sequence<String>): Map<Int, List<String>> = lines.filter { it.isNotBlank() }.associate { line ->
+            val parts = line.split('|', limit = 3)
+            (parts[0].toInt() * 1000 + parts[1].toInt()) to parts[2].split(' ').map { it.replace('~', ' ') }
+        }
+
+        fun parse(lines: Sequence<String>, shown: Map<Int, List<String>>? = null): Quran {
             val bySurah = List(114) { mutableListOf<Ayah>() }
             for (line in lines) {
                 if (line.isBlank()) continue
@@ -83,7 +107,8 @@ class Quran(private val ayahs: List<List<Ayah>>) {
                 val a = parts[1].toInt()
                 val list = bySurah[s - 1]
                 require(a == list.size + 1) { "ayahs out of order at $s:$a" }
-                list += Ayah(s, a, parts[2].split(' '))
+                val words = parts[2].split(' ')
+                list += if (shown == null) Ayah(s, a, words) else Ayah(s, a, words, shown[s * 1000 + a] ?: error("no shown text for $s:$a"))
             }
             require(bySurah.sumOf { it.size } == 6236) { "expected 6236 ayahs" }
             return Quran(bySurah)
@@ -94,8 +119,12 @@ class Quran(private val ayahs: List<List<Ayah>>) {
 
         suspend fun load(context: Context): Quran = cached ?: mutex.withLock {
             cached ?: withContext(Dispatchers.IO) {
-                context.applicationContext.assets.open(ASSET).use { input ->
-                    BufferedReader(InputStreamReader(input, Charsets.UTF_8)).useLines { parse(it) }
+                val assets = context.applicationContext.assets
+                val shown = assets.open(SHOWN_ASSET).use { input ->
+                    BufferedReader(InputStreamReader(input, Charsets.UTF_8)).useLines { parseShown(it) }
+                }
+                assets.open(ASSET).use { input ->
+                    BufferedReader(InputStreamReader(input, Charsets.UTF_8)).useLines { parse(it, shown) }
                 }
             }.also { cached = it }
         }

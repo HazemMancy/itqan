@@ -152,7 +152,6 @@ private fun MushafPane(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        MushafDownloadCard(store)
         // The Mushaf as chosen, one tap away.
         ItqanCard(Modifier.clickable(onClick = onOpenMushaf), background = Palette.Green, padding = 18.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
