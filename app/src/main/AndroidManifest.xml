@@ -23,6 +23,8 @@
     <!-- The adhan the reader picks plays from a short foreground service with a Stop button, so Android doesn't cut it
          off half way. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- 1.10.0: Android's own question to leave Itqan out of battery saving, so the prayer counter and alerts keep time. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Android 16 and up: the prayer counter may also show as a live chip in the status bar. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />

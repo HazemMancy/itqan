@@ -861,13 +861,15 @@
     <string name="sound_save">حفظ</string>
     <string name="sound_when_silent">شغّل الصوت والهاتف صامت</string>
     <string name="sound_when_silent_sub">إذا أُغلق هذا: والهاتف على الاهتزاز يهتز فقط، وعلى الصامت أو «عدم الإزعاج» يظهر الإشعار بلا صوت</string>
+    <string name="salah_battery_title">ليبقى العداد والتنبيهات في وقتها</string>
+    <string name="salah_battery_text">بعض الهواتف توقف التطبيقات لتوفير البطارية، فيختفي عداد الصلاة أو يتأخر التنبيه. اسمح لإتقان بالعمل دون قيود البطارية.</string>
+    <string name="salah_battery_allow">السماح</string>
     <string name="counter_setting">عدّاد الصلاة في الإشعارات</string>
-    <string name="counter_setting_sub">عدّ تنازلي قبل الصلاة، ثم تصاعدي بعد الأذان، في شريط الإشعارات وشاشة القفل، مع اهتزاز خفيف عند بدايته بلا صوت ولا نافذة منبثقة</string>
+    <string name="counter_setting_sub">عدّ تنازلي قبل الصلاة، ثم تصاعدي بعد الأذان، في شريط الإشعارات وشاشة القفل، مع اهتزاز خفيف عند بدايته بلا صوت ولا نافذة منبثقة، ولا يُزال قبل انتهاء وقته</string>
     <string name="counter_before">يبدأ قبل الأذان بـ (دقائق)</string>
     <string name="counter_after">يستمر بعد الأذان (دقائق)</string>
     <string name="counter_title">%1$s، %2$s</string>
     <string name="counter_open">افتح إتقان</string>
-    <string name="counter_hide">إخفاء</string>
     <string name="hadith_unsettled_one">في لفظه موضع يخالف الطبعة المطبوعة ولم يُحسم</string>
     <string name="hadith_unsettled_many">في لفظه %s مواضع تخالف الطبعة المطبوعة ولم تُحسم</string>
     <string name="hadith_unsettled_ours">عندنا: «%s»</string>

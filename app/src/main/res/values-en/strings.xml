@@ -842,13 +842,15 @@
     <string name="sound_save">Save</string>
     <string name="sound_when_silent">Play even when the phone is silent</string>
     <string name="sound_when_silent_sub">When this is off: on vibrate the phone only vibrates, and on silent or Do Not Disturb the alert shows without sound</string>
+    <string name="salah_battery_title">Keep the counter and alerts on time</string>
+    <string name="salah_battery_text">Some phones stop apps to save battery, and then the prayer counter disappears or an alert comes late. Let Itqan run without battery limits.</string>
+    <string name="salah_battery_allow">Allow</string>
     <string name="counter_setting">Prayer counter in notifications</string>
-    <string name="counter_setting_sub">Counts down before the prayer, then up after the adhan, in the notification shade and on the lock screen, with one light vibration when it starts and no sound or pop-up</string>
+    <string name="counter_setting_sub">Counts down before the prayer, then up after the adhan, in the notification shade and on the lock screen, with one light vibration when it starts and no sound or pop-up, and it stays until its time is over</string>
     <string name="counter_before">Starts before the adhan (minutes)</string>
     <string name="counter_after">Keeps going after the adhan (minutes)</string>
     <string name="counter_title">%1$s, %2$s</string>
     <string name="counter_open">Open Itqan</string>
-    <string name="counter_hide">Hide</string>
     <string name="hadith_unsettled_one">One place in its wording differs from the printed edition and isn\'t settled yet</string>
     <string name="hadith_unsettled_many">%s places in its wording differ from the printed edition and aren\'t settled yet</string>
     <string name="hadith_unsettled_ours">Ours: «%s»</string>

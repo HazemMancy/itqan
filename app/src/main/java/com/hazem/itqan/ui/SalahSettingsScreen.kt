@@ -145,8 +145,10 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
         } else set(transform)
     }
     var exact by remember { mutableStateOf(SalahAlarms.canExact(context)) }
+    var unrestricted by remember { mutableStateOf(SalahAlarms.unrestricted(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         exact = SalahAlarms.canExact(context)
+        unrestricted = SalahAlarms.unrestricted(context)
         scope.launch(Dispatchers.Default) { SalahAlarms.schedule(context) }
     }
     var pickMethod by remember { mutableStateOf(false) }
@@ -288,6 +290,20 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                                     context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
                                 }
                             }) { Text(stringResource(R.string.salah_exact_allow), color = Palette.GreenText) }
+                        }
+                    }
+                }
+                // 1.10.0: phones that close apps to save battery can stop the counter and the alerts; Android lets the
+                // reader exempt Itqan in one tap.
+                if (anyReminder && !unrestricted) {
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                        Column {
+                            Text(stringResource(R.string.salah_battery_title), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.salah_battery_text), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                            TextButton(onClick = { SalahAlarms.askUnrestricted(context) }) {
+                                Text(stringResource(R.string.salah_battery_allow), color = Palette.GreenText)
+                            }
                         }
                     }
                 }
