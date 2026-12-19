@@ -91,7 +91,9 @@ if grep -q 'Quranic Teacher' /tmp/ui.xml; then
   adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 4
   dump
   if grep -q 'Quranic Teacher' /tmp/ui.xml; then
-    note "WRONG: the tashkeel model notice came back after a restart"; hijri_bad=1; tap "I understand" || true
+    note "WRONG: the tashkeel model notice came back after a restart"; hijri_bad=1; shot en-harakat-notice-again
+    grep -o 'text="[^"]*Quranic Teacher[^"]*"' /tmp/ui.xml | head -n 3 | while IFS= read -r l; do note "  on screen: $l"; done
+    tap "I understand" || true
   else note "the tashkeel model notice stays read after a restart"; fi
 else
   note "WRONG: the tashkeel model notice did not show on the first launch"; hijri_bad=1
