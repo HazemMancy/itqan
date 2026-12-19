@@ -123,7 +123,7 @@ class Model:
             self.kind, self.size_mb = "mix", sum(m.size_mb for m in self.parts)
             return
         if name.startswith(("w2vbert", "muaalemfp")):  # full-size teachers, run with torch (on Kaggle): path is a folder
-            self.kind, self.size_mb = "torch", sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(path)
+            self.kind, self.size_mb = "torch", sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(path.partition(":")[0])
                                                     for f in fs if f.endswith((".safetensors", ".bin"))) / 1e6
             self.torch_logp = torch_teacher(name, path)
             return
