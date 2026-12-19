@@ -11,6 +11,7 @@ on:
     paths:
       - '.github/workflows/student-blend.yml'
       - 'tools/student/blend.py'
+      - 'training/distill.py'
 
 permissions:
   contents: write
