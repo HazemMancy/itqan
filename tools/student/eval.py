@@ -25,6 +25,7 @@ import argparse
 import json
 import os
 import platform
+import sys
 import time
 import traceback
 
@@ -88,6 +89,31 @@ def logmel(audio):
 
 
 # ------------------------------------------------------------------------------------------------------------- models
+VOCAB = None  # the --vocab symbols, in output order (set by main before the models are made)
+
+
+def torch_teacher(name, path):
+    """A function audio -> log-probabilities [frames, len(VOCAB)] in VOCAB's order, for "w2vbert=FOLDER[:way]" (way
+    processor or card, see training/teacher_w2vbert.py) or "muaalemfp=FOLDER" (Quran Muaalem in float32 as
+    training/distill.py runs it as the teacher)."""
+    import torch
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "training"))
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    if name.startswith("w2vbert"):
+        import teacher_w2vbert as W
+        folder, _, way = path.partition(":")
+        t = W.Teacher(folder, VOCAB, device, way or "processor")
+        return lambda audio: t.logp(audio).numpy()
+    import distill as D
+    enc, head, fe, vocab, _ = D.load_teacher(device, path)
+    index = torch.tensor([vocab.index(v) for v in VOCAB])
+
+    def run(audio):
+        with torch.no_grad():
+            return torch.log_softmax(D.teacher_logp(enc, head, fe, audio, device)[:, index], -1).cpu().numpy()
+    return run
+
+
 class Model:
     def __init__(self, name, path, threads):
         self.name, self.path = name, path
@@ -95,6 +121,11 @@ class Model:
             a, b = path.split("+", 1)
             self.parts = [Model("hisnpad", a, threads), Model("student", b, threads)]
             self.kind, self.size_mb = "mix", sum(m.size_mb for m in self.parts)
+            return
+        if name.startswith(("w2vbert", "muaalemfp")):  # full-size teachers, run with torch (on Kaggle): path is a folder
+            self.kind, self.size_mb = "torch", sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(path)
+                                                    for f in fs if f.endswith((".safetensors", ".bin"))) / 1e6
+            self.torch_logp = torch_teacher(name, path)
             return
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads
@@ -110,6 +141,8 @@ class Model:
             name = next(iter(self.inputs))
             lp = self.sess.run(None, {name: audio.astype(np.float32)})[0]
             return (lp[0] if lp.ndim == 3 else lp), 0.0
+        if self.kind == "torch":
+            return self.torch_logp(audio), 0.0
         if self.kind in ("student", "hisnpad"):
             return self.student_logp(audio), 0.0
         if self.kind == "mix":
@@ -375,6 +408,8 @@ def main():
         return
 
     voc = json.load(open(a.vocab, encoding="utf-8"))
+    global VOCAB
+    VOCAB = voc["vocab"]
     chars = [c if isinstance(c, str) and len(c) == 1 else None for c in voc["vocab"]]
     blank = voc.get("blank", 0)
     vowel_ids = [chars.index(v) for v in (FATHA, DAMMA, KASRA)]
@@ -405,7 +440,7 @@ def main():
             st["t"] += time.time() - t0
             syms = ctc(lp, chars, blank, vowel_ids)
             seq = [k["id"] for k in syms]
-            if m.kind == "muaalem":
+            if m.kind == "muaalem" or m.name.startswith("muaalemfp"):
                 teacher_seq[fname] = seq
             elif fname in teacher_seq:
                 st["e"] += edits(seq, teacher_seq[fname])

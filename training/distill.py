@@ -242,14 +242,29 @@ def app_mel(fe, audio):
     return torch.from_numpy(m[:, : min(MAX_MEL, m.shape[1] // 2 * 2)].copy())
 
 
-def app_target(lp, frames, blank):
-    """The teacher's frames placed where the student's output sees them: silence (blank) for the 0.4 s on each side."""
+def app_target(lp, frames, blank, audio_frames=None):
+    """The teacher's frames placed where the student's output sees them: silence (blank) for the 0.4 s on each side.
+
+    The teacher writes one frame per 40 ms and the student one per 20 ms, so the teacher's frames are stretched over the
+    [audio_frames] student frames that hear the recitation (each about twice): a student frame learns what the teacher
+    heard at the same moment. (Rounds 2 to 4 placed them one to one, which taught the students to squeeze the reading into
+    the first half of the time; HisnLabs' model, which round 5 starts from, keeps real time.)"""
     v = lp.shape[1]
     sil = torch.full((1, v), NOT_BLANK)
     sil[0, blank] = 0.0
-    body = lp[: max(0, frames - LEAD_FRAMES)]
+    m = max(0, (frames - LEAD_FRAMES) if audio_frames is None else min(audio_frames, frames - LEAD_FRAMES))
+    if lp.shape[0] and m:
+        idx = torch.clamp((torch.arange(m, dtype=torch.float64) * lp.shape[0] / m).long(), max=lp.shape[0] - 1)
+        body = lp[idx]
+    else:
+        body = lp[:0]
     tail = frames - LEAD_FRAMES - body.shape[0]
     return torch.cat([sil.expand(LEAD_FRAMES, v), body, sil.expand(max(0, tail), v)])[:frames]
+
+
+def audio_frames(n_samples):
+    """Student frames (20 ms) that hear [n_samples] of recitation."""
+    return int(round(n_samples / (2 * HOP)))
 
 
 # ---------------------------------------------------------------------------------------------------------- augmenting
@@ -796,7 +811,7 @@ class Shards(torch.utils.data.IterableDataset):
                     voices.append(audio)
                     del voices[:-24]
                     mel = app_mel(self.fe, x)
-                    pool.append((mel, app_target(lp, mel.shape[1] // 2, self.blank)))
+                    pool.append((mel, app_target(lp, mel.shape[1] // 2, self.blank, audio_frames(len(x)))))
                     if len(pool) >= self.batch * 8:
                         pool.sort(key=lambda p: p[0].shape[1])
                         groups = [pool[i: i + self.batch] for i in range(0, len(pool), self.batch)]

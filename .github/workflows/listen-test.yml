@@ -1,0 +1,71 @@
+name: Listening test
+
+# Does better listening change the harakat check? Tilawa v3 (full and lite, the app's listener) follows whole passages;
+# each ayah's harakat are checked on the audio its timing gives and on perfect timing (tools/student/listen_test.py).
+# The reports go to the ci-screens release as listen-test-*.txt.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths:
+      - '.github/workflows/listen-test.yml'
+      - 'tools/student/listen_test.py'
+      - 'tools/student/tilawa_listener.py'
+
+permissions:
+  contents: write
+
+jobs:
+  listen:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [clean, noise, phone]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Packages
+        run: |
+          python -m pip install -q onnxruntime numpy kaldi-native-fbank
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Models
+        run: |
+          set -e
+          raw=https://raw.githubusercontent.com/HazemMancy/itqan/resources/tilawa/v3
+          for tier in full lite; do
+            mkdir -p tilawa-$tier
+            curl -fsSL --retry 4 -o tilawa-$tier/model.onnx "$raw/models/tilawa-v3-$tier-c16-l256-int8/1/model.onnx"
+            curl -fsSL --retry 4 -o tilawa-$tier/manifest.json "$raw/models/tilawa-v3-$tier-c16-l256-int8/1/manifest.json"
+          done
+          curl -fsSL --retry 4 -o ref-v3.json "$raw/reference/ref-v3.json"
+          (cd tilawa-full && echo "411d8e8b2767953c456bb0fe1daa937b7de8631f8e88e8fbed647c3b09c4f6b0  model.onnx" | sha256sum -c -)
+          (cd tilawa-lite && echo "532f6195f75e4801ce4f99797de891debc5dc6bde27d9cfc4d9a8ab87409533a  model.onnx" | sha256sum -c -)
+          echo "9e9cdfa8e6cf394306b0980d9a0db33040aa187fbb1ad2c797271eaf555ed077  ref-v3.json" | sha256sum -c -
+          rel=https://github.com/HazemMancy/itqan/releases/download
+          curl -fsSL --retry 4 -o hisn.onnx $rel/resources-v1/tajweed-v2-int8.onnx
+          curl -fsSL --retry 4 -o v3.onnx $rel/student-v3/student-int8.onnx
+          curl -fsSL --retry 4 -o teacher-vocab.json $rel/distill-work-v2/teacher-vocab.json
+          ls -l tilawa-* *.onnx ref-v3.json
+      - name: Test
+        run: |
+          python tools/student/listen_test.py --variant ${{ matrix.variant }} --ref ref-v3.json \
+            --quran app/src/main/assets/quran/quran-uthmani.txt --vocab teacher-vocab.json \
+            --app app-hisn=hisn.onnx --app app-v3=v3.onnx \
+            --listener tilawa-full=tilawa-full/model.onnx:tilawa-full/manifest.json \
+            --listener tilawa-lite=tilawa-lite/model.onnx:tilawa-lite/manifest.json \
+            --work work --threads 4 --out listen-test-${{ matrix.variant }}.txt
+          sed -n '/^HARAKAT/,$p' listen-test-${{ matrix.variant }}.txt | while read -r line; do
+            echo "::notice title=${{ matrix.variant }}::$line"
+          done
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [ -f listen-test-${{ matrix.variant }}.txt ] && gh release upload ci-screens listen-test-${{ matrix.variant }}.txt --clobber || true
