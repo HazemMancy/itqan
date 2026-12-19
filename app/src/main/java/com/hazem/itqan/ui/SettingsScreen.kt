@@ -1,5 +1,7 @@
 package com.hazem.itqan.ui
 
+import androidx.compose.foundation.horizontalScroll
+import com.hazem.itqan.data.HarakatAlert
 import androidx.compose.foundation.text.selection.SelectionContainer
 import com.hazem.itqan.applyTheme
 import com.hazem.itqan.data.ThemeMode
@@ -300,6 +302,23 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     store.updateSettings { it.copy(harakatCheck = on) }
                     if (on) HarakatModel.ensure(context)
                 }
+                if (s.harakatCheck) {
+                    // A tashkeel mistake is announced more lightly than a word mistake (1.10.0).
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.settings_harakat_alert), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.settings_harakat_alert_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                    Spacer(Modifier.height(4.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HarakatAlert.entries.forEach { level ->
+                            FilterChip(
+                                selected = s.harakatAlert == level,
+                                onClick = { store.updateSettings { it.copy(harakatAlert = level) } },
+                                label = { Text(stringResource(level.label())) },
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.GreenText),
+                            )
+                        }
+                    }
+                }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Palette.Line)
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
@@ -389,6 +408,12 @@ fun DetectSpeed.label() = when (this) {
     DetectSpeed.INSTANT -> R.string.detect_instant
     DetectSpeed.BALANCED -> R.string.detect_balanced
     DetectSpeed.CONFIRMED -> R.string.detect_confirmed
+}
+
+private fun HarakatAlert.label() = when (this) {
+    HarakatAlert.VIBRATE -> R.string.harakat_alert_vibrate
+    HarakatAlert.VIBRATE_SOUND -> R.string.harakat_alert_sound
+    HarakatAlert.SCREEN -> R.string.harakat_alert_screen
 }
 
 private fun AlertStrength.label() = when (this) {

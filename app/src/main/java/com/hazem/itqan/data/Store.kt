@@ -26,6 +26,11 @@ data class Settings(
     val mistakeSound: Boolean = true,
     /** How firm the mistake vibration and tone are. */
     val alertStrength: AlertStrength = AlertStrength.STRONG,
+    /**
+     * How a tashkeel (haraka) mistake is announced: always milder than a word mistake. A light tap of vibration (the
+     * default), a light tap and a quiet short tone, or only the colour on the screen.
+     */
+    val harakatAlert: HarakatAlert = HarakatAlert.VIBRATE,
     /** How soon a suspected wrong or added word is shown and announced. */
     val detectSpeed: DetectSpeed = DetectSpeed.INSTANT,
     /**
@@ -207,6 +212,9 @@ enum class DetectSpeed { INSTANT, BALANCED, CONFIRMED }
 
 /** Mistake alert strength: soft (a tap and a quiet beep), medium, or strong (a firm double buzz and a loud double beep). */
 enum class AlertStrength { SOFT, MEDIUM, STRONG }
+
+/** How a tashkeel mistake is announced ([Settings.harakatAlert]). */
+enum class HarakatAlert { VIBRATE, VIBRATE_SOUND, SCREEN }
 
 data class AppData(
     val settings: Settings = Settings(),
@@ -435,6 +443,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("harakatModel", s.harakatModel)
                 put("harakatNoticeSeen", s.harakatNoticeSeen)
                 put("alertStrength", s.alertStrength.name)
+                put("harakatAlert", s.harakatAlert.name)
                 put("detectSpeed", s.detectSpeed.name)
                 put("reciter", s.reciter)
                 put("ayahRepeat", s.ayahRepeat)
@@ -506,6 +515,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 harakatNoticeSeen = s.optBoolean("harakatNoticeSeen", false),
                 alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,
                 detectSpeed = DetectSpeed.entries.firstOrNull { it.name == s.optString("detectSpeed") } ?: DetectSpeed.INSTANT,
+                harakatAlert = HarakatAlert.entries.firstOrNull { it.name == s.optString("harakatAlert") } ?: HarakatAlert.VIBRATE,
                 reciter = s.optString("reciter", "ar.husary").ifBlank { "ar.husary" },
                 ayahRepeat = s.optInt("ayahRepeat", 3).coerceIn(1, 20),
                 rangeRepeat = s.optInt("rangeRepeat", 1).coerceIn(1, 20),

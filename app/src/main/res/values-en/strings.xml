@@ -114,6 +114,11 @@
     <string name="latency_by_mode">By detection speed</string>
     <string name="latency_by_mode_sub">Change the speed in Settings and recite the same mistakes to compare the modes.</string>
     <string name="latency_mode_row">Alerts: %1$s · average from the start of the word: %2$s · from first suspicion: %3$s · marks taken back: %4$s</string>
+    <string name="settings_harakat_alert">Tashkeel mistake alert</string>
+    <string name="settings_harakat_alert_sub">Always lighter than the alert for a wrong word; the mistake shows in its colour on screen either way</string>
+    <string name="harakat_alert_vibrate">Light vibration</string>
+    <string name="harakat_alert_sound">Vibration and soft tone</string>
+    <string name="harakat_alert_screen">On screen only</string>
     <string name="settings_alert_strength">Alert strength</string>
     <string name="alert_soft">Soft</string>
     <string name="alert_medium">Medium</string>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0
+
+- A tashkeel mistake is now announced more lightly than a wrong word: one light tap of vibration, always weaker than the word alert at any strength. Settings > Tashkeel mistake alert offers a light vibration (the default), a vibration with a soft short tone, or on screen only. The mistake still shows in its own colour either way, and a wrong word keeps its full alert.
+- The basmala said before the first ayah of a surah no longer counts as a mistake, in a memorized passage and in free recitation. The same goes for the isti'adha (أعوذ بالله من الشيطان الرجيم) before the ayah a recitation starts at, and for the basmala before an ayah in the middle of a surah where the recitation starts. At-Tawba begins without the basmala, so there it still counts; al-Fatiha's first ayah is the basmala itself.
+
 ## 1.9.9
 
 - The tabs at the bottom are in a new order: Quran on the far right, then Hadith, Home in the middle, then Prayer, and Adhkar on the far left (in English, the same from left to right). The app still opens on Home.

@@ -120,6 +120,11 @@
     <string name="latency_by_mode">حسب سرعة الاكتشاف</string>
     <string name="latency_by_mode_sub">غيّر السرعة من الإعدادات واقرأ بنفس الأخطاء لتقارن بين الأوضاع.</string>
     <string name="latency_mode_row">تنبيهات: %1$s · متوسط من بداية الكلمة: %2$s · من أول اشتباه: %3$s · علامات اختفت: %4$s</string>
+    <string name="settings_harakat_alert">تنبيه أخطاء التشكيل</string>
+    <string name="settings_harakat_alert_sub">أخف دائماً من تنبيه أخطاء الكلمات، ويظهر الخطأ بلونه على الشاشة في كل الأحوال</string>
+    <string name="harakat_alert_vibrate">اهتزاز خفيف</string>
+    <string name="harakat_alert_sound">اهتزاز وصوت خفيف</string>
+    <string name="harakat_alert_screen">على الشاشة فقط</string>
     <string name="settings_alert_strength">قوة التنبيه</string>
     <string name="alert_soft">خفيف</string>
     <string name="alert_medium">متوسط</string>
