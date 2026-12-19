@@ -513,6 +513,7 @@ class Sync:
         self.tag, self.token = tag, token
         self.api = "https://api.github.com/repos/%s" % REPO
         self.rel = None
+        self.no_shards = False  # True when the shards come from another prerelease (--shards-from)
 
     def _call(self, method, url, data=None, ctype="application/json", tries=8):
         hdr = {"Authorization": "Bearer " + self.token, "Accept": "application/vnd.github+json",
@@ -575,8 +576,10 @@ class Sync:
             return os.path.join(work, "ckpt", "best.pt")
         return None
 
-    def pull(self, work):
+    def pull(self, work, only_data=False):
         have = self.assets()
+        if only_data:
+            have = {k: v for k, v in have.items() if k.startswith("shard-") or k == "teacher-vocab.json"}
         if NEW_CKPT in have:  # an upload whose swap was cut off: keep whichever checkpoint GitHub got last
             if "ckpt-last.pt" not in have or have[NEW_CKPT]["created_at"] > have["ckpt-last.pt"]["created_at"]:
                 have["ckpt-last.pt"] = have[NEW_CKPT]
@@ -617,7 +620,7 @@ class Sync:
     def push(self, work, force=()):
         """Uploads every work file the prerelease lacks or holds at another size, and those named in force."""
         have = self.assets()
-        files = sorted(glob.glob(os.path.join(work, "shards", "shard-*.pt")))
+        files = [] if self.no_shards else sorted(glob.glob(os.path.join(work, "shards", "shard-*.pt")))
         files += [p for p in (os.path.join(work, "teacher-vocab.json"), os.path.join(work, "ckpt", "last.pt"),
                               os.path.join(work, "ckpt", "best.pt")) if os.path.exists(p)]
         up = self.release()["upload_url"].split("{")[0]
@@ -855,7 +858,13 @@ def train(a, sync=None):
         if sync and a.phase_start and step == a.phase_start:
             sync.keep(last, "ckpt-step%d.pt" % step)  # the finished earlier round, before this round overwrites it
     elif a.init:
-        s = torch.load(a.init, map_location="cpu")
+        path = a.init
+        if path.startswith("https://"):
+            path = os.path.join(a.work, "init.pt")
+            if not os.path.exists(path):
+                log("downloading the starting checkpoint", a.init)
+                _get(a.init, path)
+        s = torch.load(path, map_location="cpu")
         model.load_state_dict(s.get("model", s))
         log("started from", a.init)
     if step >= a.steps:
@@ -873,7 +882,7 @@ def train(a, sync=None):
         if not hold:
             return
         r = evaluate(model, fe, hold, blank, device)
-        score = r[0] + r[1] + 2 * r[2]
+        score = sum(w * x for w, x in zip(a.score_weights, r))
         if score < best:
             best = score
             torch.save({"model": model.state_dict(), "step": st, "score": score, "held_out": r}, best_path + ".tmp")
@@ -1025,10 +1034,11 @@ def export(a):
                "input": "whisper log-mel [1, 80, frames] at 100 frames/s of the audio with 0.4 s of silence on each side "
                         "(as HarakatModel.kt), at most 3000 frames",
                "frame_ms": 20, "lead_ms": 400, "step": s["step"], "held_out": s.get("held_out"),
-               "recipe": "float32 teacher; round 4 audio (noise, room, pitch, mic colour, gain control, phone line, "
+               "recipe": (a.recipe + "; " if a.recipe else "") +
+                         "float32 teacher; round 4 audio (noise, room, pitch, mic colour, gain control, phone line, "
                          "real codecs %s); phone share %.2f; continued from step %d; the 144-clip test's ayahs kept out; "
-                         "best held-out checkpoint" % ("/".join(c for c, _ in _codecs()) or "none", a.phone_p,
-                                                       a.phase_start)},
+                         "best held-out checkpoint (weights %s)" % ("/".join(c for c, _ in _codecs()) or "none", a.phone_p,
+                                                                     a.phase_start, a.score_weights)},
               open(os.path.join(out, "student-vocab.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     import onnxruntime as ort
     sess = ort.InferenceSession(int8, providers=["CPUExecutionProvider"])
@@ -1110,6 +1120,10 @@ def main():
                     help="a further round: the step of the finished checkpoint it goes on from (warm-up and cosine again)")
     ap.add_argument("--phone-p", type=float, default=0.35, help="share of training clips that pass through a phone line")
     ap.add_argument("--publish-tag", default=PUBLISH_TAG, help="the prerelease the publish stage uploads to")
+    ap.add_argument("--shards-from", help="read the labelled shards from this prerelease (and don't upload them again)")
+    ap.add_argument("--score-weights", type=lambda v: [float(x) for x in v.split(",")], default=[1.0, 1.0, 2.0],
+                    help="weights of the held-out clean, harder and phone differences in the checkpoint choice")
+    ap.add_argument("--recipe", default="", help="a line on this round, kept with the exported model")
     a = ap.parse_args()
     if a.smoke:
         a.clips, a.shard_size, a.steps, a.batch, a.save_every, a.warmup, a.eval_every = 9, 3, 2, 2, 1, 1, 1
@@ -1123,6 +1137,13 @@ def main():
         sync.push(a.work, force=("ckpt-last.pt",) if os.path.exists(os.path.join(a.work, "ckpt", "last.pt")) else ())
         log("done: https://github.com/%s/releases/tag/%s" % (REPO, a.sync))
         return
+    if a.shards_from and a.stage in ("label", "train", "export", "all"):
+        # A new round that keeps its checkpoints in its own prerelease but reads the labelled recitations of an
+        # earlier one: those shards and the teacher's vocabulary come from there and are not uploaded again.
+        src = Sync(a.shards_from, os.environ.get("GITHUB_TOKEN", "").strip())
+        src.pull(a.work, only_data=True)
+        if sync:
+            sync.no_shards = True
     if sync and a.stage in ("label", "train", "export", "all"):
         sync.pull(a.work)
     if a.stage in ("label", "all") and not label(a, sync):
