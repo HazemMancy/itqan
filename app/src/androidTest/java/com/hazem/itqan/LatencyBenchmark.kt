@@ -343,6 +343,31 @@ class LatencyBenchmark {
         log("BASMALA page roll 66:12 -> basmala -> 67:1-2: mistakes ${show(roll)}, basmala reports dropped ${v.testPreamble}, words of 67 placed ${roll.recited.count { it.surah == 67 }}")
         if (roll.mistakes.isNotEmpty()) problems += "page roll into al-Mulk with the basmala: ${show(roll)}"
 
+        // Memorization (Hide), as Hazem uses it: the basmala, then 67:1-2. No mistake, no ayah counted as not recalled,
+        // no "reciting from another place".
+        for (mode in listOf(ReciteMode.HIDE, ReciteMode.SHOW)) {
+            var off = false
+            inst.runOnMainSync {
+                v.testAudio = basmala + audio(67, 1) + audio(67, 2)
+                v.testWords = null
+                v.setPassage(Passage(67, 1, 2), mode)
+                v.start()
+            }
+            waitFor(20_000, "the take to start") { v.ui.value.phase == Phase.LISTENING }
+            val end = SystemClock.elapsedRealtime() + ms(basmala.size + audio(67, 1).size + audio(67, 2).size) + 5_500
+            while (SystemClock.elapsedRealtime() < end && v.ui.value.phase != Phase.IDLE) {
+                if (v.ui.value.offPassage != null) off = true
+                Thread.sleep(20)
+            }
+            if (v.ui.value.phase != Phase.IDLE) inst.runOnMainSync { v.stop() }
+            waitFor(40_000, "the take to end") { v.ui.value.phase == Phase.IDLE }
+            val u = v.ui.value
+            log("BASMALA $mode 67:1-2 with the basmala first: mistakes ${show(u)}, not recalled ${u.mistakenAyahs}, " +
+                "another place ${if (off) "shown" else "never"}, score ${u.summary?.solid}/${u.summary?.total}")
+            if (u.mistakes.isNotEmpty() || u.mistakenAyahs.isNotEmpty() || off) problems += "$mode: basmala counted against 67:1-2"
+            inst.runOnMainSync { v.clearSummary() }
+        }
+
         val plain = run(v, Passage(67, 1, 1), ReciteMode.SHOW, audio(67, 1))
         log("BASMALA 67:1 without it: mistakes ${show(plain)}")
 

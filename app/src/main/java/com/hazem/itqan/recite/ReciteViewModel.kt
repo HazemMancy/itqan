@@ -536,6 +536,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val top = e.observed.firstOrNull()
         // A lock somewhere the reader wasn't heading waits for a few words before anything on the page moves: one word
         // that sounds like another ayah's (a repeated phrase, a similar opening) is not yet a jump there.
+        // The basmala said before the ayah due: the engine may place the reader on al-Fatiha 1:1 (or the basmala in
+        // an-Naml 30), which would count as reciting from outside the passage. It is left out (1.10.0).
+        if (e.state == "locked" && top != null && q != null && basmalaLock(q, _ui.value, top)) {
+            if (e.withdrawn.isNotEmpty()) _ui.update { u -> u.copy(recited = u.recited - e.withdrawn.map { it.toPos() }.toSet()) }
+            return
+        }
         if (e.state == "locked" && top != null && q != null && unconfirmed(q, _ui.value, top)) {
             if (e.withdrawn.isNotEmpty()) _ui.update { u -> u.copy(recited = u.recited - e.withdrawn.map { it.toPos() }.toSet()) }
             return
@@ -616,6 +622,22 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      * placed, or a jump of more than two words away from the word the reader was on; in memorization, outside the page,
      * a start at a later ayah than the page's first, or a jump forward that would leave words unheard.
      */
+    /**
+     * Whether the lock [top] is only the basmala (al-Fatiha 1:1, or the end of an-Naml 30), outside the passage, said
+     * before the ayah due where the basmala may come ([Preamble.accepted]) and before any of its words were heard.
+     */
+    private fun basmalaLock(q: Quran, u: ReciteUi, top: TilawaEvent.Candidate): Boolean {
+        val p = u.passage ?: return false
+        if (u.mode == ReciteMode.FREE) return false
+        val start = top.spanStart.toPos()
+        val word = top.word.toPos()
+        fun inBasmala(w: WordPos) = (w.surah == 1 && w.ayah == 1) || (w.surah == 27 && w.ayah == 30 && w.word >= 5)
+        if (!inBasmala(start) || !inBasmala(word) || p.contains(word.surah, word.ayah)) return false
+        val due = nextAyah(u, q) ?: return false
+        if (u.recited.any { it.surah == p.surah && it.ayah == due }) return false
+        return Preamble.accepted(p.surah, due, 1, takeStart ?: WordPos(p.surah, due, 1)).first
+    }
+
     private fun unconfirmed(q: Quran, u: ReciteUi, top: TilawaEvent.Candidate): Boolean {
         val start = top.spanStart.toPos()
         val word = top.word.toPos()
