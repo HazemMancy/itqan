@@ -6,6 +6,11 @@ name: Student blend
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/student-blend]
+    paths:
+      - '.github/workflows/student-blend.yml'
+      - 'tools/student/blend.py'
 
 permissions:
   contents: write

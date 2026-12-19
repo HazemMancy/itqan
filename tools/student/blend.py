@@ -29,6 +29,19 @@ def student(vocab_size):
     return D.Student(WhisperEncoder(cfg), vocab_size), WhisperFeatureExtractor(feature_size=80)
 
 
+class Pair(torch.nn.Module):
+    """Two students run side by side, their probabilities averaged (as a phone would run both)."""
+
+    def __init__(self, a, b):
+        super().__init__()
+        self.a, self.b = a, b
+
+    def forward(self, mel, lengths=None):
+        x, y = self.a(mel, lengths), self.b(mel, lengths)
+        n = min(x.shape[1], y.shape[1])
+        return torch.logaddexp(x[:, :n], y[:, :n]) - np.log(2.0)
+
+
 def mix(a, b, w):
     return {k: (a[k].float() * (1 - w) + b[k].float() * w).to(a[k].dtype) if a[k].is_floating_point() else a[k]
             for k in a}
@@ -70,7 +83,17 @@ def main():
             print("blend %.2f: held-out difference from the teacher clean %.2f%%, harder %.2f%%, phone %.2f%%, sum %.2f"
                   % (w, r[0], r[1], r[2], sum(r)), flush=True)
     w, r = min(rows, key=lambda t: sum(t[1]))
-    print("chosen: blend %.2f (lowest clean + harder + phone on the held-out shard)" % w, flush=True)
+    print("best blend: %.2f (lowest clean + harder + phone on the held-out shard)" % w, flush=True)
+    ma, mb = student(len(tv["vocab"]))[0], student(len(tv["vocab"]))[0]
+    ma.load_state_dict(sa["model"], strict=True)
+    mb.load_state_dict(sb["model"], strict=True)
+    pair = Pair(ma, mb).eval()
+    with torch.no_grad():
+        rp = D.evaluate(pair, fe, [a.held], tv["blank"], "cpu")
+    print("pair (both run, probabilities averaged): clean %.2f%%, harder %.2f%%, phone %.2f%%, sum %.2f"
+          % (rp[0], rp[1], rp[2], sum(rp)), flush=True)
+    choice = "pair" if sum(rp) < sum(r) else "blend"
+    print("chosen on the held-out shard:", choice, flush=True)
     model.load_state_dict(mix(sa["model"], sb["model"], w), strict=True)
     model.eval()
     info = {"input": "whisper log-mel [1, 80, frames] at 100 frames/s of the audio with 0.4 s of silence on each side "
@@ -82,7 +105,9 @@ def main():
     with open(os.path.join(a.out, "blend-report.txt"), "w", encoding="utf-8") as f:
         for w2, r2 in rows:
             f.write("blend %.2f: clean %.2f%% harder %.2f%% phone %.2f%% sum %.2f\n" % (w2, r2[0], r2[1], r2[2], sum(r2)))
-        f.write("chosen %.2f\n" % w)
+        f.write("best blend %.2f\n" % w)
+        f.write("pair: clean %.2f%% harder %.2f%% phone %.2f%% sum %.2f\n" % (rp[0], rp[1], rp[2], sum(rp)))
+        f.write("chosen %s\n" % choice)
 
 
 if __name__ == "__main__":
