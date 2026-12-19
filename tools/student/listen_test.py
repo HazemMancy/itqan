@@ -152,6 +152,17 @@ class Zipformer(Listener):
             id2u = {int(i): u for u, i in units.items()}
         else:
             id2u = dict(enumerate(units))
+        # Its card builds the model with blank = tok.get_piece_size(): the blank is one past the last unit (250 units,
+        # blank 250), not 0. sherpa-onnx finds the blank by the name <blk>, so it is written there; a unit list that
+        # already names a blank keeps it where it is.
+        blanks = ("<blank>", "<blk>", "<b>", "<pad>", "<eps>")
+        have = [i for i, u in id2u.items() if str(u) in blanks]
+        if have:
+            id2u[have[0]] = "<blk>"
+        elif 0 not in id2u:
+            id2u[0] = "<blk>"
+        else:
+            id2u[max(id2u) + 1] = "<blk>"
         tokens = os.path.join(folder, "tokens.txt")
         self.names = {}
         with open(tokens, "w", encoding="utf-8") as f:
@@ -160,7 +171,8 @@ class Zipformer(Listener):
                 name = u.replace(" ", "") or "<sp>"
                 self.names[name] = u
                 f.write("%s %d\n" % (name, i))
-        print("zipformer units (first 12):", [id2u.get(i) for i in range(12)], "of", len(id2u))
+        print("zipformer units (first 12):", [id2u.get(i) for i in range(12)], "of", len(id2u),
+              "blank:", [i for i, u in id2u.items() if u == "<blk>"])
         onnx = sorted(x for x in os.listdir(folder) if x.endswith(".onnx"))
         model = os.path.join(folder, next((x for x in onnx if "int8" in x), onnx[0]))
         print("zipformer model:", os.path.basename(model))
@@ -228,7 +240,8 @@ class Zipformer(Listener):
         while self.rec.is_ready(st):
             self.rec.decode_stream(st)
         r = self.rec.get_result_all(st)
-        return [("|" if t in self.bound else self.names.get(t, t), int(ts * 1000)) for t, ts in zip(r.tokens, r.timestamps)]
+        return [("|" if t in self.bound else self.names.get(t, t), int(ts * 1000))
+                for t, ts in zip(r.tokens, r.timestamps) if t != "<blk>"]
 
     def words(self, pieces):
         if not any(p == "|" for p, _ in pieces):
