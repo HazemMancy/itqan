@@ -112,7 +112,7 @@ walk() { # $1: name prefix; $2..: labels for Home Quran Mushafs Memorize Review 
   tap "$hadith"; sleep 1; shot "${p}-hadith"
   tap "$adhkar"; sleep 1; shot "${p}-adhkar"; swipe 50 80 50 30; sleep 1; shot "${p}-adhkar2"
   tap "$home"
-  if tap "$settings"; then shot "${p}-settings"; swipe 50 80 50 25; sleep 1; shot "${p}-settings2"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+  if tap "$settings"; then shot "${p}-settings"; swipe 50 80 50 25; sleep 1; shot "${p}-settings2"; swipe 50 80 50 40; sleep 1; shot "${p}-settings3"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
   if tap "$mushaf"; then sleep 3; shot "${p}-mushaf"; swipe 15 50 85 50; sleep 2; shot "${p}-mushaf-swiped"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 }
 
