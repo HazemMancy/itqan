@@ -57,7 +57,7 @@ import java.time.Instant
  * and the tasbih are on their own tab (AdhkarTab).
  */
 @Composable
-fun SalahScreen(store: Store, onSettings: () -> Unit, onQibla: () -> Unit) {
+fun SalahScreen(store: Store, onSettings: () -> Unit, onQibla: () -> Unit, onAppSettings: () -> Unit) {
     val context = LocalContext.current
     val data by store.data.collectAsStateWithLifecycle()
     val s = data.settings.salah
@@ -112,7 +112,7 @@ fun SalahScreen(store: Store, onSettings: () -> Unit, onQibla: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall, color = Palette.GoldText,
                 )
             }
-            IconButton(onClick = onSettings) { Icon(ItqanIcons.Settings, contentDescription = stringResource(R.string.salah_settings), tint = Palette.Ink) }
+            SettingsGear(onAppSettings)
         }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),

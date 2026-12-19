@@ -128,9 +128,7 @@ fun HomeScreen(quran: Quran, store: Store, wird: PortionState?, nav: HomeNav) {
                 Text(hijri, style = MaterialTheme.typography.titleSmall, color = Palette.GreenText)
                 Text(gregorian, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
-            IconButton(onClick = nav.settings, modifier = Modifier.background(Palette.Card, CircleShape)) {
-                Icon(ItqanIcons.Settings, contentDescription = stringResource(R.string.settings), tint = Palette.Ink)
-            }
+            SettingsGear(nav.settings)
         }
 
         MushafDownloadCard(store)

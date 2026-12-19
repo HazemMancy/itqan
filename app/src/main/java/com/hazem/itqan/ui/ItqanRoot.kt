@@ -57,7 +57,8 @@ import com.hazem.itqan.widget.SalahWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class Tab(val label: Int) { HOME(R.string.tab_home), QURAN(R.string.tab_quran), SALAH(R.string.tab_salah), HADITH(R.string.tab_hadith), ADHKAR(R.string.tab_adhkar) }
+/** In the bar's order (right to left in Arabic): Quran, Hadith, Home in the middle (where the app opens), Prayer, Adhkar. */
+enum class Tab(val label: Int) { QURAN(R.string.tab_quran), HADITH(R.string.tab_hadith), HOME(R.string.tab_home), SALAH(R.string.tab_salah), ADHKAR(R.string.tab_adhkar) }
 
 enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, DOWNLOADS, MUSHAF, MISTAKES, ADHKAR, TASBIH, DHIKR_STATS, QIBLA, SALAH_SETTINGS, CITY, RECITE, MUTUN }
 
@@ -112,6 +113,11 @@ fun ItqanRoot() {
     // The harakat check is on by default: fetch its model in the background, so it's ready by the first recitation.
     LaunchedEffect(Unit) {
         if (store.current.settings.harakatCheck) HarakatModel.ensure(context)
+        // 1.9.9: Itqan's two adhans are the prayers' sound by default; they download by themselves (about 6 MB), and until
+        // they are on the phone the alert uses Android's notification sound.
+        store.current.settings.salah.sounds.filter { it.startsWith("adhan:") }.distinct()
+            .mapNotNull { com.hazem.itqan.salah.Adhans.byId(it.removePrefix("adhan:")) }
+            .forEach { if (com.hazem.itqan.salah.Adhans.uri(context, it.id) == null) com.hazem.itqan.salah.Adhans.download(context, it) }
         // 1.9.0: one model checks recitation and tashkeel, so the accurate model (372 MB) that earlier versions downloaded
         // is no longer used: give the phone its space back.
         if (java.io.File(context.filesDir, "accurate").listFiles()?.isNotEmpty() == true) AccurateModel.delete(context)
@@ -352,13 +358,15 @@ fun ItqanRoot() {
                 store,
                 onSettings = { overlay = Overlay.SALAH_SETTINGS },
                 onQibla = { overlay = Overlay.QIBLA },
+                onAppSettings = { overlay = Overlay.SETTINGS },
             )
-            Tab.HADITH -> HadithScreen()
+            Tab.HADITH -> HadithScreen(onSettings = { overlay = Overlay.SETTINGS })
             Tab.ADHKAR -> AdhkarTab(
                 q, store,
                 onAdhkar = { adhkarId = it; overlay = Overlay.ADHKAR },
                 onTasbih = { overlay = Overlay.TASBIH },
                 onStats = { statsBack = Overlay.NONE; overlay = Overlay.DHIKR_STATS },
+                onSettings = { overlay = Overlay.SETTINGS },
             )
         }
     }

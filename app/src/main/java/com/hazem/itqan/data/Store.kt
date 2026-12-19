@@ -112,9 +112,10 @@ data class SalahSettings(
     /**
      * What each prayer's alert sounds like (0 Fajr .. 4 Isha): "default" (Android's notification sound), "adhan:<id>" (an
      * adhan downloaded from Itqan's repo, see [com.hazem.itqan.salah.Adhans]), "ringtone:<uri>" (one of the phone's
-     * sounds), "file:<uri>" (an audio file the reader picked), "vibrate" or "silent".
+     * sounds), "file:<uri>" (an audio file the reader picked), "vibrate" or "silent". From 1.9.9 Itqan's two adhans are
+     * the default (see [ADHAN_ON_199]).
      */
-    val sounds: List<String> = List(5) { SOUND_DEFAULT },
+    val sounds: List<String> = ADHAN_SOUNDS,
     /** Play a chosen adhan or sound even with the phone on silent or vibrate (otherwise it only vibrates, or stays quiet). */
     val adhanWhenSilent: Boolean = false,
     /**
@@ -160,6 +161,16 @@ const val SOUND_SILENT = "silent"
 
 /** Written with the prayer settings from 1.9.8; settings without it get the three reminders turned on once. */
 internal const val NOTIF_ON_198 = "notifOn198"
+
+/**
+ * Written with the prayer settings from 1.9.9; settings without it get Itqan's two adhans as every prayer's sound once
+ * (Fajr's adhan for Fajr, the other for the four others), even where the reader had chosen another sound. From then on the
+ * reader's own choice is kept.
+ */
+internal const val ADHAN_ON_199 = "adhanOn199"
+
+/** Each prayer's default sound (0 Fajr .. 4 Isha): Itqan's built-in adhans ([com.hazem.itqan.salah.Adhans]). */
+val ADHAN_SOUNDS: List<String> = List(5) { if (it == 0) "adhan:fajr-v1" else "adhan:salawat-v1" }
 
 /** The gaps the reader can pick between dhikr reminders, in minutes. */
 val DHIKR_MINUTES_CHOICES = listOf(30, 60, 120, 180, 240, 360)
@@ -351,6 +362,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("dhikr", s.dhikr)
             put("dhikrMinutes", s.dhikrMinutes)
             put(NOTIF_ON_198, true)
+            put(ADHAN_ON_199, true)
             put("wird", s.wird)
             put("wirdMinutes", s.wirdMinutes)
         }
@@ -377,8 +389,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 adjust = ints("adjust")?.takeIf { it.size == 6 }?.map { it.coerceIn(-30, 30) } ?: List(6) { 0 },
                 prayerAlerts = turnOn || o.optBoolean("prayerAlerts", true),
                 alertPrayers = if (turnOn && alertPrayers.isEmpty()) setOf(0, 1, 2, 3, 4) else alertPrayers,
-                sounds = o.optJSONArray("sounds")?.let { a -> List(5) { a.optString(it, SOUND_DEFAULT).ifBlank { SOUND_DEFAULT } } }
-                    ?: List(5) { SOUND_DEFAULT },
+                sounds = if (!o.has(ADHAN_ON_199)) ADHAN_SOUNDS
+                    else o.optJSONArray("sounds")?.let { a -> List(5) { a.optString(it, SOUND_DEFAULT).ifBlank { SOUND_DEFAULT } } } ?: ADHAN_SOUNDS,
                 adhanWhenSilent = o.optBoolean("adhanWhenSilent", false),
                 countdown = turnOn || o.optBoolean("countdown", true),
                 countdownPrayers = if (turnOn && countdownPrayers.none { it in 0..4 }) countdownPrayers + setOf(0, 1, 2, 3, 4) else countdownPrayers,

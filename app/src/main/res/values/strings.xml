@@ -137,7 +137,7 @@
     <string name="latency_confirmed">مؤكد</string>
     <string name="latency_alert_row">من بداية الكلمة تقريبًا: %1$s · من أول اشتباه: %2$s</string>
     <string name="settings_harakat">فحص التشكيل</string>
-    <string name="settings_harakat_sub">بعد كل آية يُفحص تشكيل الحروف على الهاتف، والحركة الخاطئة تُعدّ خطأ بالتنبيه نفسه. يُنزَّل النموذج أول مرة (نحو %1$s ميجابايت).</string>
+    <string name="settings_harakat_sub">بعد كل آية يُفحص تشكيل الحروف على الهاتف، والحركة الخاطئة تُعدّ خطأ بالتنبيه نفسه. يُنزَّل النموذجان أول مرة (نحو %1$s ميجابايت).</string>
     <string name="harakat_downloading">جارٍ تنزيل نموذج التشكيل… %1$s٪</string>
     <string name="harakat_failed">تعذّر تنزيل نموذج التشكيل. تأكد من الاتصال وحاول مرة أخرى.</string>
     <string name="harakat_retry">إعادة المحاولة</string>
@@ -148,7 +148,7 @@
     <string name="harakat_model_title">نموذج فحص التشكيل</string>
     <string name="harakat_model_itqan">Itqan</string>
     <string name="harakat_model_previous">النموذج السابق</string>
-    <string name="harakat_model_note">نموذج Itqan أدق في التلاوة الواضحة ومع الضجيج، والسابق أدق قليلًا في الصوت الضعيف كصوت الهاتف. يُنزَّل النموذج المختار ويُحذف الآخر.</string>
+    <string name="harakat_model_note">نموذج Itqan أدق في التلاوة الواضحة ومع الضجيج، والسابق أدق قليلًا في الصوت الضعيف كصوت الهاتف. يُنزَّل النموذجان مرة واحدة ويبقيان على الهاتف، فالتبديل بينهما فوري.</string>
     <string name="harakat_ready">نموذج التشكيل جاهز على الهاتف.</string>
     <string name="harakat_missing">سيُنزَّل نموذج التشكيل عند الاتصال بالإنترنت.</string>
     <string name="settings_privacy">التعرّف على تلاوتك يتم على هاتفك، ولا يُرسل صوتك إلى أي مكان.</string>

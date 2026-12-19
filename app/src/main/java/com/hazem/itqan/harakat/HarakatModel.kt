@@ -35,8 +35,8 @@ import kotlinx.coroutines.withContext
  *   3, step 48,000). On the 144-clip test it was right 96.1 / 94.7 / 77.8% (clean / noise / phone audio).
  * - [Choice.HISN]: HisnLabs Tajweed v2 (Apache-2.0), the check from 1.9.0 to 1.9.7: 95.6 / 93.9 / 78.7%.
  *
- * The chosen model's int8 file is downloaded once, from this repository only, and kept in the app's files; the other
- * one is removed.
+ * Both models' int8 files are downloaded once, from this repository only, and kept in the app's files, so switching
+ * between them is instant (Itqan's only after its notice was seen). The chosen one downloads first.
  */
 object HarakatModel {
     enum class Choice(val key: String, val url: String, val sha256: String, val file: String, val sizeMb: Int) {
@@ -78,8 +78,9 @@ object HarakatModel {
     /** The end of audio still being recited isn't judged yet: the last letter may be cut in half. */
     private const val CUT_MS = 220f
 
-    /** The download of the chosen model, in megabytes, for the texts that say what still needs downloading. */
-    fun sizeMb(context: Context): Int = choice(context).sizeMb
+    /** What still has to download, in megabytes (both models when neither is on the phone), for the texts that say so. */
+    fun sizeMb(context: Context): Int =
+        Choice.entries.filter { !isOnPhone(fileOf(context, it)) }.sumOf { it.sizeMb }.takeIf { it > 0 } ?: choice(context).sizeMb
     /** Both int8 files are 23 to 26 MB; anything far from that is not the model. */
     private const val MIN_BYTES = 10L * 1024 * 1024
     private const val MAX_BYTES = 60L * 1024 * 1024
@@ -112,7 +113,9 @@ object HarakatModel {
     /** The model the state and the open session are for. */
     @Volatile private var current: Choice? = null
 
-    private fun file(context: Context) = File(File(context.applicationContext.filesDir, "harakat"), choice(context).file)
+    private fun fileOf(context: Context, c: Choice) = File(File(context.applicationContext.filesDir, "harakat"), c.file)
+    private fun file(context: Context) = fileOf(context, choice(context))
+    private fun isOnPhone(f: File) = f.isFile && f.length() in MIN_BYTES..MAX_BYTES
 
     /** Looks for the model on the phone (call when the app starts or the screen opens). */
     fun refresh(context: Context) {
@@ -129,81 +132,106 @@ object HarakatModel {
         }
         if (job?.isActive == true || _state.value == State.Ready) return
         val f = file(context)
-        // Only the chosen model stays: the other model's file, or a download that stopped half way, is removed (but not
-        // before the reader has answered the notice, which may send them back to the previous model).
-        if (allowed(context)) f.parentFile?.listFiles()?.forEach { if (it.name != f.name) it.delete() }
-        _state.value = if (f.isFile && f.length() in MIN_BYTES..MAX_BYTES) State.Ready else State.Missing
+        // Both models stay on the phone; only what is neither of them (an older model's file, a download that stopped
+        // half way) is removed.
+        val keep = Choice.entries.map { it.file }.toSet()
+        if (job?.isActive != true) f.parentFile?.listFiles()?.forEach { if (it.name !in keep) it.delete() }
+        _state.value = if (isOnPhone(f)) State.Ready else State.Missing
     }
 
     val ready: Boolean get() = _state.value == State.Ready
 
-    /** Downloads the model if it isn't on the phone yet. */
+    /**
+     * Downloads the models that aren't on the phone yet: the chosen one first (its progress is [state]), then the other
+     * one quietly, so that switching models later needs no download. Itqan's model waits for its notice.
+     */
     fun ensure(context: Context) {
         refresh(context)
-        if (_state.value == State.Ready || job?.isActive == true || !allowed(context)) return
+        if (job?.isActive == true) return
         val model = choice(context)
-        val target = file(context)
-        _state.value = State.Downloading(0f)
+        val chosenNeeded = _state.value != State.Ready && allowed(context)
+        val other = Choice.entries.first { it != model }
+        val otherAllowed = other != Choice.ITQAN || Store.get(context).current.settings.harakatNoticeSeen
+        val otherNeeded = otherAllowed && !isOnPhone(fileOf(context, other))
+        if (!chosenNeeded && !otherNeeded) return
+        if (chosenNeeded) _state.value = State.Downloading(0f)
         job = scope.launch {
-            try {
-                target.parentFile?.mkdirs()
-                val part = File(target.path + ".part")
-                part.delete()
-                val conn = open(model.url)
-                val digest = java.security.MessageDigest.getInstance("SHA-256")
+            if (chosenNeeded) {
+                val target = fileOf(context, model)
                 try {
-                    val total = conn.contentLengthLong
-                    if (total > MAX_BYTES) throw IOException("unexpected size $total")
-                    conn.inputStream.use { input ->
-                        part.outputStream().use { out ->
-                            val buf = ByteArray(64 * 1024)
-                            var done = 0L
-                            var shown = -1
-                            while (true) {
-                                val n = input.read(buf)
-                                if (n < 0) break
-                                out.write(buf, 0, n)
-                                digest.update(buf, 0, n)
-                                done += n
-                                if (done > MAX_BYTES) throw IOException("too large")
-                                val pct = if (total > 0) (done * 100 / total).toInt() else 0
-                                if (pct != shown) {
-                                    shown = pct
-                                    _state.value = State.Downloading((pct / 100f).coerceIn(0f, 1f))
-                                }
-                            }
-                        }
-                    }
-                } finally {
-                    conn.disconnect()
+                    fetch(model, target) { if (current == model) _state.value = State.Downloading(it) }
+                    // Make sure the file really is the model before calling it ready.
+                    withContext(worker) { load(target) }
+                    if (current == model) _state.value = State.Ready
+                } catch (e: Throwable) {
+                    target.delete()
+                    // A download stopped because the reader chose the other model is not a failure.
+                    if (current == model && e !is kotlinx.coroutines.CancellationException) _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
+                    return@launch
                 }
-                if (part.length() !in MIN_BYTES..MAX_BYTES) {
-                    part.delete()
-                    throw IOException("unexpected size ${part.length()}")
+            }
+            if (otherNeeded) {
+                val target = fileOf(context, other)
+                try {
+                    fetch(other, target, null)
+                } catch (e: Throwable) {
+                    target.delete()  // it downloads again the next time
                 }
-                if (digest.digest().joinToString("") { "%02x".format(it) } != model.sha256) {
-                    part.delete()
-                    throw IOException("the downloaded file is not the expected model")
-                }
-                if (!part.renameTo(target)) throw IOException("could not save the model")
-                // Make sure the file really is the model before calling it ready.
-                withContext(worker) { load(target) }
-                if (current == model) _state.value = State.Ready
-            } catch (e: Throwable) {
-                target.delete()
-                // A download stopped because the reader chose the other model is not a failure.
-                if (current == model && e !is kotlinx.coroutines.CancellationException) _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
             }
         }
     }
 
-    /** Removes the downloaded model. */
+    /** One model's file into [target], checked by size and SHA-256 before it is kept. */
+    private fun fetch(model: Choice, target: File, progress: ((Float) -> Unit)?) {
+        target.parentFile?.mkdirs()
+        val part = File(target.path + ".part")
+        part.delete()
+        val conn = open(model.url)
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        try {
+            val total = conn.contentLengthLong
+            if (total > MAX_BYTES) throw IOException("unexpected size $total")
+            conn.inputStream.use { input ->
+                part.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    var done = 0L
+                    var shown = -1
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        digest.update(buf, 0, n)
+                        done += n
+                        if (done > MAX_BYTES) throw IOException("too large")
+                        val pct = if (total > 0) (done * 100 / total).toInt() else 0
+                        if (progress != null && pct != shown) {
+                            shown = pct
+                            progress((pct / 100f).coerceIn(0f, 1f))
+                        }
+                    }
+                }
+            }
+        } finally {
+            conn.disconnect()
+        }
+        if (part.length() !in MIN_BYTES..MAX_BYTES) {
+            part.delete()
+            throw IOException("unexpected size ${part.length()}")
+        }
+        if (digest.digest().joinToString("") { "%02x".format(it) } != model.sha256) {
+            part.delete()
+            throw IOException("the downloaded file is not the expected model")
+        }
+        if (!part.renameTo(target)) throw IOException("could not save the model")
+    }
+
+    /** Removes both downloaded models. */
     fun delete(context: Context) {
         job?.cancel()
         scope.launch(worker) {
             session?.close()
             session = null
-            file(context).delete()
+            Choice.entries.forEach { fileOf(context, it).delete() }
             _state.value = State.Missing
         }
     }
