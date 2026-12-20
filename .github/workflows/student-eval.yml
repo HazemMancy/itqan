@@ -17,6 +17,8 @@ permissions:
 
 env:
   STUDENT_SHA256: 9520a7cf73eb7ce7ae82ff18ae4adc441e20ed948a2ff2293f852a0ec2f13fb6
+  STUDENT3_SHA256: 54f3e829f8b01a39ecf104e58a8f046abc65fd89443c9b56604f7631e9a378bd
+  STUDENT6_SHA256: 3525124ffdbda65aeb6ea26bb3121eb31e0ade33b0e1ecc9a12d22eda96721f3
 
 jobs:
   accuracy:
@@ -24,6 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         variant: [clean, noise, phone]
+        run: ['1']
+        include:
+          - variant: phone
+            run: '2'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -41,6 +47,13 @@ jobs:
           curl -fsSL --retry 4 -o student.zip https://github.com/HazemMancy/itqan/releases/download/student-src-v1/itqan-student.zip
           echo "$STUDENT_SHA256  student.zip" | sha256sum -c -
           mkdir -p student && unzip -q student.zip -d student
+          rel=https://github.com/HazemMancy/itqan/releases/download
+          curl -fsSL --retry 4 -o student3.zip $rel/student-src-v3/itqan-student-v3.zip
+          echo "$STUDENT3_SHA256  student3.zip" | sha256sum -c -
+          mkdir -p student3 && unzip -q student3.zip -d student3
+          curl -fsSL --retry 4 -o student6.zip $rel/student-src-v6/itqan-student-v6.zip
+          echo "$STUDENT6_SHA256  student6.zip" | sha256sum -c -
+          mkdir -p student6 && unzip -q student6.zip -d student6
           base=https://github.com/HazemMancy/itqan/releases/download/muaalem-onnx-v1
           curl -fsSL --retry 4 -o muaalem.onnx "$base/muaalem-int4-b128.onnx"
           curl -fsSL --retry 4 -o sums.txt "$base/SHA256SUMS.txt"
@@ -51,15 +64,15 @@ jobs:
         run: python tools/student/fetch.py --quran app/src/main/assets/quran/quran-uthmani.txt --variant ${{ matrix.variant }} --out clips
       - name: Compare
         run: |
-          python tools/student/eval.py --title "${{ matrix.variant }}:" \
-            --models muaalem=muaalem.onnx hisn=hisn.onnx student-int8=student/student-int8.onnx student-fp32=student/student-fp32.onnx hisnpad=hisn.onnx mix=hisn.onnx+student/student-int8.onnx \
+          python tools/student/eval.py --title "${{ matrix.variant }} run ${{ matrix.run }}:" \
+            --models muaalem=muaalem.onnx hisn=hisn.onnx app-v3-int8=student3/student-int8.onnx app-v6-int8=student6/student-int8.onnx app-v6-fp32=student6/student-fp32.onnx \
             --vocab student/student-vocab.json --quran app/src/main/assets/quran/quran-uthmani.txt \
             --clips clips --list clips/list.txt --threads 4 --out student-eval-${{ matrix.variant }}.txt 2> err.txt || {
-            tail -n 15 err.txt | while read -r line; do echo "::error title=${{ matrix.variant }}::$line"; done
+            tail -n 15 err.txt | while read -r line; do echo "::error title=${{ matrix.variant }} ${{ matrix.run }}::$line"; done
             exit 1
           }
           sed -n '/^SUMMARY/,$p' student-eval-${{ matrix.variant }}.txt | tail -n +2 | while read -r line; do
-            echo "::notice title=${{ matrix.variant }}::$line"
+            echo "::notice title=${{ matrix.variant }} ${{ matrix.run }}::$line"
           done
       - name: Publish
         if: always()
