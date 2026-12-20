@@ -38,14 +38,20 @@ TEACHER = os.environ.get("ITQAN_TEACHER", "test")        # test (the teacher tes
 CLIPS = int(os.environ.get("ITQAN_CLIPS", "50000"))
 STEPS = int(os.environ.get("ITQAN_STEPS", "24000"))
 PHASE_START = int(os.environ.get("ITQAN_PHASE_START", "0"))
-LR = os.environ.get("ITQAN_LR", "1e-5")
-WARMUP = os.environ.get("ITQAN_WARMUP", "2000")
+LR = os.environ.get("ITQAN_LR", "3e-6")
+WARMUP = os.environ.get("ITQAN_WARMUP", "1000")
+# Round 5b: the teacher's reading as a CTC target only. Round 5's frame-by-frame KL copied the teacher's 40 ms timing onto
+# a 20 ms student and took HisnLabs from 13.6 to 59 (held-out, lower is better) in 100 steps of a CPU check; CTC alone kept
+# it at 13.6 there. The best held-out checkpoint is still the one exported, so the round can only hand on something better.
+KD = os.environ.get("ITQAN_KD", "ctc")
+CTC_WEIGHT = os.environ.get("ITQAN_CTC_WEIGHT", "1")
+LISTEN = os.environ.get("ITQAN_LISTEN", "0") == "1"      # the listening comparison: done (Tilawa stays), off by default
 HEAD_LR_MULT = os.environ.get("ITQAN_HEAD_LR_MULT", "1")   # HisnLabs' head is already trained: no faster head
 EVAL_EVERY = os.environ.get("ITQAN_EVAL_EVERY", "500")
 PHONE_P = os.environ.get("ITQAN_PHONE_P", "0.5")
 SCORE = os.environ.get("ITQAN_SCORE_WEIGHTS", "1,1,1")
 INIT = os.environ.get("ITQAN_INIT", REPO_URL + "/releases/download/hisn-src-v1/hisn-init.pt")
-PUBLISH_TAG = os.environ.get("ITQAN_PUBLISH_TAG", "student-src-v5")
+PUBLISH_TAG = os.environ.get("ITQAN_PUBLISH_TAG", "student-src-v6")
 HOURS = float(os.environ.get("ITQAN_HOURS", "11"))
 BASE = "/tmp/itqan-kaggle"
 WORK = os.path.join(BASE, "work")
@@ -171,16 +177,18 @@ def main():
     # Which listening model hears the words best (Tilawa, Zipformer, FastConformer, w2v-bert): once, about an hour.
     # The Zipformer and the FastConformer need the HF_TOKEN secret of an account that accepted their terms.
     hf = os.environ.get("HF_TOKEN", "")
-    say("أقارن نماذج السماع (تلاوة وZipformer وFastConformer وw2v-bert) على نفس المقاطع (مرة واحدة، حوالي ساعة).",
-        "Comparing the listening models on the same clips (once, about an hour).")
-    lk = subprocess.run([sys.executable, os.path.join(CODE, "tools", "student", "listen_kaggle.py"),
-                         "--work", os.path.join(WORK, "listen")], cwd=train, env=dict(env, HF_TOKEN=hf))
-    if lk.returncode != 0:
-        print("the listening comparison stopped with an error (training goes on)")
+    lk = None
+    if LISTEN:
+        say("أقارن نماذج السماع (تلاوة وZipformer وFastConformer وw2v-bert) على نفس المقاطع (مرة واحدة، حوالي ساعة).",
+            "Comparing the listening models on the same clips (once, about an hour).")
+        lk = subprocess.run([sys.executable, os.path.join(CODE, "tools", "student", "listen_kaggle.py"),
+                             "--work", os.path.join(WORK, "listen")], cwd=train, env=dict(env, HF_TOKEN=hf))
+        if lk.returncode != 0:
+            print("the listening comparison stopped with an error (training goes on)")
     shards_from = SHARDS_FROM or ("distill-work-v5" if teacher == "w2vbert" else "distill-work-v2")
     # distill-work-v6 held the first try (lr 5e-5, head x10, warm-up 500), which took HisnLabs' held-out score from 10.8
     # to 26.4 by step 1000; v7 starts again from HisnLabs with the gentler recipe above.
-    sync_tag = SYNC_TAG or ("distill-work-v7" if teacher == "w2vbert" else "distill-work-v3")
+    sync_tag = SYNC_TAG or ("distill-work-v8" if teacher == "w2vbert" else "distill-work-v3")  # v7: round 5
     say("المعلّم في هذه الجولة: %s." % ("w2v-bert" if teacher == "w2vbert" else "Quran Muaalem"),
         "Round 5's teacher: %s (recitations from %s, checkpoints in %s)." % (teacher, shards_from, sync_tag))
     if teacher == "w2vbert":
@@ -213,8 +221,8 @@ def main():
                           "--sync", sync_tag, "--shards-from", shards_from, "--init", INIT,
                           "--stop-after", "%.2f" % max(0.5, HOURS - (time.time() - started) / 3600),
                           "--phase-start", str(PHASE_START),
-                          "--lr", LR, "--warmup", WARMUP, "--head-lr-mult", HEAD_LR_MULT, "--eval-every", EVAL_EVERY, "--phone-p", PHONE_P,
-                          "--score-weights", SCORE, "--recipe", "round 5: started from HisnLabs Tajweed v2 (Apache-2.0), teacher %s, teacher frames "
+                          "--lr", LR, "--warmup", WARMUP, "--kd", KD, "--ctc-weight", CTC_WEIGHT, "--head-lr-mult", HEAD_LR_MULT, "--eval-every", EVAL_EVERY, "--phone-p", PHONE_P,
+                          "--score-weights", SCORE, "--recipe", "round 5b (CTC on the teacher's reading): started from HisnLabs Tajweed v2 (Apache-2.0), teacher %s, teacher frames "
                           "stretched to the student's 20 ms" % ("uabbas79/quran-phoneme-w2v-bert" if teacher == "w2vbert"
                                                                  else "Quran Muaalem")],
                          cwd=train, env=env)
