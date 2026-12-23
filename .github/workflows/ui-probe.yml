@@ -1,7 +1,7 @@
 name: UI probe
 
 # A short look at chosen screens on an Android emulator, for one question at a time (ui-check.yml is the full walk).
-# The screenshots go to the "ci-probe" prerelease of this repository (a prerelease, so the in-app updater never sees it).
+# The screenshots go to the "ci-riwayat" prerelease of this repository (a prerelease, so the in-app updater never sees it).
 
 on:
   pull_request:
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,7 +71,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ci-probe
+          TAG: ci-riwayat
         run: |
           ls /tmp/shots/*.png >/dev/null 2>&1 || exit 0
           if ! gh release view "$TAG" >/dev/null 2>&1; then

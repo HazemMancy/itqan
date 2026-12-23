@@ -82,9 +82,10 @@ walk() { # $1 before or after
   pick "Warsh from Nafi'" && { shot $t-warsh-day; tap "Night reading" && sleep 2 && shot $t-warsh-night; tap "Turn off night reading"; sleep 1; }
   pick "Qalun from Nafi'" && shot $t-qalun-day
   pick "al-Duri from Abu 'Amr" && shot $t-duri-day
-  pick "al-Susi from Abu 'Amr" && { shot $t-susi-day; tap "Night reading" && sleep 2 && shot $t-susi-night; tap "Turn off night reading"; sleep 1; }
+  pick "al-Susi from Abu 'Amr" && shot $t-susi-day
   pick "Shu'ba from 'Asim" && shot $t-shuba-day
   pick "al-Bazzi from Ibn Kathir" && shot $t-bazzi-day
+  pick "Qunbul from Ibn Kathir" && shot $t-qunbul-day
   pick "Warsh from Nafi'"
   adb shell cmd uimode night yes; sleep 3; shot $t-warsh-dark; adb shell cmd uimode night no; sleep 3
 }
