@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Weather icon for the widget (partly day), drawn for Itqan; tinted by the layout. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M5.3,8.5a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M13.5,8.5L15.3,8.5M12.04,12.04L13.31,13.31M8.5,13.5L8.5,15.3M4.96,12.04L3.69,13.31M3.5,8.5L1.7,8.5M4.96,4.96L3.69,3.69M8.5,3.5L8.5,1.7M12.04,4.96L13.31,3.69" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M5.4,15.4a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0zM8.38,12.85a4.67,4.67 0 1,0 9.34,0a4.67,4.67 0 1,0 -9.34,0zM13.899999999999999,15.82a2.98,2.98 0 1,0 5.96,0a2.98,2.98 0 1,0 -5.96,0zM8.8,15.4H16.88V18.8H8.8z" />
+</vector>
