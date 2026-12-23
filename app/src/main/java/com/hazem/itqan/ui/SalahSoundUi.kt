@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -350,17 +352,23 @@ internal fun CounterRows(
     ) { on -> if (on) turnOn { it.copy(countdown = true) } else set { it.copy(countdown = false) } }
     if (!s.countdown) return
     // The five prayers and sunrise, in the order of the day; sunrise starts off.
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (p in Salah.COUNTER_CHOICES) {
-            val on = p in s.countdownPrayers
-            Box(
-                Modifier
-                    .weight(1f)
-                    .background(if (on) Palette.Green else Palette.Line, RoundedCornerShape(50))
-                    .clickable { set { it.copy(countdownPrayers = if (on) it.countdownPrayers - p else it.countdownPrayers + p) } }
-                    .padding(vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(stringResource(Salah.nameOf(p)), style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Palette.Ink, maxLines = 1) }
+    // One row when each name has room (with the phone's text size), otherwise two rows of three, so no name is cut.
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        val perRow = if (maxWidth / Salah.COUNTER_CHOICES.size >= 66.dp * LocalDensity.current.fontScale) Salah.COUNTER_CHOICES.size else 3
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (row in Salah.COUNTER_CHOICES.chunked(perRow)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (p in row) {
+                    val on = p in s.countdownPrayers
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .background(if (on) Palette.Green else Palette.Line, RoundedCornerShape(50))
+                            .clickable { set { it.copy(countdownPrayers = if (on) it.countdownPrayers - p else it.countdownPrayers + p) } }
+                            .padding(vertical = 6.dp, horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(stringResource(Salah.nameOf(p)), style = MaterialTheme.typography.labelMedium, color = if (on) Color.White else Palette.Ink, maxLines = 1) }
+                }
+            }
         }
     }
     if (Salah.SUNRISE_CHOICE in s.countdownPrayers) {

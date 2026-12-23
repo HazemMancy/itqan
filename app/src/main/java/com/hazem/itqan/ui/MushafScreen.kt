@@ -95,6 +95,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -221,28 +222,14 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                 NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
                 TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
             }
-        } else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        } else Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.surah_name, surahLabel(quran.surah(first.surah))),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    place,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Palette.Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            // The surah's name opens Go to, so the row keeps room for the whole name on a phone.
+            GoToTitle(stringResource(R.string.surah_name, surahLabel(quran.surah(first.surah))), place, Modifier.weight(1f)) { goTo = true }
             RiwayaButton(null, onPickRiwaya)
-            SearchButton { searching = true }
-            TafsirToggle(tafsirMode) { tafsirMode = it }
-            NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
-            TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
+            SearchButton(BarIcon) { searching = true }
+            TafsirToggle(tafsirMode, BarIcon) { tafsirMode = it }
+            NightToggle(night, BarIcon) { on -> store.updateSettings { it.copy(mushafNight = on) } }
         }
         if (tafsirMode) {
             TafsirBookChips(tafsirBook, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) { id ->
@@ -335,15 +322,31 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
     }
 }
 
+/** The Mushaf bars' icon buttons, a little narrower than the default so the surah's name keeps its room on a phone. */
+internal val BarIcon = Modifier.size(40.dp)
+
+/** The page's surah and place at the top of a Mushaf; a tap opens Go to (its arrow carries the "Go to" label). */
 @Composable
-private fun SearchButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(ItqanIcons.Search, contentDescription = stringResource(R.string.quran_search), tint = Palette.GreenText) }
+internal fun GoToTitle(title: String, sub: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val label = stringResource(R.string.mushaf_goto)
+    Column(modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = label, onClick = onClick).padding(horizontal = 4.dp, vertical = 2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Icon(ItqanIcons.Expand, contentDescription = label, tint = Palette.GreenText, modifier = Modifier.size(20.dp))
+        }
+        sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    }
+}
+
+@Composable
+private fun SearchButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = modifier) { Icon(ItqanIcons.Search, contentDescription = stringResource(R.string.quran_search), tint = Palette.GreenText) }
 }
 
 /** Switches landscape pages between filling the width (and scrolling) and showing the whole page at once. */
 @Composable
-internal fun FitToggle(fit: Boolean, onChange: (Boolean) -> Unit) {
-    IconButton(onClick = { onChange(!fit) }) {
+internal fun FitToggle(fit: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    IconButton(onClick = { onChange(!fit) }, modifier = modifier) {
         Icon(
             if (fit) ItqanIcons.ZoomOut else ItqanIcons.ZoomIn,
             contentDescription = stringResource(if (fit) R.string.mushaf_fit_page else R.string.mushaf_fit_width),
@@ -354,8 +357,8 @@ internal fun FitToggle(fit: Boolean, onChange: (Boolean) -> Unit) {
 
 /** Shows the chosen book of tafsir or i'rab in place of the pages, page by page, or the Mushaf pages again. */
 @Composable
-private fun TafsirToggle(on: Boolean, onChange: (Boolean) -> Unit) {
-    IconButton(onClick = { onChange(!on) }) {
+private fun TafsirToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    IconButton(onClick = { onChange(!on) }, modifier = modifier) {
         Icon(
             ItqanIcons.Tafsir,
             contentDescription = stringResource(if (on) R.string.tafsir_hide else R.string.tafsir_show),
@@ -366,8 +369,8 @@ private fun TafsirToggle(on: Boolean, onChange: (Boolean) -> Unit) {
 
 /** Switches the Mushaf pages between the day colours and night reading (a black page with white text). */
 @Composable
-internal fun NightToggle(night: Boolean, onChange: (Boolean) -> Unit) {
-    IconButton(onClick = { onChange(!night) }) {
+internal fun NightToggle(night: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    IconButton(onClick = { onChange(!night) }, modifier = modifier) {
         Icon(
             ItqanIcons.Moon,
             contentDescription = stringResource(if (night) R.string.mushaf_night_off else R.string.mushaf_night_on),
@@ -387,7 +390,7 @@ internal fun segment(page: List<Ayah>, start: Ayah): Passage {
 }
 
 @Composable
-private fun ActionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun ActionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
         modifier
             .background(Palette.Card, RoundedCornerShape(14.dp))

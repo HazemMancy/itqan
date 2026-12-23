@@ -438,7 +438,12 @@ internal fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onCha
         Switch(
             checked = checked,
             onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Palette.Green, uncheckedTrackColor = Palette.Line),
+            // The theme's outline is the cards' soft line, too faint for a switch that is off (in the dark theme it vanished
+            // into the card), so the off thumb and its ring take the muted text colour.
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White, checkedTrackColor = Palette.Green,
+                uncheckedThumbColor = Palette.Muted, uncheckedBorderColor = Palette.Muted, uncheckedTrackColor = Palette.Line,
+            ),
         )
     }
 }

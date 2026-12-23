@@ -58,9 +58,21 @@ PY
 }
 
 open_downloads() { # $1 settings label, $2 open-downloads label
-  adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 4
-  dump; grep -q 'فهمت\|I understand' /tmp/ui.xml && { tap "فهمت" || tap "I understand"; }
-  tap "$1" || return 1
+  adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 6
+  local i
+  for i in 1 2 3 4; do
+    dump
+    grep -q 'text="فهمت"' /tmp/ui.xml && { tap "فهمت"; continue; }
+    grep -q 'text="I understand"' /tmp/ui.xml && { tap "I understand"; continue; }
+    # Android's battery question or any other system dialog over the app.
+    grep -q 'package="com.android.settings"\|permissioncontroller"' /tmp/ui.xml && { adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
+    break
+  done
+  tap "$1" || { tap "الرئيسية" || tap "Home"; tap "$1"; } || {
+    shot "fail-$(date +%s)"
+    grep -o 'text="[^"]\+"\|content-desc="[^"]\+"' /tmp/ui.xml | head -n 30 | tr '\n' ' ' | while IFS= read -r l; do note "on screen: $l"; done
+    return 1
+  }
   for i in $(seq 1 10); do has_text "text=\"$2\"" && break; swipe 50 80 50 30; sleep 1; done
   tap "$2"; sleep 3
 }
