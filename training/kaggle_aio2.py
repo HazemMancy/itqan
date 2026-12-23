@@ -19,7 +19,7 @@ def main():
     shutil.rmtree(CODE, ignore_errors=True)
     subprocess.run(["git", "clone", "-q", "--depth", "1", "-b", BRANCH, "https://github.com/HazemMancy/itqan", CODE], check=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers>=4.46", "safetensors", "onnx", "onnxruntime",
-                    "librosa", "pyarrow", "soundfile", "huggingface_hub"], check=True)
+                    "librosa", "pyarrow", "soundfile", "huggingface_hub", "av"], check=True)
     py = lambda f, *a: subprocess.run([sys.executable, os.path.join(CODE, "training", f)] + list(a)).returncode
     if not there("real-work-v1", "SOURCES.txt"):
         if py("aio_real.py", "--work", "/tmp/aio-real") or not there("real-work-v1", "SOURCES.txt"):

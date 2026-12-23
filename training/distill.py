@@ -391,6 +391,41 @@ def _codecs():
     return _CODECS
 
 
+def _codec_here(name, spec, x):
+    """The same codecs inside this process (PyAV holds ffmpeg's own libraries; libsndfile has GSM), without starting the
+    ffmpeg program twice a clip, which was most of the time spent on making clips. None when it cannot do this one."""
+    import io
+    from fractions import Fraction
+    import av
+    if name not in ("opus", "mp3", "aac", "gsm"):
+        return None
+
+    def through(frames, **k):
+        r = av.AudioResampler(layout="mono", **k)
+        return [g for f in frames for g in r.resample(f)] + list(r.resample(None))
+
+    def frame(a, rate):
+        f = av.AudioFrame.from_ndarray(np.ascontiguousarray(a, np.float32)[None], format="fltp", layout="mono")
+        f.sample_rate, f.pts, f.time_base = rate, 0, Fraction(1, rate)
+        return f
+    flat = lambda fs: np.concatenate([g.to_ndarray().ravel() for g in fs])
+    b = io.BytesIO()
+    if name == "gsm":
+        import soundfile as sf
+        sf.write(b, flat(through([frame(x, SR)], format="flt", rate=8000)), 8000, format="WAV", subtype="GSM610")
+        b.seek(0)
+        return flat(through([frame(sf.read(b, dtype="float32")[0], 8000)], format="flt", rate=SR))
+    o = av.open(b, "w", format=spec[spec.index("-f") + 1])
+    s = o.add_stream(spec[spec.index("-c:a") + 1], rate=SR, options={"application": "voip"} if name == "opus" else {})
+    s.bit_rate, s.layout = int(spec[spec.index("-b:a") + 1][:-1]) * 1000, "mono"
+    for f in through([frame(x, SR)], format=s.codec_context.format, rate=SR, frame_size=s.codec_context.frame_size or None) + [None]:
+        for p in s.encode(f):
+            o.mux(p)
+    o.close()
+    with av.open(io.BytesIO(b.getvalue()), format=spec[spec.index("-f") + 1]) as c:
+        return flat(through(c.decode(audio=0), format="flt", rate=SR))
+
+
 def _codec(x, rng):
     """The audio through a real speech codec (encoded and decoded by ffmpeg), lined up again with the original."""
     import subprocess
@@ -400,15 +435,22 @@ def _codec(x, rng):
     name, args = cs[int(rng.integers(len(cs)))]
     peak = np.max(np.abs(x)) + 1e-9
     raw = (x / peak * 0.9).astype(np.float32).tobytes()
-    base = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-threads", "1", "-filter_threads", "1"]
+    spec = args(rng)
     try:
-        enc = subprocess.run(base + ["-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0"] + args(rng) + ["pipe:1"],
-                             input=raw, capture_output=True, timeout=60, check=True).stdout
-        dec = subprocess.run(base + ["-i", "pipe:0", "-f", "f32le", "-ar", str(SR), "-ac", "1", "pipe:1"],
-                             input=enc, capture_output=True, timeout=60, check=True).stdout
-    except Exception:  # noqa: BLE001 - this clip keeps the audio it had
-        return x
-    y = np.frombuffer(dec, np.float32).astype(np.float64)
+        y = _codec_here(name, spec, np.frombuffer(raw, np.float32))
+    except Exception:  # noqa: BLE001 - the library is missing or cannot do this one: the ffmpeg program does it
+        y = None
+    if y is None:
+        base = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-threads", "1", "-filter_threads", "1"]
+        try:
+            enc = subprocess.run(base + ["-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0"] + spec + ["pipe:1"],
+                                 input=raw, capture_output=True, timeout=60, check=True).stdout
+            dec = subprocess.run(base + ["-i", "pipe:0", "-f", "f32le", "-ar", str(SR), "-ac", "1", "pipe:1"],
+                                 input=enc, capture_output=True, timeout=60, check=True).stdout
+        except Exception:  # noqa: BLE001 - this clip keeps the audio it had
+            return x
+        y = np.frombuffer(dec, np.float32)
+    y = y.astype(np.float64)
     if len(y) < len(x) // 2:
         return x
     # The codec's delay: the lag (0..0.25 s) where the decoded audio best matches the original's first 3 s.
