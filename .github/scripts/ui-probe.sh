@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # A short look at chosen screens on the emulator, for one question at a time (the full walk is ui-check.sh).
-# Now: free recitation on the Mushaf page, and two facing pages, at true landscape and tablet sizes (the screen size
-# is set with "wm size", so the app gets a real landscape or tablet configuration): the Hafs Mushaf, the Qalun Mushaf,
-# Hide mode, and free recitation drawn from a made-up take by a debug screen.
+# Now: the awrad (reading, revision, memorizing), their goals and reminders, and the to-do list, light and dark, with a
+# made-up reader's data (AwradDemoReceiver, debug builds only) on a Wednesday afternoon in Cairo.
 set -u
 PKG=com.hazem.itqan.debug
 ACT=com.hazem.itqan.MainActivity
@@ -41,68 +40,50 @@ clear_dialogs() {
 }
 open_app() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 5; clear_dialogs; }
 
-# First opening: the battery question and the tashkeel notice, in English, then the Mushaf's layout is read.
-# (A new install opens in Arabic whatever is set before, so English is set after it.)
-open_app
-sleep 20
-adb shell cmd locale set-app-locales $PKG --locales en || true
-open_app
-note "language: $(adb shell cmd locale get-app-locales $PKG | tr -d '\r')"
-# The city picker: the place from the emulator's location (Cairo, so Egypt is the reader's country), then the list
-# with nothing typed, a governorate's name typed, and the list in Arabic.
-tap Home; tap Prayer
-if tap "Set place"; then
-  if tap "Use my location"; then
-    for i in $(seq 1 8); do adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1; sleep 3; has_text 'text="Cairo' && break; done
-  fi
-  if tap "Pick a city"; then
-    sleep 3; shot cities-en; swipe 50 80 50 25; sleep 1; shot cities-en2
-    tap "Search a city in English or Arabic"; adb shell input text "New%sValley"; sleep 2; shot cities-new-valley
-    adb shell input keyevent KEYCODE_BACK; sleep 1
-  else note "WRONG: no Pick a city"; fi
-fi
-adb shell cmd locale set-app-locales $PKG --locales ar || true
-open_app
-tap "الرئيسية"; tap "الصلاة"
-for i in 1 2 3 4 5; do has_text 'text="إعدادات الصلاة"' && break; swipe 50 80 50 35; sleep 1; done
-tap "إعدادات الصلاة"; sleep 2
-if tap "اختر مدينة"; then sleep 3; shot cities-ar; swipe 50 80 50 25; sleep 1; shot cities-ar2; swipe 50 80 50 25; sleep 1; shot cities-ar3; fi
-adb shell cmd locale set-app-locales $PKG --locales en || true
-open_app
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+adb shell settings put global auto_time 0
+adb shell settings put global auto_time_zone 0
+adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Africa/Cairo
+adb shell date 122316102026.00 >/dev/null 2>&1
+note "clock: $(adb shell date | tr -d '\r')"
+demo() { adb shell am broadcast -n $PKG/com.hazem.itqan.salah.AwradDemoReceiver --es do "$1" >/dev/null; sleep 4; }
+home() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 5; clear_dialogs; }
 
-# The Qalun Mushaf is downloaded once, at the phone size.
-tap Home; tap Mushaf; sleep 3
-if tap Hafs && tap "Qalun from Nafi'"; then
-  for i in $(seq 1 30); do sleep 3; dump; grep -q 'text="Download the Mushaf"\|Downloading' /tmp/ui.xml || break; done
-  sleep 3; shot phone-qalun
-else note "WRONG: could not open the Qalun Mushaf"; shot phone-qalun-fail; fi
-
-look() { # $1 name, then the wm size and density
-  local n=$1
-  adb shell wm size "$2"; adb shell wm density "$3"; sleep 4; size
-  note "$n: screen ${W}x${H} at density $3 ($(adb shell wm size | tr -d '\r' | tail -n 1))"
-  # Free recitation from the made-up take.
-  adb shell am start -W -n $PKG/com.hazem.itqan.ui.FreePagesGalleryActivity >/dev/null; sleep 5; shot "$n-free"
-  adb shell am start -W -n $PKG/com.hazem.itqan.ui.FreePagesGalleryActivity --ez night true >/dev/null; sleep 4; shot "$n-free-dark"
-  adb shell am force-stop $PKG
-  # The Qalun Mushaf (the app opens on the Mushaf it showed last).
-  open_app
-  tap Home; tap Mushaf; sleep 4; shot "$n-qalun"
-  # The Hafs Mushaf.
-  if tap Qalun && tap "Hafs from 'Asim"; then sleep 4; shot "$n-hafs"; fi
-  adb shell input keyevent KEYCODE_BACK; sleep 2
-  # Hide mode.
-  tap Home; tap Recite; sleep 3; tap Hide; sleep 4; shot "$n-hide"
-  # Free mode before anything is recognised.
-  tap Free; sleep 3; shot "$n-free-empty"
-  tap Show || true
-  adb shell am force-stop $PKG
+open_app
+sleep 15
+open_app
+# A reader who never set anything: Home as it is after the update.
+tap "الرئيسية"; shot new-home; swipe 50 80 50 30; sleep 1; shot new-home2
+adb shell am force-stop $PKG
+demo fill
+home
+walk() { # $1 the pictures' ending
+  local e=$1
+  home
+  shot "home-$e"
+  tap "أورادي" && shot "awrad-$e"; swipe 50 80 50 30; sleep 1; shot "awrad2-$e"
+  home
+  tap "الكل" && shot "tasks-$e"; swipe 50 80 50 30; sleep 1; shot "tasks2-$e"
+  if tap "مهمة"; then tap "أيام محددة"; tap "بعد صلاة"; adb shell input keyevent KEYCODE_BACK; sleep 1; dump; grep -q "مهمة جديدة" /tmp/ui.xml || { tap "مهمة"; tap "أيام محددة"; tap "بعد صلاة"; }; shot "task-new-$e"; fi
+  home
+  tap "أورادي"; tap "تعديل" && shot "reading-goal-$e"; swipe 50 80 50 30; sleep 1; shot "reading-goal2-$e"
+  home
+  tap "المراجعة" && shot "revision-$e"; swipe 50 80 50 30; sleep 1; shot "revision2-$e"
+  home
+  tap "التلاوة" && sleep 3 && shot "mushaf-$e"
+  home
+  tap "أورادي"; swipe 50 80 50 20; sleep 1; tap "التذكيرات" && shot "reminders-$e"; swipe 50 80 50 30; sleep 1; shot "reminders2-$e"
+  demo remind; adb shell cmd statusbar expand-notifications; sleep 2; shot "notifications-$e"; adb shell cmd statusbar collapse
 }
-look phone 1080x2400 420
-look phone-landscape 2400x1080 420
-look tablet 1600x2560 320
-look tablet-landscape 2560x1600 320
-adb shell wm size reset; adb shell wm density reset
+walk light
+adb shell cmd uimode night yes; sleep 2
+walk dark
+# A page read by itself: after its time the wird moves from 6 pages to 7.
+adb shell cmd uimode night no; sleep 1; home
+tap "التلاوة"; dump; note "before: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"
+sleep 60; dump; note "after a minute on the page: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"; shot mushaf-counted
+adb shell cmd locale set-app-locales $PKG --locales en || true; sleep 1
+home; shot home-en; tap "My awrad" && shot awrad-en; home; tap "All" && shot tasks-en
 
 if adb logcat -d -b crash | grep -q "$PKG"; then note "CRASH:"; adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done; fi
 ls "$OUT" | wc -l | xargs -I{} echo "{} screenshots"
