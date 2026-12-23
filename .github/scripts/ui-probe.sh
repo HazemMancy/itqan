@@ -142,6 +142,26 @@ if [ -n "$xy" ]; then adb shell input tap $xy; sleep 2
   for i in 1 2 3 4 5 6 7 8 9 10 11 12; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "32. As-Sajdah" >/dev/null && break; swipe 50 75 50 35; sleep 1; done
   tap "32. As-Sajdah" && { sleep 3; swipe 15 50 85 50; sleep 2; swipe 15 50 85 50; sleep 3; shot after-susi-32-27; }
 fi
+# al-Duri 43:78 as printed (pack version 5): page 495, six pages after the start of az-Zukhruf (489).
+go_surah() { # $1 the row in the surah list ("43. Az-Zukhruf")
+  local xy i
+  for i in $(seq 1 60); do sleep 2; dump; grep -q 'text="Surah ' /tmp/ui.xml && break; done
+  xy=$(python3 -c "
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    t = n.get('text') or ''
+    if t.startswith('Surah '):
+        m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds', ''))
+        if m:
+            a, b, c, d = map(int, m.groups()); print((a + c) // 2, (b + d) // 2); break
+")
+  [ -n "$xy" ] || return 1
+  adb shell input tap $xy; sleep 2
+  for i in $(seq 1 16); do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && break; swipe 50 75 50 35; sleep 1; done
+  tap "$1"
+}
+pick "al-Duri from Abu 'Amr"
+if go_surah "43. Az-Zukhruf"; then sleep 3; for i in 1 2 3 4 5 6; do swipe 15 50 85 50; sleep 2; done; sleep 2; shot after-duri-43-78; fi
 pick "Warsh from Nafi'"
 if tap "Colour key"; then sleep 2; shot after-key-dialog; dump; grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 20 | while IFS= read -r l; do note "  $l"; done; adb shell input keyevent KEYCODE_BACK; sleep 1
 else note "WRONG: no Colour key button"; fi
