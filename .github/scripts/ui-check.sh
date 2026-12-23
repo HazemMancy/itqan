@@ -495,7 +495,11 @@ import re, sys
 txt = sys.stdin.read()
 whens = {}
 for block in re.split(r"\n(?=\s*(?:RTC|ELAPSED)\S* #\d+)", txt):
-    if "com.hazem.itqan.SALAH_ALARM" in block:
+    # Only an alarm of Itqan itself, by its first line and its tag: the last block also holds the stats that follow the
+    # list, which name SALAH_ALARM too, under whatever alarm happens to be listed last.
+    head = block.lstrip().split("\n", 1)[0]
+    tag = re.search(r"tag=\S*", block)
+    if "com.hazem.itqan" in head and tag and "com.hazem.itqan.SALAH_ALARM" in tag.group(0):
         m = re.search(r"origWhen (\d+)", block)
         i = re.search(r"Alarm\{(\w+)", block)
         if m: whens[i.group(1) if i else m.group(1)] = int(m.group(1))
