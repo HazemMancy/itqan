@@ -127,6 +127,13 @@ internal val SOURCES: List<SourceItem> = listOf(
         "https://open-meteo.com",
     ),
     SourceItem(
+        "النسخ إلى Google Drive",
+        "إن ربطت حسابك، تُحفظ نسختك في مجلد إتقان الخاص داخل حسابك أنت في Google Drive، عبر خدمة Google Drive ومكتبة الهوية من Google (play-services-auth). لا يطلب إتقان إلا إذن هذا المجلد (drive.appdata)، ولا تمر النسخة بأي خادم آخر. وتحذف Google المجلد بنسخه إن أزلت إتقان من التطبيقات المتصلة بحسابك.",
+        "Backups to Google Drive",
+        "If you connect your account, your backup is kept in Itqan's own folder inside your Google Drive, through the Google Drive service and Google's identity library (play-services-auth). Itqan asks only for that folder (drive.appdata), and the backup passes through no other server. Google deletes the folder with its backups if you remove Itqan from the apps connected to your account.",
+        "https://developers.google.com/workspace/drive/api/guides/appdata",
+    ),
+    SourceItem(
         "الخطوط والمكتبات",
         "خط Amiri Quran وخط IBM Plex Sans Arabic (رخصة SIL Open Font License 1.1)، ومكتبات AndroidX وJetpack Compose وKotlin (رخصة Apache 2.0).",
         "Fonts and libraries",

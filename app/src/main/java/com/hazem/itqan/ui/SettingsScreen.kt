@@ -92,7 +92,7 @@ private const val FACEBOOK = "https://www.facebook.com/share/1d8VQej3cJ/"
 private const val REPO_URL = "https://github.com/HazemMancy/itqan"
 
 @Composable
-fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit, onLatency: () -> Unit = {}, onDownloads: () -> Unit = {}, onReminders: () -> Unit = {}) {
+fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit, onLatency: () -> Unit = {}, onDownloads: () -> Unit = {}, onReminders: () -> Unit = {}, onBackup: () -> Unit = {}) {
     val context = LocalContext.current
     val s = data.settings
     val arabic = isArabic()
@@ -378,7 +378,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
             }
 
             // Backup
-            BackupCard(store)
+            LinkCard(ItqanIcons.Cloud, stringResource(R.string.backup_page), stringResource(R.string.backup_page_sub), onClick = onBackup)
 
             // Developer
             ItqanCard(padding = 16.dp) {
@@ -840,12 +840,10 @@ private fun AccurateRow(on: Boolean, agreed: Boolean, onAgree: () -> Unit, onCha
 
 /** Saves the progress to a file the reader picks, and brings it back from one (for a new phone or a reinstall). */
 @Composable
-private fun BackupCard(store: Store) {
+internal fun BackupCard(store: Store) {
     val context = LocalContext.current
     var note by remember { mutableStateOf<Int?>(null) }
-    var pending by remember { mutableStateOf<com.hazem.itqan.data.AppData?>(null) }
-    var pendingHadith by remember { mutableStateOf<org.json.JSONObject?>(null) }
-    var pendingDhikr by remember { mutableStateOf<com.hazem.itqan.adhkar.DhikrStats.Snapshot?>(null) }
+    var pending by remember { mutableStateOf<String?>(null) }
     // The note under the buttons can sit below the screen's edge after the file picker closes, so it is also shown
     // as a short toast.
     LaunchedEffect(note) { note?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() } }
@@ -853,8 +851,7 @@ private fun BackupCard(store: Store) {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val dhikr = com.hazem.itqan.adhkar.DhikrStats.toJson(com.hazem.itqan.adhkar.DhikrLog.snapshot(context))
-            val text = Store.backup(store.current, com.hazem.itqan.BuildConfig.VERSION_NAME, com.hazem.itqan.hadith.HadithPrefs.export(context), dhikr)
+            val text = com.hazem.itqan.drive.Backups.text(context)
             note = withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
@@ -872,11 +869,7 @@ private fun BackupCard(store: Store) {
             }
         }.getOrNull()
         val d = text?.let { Store.restore(it, store.current) }
-        if (d == null) note = R.string.backup_not_valid else {
-            pending = d
-            pendingHadith = text?.let { Store.hadithPart(it) }
-            pendingDhikr = text?.let { com.hazem.itqan.adhkar.DhikrStats.fromJson(Store.dhikrPart(it)) }
-        }
+        if (d == null) note = R.string.backup_not_valid else pending = text
     }
     ItqanCard(padding = 16.dp) {
         Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleSmall)
@@ -893,7 +886,7 @@ private fun BackupCard(store: Store) {
         }
         note?.let { InlineNote(stringResource(it)) }
     }
-    pending?.let { d ->
+    pending?.let { text ->
         AlertDialog(
             onDismissRequest = { pending = null },
             containerColor = Palette.Card,
@@ -901,17 +894,9 @@ private fun BackupCard(store: Store) {
             text = { Text(stringResource(R.string.backup_confirm)) },
             confirmButton = {
                 TextButton(onClick = {
-                    store.replaceAll(d)
-                    // The reminders follow the settings and goals just brought back.
-                    changeAwrad(context, store) { it }
-                    com.hazem.itqan.hadith.HadithPrefs.import(context, pendingHadith)
-                    // A file from before 1.9.8 has no dhikr part: the counts on this phone then stay as they are.
-                    val dhikr = pendingDhikr
                     pending = null
-                    pendingDhikr = null
                     scope.launch {
-                        note = if (dhikr == null || runCatching { com.hazem.itqan.adhkar.DhikrLog.replaceAll(context, dhikr) }.isSuccess) R.string.backup_restored
-                        else R.string.backup_dhikr_failed
+                        note = runCatching { com.hazem.itqan.drive.Backups.restore(context, text) }.fold({ if (it) R.string.backup_restored else R.string.backup_not_valid }, { R.string.backup_dhikr_failed })
                     }
                 }) { Text(stringResource(R.string.backup_replace), color = Palette.GreenText) }
             },

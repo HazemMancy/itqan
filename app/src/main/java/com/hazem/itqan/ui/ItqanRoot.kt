@@ -70,7 +70,7 @@ import kotlinx.coroutines.withContext
 /** In the bar's order (right to left in Arabic): Quran, Hadith, Home in the middle (where the app opens), Prayer, Adhkar. */
 enum class Tab(val label: Int) { QURAN(R.string.tab_quran), HADITH(R.string.tab_hadith), HOME(R.string.tab_home), SALAH(R.string.tab_salah), ADHKAR(R.string.tab_adhkar) }
 
-enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, DOWNLOADS, MUSHAF, MISTAKES, ADHKAR, TASBIH, DHIKR_STATS, QIBLA, SALAH_SETTINGS, CITY, RECITE, MUTUN, AWRAD, READING_GOAL, REVISION, REMINDERS, TASKS, TASK_EDIT }
+enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, DOWNLOADS, MUSHAF, MISTAKES, ADHKAR, TASBIH, DHIKR_STATS, QIBLA, SALAH_SETTINGS, CITY, RECITE, MUTUN, AWRAD, READING_GOAL, REVISION, REMINDERS, TASKS, TASK_EDIT, BACKUP }
 
 /** The pages of the awrad and the to-do list: what is opened from one of them comes back to it. */
 private val AWRAD_PAGES = setOf(Overlay.AWRAD, Overlay.READING_GOAL, Overlay.REVISION, Overlay.REMINDERS, Overlay.TASKS, Overlay.TASK_EDIT)
@@ -282,6 +282,7 @@ fun ItqanRoot() {
             }
             open == "wird" -> wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; tab = Tab.HOME }
             open == "mushaf" -> openReading()
+            open == "backup" -> overlay = Overlay.BACKUP
             open == "awrad" -> overlay = Overlay.AWRAD
             open == "revision" -> { pageBack = Overlay.NONE; overlay = Overlay.REVISION }
             open == "tasks" -> overlay = Overlay.TASKS
@@ -307,7 +308,7 @@ fun ItqanRoot() {
 
     BackHandler(enabled = overlay != Overlay.NONE || tab != Tab.HOME) {
         when (overlay) {
-            Overlay.ABOUT, Overlay.LATENCY, Overlay.DOWNLOADS -> overlay = Overlay.SETTINGS
+            Overlay.ABOUT, Overlay.LATENCY, Overlay.BACKUP, Overlay.DOWNLOADS -> overlay = Overlay.SETTINGS
             Overlay.SETTINGS, Overlay.SALAH_SETTINGS, Overlay.AWRAD, Overlay.TASKS -> overlay = Overlay.NONE
             Overlay.MUSHAF, Overlay.MISTAKES, Overlay.ADHKAR, Overlay.TASBIH, Overlay.QIBLA, Overlay.MUTUN -> overlay = contentBack
             Overlay.READING_GOAL, Overlay.REVISION, Overlay.REMINDERS, Overlay.TASK_EDIT -> overlay = pageBack
@@ -325,7 +326,7 @@ fun ItqanRoot() {
     when (overlay) {
         Overlay.SETTINGS -> {
             SafeArea {
-                SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT }, onLatency = { overlay = Overlay.LATENCY }, onDownloads = { overlay = Overlay.DOWNLOADS }, onReminders = { openPage(Overlay.REMINDERS) })
+                SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT }, onLatency = { overlay = Overlay.LATENCY }, onDownloads = { overlay = Overlay.DOWNLOADS }, onReminders = { openPage(Overlay.REMINDERS) }, onBackup = { overlay = Overlay.BACKUP })
             }
             return
         }
@@ -465,6 +466,10 @@ fun ItqanRoot() {
                     onEdit = { id -> editTask = id; openPage(Overlay.TASK_EDIT) },
                 )
             }
+            return
+        }
+        Overlay.BACKUP -> {
+            SafeArea { BackupScreen(store, onBack = { overlay = Overlay.SETTINGS }) }
             return
         }
         Overlay.TASK_EDIT -> {
