@@ -311,13 +311,17 @@ def in_time(model, fe, file, blank, device, limit, looks=3):
                 cases.append((x, seq, int(k), len(x) / lp.shape[0]))
         for b in BLOCKS:
             for d in DELAYS:
-                ok = 0
+                ok = ok2 = 0
                 for x, seq, k, hop in cases:
                     y = x[: int((seq[k][1] + 1) * hop + d * D.SR)]
                     got = D.greedy(model(D.app_mel(fe, y)[None].to(device), block=b)[0].argmax(-1).tolist(), blank)
                     want = [i for i, _ in seq[k - 3: k + 1]]
                     ok += any(got[j: j + 4] == want for j in range(max(0, k - 9), len(got) - 3))
+                    # The same without madd lengths: a madd that is still being held has no final length yet.
+                    w2, g2 = letters([i for i, _ in seq[: k + 1]]), letters(got)
+                    ok2 += any(g2[j: j + 4] == w2[-4:] for j in range(max(0, len(w2) - 10), len(g2) - 3))
                 out["%s/%s/+%.2fs" % (name, "all" if b == FULL else "%.2fs" % (b * .02), d)] = round(100.0 * ok / max(1, len(cases)), 1)
+                out["%s/%s/+%.2fs letters" % (name, "all" if b == FULL else "%.2fs" % (b * .02), d)] = round(100.0 * ok2 / max(1, len(cases)), 1)
     model.train()
     return out
 
@@ -362,6 +366,9 @@ def verdict(a, b):
           all(b["%s/full letters" % n] - a["%s/full letters" % n] <= PASS["full_loss"] for n in ("clean", "phone"))),
          ("mixed recitations read as well as ordinary ones, within %.1f" % PASS["mixed_gap"], mixed,
           mixed <= PASS["mixed_gap"])]
+    for n in ("clean", "phone"):
+        v = max(b["%s/%s%s letters" % (n, w, d)] for w in ("0.16s", "0.32s", "all"))
+        q.append(("%s: the same without madd lengths, at least %.0f%%" % (n, PASS[n]), v, v >= PASS[n]))
     for n, least in zip(("clean", "phone"), PASS["changed"]):
         v = b["changed/%s heard" % n]
         q.append(("%s: changed harakat heard as said, at least %.0f%%" % (n, least), v, v >= least))
