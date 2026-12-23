@@ -22,6 +22,9 @@
             android:name=".salah.CounterDemoReceiver"
             android:exported="true" />
         <receiver
+            android:name=".salah.TimesDemoReceiver"
+            android:exported="true" />
+        <receiver
             android:name=".salah.AdhanDemoReceiver"
             android:exported="true" />
     </application>

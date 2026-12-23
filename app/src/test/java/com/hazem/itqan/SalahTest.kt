@@ -39,6 +39,19 @@ class SalahTest {
         assertTrue("expected $expected, got $actual", gap <= minutes || gap >= 24 * 60 - minutes)
     }
 
+    @Test fun prayerTimesAreTheSameInstantEachTime() {
+        // 1.12.1: Adhan kept the milliseconds of "now" in each time, so two workings-out never compared equal.
+        val d = LocalDate.of(2026, 12, 24)
+        val a = Salah.times(30.0444, 31.2357, d, PrayerMethod.EGYPTIAN, false)
+        Thread.sleep(7)
+        val b = Salah.times(30.0444, 31.2357, d, PrayerMethod.EGYPTIAN, false)
+        for (i in 0 until 6) {
+            assertEquals(a[i], b[i])
+            assertEquals(0, a[i].nano)
+            assertEquals(0L, a[i].epochSecond % 60)
+        }
+    }
+
     @Test fun qiblaBearings() {
         // Published great-circle qibla bearings: Cairo about 136.1°, London 119.0°, Jakarta 295.1°, New York 58.5°.
         assertEquals(136.1, Salah.qibla(30.0444, 31.2357), 0.3)

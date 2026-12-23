@@ -79,6 +79,14 @@ setup() {  # $1 apk
   adb shell input keyevent KEYCODE_HOME; sleep 2
 }
 
+# The prayer times for three days, from new.apk's debug receiver (the times are the same in both builds).
+setup new.apk 'countdown=false'
+adb logcat -c
+adb shell am broadcast -n $PKG/com.hazem.itqan.salah.TimesDemoReceiver >/dev/null; sleep 3
+adb logcat -d -s ItqanTimes:I > /tmp/times.txt
+note "prayer times: $(grep -c ItqanTimes /tmp/times.txt) logged"
+next_prayer() { python3 .github/scripts/adhan_time.py prayer /tmp/times.txt "$(nowms)"; }
+
 for build in old new; do
   apk=$build.apk
   note "=== $build ==="
@@ -86,13 +94,12 @@ for build in old new; do
 
   # ---- A. the adhan on battery saving, without the counter
   setup $apk 'countdown=false'
-  read T kind < <(next_alarm); alarm_lines "A-$build"
-  note "A-$build. next alarm: $(date -u -d @$((T/1000)) +%H:%M:%S) UTC, kind $kind"
-  [ "$T" = none ] && { wrong "A-$build. no alarm set"; continue; }
+  read P pi < <(next_prayer)
+  note "A-$build. prayer $pi at $(TZ=Africa/Cairo date -d @$((P/1000)) '+%a %H:%M:%S') Cairo"
   adb shell dumpsys battery unplug
   adb shell am set-standby-bucket $PKG restricted
   adb shell cmd appops set $PKG RUN_ANY_IN_BACKGROUND ignore
-  set_time $((T - 150000))
+  set_time $((P - 150000))
   read T2 kind2 < <(next_alarm); note "A-$build. after the clock change: next alarm $(date -u -d @$((T2/1000)) +%H:%M:%S) $kind2 (bucket $(adb shell am get-standby-bucket $PKG | tr -d '\r'))"
   alarm_lines "A-$build"
   adb shell input keyevent KEYCODE_SLEEP; sleep 2
@@ -105,9 +112,10 @@ for build in old new; do
     sleep 5
   done
   if [ -n "$seen" ]; then
-    d=$(( (seen - T2) / 1000 ))
+    d=$(( (seen - P) / 1000 ))
     note "A-$build. the prayer notification was there $d s after the prayer's time ($n)"
     [ $build = new ] && [ $d -gt 20 ] && wrong "A-new. the adhan came $d s late"
+    [ $build = new ] && [ "$kind2" != clock ] && wrong "A-new. the adhan's alarm is not an alarm clock: $kind2"
   else
     note "A-$build. no prayer notification within 2.5 minutes after the prayer's time"
     [ $build = new ] && wrong "A-new. the adhan did not come on time"
@@ -117,18 +125,21 @@ for build in old new; do
 
   # ---- B. the counter when Itqan is frozen at the adhan
   setup $apk 'countdown=true'
-  read T kind < <(next_alarm); alarm_lines "B-$build"
-  set_time $((T - 150000))
+  read P pi < <(next_prayer)
+  note "B-$build. prayer $pi at $(TZ=Africa/Cairo date -d @$((P/1000)) '+%a %H:%M:%S') Cairo"
+  set_time $((P - 150000))
   sleep 5
-  read T2 kind2 < <(next_alarm)
+  read T2 kind2 < <(next_alarm); alarm_lines "B-$build"
+  [ "$T2" != "$P" ] && note "B-$build. the next alarm is not the adhan: $T2 vs $P"
+  [ $build = new ] && [ "$kind2" != clock ] && wrong "B-new. the alarm at the adhan is not an alarm clock: $kind2"
   # The next alarm is now the adhan itself (the counter is up); freeze Itqan a minute before it.
   note "B-$build. counter up: $(notifs); next alarm $(date -u -d @$((T2/1000)) +%H:%M:%S) $kind2"
   adb shell cmd statusbar expand-notifications; sleep 2; shot "B-$build-1-before"; adb shell cmd statusbar collapse
-  while [ $(nowms) -lt $((T2 - 60000)) ]; do sleep 2; done
+  while [ $(nowms) -lt $((P - 60000)) ]; do sleep 2; done
   pid=$(adb shell pidof $PKG | tr -d '\r')
   [ -z "$pid" ] && { adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 4; adb shell input keyevent KEYCODE_HOME; pid=$(adb shell pidof $PKG | tr -d '\r'); }
   adb shell kill -STOP $pid && note "B-$build. froze Itqan (pid $pid) a minute before the adhan"
-  while [ $(nowms) -lt $((T2 + 40000)) ]; do sleep 2; done
+  while [ $(nowms) -lt $((P + 40000)) ]; do sleep 2; done
   n=$(notifs); note "B-$build. 40 s after the adhan, Itqan frozen: notifications $n"
   adb shell cmd statusbar expand-notifications; sleep 2; shot "B-$build-2-frozen"; adb shell cmd statusbar collapse
   if [ $build = new ] && echo "$n" | grep -q "130:"; then
@@ -140,6 +151,7 @@ for build in old new; do
   n=$(notifs); note "B-$build. after Itqan runs again: $n"
   adb shell cmd statusbar expand-notifications; sleep 2; shot "B-$build-3-resumed"; adb shell cmd statusbar collapse
   [ $build = new ] && ! echo "$n" | grep -q "130:" && wrong "B-new. no counter after the adhan once Itqan ran again"
+  adb shell dumpsys notification --noredact | grep -A30 "pkg=$PKG" | grep -i "id=130\|when=\|timeout\|chronometer\|android.title\|android.text" | head -12 >> /tmp/ui.txt
   normal_power
 done
 
