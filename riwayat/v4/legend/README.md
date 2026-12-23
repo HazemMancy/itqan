@@ -25,7 +25,11 @@ a vowel before a dropped hamza, is naql; a shadda across two words or two letter
 vowel, is idgham; a dropped hamza is isqat (usul); the sila of ha is usul; any change in the letters is farsh; any other
 change of vowel is red. As on the book's p. 5, the letter of the rule is coloured with its vowel, both letters of an
 idgham, and a word with farsh in its letters in full. A word whose writing alone differs, with the same reading, is not
-coloured ("-"): the hamza seat of يستأذن in Qalun, لقاءي, وألو written وأن لو (72:16) and أن لن written ألن (73:20).
+coloured ("-"): the hamza seat of يستأذن in Qalun, لقاءي, وألو written وأن لو (72:16), أن لن written ألن (73:20), and an
+idgham that Hafs reads too, only marked differently (a nun sakina before يرملون, a lam before ra, فرطت، بسطت، أحطت).
+The idgham after Hafs's sakt in بل ران (83:14) is the others' reading, so it is coloured. Low dots (U+06EA, U+06ED,
+U+065C) are imala only before an alif or ya (or on the alif itself, or in a muqatta'a); elsewhere they and the high dot
+(U+06EC) mark ikhtilas or ishmam (usul, red). The Mashriqi prints and Qalun write the dot of tas-hil as U+06DF.
 Words whose Hafs counterpart is not one word at that place were settled by hand (`OVERRIDE` in classify.py).
 
 `gen.py PACKDIR OUTDIR` rebuilds `riwayat_colours.tsv` (the app's `assets/mushaf/riwayat_colours.tsv`, header added by
