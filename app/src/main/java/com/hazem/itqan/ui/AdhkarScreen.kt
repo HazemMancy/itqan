@@ -73,7 +73,7 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AdhkarScreen(chapterId: String, onBack: () -> Unit) {
+fun AdhkarScreen(chapterId: String, onBack: () -> Unit, onAllSaid: () -> Unit = {}) {
     val context = LocalContext.current
     var chapter by remember { mutableStateOf<DhikrChapter?>(null) }
     LaunchedEffect(chapterId) { chapter = withContext(Dispatchers.IO) { Adhkar.chapter(context, chapterId) } }
@@ -102,6 +102,7 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit) {
         }
         if (c == null) return@Column
         val done = c.items.indices.count { said.getOrElse(it) { 0 } >= c.items[it].count }
+        LaunchedEffect(done, c) { if (c.items.isNotEmpty() && done == c.items.size) onAllSaid() }
         LinearProgressIndicator(
             progress = { if (c.items.isEmpty()) 0f else done.toFloat() / c.items.size },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(4.dp),

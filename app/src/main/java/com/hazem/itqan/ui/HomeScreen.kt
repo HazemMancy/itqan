@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +47,8 @@ import com.hazem.itqan.data.HijriDate
 import com.hazem.itqan.data.PortionState
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.Task
+import com.hazem.itqan.data.WirdKind
 import com.hazem.itqan.hadith.Hadith
 import com.hazem.itqan.hadith.HadithBook
 import com.hazem.itqan.hadith.HadithData
@@ -72,7 +72,11 @@ class HomeNav(
     val prayer: () -> Unit,
     val mushaf: () -> Unit,
     val recite: () -> Unit,
-    val wird: () -> Unit,
+    val awrad: () -> Unit,
+    val openWird: (WirdKind) -> Unit,
+    val tasks: () -> Unit,
+    val openTask: (Task) -> Unit,
+    val setGoal: (String) -> Unit,
     val mutun: () -> Unit,
     val qibla: () -> Unit,
     val tasbih: () -> Unit,
@@ -82,11 +86,11 @@ class HomeNav(
 
 /**
  * The Home screen: the way into every part of the app, and the day's three readings. It opens on the date, the next
- * prayer and today's wird; then a tile for each place people open every day; then the ayah, hadith and du'a of the day
+ * prayer, the day's awrad and what is left of the to-do list; then a tile for each place people open every day; then the ayah, hadith and du'a of the day
  * ([Daily]), each with its source.
  */
 @Composable
-fun HomeScreen(quran: Quran, store: Store, wird: PortionState?, nav: HomeNav) {
+fun HomeScreen(quran: Quran, store: Store, wird: PortionState?, weak: List<Pair<Int, Int>>, nav: HomeNav) {
     val context = LocalContext.current
     val data by store.data.collectAsStateWithLifecycle()
     val arabic = isArabic()
@@ -134,32 +138,26 @@ fun HomeScreen(quran: Quran, store: Store, wird: PortionState?, nav: HomeNav) {
             SettingsGear(nav.settings)
         }
 
-        // The next prayer and today's wird, side by side, the two cards always the same height.
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ItqanCard(Modifier.weight(1f).fillMaxHeight().clickable(onClick = nav.prayer), padding = 14.dp) {
-                Text(stringResource(R.string.salah_next), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+        // The next prayer, in one slim row.
+        ItqanCard(Modifier.clickable(onClick = nav.prayer), padding = 14.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(ItqanIcons.Mosque, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
                 if (nextAt == null) {
-                    Text(stringResource(R.string.salah_set_place), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText)
+                    Text(stringResource(R.string.salah_set_place), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText, modifier = Modifier.weight(1f))
                 } else {
-                    Text(stringResource(Salah.NAMES[nextIndex ?: Salah.FAJR]), style = MaterialTheme.typography.titleLarge, color = Palette.GreenText)
-                    Text(SalahAlarms.timeText(context, nextAt, zone), style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
+                    Text(stringResource(Salah.NAMES[nextIndex ?: Salah.FAJR]), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText)
+                    Text(" · " + SalahAlarms.timeText(context, nextAt, zone), style = MaterialTheme.typography.bodyMedium, color = Palette.Ink, modifier = Modifier.weight(1f))
                     Text(
                         localDigits(stringResource(R.string.home_prayer_in, countdown(Duration.between(now, nextAt))), arabic),
                         style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
                     )
                 }
             }
-            ItqanCard(Modifier.weight(1f).fillMaxHeight().clickable(onClick = nav.wird), padding = 14.dp) {
-                Text(stringResource(R.string.notif_wird_title), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                if (wird == null) {
-                    Text(stringResource(R.string.home_wird_done), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText)
-                } else {
-                    Text(passageTitle(quran, wird.passage), style = MaterialTheme.typography.titleLarge, color = Palette.GreenText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(passageRange(wird.passage), style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
-                    Text(stringResource(R.string.home_wird_go), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                }
-            }
         }
+
+        HomeAwradCard(quran, data, epochDay, wird, onAll = nav.awrad, onWird = nav.openWird)
+        HomeTasksCard(quran, store, weak, epochDay, onAll = nav.tasks, onOpen = nav.openTask, onSetGoal = nav.setGoal)
 
         // Everyday places, two rows of three.
         val tiles: List<Triple<String, ImageVector, () -> Unit>> = listOf(

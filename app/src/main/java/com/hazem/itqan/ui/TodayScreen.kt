@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hazem.itqan.data.Awrad
 import com.hazem.itqan.data.Goal
 import com.hazem.itqan.data.HijriDate
 import com.hazem.itqan.data.GoalPlan
@@ -62,6 +63,8 @@ import com.hazem.itqan.data.Progress
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Srs
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.Task
+import com.hazem.itqan.data.WirdKind
 import com.hazem.itqan.ui.theme.Palette
 import java.time.LocalDate
 import java.time.Duration
@@ -84,6 +87,7 @@ fun TodayScreen(
     onMushaf: () -> Unit,
     onMistakes: () -> Unit,
     showHeader: Boolean = true,
+    onReminders: () -> Unit = onSettings,
 ) {
     // Today follows the clock while the screen is open: at midnight the Hijri and Gregorian dates (and today's plan) move on.
     val day = rememberToday()
@@ -92,15 +96,6 @@ fun TodayScreen(
     val goal = data.settings.goal
     var editGoal by remember { mutableStateOf(false) }
 
-    // Today's goal portions are chosen once a day, so the list doesn't shift while the reader works through it.
-    LaunchedEffect(goal, data.goalDay, today) {
-        if (goal != null && data.goalDay != today) {
-            val left = progress.goalLeft(goal)
-            val daily = GoalPlan.dailyWords(left.sumOf { progress.words(it) }, today, goal.endDay)
-            val ids = GoalPlan.today(left, daily) { progress.words(it) }.map { it.id }
-            store.update { it.copy(goalDay = today, goalToday = ids) }
-        }
-    }
     val goalToday = remember(data.goalToday) { data.goalToday.mapNotNull(Passage::parse) }
     val locale = LocalConfiguration.current.locales[0]
     val arabic = isArabic()
@@ -123,7 +118,7 @@ fun TodayScreen(
             }
         }
 
-        StreakCard(progress.streak(today), Streaks.longest(data.recitedDays), today in data.recitedDays, data.settings.reminderOn, onSettings)
+        StreakCard(progress.streak(today), Streaks.longest(data.recitedDays), today in data.recitedDays, data.settings.reminderOn || data.awrad.reminder(WirdKind.HIFZ).on, onReminders)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuickButton(ItqanIcons.Book, stringResource(R.string.mushaf), Modifier.weight(1f), onMushaf)
@@ -174,7 +169,7 @@ fun TodayScreen(
     if (editGoal) {
         GoalDialog(goal, onDismiss = { editGoal = false }) { g ->
             editGoal = false
-            store.update { it.copy(settings = it.settings.copy(goal = g), goalDay = 0, goalToday = emptyList()) }
+            saveHifzGoal(store, g)
         }
     }
 }
@@ -197,7 +192,7 @@ private fun QuickButton(icon: ImageVector, label: String, modifier: Modifier, on
 }
 
 @Composable
-private fun StreakCard(streak: Int, longest: Int, recitedToday: Boolean, reminderOn: Boolean, onSettings: () -> Unit) {
+private fun StreakCard(streak: Int, longest: Int, recitedToday: Boolean, reminderOn: Boolean, onReminders: () -> Unit) {
     ItqanCard(padding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(ItqanIcons.Flame, contentDescription = null, tint = if (streak > 0) Palette.Gold else Palette.Muted, modifier = Modifier.size(28.dp))
@@ -221,7 +216,7 @@ private fun StreakCard(streak: Int, longest: Int, recitedToday: Boolean, reminde
             if (longest > 0) Text(stringResource(R.string.streak_best, num(longest)), style = MaterialTheme.typography.labelMedium, color = Palette.GoldText)
         }
         if (!reminderOn) {
-            TextButton(onClick = onSettings) {
+            TextButton(onClick = onReminders) {
                 Icon(ItqanIcons.Bell, contentDescription = null, tint = Palette.GreenText, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.size(6.dp))
                 Text(stringResource(R.string.reminder_prompt), color = Palette.GreenText)
@@ -282,11 +277,19 @@ private fun GoalCard(quran: Quran, progress: Progress, goal: Goal, todays: List<
     }
 }
 
+/** The memorizing goal, set or taken away, with its line on the to-do list. */
+internal fun saveHifzGoal(store: Store, g: Goal?) = store.update {
+    it.copy(
+        settings = it.settings.copy(goal = g), goalDay = 0, goalToday = emptyList(),
+        awrad = if (g != null) Awrad.withApp(it.awrad, Task.HIFZ) else Awrad.without(it.awrad, Task.HIFZ),
+    )
+}
+
 private val DURATIONS = listOf(30 to R.string.goal_1m, 61 to R.string.goal_2m, 91 to R.string.goal_3m, 182 to R.string.goal_6m, 365 to R.string.goal_1y, 730 to R.string.goal_2y)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GoalDialog(goal: Goal?, onDismiss: () -> Unit, onSave: (Goal?) -> Unit) {
+internal fun GoalDialog(goal: Goal?, onDismiss: () -> Unit, onSave: (Goal?) -> Unit) {
     var juz by remember { mutableIntStateOf(goal?.juz ?: 30) }
     var days by remember { mutableIntStateOf(91) }
     AlertDialog(

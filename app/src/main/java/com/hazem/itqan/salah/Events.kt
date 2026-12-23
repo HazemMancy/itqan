@@ -1,6 +1,10 @@
 package com.hazem.itqan.salah
 
+import com.hazem.itqan.data.Awrad
+import com.hazem.itqan.data.AwradData
 import com.hazem.itqan.data.SalahSettings
+import com.hazem.itqan.data.Task
+import com.hazem.itqan.data.WirdKind
 import com.hazem.itqan.data.DHIKR_MINUTES_CHOICES
 import java.time.Duration
 import java.time.Instant
@@ -11,15 +15,16 @@ import java.time.ZoneId
 /** What an alarm is for. */
 /**
  * COUNTER: the prayer counter in the notification shade starts, turns from counting down to counting up, or ends.
+ * READING, REVISION, HIFZ: the reminder of a wird, at the time the reader chose; TASK: of a task of the to-do list.
  * SUNRISE: sunrise has come, with sunrise in the counter (vibration, a soft sound or silent; never an adhan).
  */
-enum class EventKind { PRAYER, SUNRISE, COUNTER, AFTER_PRAYER, MORNING, EVENING, SLEEP, DHIKR, WIRD, REFRESH }
+enum class EventKind { PRAYER, SUNRISE, COUNTER, AFTER_PRAYER, MORNING, EVENING, SLEEP, DHIKR, WIRD, REFRESH, READING, REVISION, HIFZ, TASK }
 
 /**
  * One moment something is due: a reminder, or (for the home screen widget) a new "next prayer". [prayer] 0..4 for the
- * five prayers, or [Salah.SUNRISE_CHOICE] for sunrise.
+ * five prayers, or [Salah.SUNRISE_CHOICE] for sunrise. [task]: the id of the task a TASK event is for.
  */
-data class SalahEvent(val at: Instant, val kind: EventKind, val prayer: Int = -1)
+data class SalahEvent(val at: Instant, val kind: EventKind, val prayer: Int = -1, val task: String? = null)
 
 /**
  * Every reminder and widget refresh the reader's settings call for, from [from] over the next day or two, in time
@@ -38,6 +43,7 @@ object Events {
         widget: Boolean,
         localZone: ZoneId = ZoneId.systemDefault(),
         ramadan: (LocalDate) -> Boolean = { false },
+        awrad: AwradData? = null,
     ): List<SalahEvent> {
         val out = mutableListOf<SalahEvent>()
         val prayerZone = Salah.zone(s)
@@ -85,10 +91,49 @@ object Events {
                     if (t == LocalTime.MIDNIGHT || t.isBefore(DHIKR_FROM)) break
                 }
             }
+            if (awrad != null) {
+                wirdTimes(s, awrad, date, localZone, ramadan).forEach { (k, at) -> out += SalahEvent(at, eventOf(k)) }
+                for (t in awrad.tasks) {
+                    if (!t.remind || Awrad.isWird(t.id) || !Awrad.shows(t, awrad, date.toEpochDay()) || date.toEpochDay() in awrad.done[t.id].orEmpty()) continue
+                    timeOf(s, t.prayer, Task.AFTER_PRAYER_MINUTES, t.hour, t.minute, date, localZone, ramadan)?.let { out += SalahEvent(it, EventKind.TASK, task = t.id) }
+                }
+            }
             // The widget's Hijri date and today's times move on at midnight.
             if (widget) out += SalahEvent(date.atStartOfDay(localZone).toInstant(), EventKind.REFRESH)
         }
         return out.filter { it.at.isAfter(from) }.sortedWith(compareBy({ it.at }, { it.kind.ordinal }))
+    }
+
+    private fun eventOf(k: WirdKind) = when (k) {
+        WirdKind.READING -> EventKind.READING
+        WirdKind.REVISION -> EventKind.REVISION
+        WirdKind.HIFZ -> EventKind.HIFZ
+    }
+
+    /** When each wird's reminder comes on [date]: only those turned on, for a wird the reader has, on a day they chose. */
+    fun wirdTimes(
+        s: SalahSettings, awrad: AwradData, date: LocalDate, localZone: ZoneId, ramadan: (LocalDate) -> Boolean = { false },
+    ): Map<WirdKind, Instant> {
+        val out = LinkedHashMap<WirdKind, Instant>()
+        for (k in WirdKind.entries) {
+            val r = awrad.reminder(k)
+            if (!r.on || date.dayOfWeek.value !in r.days) continue
+            if (k == WirdKind.READING && awrad.reading == null || k == WirdKind.REVISION && awrad.revision == null) continue
+            timeOf(s, if (r.prayer < 0) Task.AT_CLOCK else r.prayer, r.minutes, r.hour, r.minute, date, localZone, ramadan)?.let { out[k] = it }
+        }
+        return out
+    }
+
+    /** [minutes] after prayer [prayer] on [date], or [hour]:[minute] for [Task.AT_CLOCK]; null with no time or no place set. */
+    private fun timeOf(
+        s: SalahSettings, prayer: Int, minutes: Int, hour: Int, minute: Int, date: LocalDate, localZone: ZoneId, ramadan: (LocalDate) -> Boolean,
+    ): Instant? {
+        if (prayer == Task.AT_CLOCK) return date.atTime(hour, minute).atZone(localZone).toInstant()
+        if (prayer !in 0..4) return null
+        val lat = s.lat ?: return null
+        val lon = s.lon ?: return null
+        val t = Salah.times(lat, lon, date, Salah.method(s), s.hanafi, s.adjust, ramadan(date))
+        return t[Salah.PRAYERS[prayer]].plus(Duration.ofMinutes(minutes.toLong()))
     }
 
     /** The next prayer (or sunrise excluded) after [now]: its index 0..4 in [Salah.PRAYERS] and time. */
