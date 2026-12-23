@@ -851,6 +851,9 @@
     <string name="mutun_copied">نُسخ البيت</string>
     <string name="mutun_ref">%1$s، البيت %2$s</string>
     <string name="sound_title">صوت التنبيه لكل صلاة</string>
+    <string name="sound_new_adhan_note">صار أذان إتقان الجديد صوتَ الصلوات مع هذا التحديث. الأذان الذي أضفته ما زال محفوظًا على هاتفك، ويمكنك إرجاعه بلمسة.</string>
+    <string name="sound_keep_new">أبقِ الجديد</string>
+    <string name="sound_restore_mine">أرجِع أذاني</string>
     <string name="sound_for">صوت تنبيه %1$s</string>
     <string name="sound_default">صوت الإشعار المعتاد في الهاتف</string>
     <string name="sound_ringtone">نغمة من الهاتف</string>

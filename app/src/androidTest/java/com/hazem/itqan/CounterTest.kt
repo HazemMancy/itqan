@@ -62,11 +62,18 @@ class CounterTest {
 
         // A swipe across the counter's row in the shade.
         val name = context.getString(Salah.nameOf(Salah.FAJR))
-        device.openNotification()
-        val row = device.wait(Until.findObject(By.textContains(name)), 10_000)
-        assertTrue("the counter's row isn't in the shade", row != null)
-        val r = row.visibleBounds
-        device.swipe(device.displayWidth / 10, r.centerY(), device.displayWidth * 9 / 10, r.centerY(), 15)
+        // The shade redraws while it opens, which can leave a found row stale, or not yet there: look again, up to 3 times.
+        var r: android.graphics.Rect? = null
+        for (attempt in 1..3) {
+            device.openNotification()
+            r = runCatching { device.wait(Until.findObject(By.textContains(name)), 10_000)?.visibleBounds }.getOrNull()
+            if (r != null) break
+            device.pressBack()
+            Thread.sleep(1_000)
+        }
+        assertTrue("the counter's row isn't in the shade", r != null)
+        val row = r!!
+        device.swipe(device.displayWidth / 10, row.centerY(), device.displayWidth * 9 / 10, row.centerY(), 15)
         Thread.sleep(600)
         val gone = !shown()
         val back = waitShown(5_000)

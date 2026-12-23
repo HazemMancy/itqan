@@ -74,6 +74,26 @@ internal fun PrayerSoundRows(s: SalahSettings, set: ((SalahSettings) -> SalahSet
     var editing by rememberSaveable { mutableStateOf(-1) }
     Spacer(Modifier.height(6.dp))
     Text(stringResource(R.string.sound_title), style = MaterialTheme.typography.bodyMedium)
+    // 1.12.0 put the new adhans in place of the reader's own adhan once: one tap brings theirs back.
+    val before = s.soundsBefore
+    if (before != null && before != s.sounds) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 4.dp, top = 10.dp),
+        ) {
+            Text(stringResource(R.string.sound_new_adhan_note), style = MaterialTheme.typography.bodySmall, color = Palette.Ink)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { set { it.copy(soundsBefore = null) } }) {
+                    Text(stringResource(R.string.sound_keep_new), color = Palette.Muted)
+                }
+                TextButton(onClick = {
+                    before.distinct().forEach { v -> Adhans.byId(v.removePrefix("adhan:"))?.takeIf { v.startsWith("adhan:") }?.let { Adhans.download(context, it) } }
+                    set { it.copy(sounds = before, soundsBefore = null) }
+                }) {
+                    Text(stringResource(R.string.sound_restore_mine), color = Palette.GreenText)
+                }
+            }
+        }
+    }
     Salah.PRAYERS.forEachIndexed { p, i ->
         if (p !in s.alertPrayers) return@forEachIndexed
         Row(
@@ -91,7 +111,15 @@ internal fun PrayerSoundRows(s: SalahSettings, set: ((SalahSettings) -> SalahSet
         SoundDialog(
             editing, s.sounds[editing], onDismiss = { editing = -1 },
             // A removed adhan of the reader's own: every prayer that used it goes back to the phone's sound.
-            onRemoved = { gone -> set { it.copy(sounds = it.sounds.map { v -> if (v == gone) SOUND_DEFAULT else v }) } },
+            onRemoved = { gone ->
+                set {
+                    val before = it.soundsBefore?.map { v -> if (v == gone) SOUND_DEFAULT else v }
+                    it.copy(
+                        sounds = it.sounds.map { v -> if (v == gone) SOUND_DEFAULT else v },
+                        soundsBefore = before?.takeIf { b -> b.any { v -> v.startsWith("file:") } },
+                    )
+                }
+            },
         ) { value, all ->
             if (all) {
                 // The Fajr adhan goes to Fajr and the other adhan to the other four prayers; any other sound goes to all.

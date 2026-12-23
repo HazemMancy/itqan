@@ -118,9 +118,14 @@ data class SalahSettings(
      * What each prayer's alert sounds like (0 Fajr .. 4 Isha): "default" (Android's notification sound), "adhan:<id>" (an
      * adhan downloaded from Itqan's repo, see [com.hazem.itqan.salah.Adhans]), "ringtone:<uri>" (one of the phone's
      * sounds), "file:<uri>" (an audio file the reader picked), "vibrate" or "silent". From 1.9.9 Itqan's two adhans are
-     * the default (see [ADHAN_ON_199]).
+     * the default (see [ADHAN_ON_199]); 1.12.0 made its two new adhans every adhan's sound once (see [ADHAN_ON_1120]).
      */
     val sounds: List<String> = ADHAN_SOUNDS,
+    /**
+     * The sounds the reader had before 1.12.0 put the new adhans in place of an adhan of their own, kept so they can go
+     * back to it in one tap; null once they have, or when they had none of their own.
+     */
+    val soundsBefore: List<String>? = null,
     /** Play a chosen adhan or sound even with the phone on silent or vibrate (otherwise it only vibrates, or stays quiet). */
     val adhanWhenSilent: Boolean = false,
     /**
@@ -174,8 +179,21 @@ internal const val NOTIF_ON_198 = "notifOn198"
  */
 internal const val ADHAN_ON_199 = "adhanOn199"
 
+/**
+ * Written with the prayer settings from 1.12.0 (Hazem, Dec 23: "فقط هذه النسخة لإجبارهم على تجربة الأذان الجديد"). Settings
+ * without it get the two new adhans once, wherever a prayer played an adhan, Itqan's or the reader's own; a prayer set to
+ * the phone's sound, a ringtone, vibration or silence keeps it, and so do the prayer alerts' on/off choices. The reader's
+ * own adhans stay on the phone, and the sounds they had are kept in [SalahSettings.soundsBefore] to restore. From then
+ * on the reader's own choice is kept, including an adhan they add later. A restored backup never switches again.
+ */
+internal const val ADHAN_ON_1120 = "adhanOn1120"
+
 /** Each prayer's default sound (0 Fajr .. 4 Isha): Itqan's built-in adhans ([com.hazem.itqan.salah.Adhans]). */
-val ADHAN_SOUNDS: List<String> = List(5) { if (it == 0) "adhan:fajr-v1" else "adhan:salawat-v1" }
+val ADHAN_SOUNDS: List<String> = List(5) { if (it == 0) "adhan:fajr-v2" else "adhan:salawat-v2" }
+
+/** [sounds] with the new adhans in place of every adhan (1.12.0's one-time switch, see [ADHAN_ON_1120]). */
+internal fun newAdhans(sounds: List<String>): List<String> =
+    sounds.mapIndexed { i, v -> if (v.startsWith("adhan:") || v.startsWith("file:")) ADHAN_SOUNDS[i] else v }
 
 /** The gaps the reader can pick between dhikr reminders, in minutes. */
 val DHIKR_MINUTES_CHOICES = listOf(30, 60, 120, 180, 240, 360)
@@ -325,7 +343,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
         fun restore(text: String, now: AppData): AppData? = runCatching {
             val o = JSONObject(text)
             if (o.optString("app") != BACKUP_APP || o.optInt("format", 0) !in 1..BACKUP_FORMAT) return null
-            val d = decode(o.getJSONObject("data"))
+            // A backup keeps the adhans it was saved with: 1.12.0's switch to the new adhans happened on this phone already.
+            val d = decode(o.getJSONObject("data"), switchAdhans = false)
             d.copy(
                 settings = d.settings.copy(
                     lastUpdateCheck = now.settings.lastUpdateCheck,
@@ -371,11 +390,14 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("dhikrMinutes", s.dhikrMinutes)
             put(NOTIF_ON_198, true)
             put(ADHAN_ON_199, true)
+            put(ADHAN_ON_1120, true)
+            s.soundsBefore?.let { put("soundsBefore", JSONArray(it)) }
             put("wird", s.wird)
             put("wirdMinutes", s.wirdMinutes)
         }
 
-        fun decodeSalah(o: JSONObject): SalahSettings {
+        /** [switchAdhans]: apply 1.12.0's one-time switch to the new adhans to settings saved before it (not to a backup). */
+        fun decodeSalah(o: JSONObject, switchAdhans: Boolean = true): SalahSettings {
             fun ints(name: String): List<Int>? = o.optJSONArray(name)?.let { a -> List(a.length()) { a.optInt(it) } }
             // Settings saved before 1.9.8 lack the mark: the prayer alerts, the counter and the dhikr reminder come on once
             // for everyone, even where one was off. From then on the reader's own choice is kept.
@@ -383,6 +405,13 @@ class Store private constructor(private val prefs: SharedPreferences) {
             val alertPrayers = ints("alertPrayers")?.filter { it in 0..4 }?.toSet() ?: setOf(0, 1, 2, 3, 4)
             // 0..4 the five prayers, 5 sunrise (com.hazem.itqan.salah.Salah.SUNRISE_CHOICE).
             val countdownPrayers = ints("countdownPrayers")?.filter { it in 0..5 }?.toSet() ?: setOf(0, 1, 2, 3, 4)
+            fun sounds(name: String) = o.optJSONArray(name)?.takeIf { it.length() == 5 }
+                ?.let { a -> List(5) { a.optString(it, SOUND_DEFAULT).ifBlank { SOUND_DEFAULT } } }
+            val saved = if (!o.has(ADHAN_ON_199)) ADHAN_SOUNDS else sounds("sounds") ?: ADHAN_SOUNDS
+            val switch = switchAdhans && !o.has(ADHAN_ON_1120)
+            val soundsNow = if (switch) newAdhans(saved) else saved
+            // Kept to restore only where the reader had an adhan of their own; Itqan's earlier adhans stay in the list.
+            val before = if (switch) saved.takeIf { b -> b != soundsNow && b.any { it.startsWith("file:") } } else sounds("soundsBefore")
             return SalahSettings(
                 lat = if (o.has("lat")) o.optDouble("lat").takeIf { !it.isNaN() } else null,
                 lon = if (o.has("lon")) o.optDouble("lon").takeIf { !it.isNaN() } else null,
@@ -397,8 +426,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 adjust = ints("adjust")?.takeIf { it.size == 6 }?.map { it.coerceIn(-30, 30) } ?: List(6) { 0 },
                 prayerAlerts = turnOn || o.optBoolean("prayerAlerts", true),
                 alertPrayers = if (turnOn && alertPrayers.isEmpty()) setOf(0, 1, 2, 3, 4) else alertPrayers,
-                sounds = if (!o.has(ADHAN_ON_199)) ADHAN_SOUNDS
-                    else o.optJSONArray("sounds")?.let { a -> List(5) { a.optString(it, SOUND_DEFAULT).ifBlank { SOUND_DEFAULT } } } ?: ADHAN_SOUNDS,
+                sounds = soundsNow,
+                soundsBefore = before,
                 adhanWhenSilent = o.optBoolean("adhanWhenSilent", false),
                 countdown = turnOn || o.optBoolean("countdown", true),
                 countdownPrayers = if (turnOn && countdownPrayers.none { it in 0..4 }) countdownPrayers + setOf(0, 1, 2, 3, 4) else countdownPrayers,
@@ -496,7 +525,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("goalToday", JSONArray(d.goalToday))
         }
 
-        fun decode(o: JSONObject): AppData {
+        fun decode(o: JSONObject, switchAdhans: Boolean = true): AppData {
             val s = o.optJSONObject("settings") ?: JSONObject()
             val settings = Settings(
                 fontScale = s.optDouble("fontScale", 1.0).toFloat(),
@@ -534,7 +563,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mushafRiwaya = s.optString("mushafRiwaya", "hafs").ifBlank { "hafs" },
                 mushafAutoDownload = s.optBoolean("mushafAutoDownload", true),
                 theme = ThemeMode.entries.firstOrNull { it.name == s.optString("theme") } ?: ThemeMode.SYSTEM,
-                salah = decodeSalah(s.optJSONObject("salah") ?: JSONObject()),
+                salah = decodeSalah(s.optJSONObject("salah") ?: JSONObject(), switchAdhans),
                 goal = s.optJSONObject("goal")?.let { g ->
                     Goal(g.optInt("juz", 30).coerceIn(0, 30), g.optLong("start"), g.optLong("end"))
                 },

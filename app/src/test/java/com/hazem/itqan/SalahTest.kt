@@ -2,6 +2,7 @@ package com.hazem.itqan
 
 import com.hazem.itqan.adhkar.Adhkar
 import com.hazem.itqan.data.ADHAN_ON_199
+import com.hazem.itqan.data.ADHAN_ON_1120
 import com.hazem.itqan.data.ADHAN_SOUNDS
 import com.hazem.itqan.data.AppData
 import com.hazem.itqan.data.SalahSettings
@@ -15,6 +16,7 @@ import com.hazem.itqan.salah.Events
 import com.hazem.itqan.salah.PrayerMethod
 import com.hazem.itqan.salah.Salah
 import java.io.File
+import org.json.JSONObject
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
@@ -157,8 +159,38 @@ class SalahTest {
         // 1.9.9: settings saved before it get Itqan's two adhans once, whatever sound was chosen; after that the choice stays.
         val old = Store.encodeSalah(sounds).apply { remove(ADHAN_ON_199) }
         assertEquals(ADHAN_SOUNDS, Store.decodeSalah(old).sounds)
-        assertEquals(listOf("adhan:fajr-v1", "adhan:salawat-v1", "adhan:salawat-v1", "adhan:salawat-v1", "adhan:salawat-v1"), ADHAN_SOUNDS)
+        assertEquals(listOf("adhan:fajr-v2", "adhan:salawat-v2", "adhan:salawat-v2", "adhan:salawat-v2", "adhan:salawat-v2"), ADHAN_SOUNDS)
         assertEquals(ADHAN_SOUNDS, SalahSettings().sounds)
+    }
+
+    @Test fun newAdhansOnceIn1120() {
+        val v1 = List(5) { if (it == 0) "adhan:fajr-v1" else "adhan:salawat-v1" }
+        val mine = "file:file:///data/user/0/com.hazem.itqan/files/adhan/mine/my.mp3"
+        // Settings as 1.11.0 saved them (no 1.12.0 mark).
+        fun saved1110(s: SalahSettings) = Store.encodeSalah(s).apply { remove(ADHAN_ON_1120); remove("soundsBefore") }
+        // Itqan's earlier adhans: the new ones take their place; nothing to restore (the earlier ones stay in the list).
+        Store.decodeSalah(saved1110(cairo.copy(sounds = v1))).let { assertEquals(ADHAN_SOUNDS, it.sounds); assertEquals(null, it.soundsBefore) }
+        // The reader's own adhan: replaced once, and kept to restore.
+        val own = listOf(mine, "adhan:salawat-v1", "vibrate", "default", "ringtone:content://media/internal/audio/media/12")
+        val switched = Store.decodeSalah(saved1110(cairo.copy(sounds = own, alertPrayers = setOf(0, 1, 3), prayerAlerts = false)))
+        assertEquals(listOf("adhan:fajr-v2", "adhan:salawat-v2", "vibrate", "default", "ringtone:content://media/internal/audio/media/12"), switched.sounds)
+        assertEquals(own, switched.soundsBefore)
+        // Alerts that were off, or prayers left out, stay as they were; only the sound changes.
+        assertEquals(false, switched.prayerAlerts)
+        assertEquals(setOf(0, 1, 3), switched.alertPrayers)
+        // Saved again (the next launch, the next update): no second switch, and the reader's later choice stands.
+        assertEquals(switched, Store.decodeSalah(Store.encodeSalah(switched)))
+        val later = switched.copy(sounds = listOf(mine, mine, "adhan:salawat-v1", "silent", "default"), soundsBefore = null)
+        assertEquals(later, Store.decodeSalah(Store.encodeSalah(later)))
+        // A backup from before 1.12.0 restores with the adhans it was saved with.
+        val backup = Store.backup(AppData(settings = Settings(salah = cairo.copy(sounds = own))), "1.11.0")
+        val b = JSONObject(backup).apply { getJSONObject("data").getJSONObject("settings").getJSONObject("salah").remove(ADHAN_ON_1120) }
+        assertEquals(own, Store.restore(b.toString(), AppData())!!.settings.salah.sounds)
+        // A new install starts on the new adhans.
+        assertEquals(ADHAN_SOUNDS, AppData().settings.salah.sounds)
+        // "All prayers" with an adhan keeps to its set.
+        assertEquals("adhan:salawat-v1", Adhans.fitFor("adhan:fajr-v1", fajr = false))
+        assertEquals("adhan:fajr-v2", Adhans.fitFor("adhan:salawat-v2", fajr = true))
     }
 
     @Test fun placeNameFollowsLanguage() {
@@ -223,13 +255,13 @@ class SalahTest {
     }
 
     @Test fun adhansPerPrayer() {
-        assertEquals(listOf("fajr-v1"), Adhans.forPrayer(true).map { it.id })
-        assertEquals(listOf("salawat-v1"), Adhans.forPrayer(false).map { it.id })
+        assertEquals(listOf("fajr-v2", "fajr-v1"), Adhans.forPrayer(true).map { it.id })
+        assertEquals(listOf("salawat-v2", "salawat-v1"), Adhans.forPrayer(false).map { it.id })
         assertEquals("adhan:salawat-v1", Adhans.fitFor("adhan:fajr-v1", fajr = false))
         assertEquals("adhan:fajr-v1", Adhans.fitFor("adhan:salawat-v1", fajr = true))
         assertEquals("adhan:fajr-v1", Adhans.fitFor("adhan:fajr-v1", fajr = true))
         assertEquals("vibrate", Adhans.fitFor("vibrate", fajr = false))
-        assertTrue(Adhans.ALL.all { it.url.startsWith("https://raw.githubusercontent.com/HazemMancy/itqan/resources/adhan/v1/") && it.sha256.length == 64 && it.bytes > 0 })
+        assertTrue(Adhans.ALL.all { a -> a.url.startsWith("https://raw.githubusercontent.com/HazemMancy/itqan/resources/adhan/" + a.id.substringAfterLast('-') + "/") && a.sha256.length == 64 && a.bytes > 0 })
     }
 
     @Test fun adhkarAsset() {

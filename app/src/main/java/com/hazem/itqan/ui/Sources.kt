@@ -107,10 +107,10 @@ internal val SOURCES: List<SourceItem> = listOf(
     ),
     SourceItem(
         "الأذان",
-        "أذان الفجر وأذان الصلوات اختياران لتنبيه الصلاة، وليسا الصوت الافتراضي. أعطاهما للتطبيق مطوّره حازم المنسي، وذكر أن مصدرهما يأذن صراحةً بإعادة نشرهما. خُفض صوت أذان الفجر ٨ ديسيبل لأن ملفه كان عاليًا يتشوّه عند التشغيل، ولم يُغيَّر فيه شيء غير ذلك، وأذان الصلوات كما هو. ونسخة كاملة من الملفين، ومعها ملف الفجر الأصلي، في مستودع إتقان (adhan/v1)، ومنه يحمّلهما التطبيق.",
+        "أذانا إتقان (أذان الفجر وأذان الصلوات) هما صوت تنبيه الصلاة الافتراضي من الإصدار 1.12.0، وكلاهما أعطاه للتطبيق مطوّره حازم المنسي في ٢٣ ديسمبر ٢٠٢٦. أذان الفجر هو أول ٥:٢٢ دقيقة من ملفه، قُصّ دون إعادة ترميز، وأذان الصلوات كما هو. ويبقى أذانا الإصدار السابق اختيارًا، وكلاهما منه أيضًا (خُفض صوت أذان الفجر السابق ٨ ديسيبل لأن ملفه كان عاليًا يتشوّه). ونسخ كاملة من كل الملفات، ومعها الملفات الأصلية، في مستودع إتقان (adhan/v2 وadhan/v1)، ومنه يحمّلها التطبيق.",
         "Adhan",
-        "The Fajr adhan and the adhan for the other prayers are choices for prayer alerts, not the default sound. Itqan's developer, Hazem ElMancy, supplied them and states that their source explicitly permits redistributing them. The Fajr adhan's volume was lowered by 8 dB because its file was so loud that it distorted when played; nothing else was changed, and the other adhan is unchanged. A full copy of both, with the original Fajr file, is kept in Itqan's repository (adhan/v1), and the app downloads them from there.",
-        "https://github.com/HazemMancy/itqan/tree/resources/adhan/v1",
+        "Itqan's two adhans (the Fajr adhan and the adhan for the other prayers) are the default prayer alert sound from version 1.12.0; Itqan's developer, Hazem ElMancy, supplied both on 23 December 2026. The Fajr adhan is the first 5:22 of his file, cut without re-encoding, and the other is unchanged. The adhans of the earlier version remain a choice, also supplied by him (the earlier Fajr adhan's volume was lowered by 8 dB because its file was so loud that it distorted). Full copies of all the files, with the originals, are kept in Itqan's repository (adhan/v2 and adhan/v1), and the app downloads them from there.",
+        "https://github.com/HazemMancy/itqan/tree/resources/adhan",
     ),
     SourceItem(
         "التاريخ الهجري",
