@@ -191,6 +191,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
     val inView = remember(page, twoPages) { if (twoPages) ((page - 1) / 2 * 2 + 1).let { listOf(it, it + 1) } else listOf(page) }
     ReadingTimer(quran, store, inView, active = !searching && !tafsirMode && held == null && !goTo && tapped == null)
 
+    var listenSettings by remember { mutableStateOf(false) }
     fun listenPage() {
         playAyahs(context, quran, store, pageAyahs.map { AyahRef(it.surah, it.number) })
     }
@@ -217,6 +218,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = ::listenPage) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.mushaf_listen_page), tint = Palette.GreenText) }
+                IconButton(onClick = { listenSettings = true }) { Icon(ItqanIcons.Tune, contentDescription = stringResource(R.string.listen_settings), tint = Palette.GreenText) }
                 IconButton(onClick = ::recitePage) { Icon(ItqanIcons.Mic, contentDescription = stringResource(R.string.mushaf_recite_page), tint = Palette.GreenText) }
                 if (!tafsirMode) FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
                 RiwayaButton(null, onPickRiwaya)
@@ -271,17 +273,19 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
         }
 
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (wide) 2.dp else 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ListenBar(quran, store, showSurah = true)
+            ListenBar(quran, store, showSurah = true, onSettings = { listenSettings = true })
             if (!tafsirMode && config.screenHeightDp >= 500) WirdStrip(store, inView)
-            // In landscape these two are icons in the top row.
+            // In landscape these are icons in the top row.
             if (!wide && !tafsirMode) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionChip(ItqanIcons.Headphones, stringResource(R.string.mushaf_listen_page), Modifier.weight(1f), ::listenPage)
                 ActionChip(ItqanIcons.Mic, stringResource(R.string.mushaf_recite_page), Modifier.weight(1f), ::recitePage)
+                ListenSettingsButton { listenSettings = true }
             }
         }
     }
     }
 
+    if (listenSettings) ListenPanel(quran, store, reciters = null, range = pageAyahs.map { AyahRef(it.surah, it.number) }) { listenSettings = false }
     tapped?.let { ref ->
         AlertDialog(
             onDismissRequest = { tapped = null },
@@ -391,6 +395,15 @@ internal fun wideScreen(config: Configuration) =
 internal fun segment(page: List<Ayah>, start: Ayah): Passage {
     val last = page.last { it.surah == start.surah }
     return Passage(start.surah, start.number, last.number)
+}
+
+/** The listening settings, beside the Listen and Recite buttons under the page. */
+@Composable
+internal fun ListenSettingsButton(onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.background(Palette.Card, RoundedCornerShape(14.dp)).border(1.dp, Palette.Line, RoundedCornerShape(14.dp)),
+    ) { Icon(ItqanIcons.Tune, contentDescription = stringResource(R.string.listen_settings), tint = Palette.GreenText) }
 }
 
 @Composable

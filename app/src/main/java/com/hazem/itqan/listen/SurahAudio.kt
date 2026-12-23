@@ -42,6 +42,8 @@ object SurahAudio {
     private const val MINSHAWI_AR = "محمد صديق المنشاوي"
     private const val MINSHAWI_EN = "Mohamed Siddiq Al-Minshawi"
     private const val HAFS_AR = "حفص عن عاصم"
+    /** The riwaya name of the Hafs recitations, as in [SurahReciter.riwayaAr]. */
+    const val HAFS_RIWAYA_AR = HAFS_AR
     private const val HAFS_EN = "Hafs from 'Asim"
     private const val MURATTAL_AR = "مرتل"
     private const val MURATTAL_EN = "Murattal"

@@ -249,10 +249,15 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
     ReadingTimer(quran, store, inView, active = loaded != null && !searching && shown == null && !goTo)
     val name = if (isArabic()) riwaya.nameAr else riwaya.nameEn
     val surah = loaded?.surahOn(page)
+    var listenSettings by remember { mutableStateOf(false) }
     fun listen() {
         val r = audio
         if (r == null) noAudio = true
-        else AyahPlayer.playSurahs(context, r.id, listOf(surah ?: 1), 1)
+        else {
+            val s = store.current.settings
+            AyahPlayer.setSpeed(s.listenSpeed)
+            AyahPlayer.playSurahs(context, r.id, listOf(surah ?: 1), s.rangeRepeat)
+        }
     }
 
     if (!searching) CompositionLocalProvider(LocalNightPage provides night) {
@@ -270,6 +275,7 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                 if (loaded != null) {
                     IconButton(onClick = { searching = true }, modifier = BarIcon) { Icon(ItqanIcons.Search, contentDescription = stringResource(R.string.riwaya_search_hint), tint = Palette.GreenText) }
                     if (wide) IconButton(onClick = ::listen) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.riwaya_listen_surah), tint = Palette.GreenText) }
+                    if (wide) IconButton(onClick = { listenSettings = true }) { Icon(ItqanIcons.Tune, contentDescription = stringResource(R.string.listen_settings), tint = Palette.GreenText) }
                     DiffToggle(diffsOn, BarIcon) { on -> store.updateSettings { it.copy(riwayaDiffs = on) } }
                 }
                 if (wide) FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
@@ -308,14 +314,18 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ListenBar(quran, store, showSurah = true)
+                    ListenBar(quran, store, showSurah = true, onSettings = { listenSettings = true })
                     if (config.screenHeightDp >= 500) WirdStrip(store, inView)
-                    if (!wide) ActionChip(ItqanIcons.Headphones, stringResource(R.string.riwaya_listen_surah), Modifier.fillMaxWidth(), ::listen)
+                    if (!wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ActionChip(ItqanIcons.Headphones, stringResource(R.string.riwaya_listen_surah), Modifier.weight(1f), ::listen)
+                        ListenSettingsButton { listenSettings = true }
+                    }
                 }
             }
         }
     }
 
+    if (listenSettings) ListenPanel(quran, store, reciters = listOfNotNull(audio?.id), range = null, riwayaName = name) { listenSettings = false }
     val l = loaded
     if (searching && l != null) {
         val family = remember(l) { FontFamily(androidx.compose.ui.text.font.Typeface(l.face)) }
