@@ -34,7 +34,8 @@ a chapter together; the commentaries on the Sunan pass over narrations they have
    repeats of a hadith he explains.
 7. `nopair.py`: pairs read by eye and refused (about 900 of the weakest pairs were read), with the commentary shown instead.
 8. `tail.py`: a last look at what is left, for the same Companion and the same man telling it from him. All 696 links it gave were
-   read by eye and 15 refused.
+   read by eye and 15 refused. Where the same words
+   come from another Companion (`OTHER` in `nopair.py`, read by eye) the app says so.
 9. `links.py` again and `pack6.py`: the tables.
 
 `reviewed_*.txt` and `muslim_ch.py` hold what was read and settled by eye, `sample.py` and `sample2.py` print random links with

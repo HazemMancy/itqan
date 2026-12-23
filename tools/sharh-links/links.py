@@ -77,6 +77,8 @@ def rows():
             elif z>=900000: continue
             else: continue
             T[h]=[('text' if k=='text' else 'same',s_,e,z if k in('own','bab','part') else v)]
+    from nopair import OTHER
+    for h in OTHER: T[h]=[('text' if k=='same' and s_!='rabbani' else k,s_,e,v) for i,(k,s_,e,v) in enumerate(T[h])]
     for h,r in T.items():
         seen=set(); T[h]=[x for x in r if not((x[1],x[2]) in seen or seen.add((x[1],x[2])))]
     return T
