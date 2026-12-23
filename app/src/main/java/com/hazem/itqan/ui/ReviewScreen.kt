@@ -44,7 +44,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 
 @Composable
-fun ReviewScreen(quran: Quran, store: Store, progress: Progress, onRecite: (Passage) -> Unit) {
+fun ReviewScreen(quran: Quran, store: Store, progress: Progress, onRecite: (Passage) -> Unit, onGoal: () -> Unit) {
     val today = Store.today()
     // Portions rated on this screen stay visible, showing when they come back.
     val rated = remember { mutableStateMapOf<String, Passage>() }
@@ -60,6 +60,7 @@ fun ReviewScreen(quran: Quran, store: Store, progress: Progress, onRecite: (Pass
             Text(stringResource(R.string.review_title), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.review_subtitle), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
         }
+        LinkCard(ItqanIcons.Flag, stringResource(R.string.revision_goal), stringResource(R.string.revision_goal_sub), onClick = onGoal)
         WeekStrip(progress, today, due.size)
 
         if (total == 0) {
@@ -69,7 +70,7 @@ fun ReviewScreen(quran: Quran, store: Store, progress: Progress, onRecite: (Pass
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.review_due), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(stringResource(R.string.review_done_count, num(ratedStates.size), num(total)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Text(if (ratedStates.isEmpty()) portionsOf(0, total) else stringResource(R.string.review_done_count, num(ratedStates.size), num(total)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
             LinearProgressIndicator(
                 progress = { if (total == 0) 0f else ratedStates.size.toFloat() / total },

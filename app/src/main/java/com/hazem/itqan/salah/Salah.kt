@@ -119,8 +119,13 @@ object Salah {
         p.highLatitudeRule = HighLatitudeRule.TWILIGHT_ANGLE
         if (method == PrayerMethod.UMM_AL_QURA && ramadan) p.ishaInterval = 120
         val t = PrayerTimes(Coordinates(lat, lon), DateComponents(date.year, date.monthValue, date.dayOfMonth), p)
+        // Adhan rounds each time to its minute but keeps the milliseconds of the moment it was worked out (its calendar
+        // starts from "now" and never clears them), so two workings-out of the same prayer differed by a few milliseconds
+        // and never compared equal. That kept the adhan from being set as an alarm clock while the counter showed (the
+        // check that the alarm was the counter turning round failed), so a battery saver could delay it. Cut to the
+        // second, every working-out of a prayer's time is the same instant (1.12.1).
         val list = listOf(t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha).mapIndexed { i, d ->
-            d.toInstant().plusSeconds(60L * (adjust.getOrNull(i) ?: 0))
+            d.toInstant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusSeconds(60L * (adjust.getOrNull(i) ?: 0))
         }
         return DayTimes(date, list)
     }

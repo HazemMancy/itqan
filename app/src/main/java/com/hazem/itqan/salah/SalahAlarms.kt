@@ -97,6 +97,7 @@ object SalahAlarms {
             },
         )
         PrayerCounter.createChannel(context)
+        WirdAlarms.createChannel(context)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ADHKAR, context.getString(R.string.channel_adhkar), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.channel_adhkar_desc)
@@ -124,15 +125,18 @@ object SalahAlarms {
 
     /** Sets the one alarm for the next event, or none when nothing is due. Call after any change to the settings. */
     fun schedule(context: Context): SalahEvent? {
-        val s = Store.get(context).current.settings.salah
+        val data = Store.get(context).current
+        val s = data.settings.salah
         val now = Instant.now()
         val handled = handledUntil(context, now)
         val from = if (handled.isAfter(now)) handled else now
-        val first = Events.upcoming(s, from, SalahWidget.has(context), ramadan = isRamadan).firstOrNull()
+        val first = Events.upcoming(s, from, SalahWidget.has(context), ramadan = isRamadan, awrad = data.awrad).firstOrNull()
         // The counter's own moments (start, the adhan, end) are never skipped, even when a reminder up to a minute before
         // one of them already counted that minute as shown.
         val counter = Events.upcoming(s, now, widget = false, ramadan = isRamadan).firstOrNull { it.kind == EventKind.COUNTER }
-        val next = listOfNotNull(first, counter).minByOrNull { it.at }
+        // A wird or a task the reader put off ("Later").
+        val later = WirdAlarms.nextLater(context, now)?.let { SalahEvent(it, EventKind.TASK) }
+        val next = listOfNotNull(first, counter, later).minByOrNull { it.at }
         PrayerCounter.refresh(context, now)
         val am = context.getSystemService(AlarmManager::class.java)
         val pi = pending(context)
@@ -141,17 +145,42 @@ object SalahAlarms {
             return null
         }
         val at = next.at.toEpochMilli()
-        // While the counter counts down, the alarm at the adhan is set as an alarm clock: Android rings those at the exact
-        // second even when the phone sleeps or saves battery, so the counter turns green at the adhan and not late.
-        val shown = Events.counterNow(s, now, isRamadan)
-        val turnRound = shown != null && !shown.third && shown.second == next.at
+        // A prayer's own time (its adhan, or its counter turning round) is set as an alarm clock: Android rings those at
+        // the exact second even when the phone sleeps, saves battery or has used up its quota of exact alarms, and makers'
+        // battery managers (Xiaomi's above all) hold them back far less than other alarms. Since 1.12.1 for every prayer;
+        // before, only while the counter was showing, so with the counter off or not yet shown the adhan was an ordinary
+        // exact alarm that a battery saver could delay by minutes.
+        val prayerTime = Events.upcoming(s, now, widget = false, ramadan = isRamadan)
+            .any { it.at == next.at && (it.kind == EventKind.PRAYER || it.kind == EventKind.SUNRISE || (it.kind == EventKind.COUNTER && isPrayerInstant(s, it))) }
         when {
-            turnRound && canExact(context) ->
+            prayerTime && canExact(context) ->
                 am.setAlarmClock(AlarmManager.AlarmClockInfo(at, openIntent(context, "salah", 134)), pi)
             canExact(context) -> am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
             else -> am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
         }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong("setFor", at).putBoolean("setForPrayer", prayerTime).apply()
         return next
+    }
+
+    /** True when the counter event [e] is the prayer's own time (the counter turning round), not its start or end. */
+    private fun isPrayerInstant(s: com.hazem.itqan.data.SalahSettings, e: SalahEvent): Boolean {
+        val c = Events.counterNow(s, e.at, isRamadan) ?: return false
+        return c.third && c.second == e.at
+    }
+
+    /**
+     * How late the last alarm at a prayer's time rang, in seconds, and when; noted when it was a minute or more late, so
+     * Itqan can offer the reader the steps that keep the adhan on time ([AdhanReliability]). Null when none was late.
+     */
+    fun lastLate(context: Context): Pair<Long, Long>? {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val by = p.getLong("lateBy", 0)
+        return if (by > 0) by to p.getLong("lateAt", 0) else null
+    }
+
+    fun clearLate(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("lateBy").remove("lateAt").apply()
     }
 
     /** Up to when reminders were shown; forgotten if the clock was set back since, so none is skipped. */
@@ -163,14 +192,29 @@ object SalahAlarms {
     /** The alarm rang: show what's due now (not anything more than 15 minutes late), refresh the widget, set the next. */
     fun fire(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val s = Store.get(context).current.settings.salah
+        val data = Store.get(context).current
+        val s = data.settings.salah
         val now = Instant.now()
         val handled = handledUntil(context, now)
         val start = maxOf(handled, now.minusSeconds(15 * 60))
         val until = now.plusSeconds(60)
-        val due = Events.upcoming(s, start, widget = false, ramadan = isRamadan).filter { !it.at.isAfter(until) }
+        val due = Events.upcoming(s, start, widget = false, ramadan = isRamadan, awrad = data.awrad).filter { !it.at.isAfter(until) }
         prefs.edit().putLong("handledUntil", until.toEpochMilli()).apply()
+        // An alarm at a prayer's time that rang a minute or more late: noted for the reliability steps.
+        val setFor = prefs.getLong("setFor", 0)
+        if (prefs.getBoolean("setForPrayer", false) && setFor > 0 && now.toEpochMilli() - setFor >= 60_000L && now.toEpochMilli() - setFor < 6 * 3_600_000L) {
+            prefs.edit().putLong("lateBy", (now.toEpochMilli() - setFor) / 1000).putLong("lateAt", setFor).apply()
+            if (com.hazem.itqan.BuildConfig.DEBUG) android.util.Log.i("ItqanAlarm", "late by ${(now.toEpochMilli() - setFor) / 1000} s")
+        }
+        if (com.hazem.itqan.BuildConfig.DEBUG) android.util.Log.i("ItqanAlarm", "fired ${now.toEpochMilli() - setFor} ms after its time")
+        // A wird or a task isn't tied to its minute as a prayer is: one held back by a battery saver still shows, up to
+        // three hours late (not once it is done).
+        val awrad = Events.upcoming(s, maxOf(handled, now.minusSeconds(3 * 3600)), widget = false, ramadan = isRamadan, awrad = data.awrad)
+            .filter { !it.at.isAfter(until) && (it.kind == EventKind.TASK || WirdAlarms.kindOf(it.kind) != null) }
         due.filter { it.kind != EventKind.COUNTER }.distinctBy { it.kind to it.prayer }.forEach { notify(context, it) }
+        // While the adhan may be playing, a wird's reminder comes without a sound of its own.
+        val adhan = Events.upcoming(s, now.minusSeconds(5 * 60), widget = false, ramadan = isRamadan).any { it.kind == EventKind.PRAYER && !it.at.isAfter(until) }
+        WirdAlarms.fire(context, awrad, now, until, quiet = adhan)
         SalahWidget.update(context)
         schedule(context)
     }
@@ -224,7 +268,7 @@ object SalahAlarms {
                 CHANNEL_ADHKAR, 124, context.getString(R.string.notif_wird_title),
                 SalahWidget.wird(context)?.let { context.getString(R.string.notif_wird_text, it) } ?: context.getString(R.string.notif_wird_text_plain), "wird",
             )
-            EventKind.REFRESH -> return
+            EventKind.REFRESH, EventKind.READING, EventKind.REVISION, EventKind.HIFZ, EventKind.TASK -> return
         }
         val n = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
@@ -376,6 +420,10 @@ class SalahAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == PrayerCounter.ACTION_DISMISSED || intent.action == PrayerCounter.ACTION_HIDE) {
             runCatching { PrayerCounter.refresh(context.applicationContext, quiet = true) }.onFailure { CrashLog.note(context, it) }
+            return
+        }
+        if (intent.action == WirdAlarms.ACTION_LATER || intent.action == WirdAlarms.ACTION_DONE) {
+            runCatching { WirdAlarms.onAction(context.applicationContext, intent) }.onFailure { CrashLog.note(context, it) }
             return
         }
         if (intent.action != SalahAlarms.ACTION_FIRE) return

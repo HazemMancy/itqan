@@ -187,6 +187,9 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
         } else Mushaf.ayahsOn(quran, page)
     }
     val first = pageAyahs.first()
+    // With a reading goal, a page read counts by itself; not while the search, a tafsir or a dialog is in front.
+    val inView = remember(page, twoPages) { if (twoPages) ((page - 1) / 2 * 2 + 1).let { listOf(it, it + 1) } else listOf(page) }
+    ReadingTimer(quran, store, inView, active = !searching && !tafsirMode && held == null && !goTo && tapped == null)
 
     fun listenPage() {
         playAyahs(context, quran, store, pageAyahs.map { AyahRef(it.surah, it.number) })
@@ -269,6 +272,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
 
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (wide) 2.dp else 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ListenBar(quran, store, showSurah = true)
+            if (!tafsirMode && config.screenHeightDp >= 500) WirdStrip(store, inView)
             // In landscape these two are icons in the top row.
             if (!wide && !tafsirMode) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionChip(ItqanIcons.Headphones, stringResource(R.string.mushaf_listen_page), Modifier.weight(1f), ::listenPage)

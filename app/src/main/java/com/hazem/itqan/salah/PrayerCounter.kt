@@ -150,7 +150,10 @@ object PrayerCounter {
             // Its own group, so Android never folds it into the bundle it makes of an app's other notifications.
             .setGroup(GROUP)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setTimeoutAfter((end.toEpochMilli() - now.toEpochMilli()).coerceAtLeast(1_000L))
+            // Before the adhan, the counter ends at the adhan itself: Android takes it away then, on its own clock, and
+            // sends the delete intent, which posts it again turned round. So even when a phone's battery manager holds
+            // back Itqan's alarm at the adhan, the counter never goes on saying "left until the adhan" after it (1.12.1).
+            .setTimeoutAfter(((if (up) end else at).toEpochMilli() - now.toEpochMilli()).coerceAtLeast(1_000L))
             .addAction(0, context.getString(R.string.counter_open), SalahAlarms.openIntent(context, "salah", 132))
             // Swiped away or cleared before its time is over: posted again (no Hide button from 1.10.0).
             .setDeleteIntent(dismissedIntent(context))

@@ -24,6 +24,23 @@ class WidgetGalleryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val night = intent.getBooleanExtra("night", false)
+        // "wx": a sample weather reading (WMO code), "wxAgeMin" its age and "wxTemp" its temperature, so the check can
+        // photograph the weather without the network; -1 shows the widget with no reading.
+        val wx = intent.getIntExtra("wx", Int.MIN_VALUE)
+        if (wx != Int.MIN_VALUE) {
+            val s = com.hazem.itqan.data.Store.get(this).current.settings.salah
+            if (wx < 0 || s.lat == null || s.lon == null) {
+                getSharedPreferences("salah_widget", MODE_PRIVATE).edit().remove("wAt").commit()
+            } else {
+                Weather.save(
+                    this,
+                    Weather.Reading(
+                        intent.getIntExtra("wxTemp", 21).toDouble(), wx, intent.getBooleanExtra("wxDay", true),
+                        System.currentTimeMillis() - intent.getIntExtra("wxAgeMin", 5) * 60_000L, Weather.round(s.lat), Weather.round(s.lon),
+                    ),
+                )
+            }
+        }
         val conf = Configuration(resources.configuration).apply {
             uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
                 if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO

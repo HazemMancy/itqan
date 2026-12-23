@@ -92,7 +92,7 @@ private const val FACEBOOK = "https://www.facebook.com/share/1d8VQej3cJ/"
 private const val REPO_URL = "https://github.com/HazemMancy/itqan"
 
 @Composable
-fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit, onLatency: () -> Unit = {}, onDownloads: () -> Unit = {}) {
+fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit, onLatency: () -> Unit = {}, onDownloads: () -> Unit = {}, onReminders: () -> Unit = {}) {
     val context = LocalContext.current
     val s = data.settings
     val arabic = isArabic()
@@ -203,8 +203,9 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 }
             }
 
-            // Reminder
-            ItqanCard(padding = 16.dp) {
+            // The reminders of the awrad, all in one place. The older daily reminder shows only where it is still on.
+            LinkCard(ItqanIcons.Bell, stringResource(R.string.reminders_title), stringResource(R.string.reminders_settings_sub), onClick = onReminders)
+            if (s.reminderOn) ItqanCard(padding = 16.dp) {
                 val time = LocalTime.of(s.reminderHour, s.reminderMinute)
                 val timeText = localDigits(
                     time.format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a")),
@@ -905,6 +906,8 @@ private fun BackupCard(store: Store) {
             confirmButton = {
                 TextButton(onClick = {
                     store.replaceAll(d)
+                    // The reminders follow the settings and goals just brought back.
+                    changeAwrad(context, store) { it }
                     com.hazem.itqan.hadith.HadithPrefs.import(context, pendingHadith)
                     // A file from before 1.9.8 has no dhikr part: the counts on this phone then stay as they are.
                     val dhikr = pendingDhikr

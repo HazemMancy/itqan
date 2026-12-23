@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,31 +40,44 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hazem.itqan.R
+import com.hazem.itqan.data.AppData
+import com.hazem.itqan.data.Awrad
+import com.hazem.itqan.data.GoalPlan
 import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Plan
 import com.hazem.itqan.data.Progress
 import com.hazem.itqan.data.Quran
+import com.hazem.itqan.data.Reading
+import com.hazem.itqan.data.Revision
 import com.hazem.itqan.data.Stage
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.Task
+import com.hazem.itqan.data.WirdKind
 import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.mushaf.MushafFonts
 import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.recite.ReciteMode
 import com.hazem.itqan.recite.ReciteViewModel
+import com.hazem.itqan.salah.WirdAlarms
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.update.Updater
 import com.hazem.itqan.widget.SalahWidget
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** In the bar's order (right to left in Arabic): Quran, Hadith, Home in the middle (where the app opens), Prayer, Adhkar. */
 enum class Tab(val label: Int) { QURAN(R.string.tab_quran), HADITH(R.string.tab_hadith), HOME(R.string.tab_home), SALAH(R.string.tab_salah), ADHKAR(R.string.tab_adhkar) }
 
-enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, DOWNLOADS, MUSHAF, MISTAKES, ADHKAR, TASBIH, DHIKR_STATS, QIBLA, SALAH_SETTINGS, CITY, RECITE, MUTUN }
+enum class Overlay { NONE, SETTINGS, ABOUT, LATENCY, DOWNLOADS, MUSHAF, MISTAKES, ADHKAR, TASBIH, DHIKR_STATS, QIBLA, SALAH_SETTINGS, CITY, RECITE, MUTUN, AWRAD, READING_GOAL, REVISION, REMINDERS, TASKS, TASK_EDIT }
+
+/** The pages of the awrad and the to-do list: what is opened from one of them comes back to it. */
+private val AWRAD_PAGES = setOf(Overlay.AWRAD, Overlay.READING_GOAL, Overlay.REVISION, Overlay.REMINDERS, Overlay.TASKS, Overlay.TASK_EDIT)
 
 /**
- * What a tapped notification or the widget asked to open ("salah", "adhkar:<chapter>", "tasbih", "wird"). MainActivity
+ * What a tapped notification or the widget asked to open ("salah", "adhkar:<chapter>", "tasbih", "wird",
+ * "mushaf", "awrad", "revision", "tasks", "task:<id>"). MainActivity
  * sets it; ItqanRoot opens it and clears it.
  */
 object PendingOpen {
@@ -93,6 +107,13 @@ fun ItqanRoot() {
     var cityBack by rememberSaveable { mutableStateOf(Overlay.SALAH_SETTINGS) }
     // Where the dhikr statistics go back to: the tasbih, or the Adhkar tab.
     var statsBack by rememberSaveable { mutableStateOf(Overlay.NONE) }
+    // Where a page of the awrad goes back to, and where a screen opened from one of them does.
+    var pageBack by rememberSaveable { mutableStateOf(Overlay.NONE) }
+    var contentBack by rememberSaveable { mutableStateOf(Overlay.NONE) }
+    LaunchedEffect(overlay) { if (overlay == Overlay.NONE || overlay in AWRAD_PAGES) contentBack = Overlay.NONE }
+    var editTask by rememberSaveable { mutableStateOf<String?>(null) }
+    var hifzGoal by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val reciteVm: ReciteViewModel = viewModel()
 
     // A quiet update check each time the app opens, and when it comes back to the front after a few hours. A new
@@ -142,12 +163,17 @@ fun ItqanRoot() {
     val plan = remember(q) { Plan.build(q) }
     val progress = remember(q, plan, data) { Progress(q, plan, data) }
 
+    val today = rememberToday().toEpochDay()
+    DayPlan(store, data, progress, today)
+
     // Today's wird as the Today screen shows it, kept for the home screen widget and the reminder after Fajr.
     val wirdPortion = remember(progress, data.goalToday) {
         data.goalToday.mapNotNull(Passage::parse).map { progress.state(it) }.firstOrNull { it.stage != Stage.REVIEW } ?: progress.currentWird
     }
     val wirdText = wirdPortion?.passage?.let { stringResource(R.string.surah_name, passageTitle(q, it)) + " · " + passageRange(it) }
     LaunchedEffect(wirdText) { withContext(Dispatchers.Default) { SalahWidget.saveWird(context, wirdText) } }
+
+    val weak = remember(progress) { progress.weakAyahs.map { it.first } }
 
     val pendingOpen by PendingOpen.target.collectAsStateWithLifecycle()
 
@@ -156,10 +182,86 @@ fun ItqanRoot() {
             reviewing = false
             reviewQueue = emptyList()
         }
+        if (overlay in AWRAD_PAGES) contentBack = overlay
         passageId = p.id
         reciteMode = if (hide) ReciteMode.HIDE else ReciteMode.SHOW
         overlay = Overlay.RECITE
     }
+
+    /** Opens one of the awrad pages, coming back to the one it was opened from. */
+    fun openPage(o: Overlay) {
+        pageBack = if (overlay == Overlay.AWRAD || overlay == Overlay.TASKS || overlay == Overlay.SETTINGS) overlay else Overlay.NONE
+        overlay = o
+    }
+
+    fun openContent(o: Overlay) {
+        if (overlay in AWRAD_PAGES) contentBack = overlay
+        overlay = o
+    }
+
+    /** The Mushaf at the page the reading wird goes on from. */
+    fun openReading() {
+        val g = store.current.awrad.reading
+        if (g != null) {
+            val t = Reading.today(g, store.current.awrad.pages, today)
+            if (!t.done) store.updateSettings { it.copy(lastMushafPage = t.next) }
+        }
+        openContent(Overlay.MUSHAF)
+    }
+
+    fun openHifz() {
+        wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; quranPane = QuranPane.MEMORIZE; tab = Tab.QURAN }
+    }
+
+    fun openWird(k: WirdKind) = when (k) {
+        WirdKind.READING -> if (data.awrad.reading == null) openPage(Overlay.READING_GOAL) else openReading()
+        WirdKind.REVISION -> openPage(Overlay.REVISION)
+        WirdKind.HIFZ -> openHifz()
+    }
+
+    fun openLink(link: String) {
+        when {
+            link == "mushaf" -> openReading()
+            link == "wird" -> openHifz()
+            link == "revision" -> openPage(Overlay.REVISION)
+            link == "mistakes" -> openContent(Overlay.MISTAKES)
+            link.startsWith("adhkar:") -> { adhkarId = link.removePrefix("adhkar:"); openContent(Overlay.ADHKAR) }
+            link == "tasbih" -> openContent(Overlay.TASBIH)
+            link == "mutun" -> { mutunBook = com.hazem.itqan.mutun.Mutun.Book.SHATIBIYYA; openContent(Overlay.MUTUN) }
+            link == "qibla" -> openContent(Overlay.QIBLA)
+            link == "hadith" -> { overlay = Overlay.NONE; tab = Tab.HADITH }
+            link == "salah" -> { overlay = Overlay.NONE; tab = Tab.SALAH }
+        }
+    }
+
+    /** A task leads to its place in the app; one of the reader's own with no place opens to be read or changed. */
+    fun openTask(t: Task) {
+        when (t.id) {
+            Task.READING -> openWird(WirdKind.READING)
+            Task.REVISION -> openWird(WirdKind.REVISION)
+            Task.HIFZ -> openWird(WirdKind.HIFZ)
+            Task.MORNING -> openLink("adhkar:" + com.hazem.itqan.adhkar.Adhkar.MORNING)
+            Task.EVENING -> openLink("adhkar:" + com.hazem.itqan.adhkar.Adhkar.EVENING)
+            Task.SLEEP -> openLink("adhkar:" + com.hazem.itqan.adhkar.Adhkar.SLEEP)
+            Task.WEAK -> openLink("mistakes")
+            Task.HADITH -> scope.launch {
+                val id = withContext(Dispatchers.IO) {
+                    runCatching {
+                        com.hazem.itqan.hadith.HadithData.refresh(context)
+                        if (com.hazem.itqan.hadith.HadithData.state.value == com.hazem.itqan.hadith.HadithData.State.Ready) com.hazem.itqan.data.Daily.hadithId(context, today) else null
+                    }.getOrNull()
+                }
+                if (id != null) {
+                    HadithOpen.hadith.value = id
+                    markDone(context, store, Task.HADITH, today)
+                }
+                openLink("hadith")
+            }
+            else -> if (t.link.isNotBlank()) openLink(t.link) else { editTask = t.id; openPage(Overlay.TASK_EDIT) }
+        }
+    }
+
+    fun setGoal(id: String) = openPage(if (id == Task.READING) Overlay.READING_GOAL else Overlay.REVISION)
 
     // A search the notification-style intent asked the Mushaf to open with (used by the UI check).
     var mushafSearch by rememberSaveable { mutableStateOf<String?>(null) }
@@ -179,6 +281,11 @@ fun ItqanRoot() {
                 overlay = Overlay.TASBIH
             }
             open == "wird" -> wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; tab = Tab.HOME }
+            open == "mushaf" -> openReading()
+            open == "awrad" -> overlay = Overlay.AWRAD
+            open == "revision" -> { pageBack = Overlay.NONE; overlay = Overlay.REVISION }
+            open == "tasks" -> overlay = Overlay.TASKS
+            open.startsWith("task:") -> store.current.awrad.tasks.firstOrNull { it.id == open.removePrefix("task:") }?.let { openTask(it) } ?: run { overlay = Overlay.TASKS }
             open.startsWith("adhkar:") -> { adhkarId = open.removePrefix("adhkar:"); tab = Tab.ADHKAR; overlay = Overlay.ADHKAR }
             open.startsWith("quran-search:") -> {
                 mushafSearch = android.net.Uri.decode(open.removePrefix("quran-search:"))
@@ -207,10 +314,11 @@ fun ItqanRoot() {
     BackHandler(enabled = overlay != Overlay.NONE || tab != Tab.HOME) {
         when (overlay) {
             Overlay.ABOUT, Overlay.LATENCY, Overlay.DOWNLOADS -> overlay = Overlay.SETTINGS
-            Overlay.SETTINGS, Overlay.MUSHAF, Overlay.MISTAKES,
-            Overlay.ADHKAR, Overlay.TASBIH, Overlay.QIBLA, Overlay.SALAH_SETTINGS, Overlay.MUTUN -> overlay = Overlay.NONE
+            Overlay.SETTINGS, Overlay.SALAH_SETTINGS, Overlay.AWRAD, Overlay.TASKS -> overlay = Overlay.NONE
+            Overlay.MUSHAF, Overlay.MISTAKES, Overlay.ADHKAR, Overlay.TASBIH, Overlay.QIBLA, Overlay.MUTUN -> overlay = contentBack
+            Overlay.READING_GOAL, Overlay.REVISION, Overlay.REMINDERS, Overlay.TASK_EDIT -> overlay = pageBack
             Overlay.RECITE -> {
-                overlay = Overlay.NONE
+                overlay = contentBack
                 reviewing = false
                 reviewQueue = emptyList()
             }
@@ -223,7 +331,7 @@ fun ItqanRoot() {
     when (overlay) {
         Overlay.SETTINGS -> {
             SafeArea {
-                SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT }, onLatency = { overlay = Overlay.LATENCY }, onDownloads = { overlay = Overlay.DOWNLOADS })
+                SettingsScreen(q, store, data, onBack = { overlay = Overlay.NONE }, onAbout = { overlay = Overlay.ABOUT }, onLatency = { overlay = Overlay.LATENCY }, onDownloads = { overlay = Overlay.DOWNLOADS }, onReminders = { openPage(Overlay.REMINDERS) })
             }
             return
         }
@@ -248,14 +356,14 @@ fun ItqanRoot() {
         Overlay.MUSHAF -> {
             SafeArea {
                 androidx.compose.runtime.key(mushafSearchTurn) {
-                    MushafHost(q, store, onBack = { overlay = Overlay.NONE; mushafSearch = null }, onRecite = { mushafSearch = null; openRecite(it, false) }, search = mushafSearch)
+                    MushafHost(q, store, onBack = { overlay = contentBack; mushafSearch = null }, onRecite = { mushafSearch = null; openRecite(it, false) }, search = mushafSearch)
                 }
             }
             return
         }
         Overlay.MISTAKES -> {
             SafeArea {
-                MistakesScreen(q, store, progress, onBack = { overlay = Overlay.NONE }, onReview = { list ->
+                MistakesScreen(q, store, progress, onBack = { overlay = contentBack }, onReview = { list ->
                     if (list.isNotEmpty()) {
                         openRecite(list.first(), true, review = true)
                         reviewQueue = list.drop(1).map { it.id }
@@ -266,11 +374,17 @@ fun ItqanRoot() {
             return
         }
         Overlay.ADHKAR -> {
-            SafeArea { AdhkarScreen(adhkarId, onBack = { overlay = Overlay.NONE }) }
+            SafeArea { AdhkarScreen(adhkarId, onBack = { overlay = contentBack }, onAllSaid = {
+                when (adhkarId) {
+                    com.hazem.itqan.adhkar.Adhkar.MORNING -> markDone(context, store, Task.MORNING, today)
+                    com.hazem.itqan.adhkar.Adhkar.EVENING -> markDone(context, store, Task.EVENING, today)
+                    com.hazem.itqan.adhkar.Adhkar.SLEEP -> markDone(context, store, Task.SLEEP, today)
+                }
+            }) }
             return
         }
         Overlay.TASBIH -> {
-            SafeArea { TasbihScreen(onBack = { overlay = Overlay.NONE }, onStats = { statsBack = Overlay.TASBIH; overlay = Overlay.DHIKR_STATS }) }
+            SafeArea { TasbihScreen(onBack = { overlay = contentBack }, onStats = { statsBack = Overlay.TASBIH; overlay = Overlay.DHIKR_STATS }) }
             return
         }
         Overlay.DHIKR_STATS -> {
@@ -278,7 +392,7 @@ fun ItqanRoot() {
             return
         }
         Overlay.QIBLA -> {
-            SafeArea { QiblaScreen(store, onBack = { overlay = Overlay.NONE }, onSetPlace = { cityBack = Overlay.QIBLA; overlay = Overlay.SALAH_SETTINGS }) }
+            SafeArea { QiblaScreen(store, onBack = { overlay = contentBack }, onSetPlace = { cityBack = Overlay.QIBLA; overlay = Overlay.SALAH_SETTINGS }) }
             return
         }
         Overlay.SALAH_SETTINGS -> {
@@ -315,7 +429,7 @@ fun ItqanRoot() {
                         reviewQueue = emptyList()
                     }) else null,
                     onBack = {
-                        overlay = Overlay.NONE
+                        overlay = contentBack
                         reviewing = false
                         reviewQueue = emptyList()
                     },
@@ -324,7 +438,43 @@ fun ItqanRoot() {
             return
         }
         Overlay.MUTUN -> {
-            SafeArea { MutunScreen(onBack = { overlay = Overlay.NONE }, startBook = mutunBook) }
+            SafeArea { MutunScreen(onBack = { overlay = contentBack }, startBook = mutunBook) }
+            return
+        }
+        Overlay.AWRAD -> {
+            SafeArea {
+                AwradScreen(
+                    q, store, wirdPortion, onBack = { overlay = Overlay.NONE }, onRead = ::openReading,
+                    onReadingGoal = { openPage(Overlay.READING_GOAL) }, onRevision = { openPage(Overlay.REVISION) },
+                    onHifz = ::openHifz, onHifzGoal = { hifzGoal = true }, onReminders = { openPage(Overlay.REMINDERS) },
+                )
+            }
+            if (hifzGoal) GoalDialog(data.settings.goal, onDismiss = { hifzGoal = false }) { g -> hifzGoal = false; saveHifzGoal(store, g) }
+            return
+        }
+        Overlay.READING_GOAL -> {
+            SafeArea { ReadingGoalScreen(q, store, onBack = { overlay = pageBack }) }
+            return
+        }
+        Overlay.REVISION -> {
+            SafeArea { RevisionScreen(q, store, plan, progress, onBack = { overlay = pageBack }, onRecite = { openRecite(it, true) }) }
+            return
+        }
+        Overlay.REMINDERS -> {
+            SafeArea { RemindersScreen(store, onBack = { overlay = pageBack }) }
+            return
+        }
+        Overlay.TASKS -> {
+            SafeArea {
+                TasksScreen(
+                    q, store, wirdPortion, weak, onBack = { overlay = Overlay.NONE }, onOpen = ::openTask, onSetGoal = ::setGoal,
+                    onEdit = { id -> editTask = id; openPage(Overlay.TASK_EDIT) },
+                )
+            }
+            return
+        }
+        Overlay.TASK_EDIT -> {
+            SafeArea { TaskEditScreen(store, editTask, onBack = { overlay = pageBack }) }
             return
         }
         Overlay.NONE -> {}
@@ -333,7 +483,7 @@ fun ItqanRoot() {
     val screens: @Composable () -> Unit = {
         when (tab) {
             Tab.HOME -> HomeScreen(
-                q, store, wirdPortion,
+                q, store, wirdPortion, weak,
                 HomeNav(
                     settings = { overlay = Overlay.SETTINGS },
                     prayer = { tab = Tab.SALAH },
@@ -342,12 +492,16 @@ fun ItqanRoot() {
                         val p = passageId?.let(Passage::parse) ?: progress.currentWird?.passage ?: plan.first()
                         openRecite(p, false)
                     },
-                    wird = { wirdPortion?.let { openRecite(it.passage, false) } ?: run { quranPane = QuranPane.MEMORIZE; tab = Tab.QURAN } },
+                    awrad = { overlay = Overlay.AWRAD },
+                    openWird = { openWird(it) },
+                    tasks = { overlay = Overlay.TASKS },
+                    openTask = { openTask(it) },
+                    setGoal = { setGoal(it) },
                     mutun = { mutunBook = com.hazem.itqan.mutun.Mutun.Book.SHATIBIYYA; overlay = Overlay.MUTUN },
                     qibla = { overlay = Overlay.QIBLA },
                     tasbih = { overlay = Overlay.TASBIH },
                     adhkar = { adhkarId = it; overlay = Overlay.ADHKAR },
-                    hadith = { id -> if (id != null) HadithOpen.hadith.value = id; tab = Tab.HADITH },
+                    hadith = { id -> if (id != null) { HadithOpen.hadith.value = id; markDone(context, store, Task.HADITH, today) }; tab = Tab.HADITH },
                 ),
             )
             Tab.QURAN -> QuranTab(
@@ -360,6 +514,8 @@ fun ItqanRoot() {
                 onMistakes = { overlay = Overlay.MISTAKES },
                 onMutun = { mutunBook = it; overlay = Overlay.MUTUN },
                 onSettings = { overlay = Overlay.SETTINGS },
+                onReminders = { openPage(Overlay.REMINDERS) },
+                onAwrad = { openPage(Overlay.REVISION) },
             )
             Tab.SALAH -> SalahScreen(
                 store,
@@ -431,6 +587,54 @@ fun ItqanRoot() {
         },
     ) { inner ->
         Box(Modifier.padding(inner)) { screens() }
+    }
+}
+
+private fun markDone(context: android.content.Context, store: Store, id: String, today: Long) {
+    store.updateAwrad { Awrad.setDone(it, id, today, true) }
+    WirdAlarms.clearTask(context, id)
+}
+
+/**
+ * The day's shares of the memorizing and revision goals, chosen once a day so the lists don't shift while the reader works
+ * through them; and the days each wird was done, for the week's marks. A reminder of what was just done goes away.
+ */
+@Composable
+private fun DayPlan(store: Store, data: AppData, progress: Progress, today: Long) {
+    val context = LocalContext.current
+    val goal = data.settings.goal
+    LaunchedEffect(goal, data.goalDay, today) {
+        if (goal != null && data.goalDay != today) {
+            val left = progress.goalLeft(goal)
+            val daily = GoalPlan.dailyWords(left.sumOf { progress.words(it) }, today, goal.endDay)
+            val ids = GoalPlan.today(left, daily) { progress.words(it) }.map { it.id }
+            store.update { it.copy(goalDay = today, goalToday = ids) }
+        }
+    }
+    val revision = data.awrad.revision
+    LaunchedEffect(revision, data.awrad.revisionDay, today) {
+        if (revision != null && data.awrad.revisionDay != today) {
+            val weak = progress.weakAyahs.map { it.first }
+            val ids = Revision.choose(
+                data.portions.values.filter { it.stage == Stage.REVIEW }, revision, today,
+                weak = { p -> weak.any { (s, a) -> p.contains(s, a) } }, words = { progress.words(it) },
+            ).map { it.id }
+            store.updateAwrad { it.copy(revisionDay = today, revisionToday = ids) }
+        }
+    }
+    LaunchedEffect(today) { store.updateAwrad { Awrad.tidy(it, today) } }
+    val done = WirdKind.entries.filter { Awrad.has(it, data) && Awrad.wirdDone(it, data, today) }
+    LaunchedEffect(done, today) {
+        store.updateAwrad { a ->
+            WirdKind.entries.fold(a) { d, k ->
+                val id = Awrad.taskOf(k)
+                val marked = today in d.done[id].orEmpty()
+                val now = k in done && !(k == WirdKind.REVISION && d.revisionToday.isEmpty())
+                // A page unticked by hand takes the reading's mark back; the others are done by reciting and stay done.
+                if (now == marked || (marked && k != WirdKind.READING)) d else Awrad.setDone(d, id, today, now)
+            }
+        }
+        WirdAlarms.clearDone(context, store.current)
     }
 }
 

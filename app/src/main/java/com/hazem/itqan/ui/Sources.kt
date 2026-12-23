@@ -120,6 +120,13 @@ internal val SOURCES: List<SourceItem> = listOf(
         "https://www.dar-alifta.org",
     ),
     SourceItem(
+        "الطقس في الأداة",
+        "بيانات الطقس من Open-Meteo.com (رخصة CC BY 4.0)، وهي خدمة مجانية بلا مفتاح للتطبيقات التي لا إعلانات فيها ولا اشتراك. يقرؤها التطبيق نحو مرة كل ساعة ما دامت الأداة على الشاشة الرئيسية ومفتاح «الطقس في الأداة» مفعّلًا، ولا يُرسل إليها إلا مكان الصلاة مقرّبًا إلى منزلتين عشريتين (نحو كيلومتر). والطقس بيانات حيّة لا تُحفظ في المستودع.",
+        "Weather in the widget",
+        "Weather data by Open-Meteo.com (CC BY 4.0), a free service with no key for apps with no ads or subscription. The app reads it about once an hour while the widget is on the home screen and \"Weather in the widget\" is on, and sends it only the prayer place rounded to two decimals (about a kilometre). Weather is live data, so it is not kept in the repository.",
+        "https://open-meteo.com",
+    ),
+    SourceItem(
         "الخطوط والمكتبات",
         "خط Amiri Quran وخط IBM Plex Sans Arabic (رخصة SIL Open Font License 1.1)، ومكتبات AndroidX وJetpack Compose وKotlin (رخصة Apache 2.0).",
         "Fonts and libraries",
