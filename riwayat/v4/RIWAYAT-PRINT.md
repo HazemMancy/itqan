@@ -12,7 +12,7 @@ reader decided: follow the print. Version 4 writes those 77 words as printed, an
 
 | Riwaya | Words | Kinds |
 |---|---|---|
-| Qalun | 64 | 61 pause marks (ۖ added or removed), 1 word joined (15:32 مَالَكَ), 1 wasl sign (33:37 وَاَ۬للَّهُ), 1 more pause mark |
+| Qalun | 64 | 62 pause marks (ۖ added or removed), 1 word joined (15:32 مَالَكَ), 1 wasl sign (33:37 وَاَ۬للَّهُ) |
 | Warsh | 6 | 5 pause marks, 1 wasl sign (33:37) |
 | al-Duri | 3 | 2 pause marks, 1 hamza form (2:71) |
 | Shu'ba | 2 | 2 words split (36:22 وَمَا لِيَ, 37:17 أَوَ ءَابَآؤُنَا) |
