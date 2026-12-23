@@ -40,7 +40,6 @@
     <string name="reading_from_stopped">من حيث توقفت (صفحة %1$s)</string>
     <string name="reading_from_other">صفحة أخرى</string>
     <string name="reading_plan">نصيبك</string>
-    <string name="reading_about">نحو %1$s كل يوم</string>
     <string name="reading_every_day">%1$s كل يوم</string>
     <string name="khatma_when">متى تختم؟</string>
     <string name="khatma_before_ramadan">قبل رمضان</string>
@@ -127,6 +126,8 @@
     <string name="task_hide_today">إخفاء اليوم فقط</string>
     <string name="task_delete">حذف</string>
     <string name="task_remove">إزالة من القائمة</string>
+    <string name="task_morning">أذكار الصباح</string>
+    <string name="task_evening">أذكار المساء</string>
     <string name="task_sleep">أذكار النوم</string>
     <string name="task_weak">تثبيت مواضع الخطأ</string>
     <string name="link_none">لا شيء</string>
@@ -247,5 +248,13 @@
         <item quantity="few">ثبّت %1$s آيات في سورة %2$s</item>
         <item quantity="many">ثبّت %1$s آية في سورة %2$s</item>
         <item quantity="other">ثبّت %1$s آية في سورة %2$s</item>
+    </plurals>
+    <plurals name="about_pages_a_day">
+        <item quantity="zero">لا صفحات اليوم</item>
+        <item quantity="one">نحو صفحة كل يوم</item>
+        <item quantity="two">نحو صفحتين كل يوم</item>
+        <item quantity="few">نحو %1$s صفحات كل يوم</item>
+        <item quantity="many">نحو %1$s صفحة كل يوم</item>
+        <item quantity="other">نحو %1$s صفحة كل يوم</item>
     </plurals>
 </resources>

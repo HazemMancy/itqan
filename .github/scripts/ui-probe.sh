@@ -64,7 +64,9 @@ walk() { # $1 the pictures' ending
   tap "أورادي" && shot "awrad-$e"; swipe 50 80 50 30; sleep 1; shot "awrad2-$e"
   home
   tap "الكل" && shot "tasks-$e"; swipe 50 80 50 30; sleep 1; shot "tasks2-$e"
-  if tap "مهمة"; then tap "أيام محددة"; tap "بعد صلاة"; adb shell input keyevent KEYCODE_BACK; sleep 1; dump; grep -q "مهمة جديدة" /tmp/ui.xml || { tap "مهمة"; tap "أيام محددة"; tap "بعد صلاة"; }; shot "task-new-$e"; fi
+  if tap "مهمة جديدة"; then
+    tap "اكتب المهمة"; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; tap "أيام محددة"; tap "بعد صلاة"; tap "المغرب"; shot "task-new-$e"
+  fi
   home
   tap "أورادي"; tap "تعديل" && shot "reading-goal-$e"; swipe 50 80 50 30; sleep 1; shot "reading-goal2-$e"
   home
@@ -73,7 +75,7 @@ walk() { # $1 the pictures' ending
   tap "التلاوة" && sleep 3 && shot "mushaf-$e"
   home
   tap "أورادي"; swipe 50 80 50 20; sleep 1; tap "التذكيرات" && shot "reminders-$e"; swipe 50 80 50 30; sleep 1; shot "reminders2-$e"
-  demo remind; adb shell cmd statusbar expand-notifications; sleep 2; shot "notifications-$e"; adb shell cmd statusbar collapse
+  demo remind; adb shell cmd statusbar expand-notifications; sleep 2; shot "notifications-$e"; tap "Expand" && shot "notifications2-$e"; adb shell cmd statusbar collapse
 }
 walk light
 adb shell cmd uimode night yes; sleep 2

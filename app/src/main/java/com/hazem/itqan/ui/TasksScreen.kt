@@ -292,7 +292,7 @@ fun TasksScreen(
         Column(Modifier.fillMaxSize()) {
             PageBar(
                 stringResource(R.string.tasks_title),
-                HijriDate.of(LocalDate.ofEpochDay(today)).format(isArabic()) + if (list.isEmpty()) "" else " · " + stringResource(R.string.tasks_done_of, num(done), num(list.size)),
+                localDigits(HijriDate.of(LocalDate.ofEpochDay(today)).format(isArabic()), isArabic()) + if (list.isEmpty()) "" else " · " + stringResource(R.string.tasks_done_of, num(done), num(list.size)),
                 onBack,
             )
             if (list.isNotEmpty()) Box(Modifier.padding(horizontal = 20.dp)) { Bar(done.toFloat() / list.size) }
@@ -341,7 +341,7 @@ fun TasksScreen(
         ExtendedFloatingActionButton(
             onClick = { onEdit(null) }, modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
             containerColor = Palette.Green, contentColor = Color.White,
-            icon = { Icon(ItqanIcons.Plus, contentDescription = null) }, text = { Text(stringResource(R.string.task_new_short)) },
+            icon = { Icon(ItqanIcons.Plus, contentDescription = stringResource(R.string.task_new)) }, text = { Text(stringResource(R.string.task_new_short)) },
         )
     }
 }
@@ -431,7 +431,7 @@ private fun TaskGroup(
 /** The places in the app a task can open. */
 private val LINKS: List<Pair<String, Int>> = listOf(
     "" to R.string.link_none, "mushaf" to R.string.mushaf, "wird" to R.string.wird_hifz, "revision" to R.string.wird_revision, "mistakes" to R.string.mistakes_title,
-    "adhkar:morning" to R.string.adhkar_morning, "adhkar:evening" to R.string.adhkar_evening, "adhkar:sleep" to R.string.task_sleep,
+    "adhkar:morning" to R.string.task_morning, "adhkar:evening" to R.string.task_evening, "adhkar:sleep" to R.string.task_sleep,
     "tasbih" to R.string.tasbih, "hadith" to R.string.tab_hadith, "mutun" to R.string.home_mutun, "qibla" to R.string.qibla, "salah" to R.string.tab_salah,
 )
 

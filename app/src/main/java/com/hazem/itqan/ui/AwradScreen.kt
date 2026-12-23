@@ -99,7 +99,7 @@ fun AwradScreen(
     val data by store.data.collectAsStateWithLifecycle()
     val today = rememberToday().toEpochDay()
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
-        PageBar(stringResource(R.string.awrad_mine), HijriDate.of(LocalDate.ofEpochDay(today)).format(isArabic()), onBack)
+        PageBar(stringResource(R.string.awrad_mine), localDigits(HijriDate.of(LocalDate.ofEpochDay(today)).format(isArabic()), isArabic()), onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val goal = data.awrad.reading
             val reading = wirdView(WirdKind.READING, quran, data, today, hifz)
@@ -294,7 +294,7 @@ fun ReadingGoalScreen(quran: Quran, store: Store, onBack: () -> Unit) {
             val t = Reading.today(goal, if (keep) data.awrad.pages else emptyMap(), today)
             ItqanCard(background = Palette.GreenTint, padding = 16.dp) {
                 Text(stringResource(R.string.reading_plan), style = MaterialTheme.typography.labelMedium, color = Palette.GreenText)
-                Text(stringResource(if (khatma) R.string.reading_about else R.string.reading_every_day, pluralStringResource(R.plurals.pages, t.target, num(t.target))), style = MaterialTheme.typography.titleLarge)
+                Text(if (khatma) pluralStringResource(R.plurals.about_pages_a_day, t.target, num(t.target)) else stringResource(R.string.reading_every_day, pluralStringResource(R.plurals.pages, t.target, num(t.target))), style = MaterialTheme.typography.titleLarge)
                 if (khatma) {
                     Text(stringResource(R.string.khatma_from_to, dayText(today, true), dayText(end, true)), style = MaterialTheme.typography.bodyMedium)
                     t.expectedEnd?.let { Text(stringResource(R.string.khatma_later, dayText(it)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted) }
@@ -373,7 +373,7 @@ fun RevisionScreen(quran: Quran, store: Store, plan: List<Passage>, progress: Pr
                 if (goal.cycleDays > 0) {
                     val perDay = max(1, (Revision.dailyWords(goal, words).toDouble() / Revision.PAGE_WORDS).roundToInt())
                     ItqanCard(background = Palette.GreenTint, padding = 14.dp) {
-                        Text(stringResource(R.string.reading_about, pluralStringResource(R.plurals.pages, perDay, num(perDay))), style = MaterialTheme.typography.titleMedium)
+                        Text(pluralStringResource(R.plurals.about_pages_a_day, perDay, num(perDay)), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.revision_grows), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                     }
                 }
@@ -498,7 +498,10 @@ internal fun ReminderCard(kind: WirdKind, store: Store, title: String = stringRe
         if (r.on) {
             Spacer(Modifier.height(8.dp))
             DayPicks(r.days) { set(r.copy(days = it)) }
-            if (!open) TextButton(onClick = { open = true }) { Text(stringResource(R.string.reminder_change_time), color = Palette.GreenText) }
+            if (!open) Text(
+                stringResource(R.string.reminder_change_time), style = MaterialTheme.typography.labelLarge, color = Palette.GreenText,
+                modifier = Modifier.padding(top = 4.dp).clickable { open = true }.padding(vertical = 8.dp, horizontal = 4.dp),
+            )
             else {
                 Spacer(Modifier.height(10.dp))
                 PickSection(stringResource(R.string.reminder_when)) {

@@ -185,8 +185,8 @@ object WirdAlarms {
         Task.READING -> R.string.wird_reading
         Task.REVISION -> R.string.wird_revision
         Task.HIFZ -> R.string.wird_hifz
-        Task.MORNING -> R.string.adhkar_morning
-        Task.EVENING -> R.string.adhkar_evening
+        Task.MORNING -> R.string.task_morning
+        Task.EVENING -> R.string.task_evening
         Task.SLEEP -> R.string.task_sleep
         Task.HADITH -> R.string.home_hadith
         Task.WEAK -> R.string.task_weak

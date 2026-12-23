@@ -40,7 +40,6 @@
     <string name="reading_from_stopped">Where I stopped (page %1$s)</string>
     <string name="reading_from_other">Another page</string>
     <string name="reading_plan">Your share</string>
-    <string name="reading_about">About %1$s a day</string>
     <string name="reading_every_day">%1$s a day</string>
     <string name="khatma_when">When to finish?</string>
     <string name="khatma_before_ramadan">Before Ramadan</string>
@@ -127,6 +126,8 @@
     <string name="task_hide_today">Hide for today</string>
     <string name="task_delete">Delete</string>
     <string name="task_remove">Take off the list</string>
+    <string name="task_morning">Morning adhkar</string>
+    <string name="task_evening">Evening adhkar</string>
     <string name="task_sleep">Bedtime adhkar</string>
     <string name="task_weak">Practise your mistakes</string>
     <string name="link_none">Nothing</string>
@@ -191,5 +192,9 @@
     <plurals name="suggest_weak">
         <item quantity="one">Firm up an ayah in %2$s</item>
         <item quantity="other">Firm up %1$s ayahs in %2$s</item>
+    </plurals>
+    <plurals name="about_pages_a_day">
+        <item quantity="one">About %1$s page a day</item>
+        <item quantity="other">About %1$s pages a day</item>
     </plurals>
 </resources>

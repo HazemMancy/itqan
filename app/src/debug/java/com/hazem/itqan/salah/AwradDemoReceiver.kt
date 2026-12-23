@@ -66,7 +66,7 @@ class AwradDemoReceiver : BroadcastReceiver() {
         val revise = Revision.choose(memorized.values.toList(), RevisionGoal(14), today, { x -> weak.any { (s, a) -> x.contains(s, a) } }, { p.words(it) })
         // Today's memorizing is done, and half of the revision.
         goalToday.forEach { memorized[it.id] = Srs.graduate(PortionState(it), today) }
-        revise.take(revise.size / 2).forEach { memorized[it.id] = memorized.getValue(it.id).copy(lastDay = today) }
+        revise.takeLast(revise.size / 2).forEach { memorized[it.id] = memorized.getValue(it.id).copy(lastDay = today) }
 
         val khatma = ReadingGoal(today - 14, today + 46)
         val pages = (0 until 14L).associate { d -> (today - 14 + d) to ((d.toInt() * 10 + 1)..(d.toInt() * 10 + 10)).toSet() }
@@ -98,6 +98,7 @@ class AwradDemoReceiver : BroadcastReceiver() {
 
     private fun remind(context: Context) {
         SalahAlarms.createChannels(context)
+        context.getSharedPreferences("salah_alarm", Context.MODE_PRIVATE).edit().remove("wirdJoined").commit()
         val now = Instant.now()
         val t = Store.get(context).current.awrad.tasks.firstOrNull { it.id == "t2" }
         WirdAlarms.fire(
