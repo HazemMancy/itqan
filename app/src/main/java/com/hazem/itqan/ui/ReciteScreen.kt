@@ -250,19 +250,31 @@ fun ReciteScreen(
                     ),
                     style = if (side) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f),
+                    maxLines = if (side) 2 else Int.MAX_VALUE,
                 )
-                if (!free) {
+                if (!free && !side) {
                     IconButton(onClick = { listen = true }, enabled = !busy) {
                         Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.GreenText)
                     }
                 }
                 if (side) {
-                    FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
-                    NightToggle(data.settings.mushafNight) { on -> store.updateSettings { it.copy(mushafNight = on) } }
                     IconButton(onClick = { panelHidden = true }) {
                         Icon(ItqanIcons.ChevronEnd, contentDescription = stringResource(R.string.recite_hide_panel), tint = Palette.Muted)
                     }
                 } else if (!narrow) ModeSwitch(mode, enabled = !busy, onChange = onMode)
+            }
+            // Beside the pages the column is 280 dp: the tools get their own row, so the title keeps its width (with all
+            // of them in the title row it was squeezed to one letter a line).
+            if (side) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!free) {
+                        IconButton(onClick = { listen = true }, enabled = !busy) {
+                            Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.GreenText)
+                        }
+                    }
+                    FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
+                    NightToggle(data.settings.mushafNight) { on -> store.updateSettings { it.copy(mushafNight = on) } }
+                }
             }
             // The narrow column beside the pages has no room for the switch in the title row.
             if (side || narrow) ModeSwitch(mode, enabled = !busy, onChange = onMode)
