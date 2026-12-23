@@ -272,24 +272,37 @@ def _rms(x):
     return float(np.sqrt(np.mean(np.asarray(x, np.float64) ** 2)) + 1e-9)
 
 
+def _fast(n):
+    """The next length made of small factors: an FFT of an awkward length takes many times longer."""
+    n, best = int(n), 1 << int(n - 1).bit_length()
+    for three in (1, 3, 9, 27):
+        for five in (1, 5, 25, 125):
+            k = three * five
+            while k < n:
+                k *= 2
+            best = min(best, k)
+    return best
+
+
 def _coloured(n, rng, power):
     """Noise with a 1/f^power spectrum: 0 white, 1 pink, 2 brown."""
-    w = rng.standard_normal(n)
+    size = _fast(n)
+    w = rng.standard_normal(size)
     if power == 0:
-        return w
+        return w[:n]
     f = np.fft.rfft(w)
     k = np.arange(len(f), dtype=np.float64)
     k[0] = 1.0
-    return np.fft.irfft(f / k ** (power / 2), n)
+    return np.fft.irfft(f / k ** (power / 2), size)[:n]
 
 
 def _band(x, lo, hi):
     """Keeps lo..hi Hz, with soft edges of 100 Hz."""
-    n = len(x)
-    hz = np.fft.rfftfreq(n, 1 / SR)
+    n, size = len(x), _fast(len(x))
+    hz = np.fft.rfftfreq(size, 1 / SR)
     g = np.clip((hz - (lo - 100)) / 100, 0, 1) * np.clip(((hi + 100) - hz) / 100, 0, 1)
     g = 0.5 - 0.5 * np.cos(np.pi * g)
-    return np.fft.irfft(np.fft.rfft(x) * g, n)
+    return np.fft.irfft(np.fft.rfft(x, size) * g, size)[:n]
 
 
 def _resample(x, n):
@@ -300,22 +313,22 @@ def _resample(x, n):
 
 def _gentle(x, lo, hi, order):
     """A soft band like a real filter (a Butterworth curve of this order at lo and hi Hz), not a brick wall."""
-    n = len(x)
-    hz = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1.0)
+    n, size = len(x), _fast(len(x))
+    hz = np.maximum(np.fft.rfftfreq(size, 1 / SR), 1.0)
     g = 1.0 / np.sqrt(1.0 + (hz / hi) ** (2 * order))
     if lo > 0:
         g = g / np.sqrt(1.0 + (lo / hz) ** (2 * order))
-    return np.fft.irfft(np.fft.rfft(x) * g, n)
+    return np.fft.irfft(np.fft.rfft(x, size) * g, size)[:n]
 
 
 def _mic_eq(x, rng):
     """A microphone's own colour: a smooth gain curve of up to +-6 dB across 60 Hz..8 kHz."""
-    n = len(x)
-    hz = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1.0)
+    n, size = len(x), _fast(len(x))
+    hz = np.maximum(np.fft.rfftfreq(size, 1 / SR), 1.0)
     pts = np.log(np.geomspace(60, 8000, 8))
     db = rng.uniform(-6, 6, len(pts))
     g = 10 ** (np.interp(np.log(hz), pts, db) / 20)
-    return np.fft.irfft(np.fft.rfft(x) * g, n)
+    return np.fft.irfft(np.fft.rfft(x, size) * g, size)[:n]
 
 
 def _agc(x, rng):
@@ -458,7 +471,7 @@ def augment(audio, lp, rng, voices, phone_p=0.35, with_plain=False):
         t = np.arange(int(rt * SR)) / SR
         ir = rng.standard_normal(len(t)) * np.exp(-6.9 * t / rt)
         ir[0] = 1.0 / rng.uniform(0.05, 0.3)
-        m = len(x) + len(ir)
+        m = _fast(len(x) + len(ir))
         wet = np.fft.irfft(np.fft.rfft(x, m) * np.fft.rfft(ir, m), m)[: len(x)]
         x = wet * (level / _rms(wet))
     # Background: noise of one kind, or other voices.
