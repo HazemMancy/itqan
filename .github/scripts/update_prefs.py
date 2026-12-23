@@ -6,7 +6,7 @@ if sys.argv[1] == 'seed':
     t, n, d = load(sys.argv[2]); day = int(time.time() // 86400); s = d['settings']
     s['goal'] = {'juz': 30, 'start': day - 20, 'end': day + 40}
     s.update(reminderOn=True, reminderHour=21, reminderMinute=15, lastMushafPage=583)
-    s['salah'].update(wird=True, wirdMinutes=25)
+    s['salah'].update(wird=True, wirdMinutes=25, sounds=['adhan:fajr-v2', 'vibrate', 'adhan:salawat-v2', 'vibrate', 'adhan:salawat-v2'], countdownBefore=20, adhanWhenSilent=True); s['theme'] = 'DARK'; s['fontScale'] = 1.2
     d['portions'] = [{'id': '78:1-5', 'stage': 'REVIEW', 'solid': [1, 2, 3, 4, 5], 'interval': 6, 'ease': 2.4, 'reps': 3, 'due': day, 'last': day - 6, 'rating': 'EASY'},
                      {'id': '78:6-16', 'stage': 'NEW', 'solid': [6, 7], 'interval': 0, 'ease': 2.3, 'reps': 0, 'due': 0, 'last': day - 1}]
     d['days'] = [day - 6, day - 2, day - 1]; d['recent'] = ['78:6-16', '78:1-5']
