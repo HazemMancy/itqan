@@ -65,8 +65,12 @@ import com.hazem.itqan.hadith.HadithText
 import com.hazem.itqan.hadith.ChainName
 import com.hazem.itqan.hadith.IsnadData
 import com.hazem.itqan.hadith.RijalData
+import com.hazem.itqan.hadith.SharhBook
 import com.hazem.itqan.hadith.SharhData
 import com.hazem.itqan.hadith.SharhFound
+import com.hazem.itqan.hadith.SharhIndex
+import com.hazem.itqan.hadith.SharhKind
+import com.hazem.itqan.hadith.SharhLink
 import com.hazem.itqan.hadith.SimilarHadith
 import com.hazem.itqan.hadith.Takhrij
 import com.hazem.itqan.ui.theme.Mushaf
@@ -194,18 +198,79 @@ internal fun InfoNote(text: String, icon: androidx.compose.ui.graphics.vector.Im
     }
 }
 
-/** The sharh: the commentary's own words on this hadith (or the nearest before), paragraph by paragraph. */
+/**
+ * The sharh: the commentator's own words on this hadith, paragraph by paragraph. Where the commentary on the hadith's book
+ * has no entry of its own on it, the commentaries that [SharhIndex] names, each saying how it goes with this hadith.
+ */
 private fun LazyListScope.sharhItems(h: Hadith, book: HadithBook) {
-    val sharh = SharhData.forBook(book.key)
-    if (sharh == null) {
-        item(key = "nosharh") { Note(stringResource(R.string.sharh_none_for_book)) }
+    item(key = "sharh") { SharhTab(h, book) }
+}
+
+/** What the tab shows: a commentary and, from the index, which entry of it and why. */
+private class SharhSource(val sharh: SharhBook, val link: SharhLink?, val note: String?, val tab: String)
+
+@Composable
+private fun SharhTab(h: Hadith, book: HadithBook) {
+    val context = LocalContext.current
+    val arabic = isArabic()
+    val sources by produceState<List<SharhSource>?>(null, h.id, arabic) {
+        value = withContext(Dispatchers.IO) { sharhSources(context, h, book, arabic) }
+    }
+    var at by rememberSaveable(h.id) { mutableStateOf(0) }
+    val list = sources
+    if (list == null) {
+        Loading()
         return
     }
-    item(key = "sharh") { SharhTab(h, sharh) }
+    if (list.isEmpty()) {
+        Note(stringResource(R.string.sharh_none_for_hadith))
+        return
+    }
+    val source = list[at.coerceIn(list.indices)]
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (list.size > 1) DisableSelection {
+            PillTabs(list.map { it.tab }, list.indexOf(source)) { at = it }
+        }
+        SharhEntryView(h, source)
+    }
+}
+
+private fun sharhSources(context: android.content.Context, h: Hadith, book: HadithBook, arabic: Boolean): List<SharhSource> {
+    val links = SharhIndex.get(context).links(h.id)
+        ?: return listOfNotNull(SharhData.forBook(book.key)?.let { SharhSource(it, null, null, if (arabic) it.nameAr else it.nameEn) })
+    return links.mapIndexed { i, l ->
+        // Muslim repeats some hadiths in a second chapter, and al-Nawawi explains them in both.
+        val again = l.kind == SharhKind.CHAPTER && links.take(i).any { it.kind == SharhKind.CHAPTER }
+        // The hadith of ours that the commentary was written on: its book and number, when its book is on the phone.
+        val via = l.via.takeIf { it != 0 && it != h.id }?.let { HadithData.hadith(context, it) }
+        val viaBook = via?.let { HadithData.book(context, it.book) }
+        val place = if (via != null && viaBook != null) context.getString(
+            R.string.sharh_place, if (arabic) viaBook.nameAr else viaBook.nameEn,
+            localDigits(HadithText.citedNumber(via, viaBook.key), arabic),
+        ) else null
+        val how = when (l.kind) {
+            SharhKind.NONE, SharhKind.OWN -> null
+            SharhKind.PART -> context.getString(R.string.sharh_kind_part)
+            SharhKind.CHAPTER -> context.getString(if (again) R.string.sharh_kind_chapter_other else R.string.sharh_kind_chapter)
+            SharhKind.SAME -> if (place != null) context.getString(R.string.sharh_kind_same, place) else context.getString(R.string.sharh_kind_same_book)
+            SharhKind.REFERENCE -> if (place != null) context.getString(R.string.sharh_kind_reference, place) else context.getString(R.string.sharh_kind_reference_plain)
+            SharhKind.TEXT -> if (place != null) context.getString(R.string.sharh_kind_text, place) else context.getString(R.string.sharh_kind_text_book)
+        }
+        // Al-Nawawi's chapters and al-Shawkani's groups: the comment covers the hadiths beside it too.
+        val wide = (l.book.key == "nawawi6" && l.kind != SharhKind.CHAPTER) || l.book.key == "nayl"
+        val name = if (arabic) l.book.nameAr else l.book.nameEn
+        SharhSource(
+            l.book, l,
+            listOfNotNull(how, if (wide) context.getString(R.string.sharh_kind_together) else null).joinToString(" ").ifEmpty { null },
+            if (again) context.getString(R.string.sharh_tab_other, name) else name,
+        )
+    }
 }
 
 @Composable
-private fun SharhTab(h: Hadith, sharh: com.hazem.itqan.hadith.SharhBook) {
+private fun SharhEntryView(h: Hadith, source: SharhSource) {
+    val sharh = source.sharh
+    val link = source.link
     val context = LocalContext.current
     val arabic = isArabic()
     LaunchedEffect(sharh.key) { withContext(Dispatchers.IO) { sharh.pack.refresh(context) } }
@@ -213,14 +278,20 @@ private fun SharhTab(h: Hadith, sharh: com.hazem.itqan.hadith.SharhBook) {
     val ready = state == SinglePack.State.Ready
     val title = if (arabic) "${sharh.nameAr} (${sharh.authorAr})" else "${sharh.nameEn} (${sharh.authorEn})"
     if (!ready) {
+        val name = if (arabic) sharh.nameAr else sharh.nameEn
         PackCard(
-            sharh.pack, title, stringResource(R.string.sharh_intro, if (arabic) sharh.nameAr else sharh.nameEn),
+            sharh.pack, title,
+            if (link == null) stringResource(R.string.sharh_intro, name)
+            else listOfNotNull(source.note, stringResource(R.string.sharh_intro_more)).joinToString("\n"),
             stringResource(R.string.sharh_download),
         )
         return
     }
-    val found by produceState<Pair<Boolean, SharhFound?>>(false to null, h.id, sharh.key) {
-        value = true to withContext(Dispatchers.IO) { SharhData.find(context, sharh, h.id) }
+    val found by produceState<Pair<Boolean, SharhFound?>>(false to null, h.id, sharh.key, link) {
+        value = true to withContext(Dispatchers.IO) {
+            if (link == null) SharhData.find(context, sharh, h.id)
+            else SharhData.entry(context, sharh, link.entry)?.let { SharhFound(sharh, it) }
+        }
     }
     val (loaded, f) = found
     if (!loaded) {
@@ -232,12 +303,19 @@ private fun SharhTab(h: Hadith, sharh: com.hazem.itqan.hadith.SharhBook) {
         return
     }
     val e = f.entry
-    val paragraphs = remember(e.hadith) { e.body.split('\n').filter { it.isNotBlank() } }
-    val lead = remember(e.hadith) { e.lead.split('\n').filter { it.isNotBlank() } }
+    val paragraphs = remember(sharh.key, e.hadith) { e.body.split('\n').filter { it.isNotBlank() } }
+    val lead = remember(sharh.key, e.hadith) { e.lead.split('\n').filter { it.isNotBlank() } }
     val citation = SharhData.citation(sharh, e, arabic)
-    val share = remember(e.hadith, arabic) { e.body.replace("## ", "") + "\n[" + SharhData.citation(sharh, e, true) + "]" }
-    var showLead by rememberSaveable(e.hadith) { mutableStateOf(false) }
-    var all by rememberSaveable(e.hadith) { mutableStateOf(false) }
+    val share = remember(sharh.key, e.hadith, arabic) { e.body.replace("## ", "") + "\n[" + SharhData.citation(sharh, e, true) + "]" }
+    var showLead by rememberSaveable(sharh.key, e.hadith) { mutableStateOf(false) }
+    var all by rememberSaveable(sharh.key, e.hadith) { mutableStateOf(false) }
+    var showKey by rememberSaveable(sharh.key) { mutableStateOf(false) }
+    // Al-Sa'ati often gives a plain hadith only its takhrij: that is said, so that nobody looks for more.
+    val takhrijOnly = sharh.key == "rabbani" && e.body.startsWith("## تخريجه")
+    val note = listOfNotNull(
+        source.note ?: if (f.variant) stringResource(R.string.sharh_variant) else null,
+        if (takhrijOnly) stringResource(R.string.sharh_takhrij_only) else null,
+    ).joinToString(" ").ifEmpty { null }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ItqanCard(padding = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -250,9 +328,9 @@ private fun SharhTab(h: Hadith, sharh: com.hazem.itqan.hadith.SharhBook) {
                 IconButton(onClick = { copyText(context, share, R.string.sharh_copied) }) { Icon(ItqanIcons.Copy, contentDescription = stringResource(R.string.ayah_copy), tint = Palette.GreenText) }
                 IconButton(onClick = { shareText(context, share) }) { Icon(ItqanIcons.Share, contentDescription = stringResource(R.string.ayah_share), tint = Palette.GreenText) }
             }
-            if (f.variant) {
+            if (note != null) {
                 Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.sharh_variant), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText)
+                Text(note, style = MaterialTheme.typography.bodySmall, color = Palette.GoldText)
             }
             if (lead.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
@@ -265,6 +343,13 @@ private fun SharhTab(h: Hadith, sharh: com.hazem.itqan.hadith.SharhBook) {
             // A long commentary (Fath al-Bari can run to many pages on one hadith) opens on its first part.
             val shown = if (all || paragraphs.sumOf { it.length } <= 6000) paragraphs else cut(paragraphs, 6000)
             Paragraphs(shown, Palette.Ink)
+            if (sharh.key == "rabbani") {
+                Spacer(Modifier.height(6.dp))
+                TextButton(onClick = { showKey = !showKey }) {
+                    Text(stringResource(R.string.sharh_symbols), color = Palette.GoldText, style = MaterialTheme.typography.labelLarge)
+                }
+                if (showKey) Text(stringResource(R.string.sharh_symbols_rabbani), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
             if (shown.size < paragraphs.size || shown.lastOrNull() != paragraphs.lastOrNull()) {
                 TextButton(onClick = { all = true }) {
                     Text(stringResource(R.string.sharh_more), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge)
