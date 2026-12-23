@@ -54,7 +54,7 @@ sleep 15
 open_app
 # The backup page: Google Drive (this emulator has Google's services but no account) and the backup file.
 adb shell am force-stop $PKG; demo fill
-back() { adb shell am start -W -n $PKG/$ACT --es itqan.open backup >/dev/null; sleep 4; clear_dialogs; }
+back() { adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open backup >/dev/null; sleep 4; clear_dialogs; }
 for m in no yes; do
   adb shell cmd uimode night $m; sleep 1; home; back; shot "backup-$m"
 done
@@ -64,7 +64,7 @@ if tap "اربط حسابك"; then sleep 8; shot backup-google; note "after Conn
   adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 2; back; shot backup-after; dump; note "words: $(grep -o 'text="لم يكتمل[^"]*"\|text="تعذّر الوصول[^"]*"' /tmp/ui.xml | head -n 1)"; fi
 # With no Google services on the phone, only the backup file shows.
 adb shell pm disable-user --user 0 com.google.android.gms >/dev/null 2>&1; sleep 4; home; back; shot backup-no-google
-dump; grep -q 'Google Drive"' /tmp/ui.xml && note "WRONG: Drive shows without Google's services" || note "Drive hidden without Google's services"
+dump; if ! grep -q 'text="النسخ الاحتياطي"' /tmp/ui.xml; then note "WRONG: not on the backup page"; elif grep -q 'text="اربط حسابك"' /tmp/ui.xml; then note "WRONG: Drive shows without Google's services"; else note "Drive hidden without Google's services"; fi
 adb shell pm enable com.google.android.gms >/dev/null 2>&1
 
 if adb logcat -d -b crash | grep -q "$PKG"; then note "CRASH:"; adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done; fi
