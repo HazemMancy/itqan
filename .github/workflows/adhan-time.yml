@@ -13,7 +13,12 @@ on:
       - '.github/scripts/adhan_time.py'
       - 'app/src/main/java/com/hazem/itqan/salah/**'
       - 'app/src/main/java/com/hazem/itqan/widget/**'
+      - 'app/src/main/res/layout/widget_*'
   workflow_dispatch:
+    inputs:
+      part:
+        description: 'all, or D for the pictures only'
+        default: all
 
 permissions:
   contents: write
@@ -66,7 +71,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
-          script: bash .github/scripts/adhan-time.sh; cp /tmp/ui.txt /tmp/shots/adhan-time.txt
+          script: PART=${{ github.event.inputs.part || 'all' }} bash .github/scripts/adhan-time.sh; cp /tmp/ui.txt /tmp/shots/adhan-time.txt
 
       - name: Publish the screenshots and the log
         if: always()
