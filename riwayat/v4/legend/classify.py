@@ -47,7 +47,7 @@ WARSH = False
 def jarra(b):
     """The Maghribi sign of naql: the word starts with a bare alif carrying the moved vowel (or the madd alif after it),
     without the sign of hamzat al-wasl."""
-    return bool(b) and b[0].c == 'ا' and not (b[0].m & DOTS) and (b[0].v != '' or (len(b) > 1 and b[1].c == 'ٰ'))
+    return bool(b) and b[0].c == 'ا' and not (b[0].m & DOTS) and (b[0].v != '' or '\u06DF' in b[0].m or (len(b) > 1 and b[1].c == 'ٰ'))
 def tans(w):
     """The word's tanween, counting a vowel with the small meem of iqlab (ۢ) on the tanween letter as tanween."""
     let, t = D.feat(w)
@@ -93,10 +93,10 @@ def kinds(hw, xw, xnext, hnext, xprev=None, hprev=None):
         ha, xb = ca[i1:i2], cb[j1:j2]
         if ha and all(c == 'ء' for c in ha):
             # the hamza of Hafs is not written as a hamza in the riwaya
-            if MAGHRIBI and i1 == 0 and j1 == 0 and jarra(b):
+            if WARSH and i1 == 0 and j1 == 0 and jarra(b):
                 out.add('naql'); why.append('naql-jarra'); mk.append((0, 'naql')); continue
             k = i1 - 1
-            if k >= 0 and a[k].v == '' and not a[k].sh and not first_wasl(a, k) and a[k].c != 'ٱ' and (MAGHRIBI or j1 == j2):
+            if k >= 0 and a[k].v == '' and not a[k].sh and not first_wasl(a, k) and a[k].c not in ('ٱ', 'ا', 'ٰ', 'و', 'ي', 'ى') and (MAGHRIBI or j1 == j2):
                 jk = next((j for i, j in reversed(pairs) if i == k), None)
                 if jk is not None and b[jk].v != '' and all(x.v == '' for x in b[j1:j2]):
                     out.add('naql'); why.append('naql'); receivers.add(jk); mk.append((jk, 'naql')); mk += [(j, 'naql') for j in range(j1, j2)]; continue
@@ -109,6 +109,9 @@ def kinds(hw, xw, xnext, hnext, xprev=None, hprev=None):
                 mk += [(j, 'tashil' if dot.v == '' else 'ibdal') for j in range(j1, j2)]
             elif xb and all(c in SEAT for c in xb) and not any(b[j].c in ('ٱ', D.WASLA) for j in range(j1, j2)):
                 out.add('ibdal'); why.append('hamza->' + ''.join(xb)); mk += [(j, 'ibdal') for j in range(j1, j2)]
+            elif not xb and j1 - 1 >= 0 and b[j1 - 1].sh and k >= 0 and not a[k].sh:
+                # the hamza turned into the letter before it and merged with it (بالسوِّ، النبيِّ): ibdal, then idgham
+                out.add('ibdal'); out.add('idgham'); why.append('hamza-ibdal-idgham'); mk.append((j1 - 1, 'idgham'))
             elif not xb:
                 # the hamza is dropped with nothing in its place (isqat of one of two hamzas): usul
                 out.add('usul'); why.append('hamza-dropped'); mk += [(j, 'usul') for j in (j1 - 1, j1) if 0 <= j < len(b)]
@@ -152,6 +155,8 @@ def kinds(hw, xw, xnext, hnext, xprev=None, hprev=None):
                 out.add('usul'); why.append('sila:' + q.c); mk.append((j, 'usul'))
         if dm & MADD:
             why.append('madd'); mk.append((j, 'grey'))           # not coloured in the book
+        if p.c == 'ل' and p.sh and not q.sh and q.v == '' and 0 < i and a[i - 1].c == 'ٱ' and i + 1 < len(a) and a[i + 1].c == 'ت':
+            why.append('allati-dabt'); continue            # الّتي، الّاتي written with one bare lam: the same reading
         if (p.v, p.sh) != (q.v, q.sh) and j in receivers and p.v == '' and not p.sh:
             continue                                       # the letter that takes the hamza's vowel (naql)
         if (p.v, p.sh) != (q.v, q.sh):
@@ -173,7 +178,8 @@ def kinds(hw, xw, xnext, hnext, xprev=None, hprev=None):
             i = next((i for i, jj in pairs if jj == j), None)
             if i is not None and not a[i].sh and a[i].v == b[j].v:
                 hpb = L(hprev) if hprev else []
-                if j == 0 and pb and pb[-1].v == '' and hpb and hpb[-1].v == '' and not D.feat(hprev)[1] and 'ۜ' not in hprev and hw not in SAKT_AFTER and (pb[-1].c == b[0].c or (pb[-1].c, b[0].c) in GEN or (pb[-1].c == 'ن' and b[0].c in 'يرملون')):
+                chg = [D.LETMAP.get(x.c, x.c) for x in pb] != [D.LETMAP.get(x.c, x.c) for x in hpb] if pb and hpb else False
+                if j == 0 and pb and pb[-1].v == '' and hpb and (hpb[-1].v == '' or chg) and not D.feat(hprev)[1] and 'ۜ' not in hprev and hw not in SAKT_AFTER and (pb[-1].c == b[0].c or (pb[-1].c, b[0].c) in GEN or (pb[-1].c == 'ن' and b[0].c in 'يرملون')):
                     why.append('general-idgham'); continue
                 if j > 0 and b[j - 1].v == '' and b[j - 1].c not in ALIFYA + ('و', 'ٱ') and i > 0 and a[i - 1].v == '' and (i - 1) not in hsuk:
                     why.append('general-idgham'); continue
@@ -218,7 +224,8 @@ def kinds(hw, xw, xnext, hnext, xprev=None, hprev=None):
     if xprev and a and b and b[0].sh and not a[0].sh and b[0].c == a[0].c:
         pb = L(xprev)
         hpb = L(hprev) if hprev else []
-        general = pb and hpb and hpb[-1].v == '' and 'ۜ' not in hprev and hw not in SAKT_AFTER and ((pb[-1].c == 'ن' and b[0].c in 'يرملون') or (pb[-1].c == 'ل' and b[0].c == 'ر'))
+        changed = pb and hpb and [D.LETMAP.get(x.c, x.c) for x in pb] != [D.LETMAP.get(x.c, x.c) for x in hpb]
+        general = pb and hpb and (hpb[-1].v == '' or changed) and 'ۜ' not in hprev and hw not in SAKT_AFTER and ((pb[-1].c == 'ن' and b[0].c in 'يرملون') or (pb[-1].c == 'ل' and b[0].c == 'ر'))
         if pb and pb[-1].v == '' and not pb[-1].sh and not D.feat(xprev)[1] and not general:
             if all(not w.startswith('vowel:') or w.startswith('vowel:' + b[0].c) for w in why):
                 out.discard('vowel')
@@ -226,7 +233,7 @@ def kinds(hw, xw, xnext, hnext, xprev=None, hprev=None):
     # idgham: the last letter loses its vowel/sukun and the next word starts with a shadda that Hafs doesn't have
     if xnext and hnext and a and b:
         na, nb = L(hnext), L(xnext)
-        general = a[-1].v == '' and 'ۜ' not in hw and ((b[-1].c == 'ن' and nb and nb[0].c in 'يرملون') or (b[-1].c == 'ل' and nb and nb[0].c == 'ر'))
+        general = (a[-1].v == '' or bool(tans(hw))) and 'ۜ' not in hw and ((b[-1].c == 'ن' and nb and nb[0].c in 'يرملون') or (b[-1].c == 'ل' and nb and nb[0].c == 'ر') or (bool(tans(xw)) and nb and nb[0].c in 'يرملون'))
         if nb and na and nb[0].sh and not na[0].sh and b[-1].v == '' and not general:
             out.discard('vowel'); out.add('idgham'); why.append('idgham-into-next'); mk[:] = [m for m in mk if m[0] != len(b) - 1] + [(len(b) - 1, 'idgham')]
     return out, why, mk
