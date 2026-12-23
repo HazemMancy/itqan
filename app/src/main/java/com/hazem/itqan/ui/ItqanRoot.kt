@@ -149,6 +149,9 @@ fun ItqanRoot() {
     LaunchedEffect(Unit) {
         runCatching { MushafLayout.pages(context) }
         MushafFonts.removeOldDownload(context)
+        // A riwaya Mushaf on the phone whose text has a newer version in this one: fetched now (about 1 MB each), not when
+        // the reader next opens it, perhaps with no network.
+        withContext(Dispatchers.IO) { com.hazem.itqan.mushaf.RiwayatData.RIWAYAT.filterNot { it.onHold }.forEach { it.pack.ensureIfReplaced(context) } }
     }
 
     UpdateDialog(store)
