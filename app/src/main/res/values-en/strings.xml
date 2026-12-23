@@ -747,6 +747,11 @@
     <string name="dl_retry">Try %1$s again</string>
     <string name="dl_resume">Resume %1$s</string>
     <string name="dl_pause">Pause %1$s</string>
+    <string name="dl_btn_download">Download</string>
+    <string name="dl_btn_retry">Try again</string>
+    <string name="dl_btn_resume">Resume</string>
+    <string name="dl_btn_pause">Pause</string>
+    <string name="dl_btn_delete">Delete</string>
     <string name="dl_delete_confirm">It is removed from the phone. You can download it again here at any time.</string>
     <string name="dl_delete_model_confirm">It is removed from the phone, and the check that uses it is turned off. You can download it again here at any time.</string>
     <string name="riwaya_title">Riwaya</string>

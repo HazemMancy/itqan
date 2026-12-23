@@ -766,6 +766,11 @@
     <string name="dl_retry">إعادة محاولة %1$s</string>
     <string name="dl_resume">استئناف %1$s</string>
     <string name="dl_pause">إيقاف %1$s مؤقتًا</string>
+    <string name="dl_btn_download">تنزيل</string>
+    <string name="dl_btn_retry">إعادة</string>
+    <string name="dl_btn_resume">استئناف</string>
+    <string name="dl_btn_pause">إيقاف</string>
+    <string name="dl_btn_delete">حذف</string>
     <string name="dl_delete_confirm">يُحذف من الهاتف، ويمكنك تنزيله هنا مرة أخرى في أي وقت.</string>
     <string name="dl_delete_model_confirm">يُحذف من الهاتف ويُطفأ الفحص الذي يستخدمه، ويمكنك تنزيله هنا مرة أخرى في أي وقت.</string>
     <string name="riwaya_title">الرواية</string>

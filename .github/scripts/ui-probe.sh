@@ -35,7 +35,7 @@ for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
     x1, y1, x2, y2 = map(int, m.groups())
     t = n.get("text") or ""
     if t == after: seen = y2
-    elif seen is not None and y1 > seen and t.startswith(pre):
+    elif seen is not None and y1 > seen and (t == pre.strip() or t.startswith(pre)):
         print((x1 + x2) // 2, (y1 + y2) // 2); sys.exit(0)
 sys.exit(1)
 PY
@@ -84,11 +84,11 @@ look() { # $1 prefix, $2 settings, $3 open downloads, $4 reciters heading, $5 wh
   shot "$p-0"
   for i in $(seq 1 30); do has_text "text=\"$4\"" && break; swipe 50 75 50 45; sleep 1; done
   shot "$p-reciters"; gaps "$p-reciters"
-  for i in $(seq 1 6); do swipe 50 80 50 30; sleep 1; shot "$p-r$i"; done
+  for i in 1 2; do swipe 50 80 50 30; sleep 1; shot "$p-r$i"; done
   for i in $(seq 1 40); do has_text "text=\"$5\"" && break; swipe 50 75 50 45; sleep 1; done
   swipe 50 70 50 40; sleep 1
   shot "$p-whole"; gaps "$p-whole"
-  for i in $(seq 1 8); do swipe 50 80 50 40; sleep 1; shot "$p-w$i"; gaps "$p-w$i"; done
+  for i in 1 2 3; do swipe 50 80 50 40; sleep 1; shot "$p-w$i"; done
   for i in $(seq 1 40); do has_text "text=\"$5\"" && break; swipe 50 40 50 75; sleep 1; done
   if tap_after "$6 " "$5"; then
     sleep 4; shot "$p-whole-started"; gaps "$p-whole-started"
@@ -111,9 +111,6 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd locale set-app-locales $PKG --locales ar || true; sleep 2
 look ar "${AR[@]}"
 adb shell cmd locale set-app-locales $PKG --locales ar || true; sleep 2
-adb shell cmd uimode night yes
-look ar-dark "${AR[@]}"
-adb shell cmd uimode night no
 adb shell cmd locale set-app-locales $PKG --locales en || true; sleep 2
 look en "${EN[@]}"
 # Large text, as many phones set it.

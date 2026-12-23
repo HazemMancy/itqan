@@ -10,6 +10,11 @@
 - The Mushaf is now inside the app, all 604 pages, with nothing to download: the 200 MB of page fonts that the Mushaf used to download are no longer needed, and are removed from the phone.
 - Every ayah the app writes outside the Mushaf pages (recitation, search, the ayah of the day, tafsir, copy and share, mistakes, du'as) is now the Complex's own Hafs text in its font, with the Mushaf's pause, sakt and sajda signs as the Complex prints them. Before it was Tanzil's text, which matched the Complex letter for letter in only 63 of 6,236 ayahs (it writes the same reading with other Unicode marks). The listener still follows Tanzil's text, whose every word was checked to read as the Complex's.
 - The Warsh and Qunbul Mushafs show the Complex's text exactly as its files have it again: the twelve words that 1.9.3 corrected from the Shatibiyya and al-Nashr (اللاتي in Warsh, 4:135 and 10:16 in Qunbul) are back as the Complex writes them.
+- The downloads page is compact again: each reciter's download button repeated the reciter's long name (with the riwaya, in the whole-surah recitations), so in Arabic it took two or three lines under every reciter and left wide gaps between them. Each row now has the name and its state on one side and a short button (Download, Pause, Resume, Delete) on the other; TalkBack still reads the full name with it.
+- The top of the Mushaf pages now shows the whole surah name on a phone: it was cut to a few letters ("Sur", "سورة الإخلا...") behind the row of buttons. Tapping the name now opens Go to (with an arrow beside it), and on the riwaya Mushafs the listen button moves under the page, like the Hafs page's.
+- Switches that are off are clearly visible again, above all in the dark theme, where they had faded into the card.
+- The prayer counter's prayer choices go on two rows of three when one row can't hold their names (a narrow phone or large text), instead of cutting them.
+- On Home, the next-prayer and today's-wird cards are always the same height.
 
 ## 1.10.0
 
