@@ -267,19 +267,20 @@ if tap "Set place"; then
       if has_text 'Vibrate only' && has_text 'Add an adhan from a link'; then note "sound choices for Fajr shown"; else note "WRONG: the sound dialog for Fajr is missing choices"; salah_bad=1; fi
       # Fajr is offered the Fajr adhan only; it downloads from our repository and is checked by size and SHA-256.
       if has_text 'Fajr adhan' && ! has_text 'Adhan for the other prayers'; then note "Fajr is offered the Fajr adhan only"; else note "WRONG: the Fajr dialog does not offer just the Fajr adhan"; salah_bad=1; fi
-      # 1.9.9: the two adhans are every prayer's sound by default and download by themselves when the app opens, so
+      # 1.9.9 (1.12.0: the new ones): the two adhans are every prayer's sound by default and download by themselves when the app opens, so
       # the dialog shows no Download button for them.
       got=""
       for i in $(seq 1 30); do
         got=$(adb shell run-as $PKG ls files/adhan 2>/dev/null | tr -d '\r' | tr '\n' ' ')
-        echo "$got" | grep -q 'fajr-v1.mp3' && echo "$got" | grep -q 'salawat-v1.mp3' && break
+        echo "$got" | grep -q 'fajr-v2.mp3' && echo "$got" | grep -q 'salawat-v2.mp3' && break
         sleep 2
       done
       salah_shot en-prayer-sound-adhan
-      if echo "$got" | grep -q 'fajr-v1.mp3' && echo "$got" | grep -q 'salawat-v1.mp3'; then
+      if echo "$got" | grep -q 'fajr-v2.mp3' && echo "$got" | grep -q 'salawat-v2.mp3'; then
         note "both adhans downloaded by themselves and passed their check (files: $got)"
       else note "WRONG: the adhans did not download by themselves (files: ${got:-none})"; salah_bad=1; fi
-      if has_text 'Download (4 MB)'; then note "WRONG: the Fajr adhan still offers a download"; salah_bad=1; fi
+      # 1.12.0: the earlier Fajr adhan (v1) stays a choice and offers its download; the new one (v2) has none.
+      n=$(grep -o 'Download (4 MB)' /tmp/ui.xml | wc -l); [ "$n" -le 1 ] || { note "WRONG: $n adhans offer a download"; salah_bad=1; }
       adb shell input keyevent KEYCODE_BACK; sleep 1
     else note "WRONG: no Fajr row under the alert sounds"; salah_bad=1; fi
   else note "WRONG: no alert sound rows"; salah_bad=1; fi
@@ -494,7 +495,11 @@ import re, sys
 txt = sys.stdin.read()
 whens = {}
 for block in re.split(r"\n(?=\s*(?:RTC|ELAPSED)\S* #\d+)", txt):
-    if "com.hazem.itqan.SALAH_ALARM" in block:
+    # Only an alarm of Itqan itself, by its first line and its tag: the last block also holds the stats that follow the
+    # list, which name SALAH_ALARM too, under whatever alarm happens to be listed last.
+    head = block.lstrip().split("\n", 1)[0]
+    tag = re.search(r"tag=\S*", block)
+    if "com.hazem.itqan" in head and tag and "com.hazem.itqan.SALAH_ALARM" in tag.group(0):
         m = re.search(r"origWhen (\d+)", block)
         i = re.search(r"Alarm\{(\w+)", block)
         if m: whens[i.group(1) if i else m.group(1)] = int(m.group(1))

@@ -816,6 +816,9 @@
     <string name="mutun_copied">Bayt copied</string>
     <string name="mutun_ref">%1$s, bayt %2$s</string>
     <string name="sound_title">Alert sound for each prayer</string>
+    <string name="sound_new_adhan_note">Itqan\'s new adhan plays for the prayers from this update. The adhan you added is still on your phone, and one tap brings it back.</string>
+    <string name="sound_keep_new">Keep the new one</string>
+    <string name="sound_restore_mine">Restore my adhan</string>
     <string name="sound_for">Alert sound for %1$s</string>
     <string name="sound_default">The phone\'s usual notification sound</string>
     <string name="sound_ringtone">A phone sound</string>
