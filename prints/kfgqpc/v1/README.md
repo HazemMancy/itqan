@@ -11,9 +11,10 @@ page (the Complex's colophon) was read and shows the Complex as printer.
 | kfgqpc-print-shuba-1442.pdf | Shu'ba 'an 'Asim | KFGQPC, 1442 AH | 640 | archive.org/download/quran-shuba (same list) |
 | kfgqpc-print-warsh-1428.pdf | Warsh 'an Nafi' | KFGQPC, 1428 AH | 573 | islamhouse.com/en/books/5267 (publisher named there: KFGQPC) |
 | kfgqpc-print-qalun-1431.pdf | Qalun 'an Nafi' | KFGQPC, 1431 AH | 573 | islamhouse.com/en/books/5268 (publisher named there: KFGQPC) |
+| kfgqpc-print-duri-1443.pdf | al-Duri 'an Abi 'Amr | KFGQPC, 1443 AH | 640 | archive.org/download/quran-dury (listed by quranislam.github.io/quranpdf; SHA-1 matches the item's file list) |
+| kfgqpc-print-susi-1437.pdf | al-Susi 'an Abi 'Amr | KFGQPC, 1437 AH | 624 | archive.org/download/quran-mushaf-alsusy (same list; SHA-1 matches the item's file list) |
 
-Not yet here: al-Duri and al-Susi (archive.org copies listed, download still refused by this environment's network), and
-al-Bazzi and Qunbul (no printed KFGQPC copy found yet).
+Not yet here: al-Bazzi and Qunbul (no printed KFGQPC copy found yet).
 
 Each PDF is stored in parts of 90 MB (GitHub takes no file over 100 MB). Join them and check:
 
