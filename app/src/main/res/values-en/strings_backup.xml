@@ -19,6 +19,7 @@
     <string name="drive_delete_ask">All of Itqan\'s backups leave your account for good, and the daily ones stop. What is on this phone stays as it is.</string>
     <string name="drive_delete_yes">Delete for good</string>
     <string name="drive_failed">Could not reach Drive. Check the connection and try again.</string>
+    <string name="drive_refused">Google did not accept the connection for now. Save a backup in a file meanwhile; none of your data has changed. (Google code: %1$s)</string>
     <string name="drive_not_allowed">Not connected. To keep backups, allow Itqan\'s own folder on Google\'s screen.</string>
     <string name="drive_stopped">Backups to Drive have stopped</string>
     <string name="drive_stopped_sub">Google asks for your permission again. Tap to connect</string>

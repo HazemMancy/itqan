@@ -19,6 +19,7 @@
     <string name="drive_delete_ask">تُحذف كل نسخ إتقان من حسابك نهائيًا، وتتوقف النسخ اليومية. ما على هذا الهاتف يبقى كما هو.</string>
     <string name="drive_delete_yes">احذفها نهائيًا</string>
     <string name="drive_failed">تعذّر الوصول إلى Drive. تأكد من الاتصال وحاول مرة أخرى.</string>
+    <string name="drive_refused">لم تقبل Google الربط الآن. احفظ نسخة في ملف مؤقتًا، ولم يتغير شيء من بياناتك. (رمز Google: %1$s)</string>
     <string name="drive_not_allowed">لم يكتمل الربط. لحفظ النسخ، وافق على إذن مجلد إتقان في شاشة Google.</string>
     <string name="drive_stopped">توقفت النسخ إلى Drive</string>
     <string name="drive_stopped_sub">يطلب Google موافقتك مرة أخرى. اضغط لإعادة الربط</string>

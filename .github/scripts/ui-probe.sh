@@ -127,7 +127,10 @@ done
 adb shell cmd uimode night no; sleep 1; home; back
 # Connecting without an account: Google's own screen opens, and coming back says in words that nothing was connected.
 if tap "اربط حسابك"; then sleep 8; shot backup-google; note "after Connect: $(adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -i 'topResumedActivity' | sed 's/.*u0 //')"
-  adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 2; back; shot backup-after; dump; note "words: $(grep -o 'text="لم يكتمل[^"]*"\|text="تعذّر الوصول[^"]*"' /tmp/ui.xml | head -n 1)"; fi
+  for i in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 3; dump; grep -q 'text="اربط حسابك"' /tmp/ui.xml && break; done
+  shot backup-after; said=$(grep -o 'text="لم يكتمل الربط[^"]*"' /tmp/ui.xml | head -n 1)
+  if [ -n "$said" ] && grep -q 'text="حفظ نسخة"' /tmp/ui.xml; then note "closed Google's screen: $said, and the backup file is there"; else note "WRONG: no words after Google's screen was closed"; fi
+fi
 # With no Google services on the phone, only the backup file shows.
 adb shell pm disable-user --user 0 com.google.android.gms >/dev/null 2>&1; sleep 4; home; back; shot backup-no-google
 dump; if ! grep -q 'text="النسخ الاحتياطي"' /tmp/ui.xml; then note "WRONG: not on the backup page"; elif grep -q 'text="اربط حسابك"' /tmp/ui.xml; then note "WRONG: Drive shows without Google's services"; else note "Drive hidden without Google's services"; fi

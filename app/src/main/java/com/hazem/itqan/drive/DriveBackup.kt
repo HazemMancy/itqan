@@ -24,6 +24,8 @@ import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import com.hazem.itqan.BuildConfig
 import com.hazem.itqan.R
@@ -47,6 +49,8 @@ import kotlin.coroutines.resumeWithException
  * services on the phone the whole thing stays hidden and the backup file is the way.
  */
 object DriveBackup {
+    /** False takes Google Drive out of the app (its card and the daily backup) in one small update; the backup file stays. */
+    private const val ON = true
     private const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
     private const val PREFS = "drive"
     private const val WORK = "drive-backup"
@@ -79,17 +83,27 @@ object DriveBackup {
     fun device(c: Context): String = prefs(c).getString("device", null) ?: UUID.randomUUID().toString().also { id -> prefs(c).edit().putString("device", id).commit() }
 
     fun available(c: Context): Boolean =
-        runCatching { GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(c) == ConnectionResult.SUCCESS }.getOrDefault(false)
+        ON && runCatching { GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(c) == ConnectionResult.SUCCESS }.getOrDefault(false)
 
     /** Asks Google for the permission. The result either has a token, or a screen of Google's to show the reader. */
     suspend fun authorize(c: Context, email: String = state(c).value?.email.orEmpty()): AuthorizationResult = suspendCancellableCoroutine { k ->
         val req = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(SCOPE))).apply { if (email.isNotBlank()) setAccount(Account(email, "com.google")) }.build()
         Identity.getAuthorizationClient(c).authorize(req)
-            .addOnSuccessListener { k.resume(it) }.addOnFailureListener { k.resumeWithException(it) }.addOnCanceledListener { k.cancel() }
+            .addOnSuccessListener { k.resume(it) }.addOnFailureListener { k.resumeWithException(it) }.addOnCanceledListener { k.resumeWithException(NotAllowed()) }
     }
 
-    /** What the reader answered on Google's screen; null when they closed it. */
-    fun answer(activity: Activity, data: Intent?): AuthorizationResult? = runCatching { Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data) }.getOrNull()
+    /** What the reader answered on Google's screen. [NotAllowed] when they closed it or said no. */
+    fun answer(activity: Activity, data: Intent?): AuthorizationResult = try {
+        Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data)
+    } catch (e: ApiException) {
+        throw if (e.statusCode in CLOSED) NotAllowed() else e
+    }
+
+    /** Google's code for a sign-in it would not do (not the reader's no, and not the connection); null for any other failure. */
+    fun refusal(e: Exception): Int? = (e as? ApiException)?.statusCode?.takeIf { it !in CLOSED && it !in OFFLINE }
+
+    private val CLOSED = setOf(CommonStatusCodes.CANCELED, CommonStatusCodes.SUCCESS, CommonStatusCodes.SUCCESS_CACHE)
+    private val OFFLINE = setOf(CommonStatusCodes.NETWORK_ERROR, CommonStatusCodes.TIMEOUT, CommonStatusCodes.INTERRUPTED)
 
     /** The account is connected: remembers it and starts the daily backup. Returns the backups already there. */
     suspend fun connected(c: Context, token: String): List<DriveFile> = withContext(Dispatchers.IO) {
@@ -132,6 +146,9 @@ object DriveBackup {
     }
 
     class NeedsSignIn : Exception()
+
+    /** The reader closed Google's screen or didn't allow the folder. */
+    class NotAllowed : Exception()
 
     /** Saves what is on the phone now. With [force] false, does nothing when nothing changed since the last backup. */
     suspend fun backUp(c: Context, force: Boolean): Boolean = lock.withLock {

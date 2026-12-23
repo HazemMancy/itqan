@@ -138,6 +138,8 @@ private fun DrivePart(store: Store) {
     val s = state ?: return
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<Int?>(null) }
+    // Google's own code when it would not do the sign-in, shown with the words so a report of it can be traced.
+    var code by remember { mutableStateOf<Int?>(null) }
     var files by remember { mutableStateOf<List<DriveFile>?>(null) }
     // The backup offered in place of what is on the phone; [first] while the account is just being connected.
     var offer by remember { mutableStateOf<DriveFile?>(null) }
@@ -149,16 +151,20 @@ private fun DrivePart(store: Store) {
         if (busy) return
         busy = true
         note = null
+        code = null
         scope.launch {
             try {
                 block()
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: DriveBackup.NotAllowed) {
+                note = R.string.drive_not_allowed
             } catch (e: DriveBackup.NeedsSignIn) {
                 note = R.string.drive_stopped_sub
             } catch (e: Exception) {
                 android.util.Log.w("ItqanDrive", e.message ?: e.javaClass.simpleName)
-                note = R.string.drive_failed
+                code = DriveBackup.refusal(e)
+                note = if (code == null) R.string.drive_failed else R.string.drive_refused
             } finally {
                 busy = false
             }
@@ -190,8 +196,7 @@ private fun DrivePart(store: Store) {
     }
 
     val google = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        val r = context.activity()?.let { DriveBackup.answer(it, result.data) }
-        if (r == null) note = R.string.drive_not_allowed else job { signedIn(r) }
+        job { signedIn(DriveBackup.answer(context.activity() ?: throw DriveBackup.NotAllowed(), result.data)) }
     }
     fun connect() = job {
         val r = DriveBackup.authorize(context, email = if (s.needsSignIn) s.email else "")
@@ -237,7 +242,7 @@ private fun DrivePart(store: Store) {
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.drive_busy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
         }
-        note?.let { InlineNote(stringResource(it)) }
+        note?.let { InlineNote(if (it == R.string.drive_refused) stringResource(it, code?.toString().orEmpty()) else stringResource(it)) }
     }
     InlineNote(stringResource(R.string.drive_private))
 
