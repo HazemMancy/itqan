@@ -20,11 +20,23 @@ jobs:
       - uses: actions/checkout@v4
       - name: GeoNames
         run: |
-          curl -fsSL --retry 4 -o /tmp/c.zip https://download.geonames.org/export/dump/cities15000.zip
-          unzip -o /tmp/c.zip -d /tmp
+          cd /tmp
+          curl -fsSL --retry 4 -o cities1000.zip https://download.geonames.org/export/dump/cities1000.zip
+          curl -fsSL --retry 4 -o admin1CodesASCII.txt https://download.geonames.org/export/dump/admin1CodesASCII.txt
+          curl -fsSL --retry 4 -o alternateNamesV2.zip https://download.geonames.org/export/dump/alternateNamesV2.zip
+          unzip -o cities1000.zip
+          unzip -o alternateNamesV2.zip alternateNamesV2.txt
+          # The preferred Arabic name of each first-order division (else its first Arabic name).
+          cut -f4 admin1CodesASCII.txt | sort -u > admin1-ids.txt
+          awk -F'\t' 'NR==FNR{want[$1]=1; next} ($2 in want) && $3=="ar" && $7!="1" && $8!="1" {
+              if ($5=="1" || !($2 in name)) name[$2]=$4 } END {for (k in name) print k "\t" name[k]}' admin1-ids.txt alternateNamesV2.txt | sort -n > admin1-ar.tsv
+          wc -l admin1-ar.tsv
       - name: List
-        run: python3 .github/scripts/cities.py /tmp/cities15000.txt /tmp/cities.tsv | tee /tmp/cities-report.txt
+        run: python3 .github/scripts/cities.py /tmp/cities1000.txt /tmp/admin1CodesASCII.txt /tmp/admin1-ar.tsv /tmp/cities.tsv | tee /tmp/cities-report.txt
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload ci-screens /tmp/cities.tsv /tmp/cities-report.txt --clobber -R ${{ github.repository }}
+        run: |
+          cd /tmp
+          sha256sum cities1000.zip admin1CodesASCII.txt admin1-ar.tsv > geonames-SHA256SUMS.txt
+          gh release upload ci-screens cities.tsv cities-report.txt cities1000.zip admin1CodesASCII.txt admin1-ar.tsv geonames-SHA256SUMS.txt --clobber -R ${{ github.repository }}

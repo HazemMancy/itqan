@@ -1,7 +1,14 @@
-"""Builds Itqan's offline city list for prayer times from GeoNames' cities15000 (CC BY 4.0).
+"""Builds Itqan's offline city list for prayer times from GeoNames (CC BY 4.0): cities1000, admin1CodesASCII and the
+Arabic names of the first-order divisions from alternateNamesV2.
 
-Keeps every city of 50,000 people or more, every capital, and in Arab League countries every city of 15,000 or more.
-Each line: name<TAB>arabic name<TAB>country code<TAB>lat<TAB>lon<TAB>time zone<TAB>population, sorted by population.
+Keeps every city of 50,000 people or more, every capital, in Arab League countries every city of 15,000 or more, and
+in every country the seat of each first-order division (governorate, province, emirate, state: GeoNames PPLA), whatever
+its size. Each line: name<TAB>arabic name<TAB>country code<TAB>lat<TAB>lon<TAB>time zone<TAB>population<TAB>kind
+(C capital, A seat of a division, empty otherwise)<TAB>division's English name<TAB>division's Arabic name, sorted by
+population.
+
+Usage: cities.py cities1000.txt admin1CodesASCII.txt admin1-ar.tsv out.tsv
+(admin1-ar.tsv: geonameid<TAB>Arabic name, the preferred Arabic name of each division, cut from alternateNamesV2.)
 """
 import re
 import sys
@@ -19,6 +26,8 @@ FIX = {
     ("Makkah", "SA"): "مكة المكرمة", ("Madinah", "SA"): "المدينة المنورة", ("Buraydah", "SA"): "بريدة",
     ("Unaizah", "SA"): "عنيزة", ("Hafar Al-Batin", "SA"): "حفر الباطن", ("Qaisumah", "SA"): "القيصومة",
     ("Istanbul", "TR"): "إسطنبول", ("Ankara", "TR"): "أنقرة",
+    # GeoNames gives the emirate's name for the city, and دبى with a dotless ya.
+    ("Dubai", "AE"): "دبي", ("Sharjah", "AE"): "الشارقة",
 }
 
 if sys.argv[1] == "--fix":
@@ -31,17 +40,33 @@ if sys.argv[1] == "--fix":
             o.write("\t".join(f) + "\n")
     sys.exit(0)
 
-src, out = sys.argv[1], sys.argv[2]
+src, admin1, admin1_ar, out = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+regions = {}  # "EG.06" -> (English name, geonameid)
+for line in open(admin1, encoding="utf-8"):
+    f = line.rstrip("\n").split("\t")
+    if len(f) >= 4:
+        regions[f[0]] = (f[1], f[3])
+region_ar = {}
+for line in open(admin1_ar, encoding="utf-8"):
+    f = line.rstrip("\n").split("\t")
+    if len(f) >= 2 and ARABIC.match(f[1].strip()):
+        region_ar[f[0]] = f[1].strip()
 rows = []
 for line in open(src, encoding="utf-8"):
     f = line.rstrip("\n").split("\t")
-    name, alts, lat, lon, fcode, cc, pop, tz = f[1], f[3], f[4], f[5], f[7], f[8], int(f[14] or 0), f[17]
-    if not (pop >= 50000 or fcode == "PPLC" or (cc in ARAB and pop >= 15000)):
+    name, alts, lat, lon, fcode, cc, a1, pop, tz = f[1], f[3], f[4], f[5], f[7], f[8], f[10], int(f[14] or 0), f[17]
+    seat = fcode in ("PPLA", "PPLC")
+    if not (pop >= 50000 or fcode == "PPLC" or seat or (cc in ARAB and pop >= 15000)):
         continue
+    if fcode.startswith("PPLH") or fcode in ("PPLQ", "PPLW"):
+        continue  # historical, abandoned or destroyed places
     ar = FIX.get((name, cc)) or next((a.strip() for a in alts.split(",") if a.strip() and ARABIC.match(a.strip())), "")
-    rows.append((pop, name, ar, cc, lat, lon, tz))
+    kind = "C" if fcode == "PPLC" else "A" if fcode == "PPLA" else ""
+    reg_en, gid = regions.get(f"{cc}.{a1}", ("", ""))
+    rows.append((pop, name, ar, cc, lat, lon, tz, kind, reg_en if kind else "", region_ar.get(gid, "") if kind else ""))
 rows.sort(key=lambda r: -r[0])
 with open(out, "w", encoding="utf-8") as o:
-    for pop, name, ar, cc, lat, lon, tz in rows:
-        o.write(f"{name}\t{ar}\t{cc}\t{float(lat):.4f}\t{float(lon):.4f}\t{tz}\t{pop}\n")
-print(len(rows), "cities;", sum(1 for r in rows if r[2]), "with an Arabic name")
+    for pop, name, ar, cc, lat, lon, tz, kind, reg_en, reg_ar in rows:
+        o.write(f"{name}\t{ar}\t{cc}\t{float(lat):.4f}\t{float(lon):.4f}\t{tz}\t{pop}\t{kind}\t{reg_en}\t{reg_ar}\n")
+print(len(rows), "cities;", sum(1 for r in rows if r[2]), "with an Arabic name;", sum(1 for r in rows if r[7] == "A"), "division seats;",
+      sum(1 for r in rows if r[9]), "with the division's Arabic name")
