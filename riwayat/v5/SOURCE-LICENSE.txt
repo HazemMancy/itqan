@@ -1,0 +1,7 @@
+Built from the King Fahd Glorious Quran Printing Complex Mushaf data kept unchanged in sources/kfgqpc on this branch
+(see its SOURCES.txt). The Complex holds the rights to the fonts and texts and offers them free of charge; they may
+not be modified or sold. Each pack holds one riwaya's font unchanged, the Complex's Hafs font (UthmanicHafs v22)
+unchanged, its text as the Complex's Word file lays it out, page by page and line by line, and the list of its words
+that the Complex's riwaya Mushaf writes differently from the Complex's Hafs Mushaf, each with the Hafs word as that
+Mushaf writes it. Built by riwayat.py and riwayat_diff.py (copied here; the same files are in .github/scripts); the
+rules of the comparison are in RIWAYAT-DIFF.md.

@@ -1,0 +1,2 @@
+8c081d984ac20172ee5fcf6c991ad16358cb2cc3b2fe40599319fd1aae4b3960  riwayat-susi-v5.db.gz
+50d35744b0accd9f1cc4ffcb3dd9422479048455e753c7c74bb268f9e63cf9c2  riwayat-susi-v5.db
