@@ -118,7 +118,7 @@ class SharhTest {
     }
 
     private companion object {
-        const val LINKED = 39_021
-        const val NONE = 6_766
+        const val LINKED = 39_816
+        const val NONE = 5_971
     }
 }

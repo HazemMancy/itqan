@@ -58,6 +58,30 @@ a chapter together; the commentaries on the Sunan pass over narrations they have
 
     The wrong ones are in `BADY` and `REP2` (what stands there now), the relabelled ones in `OTHER`.
 
+11. The whole set again, from the commentary's side (`etext.py`, `sig*.py`; applied by `text_check` in `links.py` from `textadd.py`
+    and `textlinks.json`). Each commentary passage quotes the words it explains. Those words are taken out of the passage and
+    weighed, by how rare they are, against the hadith it is linked to and against every other hadith. A link stands when the
+    passage itself shows that it explains that hadith; everything the check could not show was read by eye.
+
+    The check was tried first on the 41 wrong links of step 10 (it caught all of them) and on wrong links planted within the same
+    chapter (it caught about 99.5 in 100).
+
+    | Hadiths with a commentary | |
+    |---|---|
+    | Shown by the check | 35,971 |
+    | Not shown by the check, read | 3,046 |
+    | Added in this step, all read | 799 |
+    | Total | 39,816 |
+
+    What it found: 8 hadiths with a wrong commentary, 27 with a second passage that was not theirs, 20 in Abu Dawud and the
+    Muwatta on the neighbouring section (the copy of the commentary lacks theirs, or prints the next hadith at the end of the
+    section). Two of the 8, and 12 of the 27, were short texts that only say "the like of it", matched on those very words to
+    another such text (three of this step's own new links were too). The check does not always catch these, so all 2,030 texts of
+    that kind were compared with the hadiths before them and the 492 left open were read. Four links came off with nothing in their place.
+
+    22,914 hadiths open their own book's commentary. 16,902 open another book's, which the page names: 16,141 the same hadith,
+    761 the same words from another Companion.
+
 `reviewed_*.txt` and `muslim_ch.py` hold what was read and settled by eye, `sample.py` and `sample2.py` print random links with
 the hadith and the commentary side by side for reading, and `compcheck.py` and `compmus.py` compare the Companions afresh.
 A hadith with nothing confirmed is in the index as "none", and the app says so.

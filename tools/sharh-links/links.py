@@ -88,9 +88,24 @@ def rows():
     for h in OTHER: T[h]=[('text' if k=='same' and (s_=='rabbani')==(h in RABTEXT) else k,s_,e,v) for i,(k,s_,e,v) in enumerate(T[h])]
     from nopair import SAMEMAN
     for h,s_,e in SAMEMAN: T[h]=[('same',)+x[1:] if x[0]=='text' and x[1:3]==(s_,e) else x for x in T[h]]
+    text_check(T)
     for h,r in T.items():
         seen=set(); T[h]=[x for x in r if not((x[1],x[2]) in seen or seen.add((x[1],x[2])))]
     return T
+def text_check(T):
+    "What the check from the commentary's side changed (sigfinal.py, read by eye): wrong rows out, chapters put right, the passage that quotes the text put in"
+    import json; from textadd import BADROW,BABOUT,BABIN,FIX
+    J=json.load(open(W+'scripts/textlinks.json')); A={int(h):tuple(v) for h,v in J['add'].items()}; R={int(h):tuple(v) for h,v in J['rep'].items()}
+    for h,s_,e in BADROW: assert any(x[1:3]==(s_,e) for x in T[h]),(h,s_,e); T[h]=[x for x in T[h] if x[1:3]!=(s_,e)]
+    for h,k in BABOUT.items(): T[h]=[x for x in T[h] if x[:3]!=('bab','nawawi6',k)]
+    for h,k in BABIN.items(): T[h]=[('bab','nawawi6',k,0)]+T[h]
+    for h,v in A.items():
+        if not T.get(h): T[h]=[v]
+    for h,v in R.items():
+        if any(x[0]=='own' and x[1:3]==v[1:3] for x in T[h]): continue
+        own=[x for x in T[h] if x[0] in('own','part','bab') and x[1:3]!=v[1:3]]
+        first=[x for x in own if x[0]=='bab' or size(x[1],x[2])>=300]; T[h]=first+[v]+[x for x in own if x not in first]
+    T.update({h:list(v) for h,v in FIX.items()})
 def own_ahmad(T):
     "Musnad Ahmad's own commentary, al-Fath al-Rabbani: first where it explains the text, second where it only names who else has the hadith"
     X2,H2=pk('rab'); SIB=pk('rabsib') if os.path.exists(W+'rabsib.pkl') else {}
