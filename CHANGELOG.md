@@ -1,5 +1,13 @@
 # Changelog
 
+## Goals and tasks (not released yet)
+
+- A reading goal beside the memorizing goal: a khatma by a day the reader picks, or a set amount every day (pages, quarters, hizbs or juz). Itqan works out each day's share. A page counts by itself once it has been open long enough to be read, in the Hafs Mushaf and the riwayat alike, and a tick under the page sets it by hand. A missed day is shared out over the days left, never more than twice the usual share; if that is not enough, the last day moves.
+- A revision goal: everything memorized comes round in a cycle (a week to a month), or a set number of pages a day. Each day starts with the portions where mistakes keep coming back, then the ones left longest. What was memorized before Itqan can be added by juz or surah.
+- Home shows the day's three awrad as rings, with a to-do list under them: Itqan's own tasks and the reader's, with an icon, a colour, days and a time after a prayer or by the clock. Suggestions name their source and can be closed or turned off.
+- Gentle reminders for each wird and task, at the time and on the days chosen, with "Later" (an hour) and "Done". A wird already done never reminds, and awrad close in time share one reminder. The two older memorizing reminders become one, at the time the reader had.
+- All of it is part of the backup file and of Android's own backup. The present goal, progress and settings stay as they are.
+
 ## 1.12.1
 
 - The adhan now comes on time on phones whose battery saver held it back (reported on Xiaomi). Every prayer's adhan, and sunrise, is now set as an alarm clock, the kind of alarm Android rings on time even when the phone is idle or saving battery, the same way a clock app's alarm rings. Before, the adhan was an alarm clock only while the prayer counter was showing; otherwise it was an ordinary exact alarm, which some makers' battery savers delay. Reminders that are not at a prayer's time (after the prayer, the morning and evening adhkar, the wird) stay ordinary alarms.
