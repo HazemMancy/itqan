@@ -176,7 +176,7 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
-$a
+    private fun offerMakerOnce() {
         val name = MakerBattery.makerName(this) ?: return
         val prefs = getSharedPreferences("itqan_device", MODE_PRIVATE)
         if (prefs.getBoolean(ASKED_MAKER, false)) return

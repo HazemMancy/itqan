@@ -179,7 +179,7 @@ object SalahAlarms {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("lateBy").remove("lateAt").apply()
     }
 
-$a
+    /** Up to when reminders were shown; forgotten if the clock was set back since, so none is skipped. */
     private fun handledUntil(context: Context, now: Instant): Instant {
         val at = Instant.ofEpochMilli(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("handledUntil", 0))
         return if (at.isAfter(now.plusSeconds(120))) Instant.EPOCH else at
