@@ -1,0 +1,5 @@
+riwayat-shuba-v4.db.gz 786267 riwayat-shuba-v4.db 3092480
+riwayat-warsh-v4.db.gz 977210 riwayat-warsh-v4.db 3563520
+riwayat-qalun-v4.db.gz 875933 riwayat-qalun-v4.db 3325952
+riwayat-duri-v4.db.gz 855829 riwayat-duri-v4.db 3239936
+riwayat-susi-v4.db.gz 978744 riwayat-susi-v4.db 3547136
