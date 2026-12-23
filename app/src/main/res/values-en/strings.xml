@@ -781,6 +781,12 @@
     <string name="riwaya_kind_ibdal">Ibdal</string>
     <string name="riwaya_kind_idgham">Idgham, small and big</string>
     <string name="riwaya_kind_grey">Silat al-mim and madd</string>
+    <string name="riwaya_kind_usul_short">Usul, farsh</string>
+    <string name="riwaya_kind_naql_short">Naql, sakt</string>
+    <string name="riwaya_kind_imala_short">Taqlil, imala</string>
+    <string name="riwaya_kind_ibdal_short">Ibdal</string>
+    <string name="riwaya_kind_idgham_short">Idgham</string>
+    <string name="riwaya_kind_grey_short">Silat al-mim, madd</string>
     <string name="riwaya_key_open">Colour key</string>
     <string name="riwaya_key_title">Colour key of the differences from Hafs</string>
     <string name="riwaya_key_grey">Grey: words that differ from Hafs only in silat al-mim or madd. Al-Ma\'sarawi\'s book leaves these uncoloured because they come so often, so this grey is Itqan\'s, not the book\'s.</string>

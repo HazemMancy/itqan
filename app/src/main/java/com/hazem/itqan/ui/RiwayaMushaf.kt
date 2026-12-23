@@ -621,10 +621,20 @@ internal fun colouredWord(glyph: String, spans: IntArray?): AnnotatedString = bu
     }
 }
 
-/** The book's words for each kind of its key (and our own for the grey), as the legend and the word's card show them. */
+/**
+ * The book's words for each kind of its key (and our own for the grey), as the key and the word's card show them;
+ * [short] gives the short names of the legend above the page.
+ */
 @Composable
-internal fun kindLabel(k: RiwayaKind): String = stringResource(
-    when (k) {
+internal fun kindLabel(k: RiwayaKind, short: Boolean = false): String = stringResource(
+    if (short) when (k) {
+        RiwayaKind.USUL -> R.string.riwaya_kind_usul_short
+        RiwayaKind.NAQL -> R.string.riwaya_kind_naql_short
+        RiwayaKind.IMALA -> R.string.riwaya_kind_imala_short
+        RiwayaKind.IBDAL -> R.string.riwaya_kind_ibdal_short
+        RiwayaKind.IDGHAM -> R.string.riwaya_kind_idgham_short
+        RiwayaKind.GREY -> R.string.riwaya_kind_grey_short
+    } else when (k) {
         RiwayaKind.USUL -> R.string.riwaya_kind_usul
         RiwayaKind.NAQL -> R.string.riwaya_kind_naql
         RiwayaKind.IMALA -> R.string.riwaya_kind_imala
@@ -660,12 +670,12 @@ private fun DiffToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Bo
 private fun DiffLegend(kinds: List<RiwayaKind>) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (k in kinds) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 1.dp)) {
                     KindSwatch(k)
                     Spacer(Modifier.width(4.dp))
-                    Text(kindLabel(k), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
+                    Text(kindLabel(k, short = true), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
                 }
             }
         }

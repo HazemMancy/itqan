@@ -800,6 +800,12 @@
     <string name="riwaya_kind_ibdal">الإبدال</string>
     <string name="riwaya_kind_idgham">الإدغام الصغير والكبير</string>
     <string name="riwaya_kind_grey">صلة الميم والمد</string>
+    <string name="riwaya_kind_usul_short">أصول وفرش</string>
+    <string name="riwaya_kind_naql_short">نقل وسكت</string>
+    <string name="riwaya_kind_imala_short">تقليل وإمالة</string>
+    <string name="riwaya_kind_ibdal_short">إبدال</string>
+    <string name="riwaya_kind_idgham_short">إدغام</string>
+    <string name="riwaya_kind_grey_short">صلة الميم والمد</string>
     <string name="riwaya_key_open">دليل الألوان</string>
     <string name="riwaya_key_title">دليل ألوان الاختلاف عن حفص</string>
     <string name="riwaya_key_grey">الرمادي: كلمات تخالف حفصًا في صلة الميم أو المد فقط. لم يلوّنها كتاب المعصراوي لكثرة دورانها، فهذا الرمادي من إتقان لا من الكتاب.</string>

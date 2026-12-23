@@ -49,14 +49,21 @@ adb shell cmd locale set-app-locales $PKG --locales en || true
 open_app
 size
 
-CUR="Hafs"
-pick() { # $1 short name now shown, $2 long name to choose, $3 short name after
-  tap "$CUR" || return 1
-  tap "$2" || return 1
-  local i
-  for i in $(seq 1 45); do sleep 2; dump; python3 .github/scripts/find_node.py /tmp/ui.xml "Go to" >/dev/null && break; done
-  CUR=$3
-  tap "Go to" && tap "2. Al-Baqarah"; sleep 3
+SHORTS=(Hafs Warsh Qalun "al-Duri" "al-Susi" "Shu'ba" "al-Bazzi" "Qunbul" حفص ورش قالون الدوري السوسي شعبة البزي قنبل)
+current() { # the riwaya button now shown in the bar
+  dump; local b
+  for b in "${SHORTS[@]}"; do grep -q "text=\"$b\"" /tmp/ui.xml && { echo "$b"; return 0; }; done
+  return 1
+}
+pick() { # $1 long name to choose (the row in the riwaya choice); opens al-Baqarah
+  local cur i
+  cur=$(current) || { note "no riwaya button"; return 1; }
+  tap "$cur" || return 1
+  for i in 1 2 3 4; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && break; swipe 50 75 50 40; sleep 1; done
+  tap "$1" || { adb shell input keyevent KEYCODE_BACK; return 1; }
+  for i in $(seq 1 45); do sleep 2; dump; grep -q 'text="Go to"\|text="انتقال"' /tmp/ui.xml && break; done
+  if grep -q 'text="Go to"' /tmp/ui.xml; then tap "Go to" && tap "2. Al-Baqarah"; else swipe 15 50 85 50; fi
+  sleep 3
 }
 coloured_word() { # taps across the page until a coloured word opens its card
   local x y
@@ -72,14 +79,13 @@ coloured_word() { # taps across the page until a coloured word opens its card
 walk() { # $1 before or after
   local t=$1
   tap Home; tap Mushaf; sleep 3
-  dump; for b in Hafs Warsh Qalun "al-Duri" "al-Susi" "Shu'ba" "al-Bazzi"; do python3 .github/scripts/find_node.py /tmp/ui.xml "$b" >/dev/null && { CUR=$b; break; }; done
-  pick "$CUR" "Warsh from Nafi'" Warsh && { shot $t-warsh-day; tap "Night reading" && sleep 2 && shot $t-warsh-night; tap "Turn off night reading"; sleep 1; }
-  pick "$CUR" "Qalun from Nafi'" Qalun && shot $t-qalun-day
-  pick "$CUR" "al-Duri from Abu 'Amr" "al-Duri" && shot $t-duri-day
-  pick "$CUR" "al-Susi from Abu 'Amr" "al-Susi" && { shot $t-susi-day; tap "Night reading" && sleep 2 && shot $t-susi-night; tap "Turn off night reading"; sleep 1; }
-  pick "$CUR" "Shu'ba from 'Asim" "Shu'ba" && shot $t-shuba-day
-  pick "$CUR" "al-Bazzi from Ibn Kathir" "al-Bazzi" && shot $t-bazzi-day
-  pick "$CUR" "Warsh from Nafi'" Warsh
+  pick "Warsh from Nafi'" && { shot $t-warsh-day; tap "Night reading" && sleep 2 && shot $t-warsh-night; tap "Turn off night reading"; sleep 1; }
+  pick "Qalun from Nafi'" && shot $t-qalun-day
+  pick "al-Duri from Abu 'Amr" && shot $t-duri-day
+  pick "al-Susi from Abu 'Amr" && { shot $t-susi-day; tap "Night reading" && sleep 2 && shot $t-susi-night; tap "Turn off night reading"; sleep 1; }
+  pick "Shu'ba from 'Asim" && shot $t-shuba-day
+  pick "al-Bazzi from Ibn Kathir" && shot $t-bazzi-day
+  pick "Warsh from Nafi'"
   adb shell cmd uimode night yes; sleep 3; shot $t-warsh-dark; adb shell cmd uimode night no; sleep 3
 }
 walk before
@@ -89,22 +95,22 @@ adb install -r -g new.apk
 open_app
 size
 walk after
-pick "$CUR" "Warsh from Nafi'" Warsh
+pick "Warsh from Nafi'"
 if tap "Colour key"; then sleep 2; shot after-key-dialog; dump; grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 20 | while IFS= read -r l; do note "  $l"; done; adb shell input keyevent KEYCODE_BACK; sleep 1
 else note "WRONG: no Colour key button"; fi
 if coloured_word; then shot after-word-card; grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 14 | while IFS= read -r l; do note "  $l"; done; adb shell input keyevent KEYCODE_BACK; sleep 1
 else note "WRONG: no coloured word opened its card"; fi
-pick "$CUR" "al-Susi from Abu 'Amr" "al-Susi"
+pick "al-Susi from Abu 'Amr"
 if coloured_word; then shot after-word-card-susi; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 
 # Arabic, and a large text size.
 adb shell cmd locale set-app-locales $PKG --locales ar || true
 open_app; size
-tap "الرئيسية"; tap "المصحف"; sleep 4; shot after-ar-susi
+tap "الرئيسية"; tap "المصحف"; sleep 4; pick "ورش عن نافع"; shot after-ar-warsh
 if tap "دليل الألوان"; then sleep 2; shot after-ar-key-dialog; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 if coloured_word; then shot after-ar-word-card; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 adb shell settings put system font_scale 1.3; sleep 3; open_app
-tap "الرئيسية"; tap "المصحف"; sleep 4; shot after-ar-large-text
+tap "الرئيسية"; tap "المصحف"; sleep 4; pick "السوسي عن أبي عمرو"; shot after-ar-large-text
 if tap "دليل الألوان"; then sleep 2; shot after-ar-large-key; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 adb shell settings put system font_scale 1.0
 
