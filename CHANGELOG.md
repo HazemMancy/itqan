@@ -1,6 +1,6 @@
 # Changelog
 
-## Goals and tasks (not released yet)
+## 1.13.0
 
 - A reading goal beside the memorizing goal: a khatma by a day the reader picks, or a set amount every day (pages, quarters, hizbs or juz). Itqan works out each day's share. A page counts by itself once it has been open long enough to be read, in the Hafs Mushaf and the riwayat alike, and a tick under the page sets it by hand. A missed day is shared out over the days left, never more than twice the usual share; if that is not enough, the last day moves.
 - A revision goal: everything memorized comes round in a cycle (a week to a month), or a set number of pages a day. Each day starts with the portions where mistakes keep coming back, then the ones left longest. What was memorized before Itqan can be added by juz or surah.
