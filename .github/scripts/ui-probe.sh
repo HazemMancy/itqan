@@ -19,7 +19,7 @@ size
 swipe() { adb shell input swipe $((W*$1/100)) $((H*$2/100)) $((W*$3/100)) $((H*$4/100)) 300; }
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
-tap() { dump; local xy; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || { note "not found: $1"; return 1; }; adb shell input tap $xy; sleep 2; }
+tap() { dump; grep -q "t responding" /tmp/ui.xml && { local c; c=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Close app") && adb shell input tap $c; sleep 2; dump; }; local xy; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || { note "not found: $1"; return 1; }; adb shell input tap $xy; sleep 2; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 # Taps the first node whose text starts with $1 and lies below the node whose text is $2.
 tap_after() {
@@ -60,8 +60,10 @@ PY
 open_downloads() { # $1 settings label, $2 open-downloads label
   adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 6
   local i
-  for i in 1 2 3 4; do
+  for i in 1 2 3 4 5 6; do
     dump
+    # The emulator's launcher stalls on a busy runner: its "isn't responding" dialog covers the app.
+    grep -q "t responding" /tmp/ui.xml && { tap "Close app" || adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
     grep -q 'text="فهمت"' /tmp/ui.xml && { tap "فهمت"; continue; }
     grep -q 'text="I understand"' /tmp/ui.xml && { tap "I understand"; continue; }
     # Android's battery question or any other system dialog over the app.
