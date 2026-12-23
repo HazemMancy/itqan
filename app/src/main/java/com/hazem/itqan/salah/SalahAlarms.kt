@@ -275,7 +275,7 @@ object SalahAlarms {
      * A prayer's time has come: the alert with the sound the reader chose for it. A chosen adhan, ringtone or file plays
      * in [AdhanService]; if that can't start, or the file is gone, Android's notification sound is used instead.
      */
-    private fun prayer(context: Context, p: Int, at: Instant) {
+    internal fun prayer(context: Context, p: Int, at: Instant) {
         val s = Store.get(context).current.settings.salah
         val sound = s.sounds.getOrElse(p) { SOUND_DEFAULT }
         val uri: Uri? = when {

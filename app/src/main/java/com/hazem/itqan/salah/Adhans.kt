@@ -15,13 +15,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Adhan recordings kept in our own repository (the resources branch, folder adhan/v1) and downloaded from there, checked
- * by size and SHA-256. Two are offered as a choice (Hazem, Dec 18): a Fajr adhan for Fajr, and one adhan for the other
- * four prayers. He supplied both and states that their source permits redistribution; no muezzin's name is shown, at
- * his request. The Fajr file is his with its volume lowered by 8 dB, because it was encoded too loud and clipped; the
- * other is his file unchanged (see adhan/v1/README.md there). Every prayer still starts on the phone's usual
- * notification sound, and the reader can also add any adhan of their own from a file or a link ([MyAdhans]), or pick a
- * phone sound, vibration or silence.
+ * Adhan recordings kept in our own repository (the resources branch, folders adhan/v1 and adhan/v2) and downloaded from
+ * there, checked by size and SHA-256. Each set has a Fajr adhan for Fajr and one adhan for the other four prayers, both
+ * supplied by Hazem; no muezzin's name is shown. v2 (Dec 23) is the default from 1.12.0: its Fajr file is the first 5:22
+ * of his file, cut at his request without re-encoding, and the other is his file unchanged (adhan/v2/README.md). v1
+ * (Dec 18) stays as a choice: its Fajr file is his with its volume lowered by 8 dB, because it was encoded too loud and
+ * clipped (adhan/v1/README.md). The reader can also add any adhan of their own from a file or a link ([MyAdhans]), or
+ * pick a phone sound, vibration or silence.
  */
 object Adhans {
     data class Adhan(
@@ -38,15 +38,27 @@ object Adhans {
     }
 
     private const val BASE = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/adhan/v1"
+    private const val BASE2 = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/adhan/v2"
 
+    /** The new adhans first: they are the default from 1.12.0, and the list in the sound picker follows this order. */
     val ALL: List<Adhan> = listOf(
         Adhan(
-            "fajr-v1", "أذان الفجر", "Fajr adhan", fajr = true,
+            "fajr-v2", "أذان الفجر", "Fajr adhan", fajr = true,
+            url = "$BASE2/adhan-fajr.mp3", bytes = 3_974_421,
+            sha256 = "e383fd6b6edf7fc6abea0a43818f0584f7d0e8ac1d0b5b7f76fc532f9e210b5b",
+        ),
+        Adhan(
+            "salawat-v2", "أذان الصلوات", "Adhan for the other prayers", fajr = false,
+            url = "$BASE2/adhan-salawat.mp3", bytes = 3_694_046,
+            sha256 = "cfdfc89c07ce9bfecde27e971040934f29dabfc30df566626b42713c197d4d48",
+        ),
+        Adhan(
+            "fajr-v1", "أذان الفجر (السابق)", "Fajr adhan (earlier)", fajr = true,
             url = "$BASE/adhan-fajr.mp3", bytes = 4_046_637,
             sha256 = "7b80930fa52861fafe56d6920eacd979b86e427eece250f236369f4bae3a428e",
         ),
         Adhan(
-            "salawat-v1", "أذان الصلوات", "Adhan for the other prayers", fajr = false,
+            "salawat-v1", "أذان الصلوات (السابق)", "Adhan for the other prayers (earlier)", fajr = false,
             url = "$BASE/adhan-salawat.mp3", bytes = 1_735_365,
             sha256 = "b6c08603b69b27eb821b7e0350da73d6c6c22c773a5dbd3a09683d6e5085fbcb",
         ),
@@ -64,7 +76,10 @@ object Adhans {
     fun fitFor(value: String, fajr: Boolean): String {
         val a = if (value.startsWith("adhan:")) byId(value.removePrefix("adhan:")) else null
         if (a == null || a.fajr == fajr) return value
-        return forPrayer(fajr).firstOrNull()?.let { "adhan:${it.id}" } ?: value
+        // The other adhan of the same set (fajr-v1 goes with salawat-v1, fajr-v2 with salawat-v2).
+        val set = a.id.substringAfterLast('-')
+        val match = forPrayer(fajr).firstOrNull { it.id.substringAfterLast('-') == set } ?: forPrayer(fajr).firstOrNull()
+        return match?.let { "adhan:${it.id}" } ?: value
     }
 
     sealed interface State {
