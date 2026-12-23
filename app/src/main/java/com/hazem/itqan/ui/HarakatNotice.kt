@@ -49,13 +49,13 @@ fun HarakatNoticeDialog(store: Store) {
         },
         confirmButton = {
             TextButton(onClick = {
-                store.updateSettings { it.copy(harakatNoticeSeen = true) }
+                store.updateSettings(now = true) { it.copy(harakatNoticeSeen = true) }
                 HarakatModel.ensure(context)
             }) { Text(stringResource(R.string.harakat_notice_ok), color = Palette.GreenText) }
         },
         dismissButton = {
             TextButton(onClick = {
-                store.updateSettings { it.copy(harakatModel = HarakatModel.Choice.HISN.key) }
+                store.updateSettings(now = true) { it.copy(harakatModel = HarakatModel.Choice.HISN.key) }
                 HarakatModel.ensure(context)
             }) { Text(stringResource(R.string.harakat_notice_previous), color = Palette.Muted) }
         },
