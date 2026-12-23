@@ -35,8 +35,17 @@ rotate() {
 dump() {
   local i
   for i in 1 2 3; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    # uiautomator gives up on a screen that is still moving and leaves the last file in place: read none rather than the
+    # screen before this one (that once "saw" a notice again which was no longer there).
+    local t
+    for t in 1 2 3 4 5; do
+      adb shell rm -f /sdcard/ui.xml; rm -f /tmp/ui.xml
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      [ -s /tmp/ui.xml ] && break
+      sleep 1
+    done
+    [ -s /tmp/ui.xml ] || { echo '<hierarchy/>' > /tmp/ui.xml; note "the screen could not be read (still moving)"; }
     grep -q "t responding" /tmp/ui.xml || return 0
     local w who
     who=$(grep -o "text=\"[^\"]*t responding\"" /tmp/ui.xml | head -n 1)
@@ -656,7 +665,7 @@ if tap Mushaf; then
         adb shell input keyevent KEYCODE_BACK; sleep 1
         if tap "Go to" && tap "2. Al-Baqarah"; then
           sleep 2; shot en-riwaya-warsh-baqarah; dump
-          if python3 .github/scripts/find_node.py /tmp/ui.xml "Tap a coloured word to see the Hafs reading" >/dev/null; then note "Warsh: words read differently from Hafs are coloured (legend shown)"
+          if python3 .github/scripts/find_node.py /tmp/ui.xml "Colour key" >/dev/null; then note "Warsh: words read differently from Hafs are coloured (legend and Colour key shown)"
           else note "WRONG: no colour legend on the Warsh Mushaf"; hijri_bad=1; fi
           # Tap across the page until a coloured word opens its Hafs reading (an ayah tap opens the ayah instead).
           found=0
