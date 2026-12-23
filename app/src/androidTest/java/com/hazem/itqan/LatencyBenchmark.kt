@@ -301,6 +301,84 @@ class LatencyBenchmark {
         assertTrue(problems.joinToString("; "), problems.isEmpty())
     }
 
+    /**
+     * 1.10.0: the basmala said before the first ayah of a surah is not a mistake (Al-Husary's al-Fatiha 1:1, the basmala,
+     * then al-Mulk 1), in a memorized passage and in free recitation; before at-Tawba, which has none, it still is.
+     */
+    @Test
+    fun basmalaAtSurahStart() {
+        ReciteEngine.load(app)
+        waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
+        assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        var vm: ReciteViewModel? = null
+        inst.runOnMainSync { vm = ReciteViewModel(app) }
+        val v = vm!!
+        v.testChecks = false to false
+        val problems = ArrayList<String>()
+        val basmala = audio(1, 1)
+        fun show(u: com.hazem.itqan.recite.ReciteUi) = u.mistakes.map { "${it.at.surah}:${it.at.ayah}:${it.at.word} ${it.errorClass}" }
+
+        val mulk = run(v, Passage(67, 1, 1), ReciteMode.SHOW, basmala + audio(67, 1))
+        log("BASMALA 67:1 with the basmala first: mistakes ${show(mulk)}, basmala reports dropped ${v.testPreamble}, words placed ${mulk.recited.count { it.surah == 67 && it.ayah == 1 }}")
+        if (mulk.mistakes.isNotEmpty()) problems += "mistakes on 67:1 after the basmala: ${show(mulk)}"
+        if (mulk.recited.none { it.surah == 67 && it.ayah == 1 }) problems += "67:1 not followed after the basmala"
+
+        val free = run(v, Passage(67, 1, 1), ReciteMode.FREE, basmala + audio(67, 1))
+        log("BASMALA free recitation, basmala then 67:1: heard ${free.heardAyahs}, mistakes ${show(free)}, basmala reports dropped ${v.testPreamble}")
+        if (free.mistakes.any { it.at.surah == 67 }) problems += "free recitation: mistakes on 67 after the basmala: ${show(free)}"
+
+        // The same with the tashkeel check on (the fast check, as the app ships), which hears from 1.5 s before the ayah.
+        v.testChecks = true to false
+        for ((label, pcm) in listOf("with the basmala" to basmala + audio(67, 1), "without it" to audio(67, 1))) {
+            val t = take(v, Passage(67, 1, 1), pcm)
+            log("BASMALA tashkeel check on, 67:1 $label: shown ${t.firstShown.values.map { it.second }}, tashkeel marks ${t.haraka.keys.map { "${it.ayah}:${it.word}" }}")
+            if (label == "with the basmala" && t.firstShown.values.any { it.second != HARAKA }) problems += "word mistakes on 67:1 after the basmala with the tashkeel check on"
+        }
+        v.testChecks = false to false
+
+        // From the end of at-Tahrim on into al-Mulk, as the take goes on to the next page: 66:12, the basmala, 67:1-2.
+        v.nextPassage = { p -> if (p.surah == 66) Passage(67, 1, 2) else null }
+        val roll = run(v, Passage(66, 12, 12), ReciteMode.SHOW, audio(66, 12) + basmala + audio(67, 1) + audio(67, 2))
+        v.nextPassage = null
+        log("BASMALA page roll 66:12 -> basmala -> 67:1-2: mistakes ${show(roll)}, basmala reports dropped ${v.testPreamble}, words of 67 placed ${roll.recited.count { it.surah == 67 }}")
+        if (roll.mistakes.isNotEmpty()) problems += "page roll into al-Mulk with the basmala: ${show(roll)}"
+
+        // Memorization (Hide), as Hazem uses it: the basmala, then 67:1-2. No mistake, no ayah counted as not recalled,
+        // no "reciting from another place".
+        for (mode in listOf(ReciteMode.HIDE, ReciteMode.SHOW)) {
+            var off = false
+            inst.runOnMainSync {
+                v.testAudio = basmala + audio(67, 1) + audio(67, 2)
+                v.testWords = null
+                v.setPassage(Passage(67, 1, 2), mode)
+                v.start()
+            }
+            waitFor(20_000, "the take to start") { v.ui.value.phase == Phase.LISTENING }
+            val end = SystemClock.elapsedRealtime() + ms(basmala.size + audio(67, 1).size + audio(67, 2).size) + 5_500
+            while (SystemClock.elapsedRealtime() < end && v.ui.value.phase != Phase.IDLE) {
+                if (v.ui.value.offPassage != null) off = true
+                Thread.sleep(20)
+            }
+            if (v.ui.value.phase != Phase.IDLE) inst.runOnMainSync { v.stop() }
+            waitFor(40_000, "the take to end") { v.ui.value.phase == Phase.IDLE }
+            val u = v.ui.value
+            log("BASMALA $mode 67:1-2 with the basmala first: mistakes ${show(u)}, not recalled ${u.mistakenAyahs}, " +
+                "another place ${if (off) "shown" else "never"}, score ${u.summary?.solid}/${u.summary?.total}")
+            if (u.mistakes.isNotEmpty() || u.mistakenAyahs.isNotEmpty() || off) problems += "$mode: basmala counted against 67:1-2"
+            inst.runOnMainSync { v.clearSummary() }
+        }
+
+        val plain = run(v, Passage(67, 1, 1), ReciteMode.SHOW, audio(67, 1))
+        log("BASMALA 67:1 without it: mistakes ${show(plain)}")
+
+        val tawba = run(v, Passage(9, 1, 1), ReciteMode.SHOW, basmala + audio(9, 1))
+        log("BASMALA 9:1 with the basmala first (at-Tawba has none): mistakes ${show(tawba)}, basmala reports dropped ${v.testPreamble}")
+
+        v.testChecks = null
+        log("SUMMARY basmala checks: ${if (problems.isEmpty()) "all as expected" else problems.joinToString("; ")}")
+        assertTrue(problems.joinToString("; "), problems.isEmpty())
+    }
+
     private fun summary(xs: List<Long>) = if (xs.isEmpty()) "none" else "median ${xs.sorted()[xs.size / 2]} ms, avg ${xs.sum() / xs.size} ms, worst ${xs.max()} ms (n=${xs.size})"
 
     /**

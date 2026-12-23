@@ -16,7 +16,7 @@ them into the first half of the time.
    the winning teacher, with round 4's phone and noise audio, half of the clips through a phone. The checkpoint kept is
    the one with the best held-out score with clean, harder and phone weighted alike, and the first score is HisnLabs'
    own, so the round can only hand on a model that does better on that check. Checkpoints go to distill-work-v3
-   (Quran Muaalem) or distill-work-v6 (w2v-bert).
+   (Quran Muaalem) or distill-work-v7 (w2v-bert).
 
 Each run downloads what earlier runs finished, goes on, and stops by itself after 11 hours, before Kaggle's 12-hour
 limit. Run the notebook again (Save Version) until it says it is done. The model goes to the prerelease student-src-v5.
@@ -32,19 +32,26 @@ import time
 import urllib.request
 
 REPO_URL = "https://github.com/HazemMancy/itqan"
-SYNC_TAG = os.environ.get("ITQAN_SYNC_TAG", "")          # default: distill-work-v3, or distill-work-v6 with w2v-bert
+SYNC_TAG = os.environ.get("ITQAN_SYNC_TAG", "")          # default: distill-work-v3, or distill-work-v7 with w2v-bert
 SHARDS_FROM = os.environ.get("ITQAN_SHARDS_FROM", "")    # default: distill-work-v2, or distill-work-v5 with w2v-bert
 TEACHER = os.environ.get("ITQAN_TEACHER", "test")        # test (the teacher test decides), muaalem or w2vbert
 CLIPS = int(os.environ.get("ITQAN_CLIPS", "50000"))
 STEPS = int(os.environ.get("ITQAN_STEPS", "24000"))
 PHASE_START = int(os.environ.get("ITQAN_PHASE_START", "0"))
-LR = os.environ.get("ITQAN_LR", "5e-5")
-WARMUP = os.environ.get("ITQAN_WARMUP", "500")
-EVAL_EVERY = os.environ.get("ITQAN_EVAL_EVERY", "1000")
+LR = os.environ.get("ITQAN_LR", "3e-6")
+WARMUP = os.environ.get("ITQAN_WARMUP", "1000")
+# Round 5b: the teacher's reading as a CTC target only. Round 5's frame-by-frame KL copied the teacher's 40 ms timing onto
+# a 20 ms student and took HisnLabs from 13.6 to 59 (held-out, lower is better) in 100 steps of a CPU check; CTC alone kept
+# it at 13.6 there. The best held-out checkpoint is still the one exported, so the round can only hand on something better.
+KD = os.environ.get("ITQAN_KD", "ctc")
+CTC_WEIGHT = os.environ.get("ITQAN_CTC_WEIGHT", "1")
+LISTEN = os.environ.get("ITQAN_LISTEN", "0") == "1"      # the listening comparison: done (Tilawa stays), off by default
+HEAD_LR_MULT = os.environ.get("ITQAN_HEAD_LR_MULT", "1")   # HisnLabs' head is already trained: no faster head
+EVAL_EVERY = os.environ.get("ITQAN_EVAL_EVERY", "500")
 PHONE_P = os.environ.get("ITQAN_PHONE_P", "0.5")
 SCORE = os.environ.get("ITQAN_SCORE_WEIGHTS", "1,1,1")
 INIT = os.environ.get("ITQAN_INIT", REPO_URL + "/releases/download/hisn-src-v1/hisn-init.pt")
-PUBLISH_TAG = os.environ.get("ITQAN_PUBLISH_TAG", "student-src-v5")
+PUBLISH_TAG = os.environ.get("ITQAN_PUBLISH_TAG", "student-src-v6")
 HOURS = float(os.environ.get("ITQAN_HOURS", "11"))
 BASE = "/tmp/itqan-kaggle"
 WORK = os.path.join(BASE, "work")
@@ -94,6 +101,37 @@ def token():
     return t.strip()
 
 
+def hf_status():
+    """Reads the HF_TOKEN secret once and puts it in the environment, so every step that reaches Hugging Face (the
+    teacher, the recitations, the listening models) uses it. Says whether it was found and what it can open; the token
+    itself is never printed."""
+    hf = secret("HF_TOKEN")
+    if not hf:
+        say("لم أجد سرّ HF_TOKEN. من Add-ons ثم Secrets علّم على HF_TOKEN لهذا الدفتر (التدريب يكمل بدونه، لكن نموذجي "
+            "Zipformer وFastConformer لن يُختبرا).",
+            "No HF_TOKEN secret: tick it under Add-ons > Secrets (training goes on without it, the two gated listeners are skipped).")
+        return
+    os.environ["HF_TOKEN"] = hf
+    try:
+        from huggingface_hub import HfApi
+        api = HfApi(token=hf)
+        api.whoami()
+        ok = []
+        if not hasattr(api, "auth_check"):
+            print("HF_TOKEN found and valid", flush=True)
+            return
+        for repo in ("Muno459/zipformer_p-quran", "Muno459/fastconformer-quran"):
+            try:
+                api.auth_check(repo)
+                ok.append(repo.split("/")[1] + ": yes")
+            except Exception:  # noqa: BLE001 - terms not accepted, or no access
+                ok.append(repo.split("/")[1] + ": NO (accept its terms on Hugging Face)")
+        print("HF_TOKEN found and valid;", "; ".join(ok), flush=True)
+    except Exception as e:  # noqa: BLE001 - old huggingface_hub, or the token was revoked
+        print("HF_TOKEN found, but Hugging Face did not accept it (%s): make a new one and put it in the secret"
+              % type(e).__name__, flush=True)
+
+
 def main():
     gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
                          capture_output=True, text=True)
@@ -115,6 +153,7 @@ def main():
     subprocess.run([sys.executable, "-m", "pip", "uninstall", "-q", "-y", "gcsfs"], check=False)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers>=4.46", "datasets>=2.19,<4",
                     "safetensors", "onnx", "onnxruntime", "huggingface_hub", "soundfile", "librosa"], check=True)
+    hf_status()
     if not shutil.which("ffmpeg"):  # the phone codecs need it; without it training goes on without them
         subprocess.run("apt-get -qq update && apt-get -qq install -y ffmpeg", shell=True, check=False)
     enc = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout \
@@ -137,15 +176,19 @@ def main():
         teacher = json.load(open(os.path.join(WORK, "teacher-test", "teacher-test.json"), encoding="utf-8"))["winner"]
     # Which listening model hears the words best (Tilawa, Zipformer, FastConformer, w2v-bert): once, about an hour.
     # The Zipformer and the FastConformer need the HF_TOKEN secret of an account that accepted their terms.
-    hf = secret("HF_TOKEN")
-    say("أقارن نماذج السماع (تلاوة وZipformer وFastConformer وw2v-bert) على نفس المقاطع (مرة واحدة، حوالي ساعة).",
-        "Comparing the listening models on the same clips (once, about an hour).")
-    lk = subprocess.run([sys.executable, os.path.join(CODE, "tools", "student", "listen_kaggle.py"),
-                         "--work", os.path.join(WORK, "listen")], cwd=train, env=dict(env, HF_TOKEN=hf))
-    if lk.returncode != 0:
-        print("the listening comparison stopped with an error (training goes on)")
+    hf = os.environ.get("HF_TOKEN", "")
+    lk = None
+    if LISTEN:
+        say("أقارن نماذج السماع (تلاوة وZipformer وFastConformer وw2v-bert) على نفس المقاطع (مرة واحدة، حوالي ساعة).",
+            "Comparing the listening models on the same clips (once, about an hour).")
+        lk = subprocess.run([sys.executable, os.path.join(CODE, "tools", "student", "listen_kaggle.py"),
+                             "--work", os.path.join(WORK, "listen")], cwd=train, env=dict(env, HF_TOKEN=hf))
+        if lk.returncode != 0:
+            print("the listening comparison stopped with an error (training goes on)")
     shards_from = SHARDS_FROM or ("distill-work-v5" if teacher == "w2vbert" else "distill-work-v2")
-    sync_tag = SYNC_TAG or ("distill-work-v6" if teacher == "w2vbert" else "distill-work-v3")
+    # distill-work-v6 held the first try (lr 5e-5, head x10, warm-up 500), which took HisnLabs' held-out score from 10.8
+    # to 26.4 by step 1000; v7 starts again from HisnLabs with the gentler recipe above.
+    sync_tag = SYNC_TAG or ("distill-work-v8" if teacher == "w2vbert" else "distill-work-v3")  # v7: round 5
     say("المعلّم في هذه الجولة: %s." % ("w2v-bert" if teacher == "w2vbert" else "Quran Muaalem"),
         "Round 5's teacher: %s (recitations from %s, checkpoints in %s)." % (teacher, shards_from, sync_tag))
     if teacher == "w2vbert":
@@ -178,8 +221,8 @@ def main():
                           "--sync", sync_tag, "--shards-from", shards_from, "--init", INIT,
                           "--stop-after", "%.2f" % max(0.5, HOURS - (time.time() - started) / 3600),
                           "--phase-start", str(PHASE_START),
-                          "--lr", LR, "--warmup", WARMUP, "--eval-every", EVAL_EVERY, "--phone-p", PHONE_P,
-                          "--score-weights", SCORE, "--recipe", "round 5: started from HisnLabs Tajweed v2 (Apache-2.0), teacher %s, teacher frames "
+                          "--lr", LR, "--warmup", WARMUP, "--kd", KD, "--ctc-weight", CTC_WEIGHT, "--head-lr-mult", HEAD_LR_MULT, "--eval-every", EVAL_EVERY, "--phone-p", PHONE_P,
+                          "--score-weights", SCORE, "--recipe", "round 5b (CTC on the teacher's reading): started from HisnLabs Tajweed v2 (Apache-2.0), teacher %s, teacher frames "
                           "stretched to the student's 20 ms" % ("uabbas79/quran-phoneme-w2v-bert" if teacher == "w2vbert"
                                                                  else "Quran Muaalem")],
                          cwd=train, env=env)

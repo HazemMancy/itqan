@@ -248,10 +248,16 @@ object SalahAlarms {
         val s = Store.get(context).current.settings.salah
         val name = context.getString(Salah.NAMES[Salah.PRAYERS[prayer]])
         val text = listOf(timeText(context, at, Salah.zone(s)), s.placeName(context)).filter { it.isNotBlank() }.joinToString(" · ")
+        // One short line to encourage the prayer, with its source and the time and place when the alert is opened.
+        val line = PrayerLines.of(Salah.PRAYERS[prayer], at.atZone(Salah.zone(s)).toLocalDate())
+        val arabic = context.resources.configuration.locales[0].language == "ar"
+        val big = if (line == null) text
+        else listOf(line.text, if (arabic) line.sourceAr else line.sourceEn, text).filter { it.isNotBlank() }.joinToString("\n")
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.notif_prayer_title, name))
-            .setContentText(text)
+            .setContentText(line?.text ?: text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(big))
             .setContentIntent(openIntent(context, "salah", prayerNotificationId(prayer)))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(if (channel == CHANNEL_PRAYER_SILENT) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
@@ -344,6 +350,20 @@ object SalahAlarms {
         NotificationManagerCompat.from(context).notify(DHIKR_ID, n2)
     }
 
+    /** Whether Android leaves Itqan out of its battery saving (true before Android 6, which has none). */
+    fun unrestricted(context: Context): Boolean =
+        Build.VERSION.SDK_INT < 23 || context.getSystemService(android.os.PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(context.packageName) == true
+
+    /** Android's own question to leave Itqan out of battery saving; its battery settings page where that isn't offered. */
+    fun askUnrestricted(context: Context) {
+        if (Build.VERSION.SDK_INT < 23) return
+        val ask = android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            android.net.Uri.parse("package:" + context.packageName))
+        val list = android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        runCatching { context.startActivity(ask) }.recoverCatching { context.startActivity(list) }
+    }
+
     private const val DHIKR_ID = 123
 
     private data class Quint(val channel: String, val id: Int, val title: String, val text: String, val open: String)
@@ -352,8 +372,8 @@ object SalahAlarms {
 /** The alarm set by [SalahAlarms.schedule]. */
 class SalahAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == PrayerCounter.ACTION_HIDE) {
-            PrayerCounter.hide(context, intent.getLongExtra("at", 0))
+        if (intent.action == PrayerCounter.ACTION_DISMISSED || intent.action == PrayerCounter.ACTION_HIDE) {
+            runCatching { PrayerCounter.refresh(context.applicationContext, quiet = true) }.onFailure { CrashLog.note(context, it) }
             return
         }
         if (intent.action != SalahAlarms.ACTION_FIRE) return

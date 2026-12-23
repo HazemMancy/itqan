@@ -430,10 +430,12 @@ def _phone_device(x, rng):
     return x
 
 
-def augment(audio, lp, rng, voices, phone_p=0.35):
-    """The recitation the student hears; [lp] (the teacher's frames on the clean audio) follows any change of speed."""
+def augment(audio, lp, rng, voices, phone_p=0.35, with_plain=False):
+    """The recitation the student hears; [lp] (the teacher's frames on the clean audio) follows any change of speed.
+    With [with_plain], also the clean recitation with only that change of speed (the same length as what the student
+    hears), on which the anchor (the model the round started from) gives its own frames."""
     if rng.random() < 0.2:                                     # a fifth of the clips stay clean
-        return audio, lp
+        return (audio, lp, audio) if with_plain else (audio, lp)
     x = audio.astype(np.float64)
     # A faster or slower reading with a higher or lower voice (resampling changes both, as another reciter would).
     if rng.random() < 0.4:
@@ -442,6 +444,7 @@ def augment(audio, lp, rng, voices, phone_p=0.35):
         x = _resample(x, round(len(x) / r))
         n = max(1, int(round(lp.shape[0] / r)))
         lp = lp[np.clip(np.round(np.arange(n) * r).astype(int), 0, lp.shape[0] - 1)]
+    plain = x.astype(np.float32)
     if rng.random() < 0.15:                                    # and, apart from that, a higher or lower voice
         try:
             import librosa
@@ -498,7 +501,8 @@ def augment(audio, lp, rng, voices, phone_p=0.35):
         x = _soft_clip(x, rng)
     # Quieter or louder.
     x = x * 10 ** (rng.uniform(-14, 6) / 20)
-    return np.clip(x, -1, 1).astype(np.float32), lp
+    x = np.clip(x, -1, 1).astype(np.float32)
+    return (x, lp, plain) if with_plain else (x, lp)
 
 
 def phone_view(audio, lp, rng):
@@ -782,9 +786,9 @@ def test_skeletons():
 class Shards(torch.utils.data.IterableDataset):
     """Endless whole batches: clips of similar length together (less padding), each made harder by [augment]."""
 
-    def __init__(self, files, fe, seed, blank, batch, aug=True, phone_p=0.35):
+    def __init__(self, files, fe, seed, blank, batch, aug=True, phone_p=0.35, plain=False):
         self.files, self.fe, self.seed, self.blank, self.batch, self.aug = files, fe, seed, blank, batch, aug
-        self.phone_p = phone_p
+        self.phone_p, self.plain = phone_p, plain
         self.skip = test_skeletons()
 
     def __iter__(self):
@@ -807,11 +811,12 @@ class Shards(torch.utils.data.IterableDataset):
                         continue
                     audio = it["audio"].float().numpy() / 32767
                     lp = it["logp"].float()
-                    x, lp = augment(audio, lp, nrng, voices, self.phone_p) if self.aug else (audio, lp)
+                    x, lp, plain = augment(audio, lp, nrng, voices, self.phone_p, True) if self.aug else (audio, lp, audio)
                     voices.append(audio)
                     del voices[:-24]
                     mel = app_mel(self.fe, x)
-                    pool.append((mel, app_target(lp, mel.shape[1] // 2, self.blank, audio_frames(len(x)))))
+                    pm = (mel if plain is x else app_mel(self.fe, plain)[:, : mel.shape[1]]) if self.plain else None
+                    pool.append((mel, app_target(lp, mel.shape[1] // 2, self.blank, audio_frames(len(x))), pm))
                     if len(pool) >= self.batch * 8:
                         pool.sort(key=lambda p: p[0].shape[1])
                         groups = [pool[i: i + self.batch] for i in range(0, len(pool), self.batch)]
@@ -819,7 +824,7 @@ class Shards(torch.utils.data.IterableDataset):
                         pool = []
                         for g in groups:
                             if len(g) == self.batch:
-                                yield collate(g, self.blank)
+                                yield collate(g, self.blank, self.plain)
                             else:
                                 pool += g
                 if first:
@@ -828,20 +833,23 @@ class Shards(torch.utils.data.IterableDataset):
                     first = False
 
 
-def collate(batch, blank):
-    T = max(m.shape[1] for m, _ in batch)
+def collate(batch, blank, plain=False):
+    T = max(m.shape[1] for m, _, _ in batch)
     F_ = T // 2
     V = batch[0][1].shape[1]
-    mels = torch.stack([torch.full((80, T), float(m.min())) for m, _ in batch])  # each clip's own silence level
+    mels = torch.stack([torch.full((80, T), float(m.min())) for m, _, _ in batch])  # each clip's own silence level
+    pmels = torch.stack([torch.full((80, T), float(p.min())) for _, _, p in batch]) if plain else None
     tl = torch.full((len(batch), F_, V), NOT_BLANK)
     tl[:, :, blank] = 0.0
     lens = torch.zeros(len(batch), dtype=torch.long)
-    for i, (m, l) in enumerate(batch):
+    for i, (m, l, p) in enumerate(batch):
         mels[i, :, : m.shape[1]] = m
+        if plain:
+            pmels[i, :, : p.shape[1]] = p
         n = min(l.shape[0], F_)
         tl[i, :n] = l[:n]
         lens[i] = n
-    return mels, tl, lens
+    return mels, tl, lens, pmels
 
 
 def train(a, sync=None):
@@ -858,7 +866,7 @@ def train(a, sync=None):
     model.to(device)
     opt = torch.optim.AdamW([
         {"params": model.enc.parameters(), "lr": a.lr},
-        {"params": model.head.parameters(), "lr": a.lr * 10},
+        {"params": model.head.parameters(), "lr": a.lr * a.head_lr_mult},
     ], weight_decay=0.01)
     ck = os.path.join(a.work, "ckpt")
     os.makedirs(ck, exist_ok=True)
@@ -873,15 +881,16 @@ def train(a, sync=None):
         if sync and a.phase_start and step == a.phase_start:
             sync.keep(last, "ckpt-step%d.pt" % step)  # the finished earlier round, before this round overwrites it
     elif a.init:
-        path = a.init
-        if path.startswith("https://"):
-            path = os.path.join(a.work, "init.pt")
-            if not os.path.exists(path):
-                log("downloading the starting checkpoint", a.init)
-                _get(a.init, path)
-        s = torch.load(path, map_location="cpu")
-        model.load_state_dict(s.get("model", s))
+        model.load_state_dict(init_weights(a))
         log("started from", a.init)
+    anchor = None
+    if a.kd == "ctc" and a.anchor_weight > 0:
+        if not a.init:
+            sys.exit("--anchor-weight needs --init (the model the round starts from)")
+        anchor, _ = load_student(len(vocab))
+        anchor.load_state_dict(init_weights(a))
+        anchor.to(device).eval().requires_grad_(False)
+        log("anchor: the starting model's own frames on the clean recitation, weight %.2f" % a.anchor_weight)
     if step >= a.steps:
         log("training already done:", step, "steps")
         return True
@@ -913,14 +922,14 @@ def train(a, sync=None):
     sched = lambda st: schedule(st, a.steps, a.warmup, a.phase_start)
     scaler = torch.cuda.amp.GradScaler(enabled=device == "cuda")
     dl = torch.utils.data.DataLoader(Shards(train_files, fe, a.seed, blank, a.batch, aug=not a.no_augment,
-                                            phone_p=a.phone_p),
+                                            phone_p=a.phone_p, plain=anchor is not None),
                                      batch_size=None, num_workers=3 if device == "cuda" else 0)
     model.train()
     t0 = time.time()
-    for mels, tl, lens in dl:
+    for mels, tl, lens, pmels in dl:
         if step >= a.steps:
             break
-        for g, base in zip(opt.param_groups, (a.lr, a.lr * 10)):
+        for g, base in zip(opt.param_groups, (a.lr, a.lr * a.head_lr_mult)):
             g["lr"] = base * sched(step)
         mels, tl = mels.to(device), tl.to(device)
         with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=device == "cuda"):
@@ -928,9 +937,20 @@ def train(a, sync=None):
         n = min(lp.shape[1], tl.shape[1])
         frames = torch.clamp(lens, max=n).to(device)
         mask = (torch.arange(n, device=device)[None, :] < frames[:, None]).float()
-        # Soft targets: the teacher's whole distribution at each frame.
-        kl = (tl[:, :n].exp() * (tl[:, :n] - lp[:, :n])).sum(-1)
-        kl = (kl * mask).sum() / mask.sum()
+        if a.kd == "frame":
+            # Soft targets: the teacher's whole distribution at each frame (rounds 2 to 5; see --kd).
+            kl = (tl[:, :n].exp() * (tl[:, :n] - lp[:, :n])).sum(-1)
+            kl = (kl * mask).sum() / mask.sum()
+        elif anchor is not None:
+            # The anchor: what the starting model writes, frame by frame, for the clean recitation at the same speed.
+            # Its frames keep the student's own timing, so this only asks the student to read the noisy or phone audio
+            # as it reads the clean one.
+            with torch.no_grad(), torch.autocast(device_type="cuda", dtype=torch.float16, enabled=device == "cuda"):
+                al = anchor(pmels.to(device), lens).float()[:, :n]
+            kl = (al.exp() * (al - lp[:, :n])).sum(-1)
+            kl = (kl * mask).sum() / mask.sum()
+        else:
+            kl = torch.zeros((), device=device)
         # Hard targets: CTC on the teacher's best reading.
         targets, tlen = [], []
         for i in range(lp.shape[0]):
@@ -939,7 +959,7 @@ def train(a, sync=None):
             tlen.append(len(seq))
         ctc = F.ctc_loss(lp[:, :n].transpose(0, 1), torch.tensor(targets, dtype=torch.long), frames.cpu(),
                          torch.tensor(tlen), blank=blank, zero_infinity=True)
-        loss = kl + a.ctc_weight * ctc
+        loss = kl + a.ctc_weight * ctc if a.kd == "frame" else a.ctc_weight * ctc + a.anchor_weight * kl
         opt.zero_grad(set_to_none=True)
         scaler.scale(loss).backward()
         scaler.unscale_(opt)
@@ -974,6 +994,18 @@ def train(a, sync=None):
     elif not a.eval_every and hold:
         evaluate(model, fe, hold, blank, device)
     return True
+
+
+def init_weights(a):
+    """The weights of --init (a file, or an https address downloaded once into --work)."""
+    path = a.init
+    if path.startswith("https://"):
+        path = os.path.join(a.work, "init.pt")
+        if not os.path.exists(path):
+            log("downloading the starting checkpoint", a.init)
+            _get(a.init, path)
+    s = torch.load(path, map_location="cpu")
+    return s.get("model", s)
 
 
 def schedule(st, steps, warmup, start=0):
@@ -1120,7 +1152,16 @@ def main():
     ap.add_argument("--batch", type=int, default=12)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--warmup", type=int, default=500)
-    ap.add_argument("--ctc-weight", type=float, default=0.3)
+    ap.add_argument("--head-lr-mult", type=float, default=10.0,
+                    help="the head's learning rate as a multiple of --lr (10 for a new head; 1 when the head is already trained)")
+    ap.add_argument("--ctc-weight", type=float, default=0.3,
+                    help="with --kd frame, the weight of CTC beside the frame-by-frame KL; with --kd ctc, CTC's weight")
+    ap.add_argument("--kd", choices=["frame", "ctc"], default="frame",
+                    help="frame: KL to the teacher's distribution at each frame (rounds 2 to 5). ctc: the teacher's reading "
+                         "as a CTC target only, which leaves the timing to the student (round 5b: a teacher at 40 ms, "
+                         "stretched, disagrees with a 20 ms student's timing even where both read the same)")
+    ap.add_argument("--anchor-weight", type=float, default=0.0,
+                    help="with --kd ctc: KL to the starting model's own frames on the clean recitation (0 = none)")
     ap.add_argument("--save-every", type=int, default=250)
     ap.add_argument("--eval-every", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=11)

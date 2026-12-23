@@ -152,6 +152,17 @@ class Zipformer(Listener):
             id2u = {int(i): u for u, i in units.items()}
         else:
             id2u = dict(enumerate(units))
+        # Its card builds the model with blank = tok.get_piece_size(): the blank is one past the last unit (250 units,
+        # blank 250), not 0. sherpa-onnx finds the blank by the name <blk>, so it is written there; a unit list that
+        # already names a blank keeps it where it is.
+        blanks = ("<blank>", "<blk>", "<b>", "<pad>", "<eps>")
+        have = [i for i, u in id2u.items() if str(u) in blanks]
+        if have:
+            id2u[have[0]] = "<blk>"
+        elif 0 not in id2u:
+            id2u[0] = "<blk>"
+        else:
+            id2u[max(id2u) + 1] = "<blk>"
         tokens = os.path.join(folder, "tokens.txt")
         self.names = {}
         with open(tokens, "w", encoding="utf-8") as f:
@@ -160,7 +171,8 @@ class Zipformer(Listener):
                 name = u.replace(" ", "") or "<sp>"
                 self.names[name] = u
                 f.write("%s %d\n" % (name, i))
-        print("zipformer units (first 12):", [id2u.get(i) for i in range(12)], "of", len(id2u))
+        print("zipformer units (first 12):", [id2u.get(i) for i in range(12)], "of", len(id2u),
+              "blank:", [i for i, u in id2u.items() if u == "<blk>"])
         onnx = sorted(x for x in os.listdir(folder) if x.endswith(".onnx"))
         model = os.path.join(folder, next((x for x in onnx if "int8" in x), onnx[0]))
         print("zipformer model:", os.path.basename(model))
@@ -179,6 +191,24 @@ class Zipformer(Listener):
         sample = list(raw.items())[:2] if isinstance(raw, dict) else raw[:2]
         print("zipformer reference table:", type(raw).__name__, len(raw), str(sample)[:300])
         out = {}
+        # A table keyed by the ayah's text in everyday spelling (vowelled), not by its number: matched to the ayah through
+        # the King Fahd Complex's everyday-spelling text of each ayah (hafsData_v18's aya_text_emlaey, kept beside
+        # this script), both reduced to bare letters.
+        if isinstance(raw, dict) and raw and not any(re.match(r"^\d+[:|_ -]\d+$", str(k)) for k in list(raw)[:20]):
+            def bare(t):
+                t = re.sub("[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]", "", str(t))
+                t = re.sub("[أإآٱ]", "ا", t).replace("ى", "ي").replace("ة", "ه").replace("ؤ", "و").replace("ئ", "ي")
+                return re.sub(r"\s+", " ", t).strip()
+            em = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ayah_emlaey.json"), encoding="utf-8"))
+            by_text = {}
+            for ref, t in em.items():
+                s, a = ref.split(":")
+                by_text.setdefault(bare(t), []).append((int(s), int(a)))
+            for k, v in raw.items():
+                for ref in by_text.get(bare(k), []):
+                    out[ref] = " ".join(v) if isinstance(v, list) else str(v)
+            print("zipformer reference: %d ayahs read (by their text)" % len(out))
+            return out or None
         items = raw.items() if isinstance(raw, dict) else enumerate(raw)
         for k, v in items:
             if isinstance(v, dict):
@@ -210,7 +240,8 @@ class Zipformer(Listener):
         while self.rec.is_ready(st):
             self.rec.decode_stream(st)
         r = self.rec.get_result_all(st)
-        return [("|" if t in self.bound else self.names.get(t, t), int(ts * 1000)) for t, ts in zip(r.tokens, r.timestamps)]
+        return [("|" if t in self.bound else self.names.get(t, t), int(ts * 1000))
+                for t, ts in zip(r.tokens, r.timestamps) if t != "<blk>"]
 
     def words(self, pieces):
         if not any(p == "|" for p, _ in pieces):
