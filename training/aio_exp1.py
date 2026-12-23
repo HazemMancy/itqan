@@ -45,7 +45,7 @@ import distill as D  # noqa: E402
 
 BASE = "https://github.com/%s/releases/download/" % D.REPO
 FULL = 0                       # block size 0: the whole clip
-VERSION = "itqan-aio experiment 1, version 3 (instant alerts, changed harakat, Hafs)"
+VERSION = "itqan-aio experiment 1, run 2 (version 4: gentler training, letters and madd lengths marked apart)"
 BLOCKS = (8, 16, FULL)         # 0.16 s, 0.32 s, all that was heard (20 ms frames)
 DELAYS = (0.16, 0.32, 0.48)    # how much audio past a sound the model has when it must have read it
 LEFT = 250                     # a block sees 5 s back
@@ -53,6 +53,11 @@ EDGE = 3                       # teacher frames (40 ms each): a sound this close
 # In-time marks: four sounds in a row, all right. The whole-clip reading before training gives about 98 and 95 that way.
 PASS = dict(delay=0.32, clean=94.0, phone=88.0, full_loss=0.3, mixed_gap=0.5, changed=(95.0, 88.0))
 INIT_5B = 0.25                 # round 5b's share in the starting weights
+
+
+def letters(seq):
+    """The reading without how long each sound was held: a madd of 2 and one of 4 become the same."""
+    return [i for k, i in enumerate(seq) if k == 0 or i != seq[k - 1]]
 
 
 def block_mask(n, block, device):
@@ -279,11 +284,13 @@ def check(model, fe, file, blank, device, limit):
     out = {}
     for name, clips in sets.items():
         for b in BLOCKS:
-            e = n = 0
+            e = n = e2 = n2 = 0
             for x, seq in clips:
                 got = D.greedy(model(D.app_mel(fe, x)[None].to(device), block=b)[0].argmax(-1).tolist(), blank)
                 e, n = e + D.edits(got, seq), n + len(seq)
+                e2, n2 = e2 + D.edits(letters(got), letters(seq)), n2 + len(letters(seq))
             out["%s/%s" % (name, "full" if b == FULL else "%.2fs" % (b * .02))] = round(100.0 * e / max(1, n), 2)
+            out["%s/%s letters" % (name, "full" if b == FULL else "%.2fs" % (b * .02))] = round(100.0 * e2 / max(1, n2), 2)
     out["mixed clips"] = len(sets["mixed"])
     model.train()
     return out
@@ -350,6 +357,9 @@ def verdict(a, b):
          ("careful reading not worse than before by over %.1f" % PASS["full_loss"],
           max(b["clean/full"] - a["clean/full"], b["phone/full"] - a["phone/full"]),
           b["clean/full"] - a["clean/full"] <= PASS["full_loss"] and b["phone/full"] - a["phone/full"] <= PASS["full_loss"]),
+         ("letters and harakat alone (no madd lengths) not worse than before by over %.1f" % PASS["full_loss"],
+          max(b["%s/full letters" % n] - a["%s/full letters" % n] for n in ("clean", "phone")),
+          all(b["%s/full letters" % n] - a["%s/full letters" % n] <= PASS["full_loss"] for n in ("clean", "phone"))),
          ("mixed recitations read as well as ordinary ones, within %.1f" % PASS["mixed_gap"], mixed,
           mixed <= PASS["mixed_gap"])]
     for n, least in zip(("clean", "phone"), PASS["changed"]):
@@ -378,7 +388,7 @@ def upload(paths, tag, token):
         if e.code != 404:
             raise
         s.rel = s._call("POST", s.api + "/releases", json.dumps({
-            "tag_name": tag, "target_commitish": "main", "prerelease": True, "name": "itqan-aio experiment 1",
+            "tag_name": tag, "target_commitish": "main", "prerelease": True, "name": "itqan-aio " + tag,
             "body": "Report and test model of training/aio_exp1.py. Not an app release."}).encode())
     have = {x["name"]: x for x in s.rel.get("assets", [])}
     up = s.rel["upload_url"].split("{")[0]
@@ -403,6 +413,7 @@ def main():
     ap.add_argument("--steps", type=int, default=12000)
     ap.add_argument("--eval-every", type=int, default=2000)
     ap.add_argument("--tag", default="aio-exp1")
+    ap.add_argument("--start", default="", help="a release tag whose aio-exp1.pt the training goes on from")
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
     D.log(VERSION)
@@ -433,11 +444,15 @@ def main():
     r5b, hisn = r5b["model"], hisn.get("model", hisn)
     model.load_state_dict({k: (1 - INIT_5B) * hisn[k].float() + INIT_5B * v.float() for k, v in r5b.items()})
     model.to(device)
+    if a.start:     # the marks "before" stay those of the first run's start, so the two runs compare
+        go_on = torch.load(get(BASE + a.start + "/aio-exp1.pt", os.path.join(w, "go-on.pt")), map_location="cpu", weights_only=True)["model"]
     lim = 6 if a.smoke else 120
     look = lambda: dict(check(model, fe, hold, blank, device, lim), **in_time(model, fe, hold, blank, device, lim),
                         **changed(model, fe, hold, voc["vocab"], blank, device, lim))
     before = look()
     D.log("before:", json.dumps(before))
+    if a.start:
+        model.load_state_dict(go_on)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     scaler = torch.amp.GradScaler("cuda", enabled=device == "cuda")
     dl = torch.utils.data.DataLoader(Clips(files, fe, voc["vocab"], blank, a.batch, 5, a.mixed, a.changed, a.phone), batch_size=None,
