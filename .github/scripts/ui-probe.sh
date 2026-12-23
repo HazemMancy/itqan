@@ -52,56 +52,20 @@ home() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/
 open_app
 sleep 15
 open_app
-# A reader who never set anything: Home as it is after the update.
-tap "الرئيسية"; shot new-home; swipe 50 80 50 30; sleep 1; shot new-home2
-adb shell am force-stop $PKG
-demo fill
-home
-walk() { # $1 the pictures' ending
-  local e=$1
-  home
-  shot "home-$e"
-  tap "أورادي" && shot "awrad-$e"; swipe 50 80 50 30; sleep 1; shot "awrad2-$e"
-  home
-  tap "الكل" && shot "tasks-$e"; swipe 50 80 50 30; sleep 1; shot "tasks2-$e"
-  if tap "مهمة جديدة"; then
-    tap "اكتب المهمة"; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; tap "أيام محددة"; tap "بعد صلاة"; tap "المغرب"; shot "task-new-$e"
-  fi
-  home
-  tap "أورادي"; tap "تعديل" && shot "reading-goal-$e"; swipe 50 80 50 30; sleep 1; shot "reading-goal2-$e"
-  home
-  tap "المراجعة" && shot "revision-$e"; swipe 50 80 50 30; sleep 1; shot "revision2-$e"
-  home
-  tap "التلاوة" && sleep 3 && shot "mushaf-$e"
-  home
-  tap "أورادي"; swipe 50 80 50 20; sleep 1; tap "التذكيرات" && shot "reminders-$e"; swipe 50 80 50 30; sleep 1; shot "reminders2-$e"
-  demo remind; adb shell cmd statusbar expand-notifications; sleep 2; shot "notifications-$e"; tap "Expand" && shot "notifications2-$e"; adb shell cmd statusbar collapse
-}
-walk light
-adb shell cmd uimode night yes; sleep 2
-walk dark
-# A page read by itself: after its time the wird moves from 6 pages to 7.
-adb shell cmd uimode night no; sleep 1; home
-tap "التلاوة"; dump; note "before: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"
-sleep 60; dump; note "after a minute on the page: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"; shot mushaf-counted
-# The largest text size: nothing of the tasks page is covered.
-adb shell settings put system font_scale 1.6; sleep 2; home; swipe 50 80 50 60; sleep 1; tap "الكل"; shot tasks-large; swipe 50 80 50 10; swipe 50 80 50 10; sleep 1; shot tasks-large2
-home; tap "أورادي"; tap "تعديل"; shot reading-goal-large
-adb shell settings put system font_scale 1.0; sleep 2
-# A wird's reminder at a prayer's very minute: both come, on time.
-home; adb logcat -c; demo clash
-at=$(adb logcat -d -s ItqanClash | grep -o 'at [0-9]*' | tail -n 1 | cut -d' ' -f2)
-if [ -n "$at" ]; then
-  note "alarm kind: $(adb shell dumpsys alarm | grep -c "$PKG" ) lines; next alarm clock: $(adb shell dumpsys alarm | tr -d '\r' | grep -m1 -i 'next alarm clock information' )"
-  adb shell date "$(TZ=Africa/Cairo date -d @$((at - 25)) +%m%d%H%M%Y.%S)" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1
-  sleep 45
-  shown=$(adb shell dumpsys notification --noredact | tr -d '\r' | grep "NotificationRecord" | grep "$PKG" | grep -o 'channel=[a-z_]*' | sort | uniq -c | tr '\n' ' ')
-  note "at the prayer's minute: $shown"
-  echo "$shown" | grep -q "channel=awrad" && echo "$shown" | grep -q "channel=prayer" && note "both came: the prayer and the wird" || note "WRONG: one of the two is missing"
-  adb logcat -d -s ItqanAlarm | tail -n 6 | while IFS= read -r l; do note "$l"; done
-else note "WRONG: no clash time"; fi
-adb shell cmd locale set-app-locales $PKG --locales en || true; sleep 1
-home; shot home-en; tap "My awrad" && shot awrad-en; home; tap "All" && shot tasks-en
+# The backup page: Google Drive (this emulator has Google's services but no account) and the backup file.
+adb shell am force-stop $PKG; demo fill
+back() { adb shell am start -W -n $PKG/$ACT --es itqan.open backup >/dev/null; sleep 4; clear_dialogs; }
+for m in no yes; do
+  adb shell cmd uimode night $m; sleep 1; home; back; shot "backup-$m"
+done
+adb shell cmd uimode night no; sleep 1; home; back
+# Connecting without an account: Google's own screen opens, and coming back says in words that nothing was connected.
+if tap "اربط حسابك"; then sleep 8; shot backup-google; note "after Connect: $(adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -i 'topResumedActivity' | sed 's/.*u0 //')"
+  adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 2; back; shot backup-after; dump; note "words: $(grep -o 'text="لم يكتمل[^"]*"\|text="تعذّر الوصول[^"]*"' /tmp/ui.xml | head -n 1)"; fi
+# With no Google services on the phone, only the backup file shows.
+adb shell pm disable-user --user 0 com.google.android.gms >/dev/null 2>&1; sleep 4; home; back; shot backup-no-google
+dump; grep -q 'Google Drive"' /tmp/ui.xml && note "WRONG: Drive shows without Google's services" || note "Drive hidden without Google's services"
+adb shell pm enable com.google.android.gms >/dev/null 2>&1
 
 if adb logcat -d -b crash | grep -q "$PKG"; then note "CRASH:"; adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done; fi
 ls "$OUT" | wc -l | xargs -I{} echo "{} screenshots"
