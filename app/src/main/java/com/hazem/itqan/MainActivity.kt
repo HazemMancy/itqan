@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.recite.ReciteEngine
 import com.hazem.itqan.salah.MakerBattery
@@ -28,6 +29,8 @@ import com.hazem.itqan.salah.SalahAlarms
 import com.hazem.itqan.ui.ItqanRoot
 import com.hazem.itqan.ui.PendingOpen
 import com.hazem.itqan.ui.theme.ItqanTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     // From 1.9.8 the adhan alert, the prayer counter and the dhikr reminder are on for everyone. On Android 13 and up
@@ -106,6 +109,10 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             prefs.edit().putBoolean(LOCALE_PENDING, false).apply()
+        }
+        // The prayer place follows the phone when it was set from the phone's location (moved more than 5 km).
+        lifecycleScope.launch(Dispatchers.Default) {
+            runCatching { com.hazem.itqan.salah.Locate.followPhone(applicationContext) }
         }
         // The questions come once Itqan's screen is up in its language, never before it, so they can't cost it.
         // A short wait lets a screen that Android is about to redraw in Arabic go first; a question set off from it would
