@@ -67,6 +67,18 @@ def rows():
             b=('rabbani',H9()[y][0])
         T[h]=[(k,b[0],b[1],0 if y>=900000 else y)]
     if os.path.exists(W+'rab.pkl') and not os.environ.get('NORAB'): own_ahmad(T)
+    if os.path.exists(W+'tail.pkl') and not os.environ.get('NORAB') and not os.environ.get('NOTAIL'):
+        from nopair import TAILNO
+        for h,n in pk('tail')[1].items():
+            if T.get(h) or (h,None) in TAILNO: continue
+            z=n[0]; r=T.get(z)
+            if r: k,s_,e,v=r[0]
+            elif z in V: k,s_,e,v='own',V[z][0],V[z][1],0
+            elif z>=900000: continue
+            else: continue
+            T[h]=[('text' if k=='text' else 'same',s_,e,z if k in('own','bab','part') else v)]
+    for h,r in T.items():
+        seen=set(); T[h]=[x for x in r if not((x[1],x[2]) in seen or seen.add((x[1],x[2])))]
     return T
 def own_ahmad(T):
     "Musnad Ahmad's own commentary, al-Fath al-Rabbani: first where it explains the text, second where it only names who else has the hadith"

@@ -186,3 +186,16 @@ jobs:
             /tmp/shots/
             /tmp/ui.txt
           retention-days: 14
+
+      - name: Publish the screenshots
+        if: always()
+        env:
+          TAG: ci-sharh
+        run: |
+          ls /tmp/shots/*.png >/dev/null 2>&1 || exit 0
+          if ! gh api "repos/$GH_REPO/releases/tags/$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Sharh tab screenshots" \
+              --notes "Screenshots from the Sharh packs v6 workflow, replaced on each run. This is not an app release."
+          fi
+          cp /tmp/ui.txt /tmp/shots/ui.txt
+          cd /tmp/shots && gh release upload "$TAG" *.png ui.txt --clobber

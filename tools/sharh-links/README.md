@@ -33,7 +33,9 @@ a chapter together; the commentaries on the Sunan pass over narrations they have
    where al-Sa'ati's own work ends (vol. 22, p. 212). Notes with gaps in the typed copy are left out. `rab_sib.py`: the Musnad's
    repeats of a hadith he explains.
 7. `nopair.py`: pairs read by eye and refused (about 900 of the weakest pairs were read), with the commentary shown instead.
-8. `links.py` again and `pack6.py`: the tables.
+8. `tail.py`: a last look at what is left, for the same Companion and the same man telling it from him. All 696 links it gave were
+   read by eye and 15 refused.
+9. `links.py` again and `pack6.py`: the tables.
 
 `reviewed_*.txt` and `muslim_ch.py` hold what was read and settled by eye, `sample.py` and `sample2.py` print random links with
 the hadith and the commentary side by side for reading, and `compcheck.py` and `compmus.py` compare the Companions afresh.
