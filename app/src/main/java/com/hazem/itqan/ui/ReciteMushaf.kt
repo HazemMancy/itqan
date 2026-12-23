@@ -100,6 +100,12 @@ class PageMarks(
     val suspects: Set<WordPos> = emptySet(),
     /** Tapping a marked mistake (not a covered one) opens its explanation. */
     val onMistakeTap: ((WordPos) -> Unit)? = null,
+    /**
+     * Free recitation: every ayah on the page belongs to the take, covered as in Hide mode until it is recited; a word
+     * shows once it is heard (or marked as a mistake), and [freeClean] holds the ayahs recited without a mistake.
+     */
+    val free: Boolean = false,
+    val freeClean: Set<AyahRef> = emptySet(),
 )
 
 /** The pages (or two-page spreads) a passage spans, in order: each entry is a list of page numbers, right page first. */
@@ -276,10 +282,18 @@ private fun PageMarks.look(w: MushafLayout.Word): WordLook {
     )
 }
 
-private fun PageMarks.inPassage(w: MushafLayout.Word) = w.surah == passage.surah && w.ayah in passage.fromAyah..passage.toAyah
+private fun PageMarks.inPassage(w: MushafLayout.Word) = free || (w.surah == passage.surah && w.ayah in passage.fromAyah..passage.toAyah)
 
-/** Hide mode: a word of the passage still covered (ayah-end markers always show, so the reader knows where ayahs end). */
+/** The ayah of [w] was recited without a mistake. */
+private fun PageMarks.isClean(w: MushafLayout.Word) =
+    if (free) AyahRef(w.surah, w.ayah) in freeClean else w.surah == passage.surah && w.ayah in clean
+
+/**
+ * Hide mode: a word of the passage still covered (ayah-end markers always show, so the reader knows where ayahs end).
+ * Free recitation: a word not heard yet.
+ */
 private fun PageMarks.covered(w: MushafLayout.Word): Boolean {
+    if (free) return !w.marker && (w.first..w.last).none { WordPos(w.surah, w.ayah, it).let { p -> p in recited || p in mistakes } }
     if (!hide || w.marker || !inPassage(w) || w.ayah in shown) return false
     val hint = hintUpTo
     return !(w.ayah == next && hint != null && w.last <= hint)
@@ -338,7 +352,7 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                     val ayah = word.ayah
                     val inPassage = marks.inPassage(word)
                     val tinted = marks.playing == AyahRef(word.surah, ayah) ||
-                        (inPassage && ayah in marks.clean && (!marks.hide || ayah in marks.shown))
+                        (inPassage && marks.isClean(word) && (marks.free || !marks.hide || ayah in marks.shown))
                     if (tinted) drawRoundRect(Palette.GreenTint, Offset(l, top), Size(r - l, height), radius)
                     // Covered words: one box per line, the next ayah due in gold with a dashed edge.
                     val hidden = ws.filter { marks.covered(it.word) }
@@ -382,7 +396,7 @@ private fun MarkedPage(page: MushafLayout.Page, face: Typeface, marks: PageMarks
                             if (marks.covered(word)) continue
                             ink.color = when {
                                 !marks.inPassage(word) -> Palette.Ink.copy(alpha = 0.3f).toArgb()
-                                word.marker -> (if (word.ayah in marks.clean) Palette.GreenText else Palette.Marker).toArgb()
+                                word.marker -> (if (marks.isClean(word)) Palette.GreenText else Palette.Marker).toArgb()
                                 marks.hide && word.ayah == marks.next && word.ayah !in marks.shown -> Palette.GoldText.toArgb()
                                 else -> marks.look(word).let { look ->
                                     when {

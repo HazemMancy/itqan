@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -223,13 +225,19 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
         onDispose { AyahPlayer.stop() }
     }
     val scope = rememberCoroutineScope()
-    val pager = rememberPagerState(initialPage = page - 1) { Mushaf.PAGES }
-    LaunchedEffect(pager) {
+    // Two facing pages in landscape and on a tablet, as in the Hafs Mushaf (the same setting).
+    val twoPages = data.settings.mushafTwoPages && wide
+    val pager = key(twoPages) {
+        rememberPagerState(initialPage = if (twoPages) (page - 1) / 2 else page - 1) { if (twoPages) Mushaf.PAGES / 2 else Mushaf.PAGES }
+    }
+    LaunchedEffect(pager, twoPages) {
         snapshotFlow { pager.settledPage }.distinctUntilChanged().collect { i ->
-            page = i + 1
+            // On a spread the reader's page stays when it is on it already; otherwise the spread's right page.
+            page = if (twoPages) { if ((page - 1) / 2 == i) page else 2 * i + 1 } else i + 1
             if (store.current.settings.lastMushafPage != page) store.updateSettings { it.copy(lastMushafPage = page) }
         }
     }
+    fun unitOfPage(p: Int) = if (twoPages) (p - 1) / 2 else p - 1
     val name = if (isArabic()) riwaya.nameAr else riwaya.nameEn
     val surah = loaded?.surahOn(page)
     fun listen() {
@@ -267,7 +275,20 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            if (fit) {
+                            if (twoPages && fit) {
+                                // Both pages as wide as the screen allows, scrolled together; the right page is the odd one.
+                                Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                                    RiwayaPage(l, 2 * i + 2, Modifier.weight(1f), fitWidth = true, diffs = diffsOn, onWord = { shownWord = it }) { shown = it }
+                                    Spacer(Modifier.width(6.dp))
+                                    RiwayaPage(l, 2 * i + 1, Modifier.weight(1f), fitWidth = true, diffs = diffsOn, onWord = { shownWord = it }) { shown = it }
+                                }
+                            } else if (twoPages) {
+                                Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                    RiwayaPage(l, 2 * i + 2, Modifier.weight(1f), diffs = diffsOn, onWord = { shownWord = it }) { shown = it }
+                                    Spacer(Modifier.width(2.dp).fillMaxHeight().background(Palette.Line))
+                                    RiwayaPage(l, 2 * i + 1, Modifier.weight(1f), diffs = diffsOn, onWord = { shownWord = it }) { shown = it }
+                                }
+                            } else if (fit) {
                                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                                     RiwayaPage(l, i + 1, Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), fitWidth = true, diffs = diffsOn, onWord = { shownWord = it }) { shown = it }
                                 }
@@ -295,7 +316,7 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
             searching = false
             val p = l.pageOf(ref.surah, ref.ayah)
             page = p
-            scope.launch { pager.scrollToPage(p - 1) }
+            scope.launch { pager.scrollToPage(unitOfPage(p)) }
         }
     }
     if (noAudio) {
@@ -329,7 +350,7 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                         Column(Modifier.fillMaxWidth().clickable {
                             goTo = false
                             page = p
-                            scope.launch { pager.scrollToPage(p - 1) }
+                            scope.launch { pager.scrollToPage(unitOfPage(p)) }
                         }) {
                             Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(num(s.number) + ". " + surahLabel(s), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))

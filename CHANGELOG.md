@@ -2,6 +2,8 @@
 
 ## 1.12.0
 
+- Free recitation now shows the Mushaf page itself, as Hide mode does: once the ayah being recited is recognised, its page appears with every ayah in its own place, covered until it is recited, and each word shows as it is heard (green when the ayah is recited without a mistake, red for a mistake). Before, free recitation listed the recognised ayahs as plain lines of text. The page follows the reciter, and in landscape and on a tablet it shows two facing pages.
+- The riwayat Mushafs (Shu'ba, Warsh, Qalun, al-Bazzi, Qunbul, al-Duri, al-Susi) now show two facing pages in landscape and on a tablet, like the Hafs Mushaf, with the same setting (Settings, Two pages side by side).
 - The Shu'ba, Warsh, Qalun, al-Duri and al-Susi Mushafs now follow the King Fahd Complex's printed Mushafs in the 77 words where the Complex's two files disagree and the print writes the developer data's form: 70 pause marks (ۖ added or removed, 62 of them in Qalun), the wasl sign of وَاَ۬للَّهُ in 33:37 (Qalun and Warsh), the hamza of فَادَّٰرَٰٔتُمۡ in 2:71 (al-Duri), وَمَا لِيَ in 36:22 and أَوَ ءَابَآؤُنَا in 37:17 written as two words (Shu'ba), and مَالَكَ in 15:32 (Qalun) and 12:11 (al-Susi) written as one. Each word was checked on its page in the Complex's printed edition of that riwaya. Every other word stays exactly as before. A reader who has one of these Mushafs on the phone gets the new one by itself the next time it opens.
 
 ## 1.11.0
