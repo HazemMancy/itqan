@@ -215,8 +215,13 @@ fun ReciteScreen(
         }
     }
 
+    // Free recitation shows the Mushaf page of the ayah being recited (or the last one recognised), covered as in Hide
+    // mode until each word is heard; before the first ayah is recognised it shows the plain note.
+    val freeAt: WordPos? = if (free) ui.current ?: ui.heardAyahs.lastOrNull()?.let { WordPos(it.surah, it.ayah, 1) } else null
+    val onPages = pagesReady && (!free || freeAt != null)
     // In landscape the Mushaf takes the screen's height, with the controls in a column beside it.
-    val side = !free && pagesReady && config.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // (Free recitation takes this layout from the start, so it doesn't change when the first ayah is recognised.)
+    val side = pagesReady && config.orientation == Configuration.ORIENTATION_LANDSCAPE
     // There the pages fill their width and scroll with the reciter, and the control column can fold away to a thin strip.
     val fit = side && data.settings.mushafFitWidth
     var panelHidden by rememberSaveable { mutableStateOf(false) }
@@ -245,19 +250,31 @@ fun ReciteScreen(
                     ),
                     style = if (side) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f),
+                    maxLines = if (side) 2 else Int.MAX_VALUE,
                 )
-                if (!free) {
+                if (!free && !side) {
                     IconButton(onClick = { listen = true }, enabled = !busy) {
                         Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.GreenText)
                     }
                 }
                 if (side) {
-                    FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
-                    NightToggle(data.settings.mushafNight) { on -> store.updateSettings { it.copy(mushafNight = on) } }
                     IconButton(onClick = { panelHidden = true }) {
                         Icon(ItqanIcons.ChevronEnd, contentDescription = stringResource(R.string.recite_hide_panel), tint = Palette.Muted)
                     }
                 } else if (!narrow) ModeSwitch(mode, enabled = !busy, onChange = onMode)
+            }
+            // Beside the pages the column is 280 dp: the tools get their own row, so the title keeps its width (with all
+            // of them in the title row it was squeezed to one letter a line).
+            if (side) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!free) {
+                        IconButton(onClick = { listen = true }, enabled = !busy) {
+                            Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.listen), tint = if (busy) Palette.Muted else Palette.GreenText)
+                        }
+                    }
+                    FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
+                    NightToggle(data.settings.mushafNight) { on -> store.updateSettings { it.copy(mushafNight = on) } }
+                }
             }
             // The narrow column beside the pages has no room for the switch in the title row.
             if (side || narrow) ModeSwitch(mode, enabled = !busy, onChange = onMode)
@@ -319,7 +336,39 @@ fun ReciteScreen(
         if (ui.accurateOn && busy && !free) AccurateLive(ui, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
     }
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
-        if (!free && pagesReady) {
+        if (free && onPages && freeAt != null) {
+            val marks = PageMarks(
+                passage = Passage(freeAt.surah, freeAt.ayah, freeAt.ayah),
+                hide = false,
+                listening = ui.listening,
+                current = ui.current,
+                recited = ui.recited,
+                mistakes = mistakes,
+                clean = emptySet(),
+                shown = emptySet(),
+                next = null,
+                hintUpTo = null,
+                playing = playing,
+                flashAt = lastMistake?.at,
+                flash = flash.value,
+                haraka = ui.harakaWords,
+                suspects = ui.suspects,
+                onMistakeTap = { explain = it },
+                free = true,
+                freeClean = ui.heardAyahs.filter { r ->
+                    val n = runCatching { quran.ayah(r.surah, r.ayah).words.size }.getOrDefault(0)
+                    n > 0 && WordPos(r.surah, r.ayah, n) in ui.recited && r !in ui.flaggedAyahs
+                }.toSet(),
+            )
+            CompositionLocalProvider(LocalNightPage provides data.settings.mushafNight) {
+                RecitePages(
+                    Passage(freeAt.surah, freeAt.ayah, freeAt.ayah), marks, twoPages, freeAt.ayah,
+                    bodyModifier.padding(horizontal = if (twoPages) 8.dp else 12.dp),
+                    fitWidth = fit,
+                    onSwipe = null,
+                )
+            }
+        } else if (!free && pagesReady) {
             val next = vm.nextAyah(ui)?.let { n -> ayahs.firstOrNull { it.number == n } }
             val marks = PageMarks(
                 passage = passage,

@@ -59,9 +59,11 @@ object RiwayatData {
     private const val BASE = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/riwayat/"
 
     /**
-     * Every riwaya reads pack version 2, exactly as the Complex's files have it. Version 3 of Warsh and Qunbul (1.9.3 to
-     * 1.10.x) corrected twelve words from the Shatibiyya and al-Nashr (riwayat/v3/RIWAYAT-FIXES.md); from 1.11.0 the
-     * Mushafs follow the Complex's files exactly, on the reader's decision of 19 Dec 2026.
+     * Shu'ba, Warsh, Qalun, al-Duri and al-Susi read pack version 4: the Complex's files with the 77 words where its
+     * printed Mushaf of the riwaya writes the developer data's form instead of the Word file's, written as printed, on
+     * the reader's decision of 23 Dec 2026 (riwayat/v4/RIWAYAT-PRINT.md). Al-Bazzi and Qunbul read version 2, exactly as
+     * the Complex's files have them (no printed Mushaf of theirs could be compared). Version 3 of Warsh and Qunbul
+     * (1.9.3 to 1.10.x) is no longer used.
      */
     private fun pack(id: String, gzBytes: Long, gzSha256: String, bytes: Long, sha256: String, version: Int = 2) = SinglePack(
         folder = "riwayat/$id",
@@ -76,13 +78,13 @@ object RiwayatData {
     )
 
     val RIWAYAT: List<Riwaya> = listOf(
-        Riwaya("shuba", "شعبة", "Shu'ba", "شعبة عن عاصم", "Shu'ba from 'Asim", pack("shuba", 786_371L, "198bf14c8c2e4ac7dd9d3e1cc0e4a261f3f78b49a7c855d34a0c614bc06a094d", 3_092_480L, "701441945ddfe61525bac288408ca01d34318caa513851ea5b0f8139aafe1760")),
-        Riwaya("warsh", "ورش", "Warsh", "ورش عن نافع", "Warsh from Nafi'", pack("warsh", 978_236L, "ee150c450d39f278b59d65243b81118acfa4f7c6fbbb4318674c511c469565d7", 3_563_520L, "cdf54b83100cae991e787908dbd3d2a75ce5d12df5cf3e07816c5f7c13c9599e")),
-        Riwaya("qalun", "قالون", "Qalun", "قالون عن نافع", "Qalun from Nafi'", pack("qalun", 876_506L, "a1a4abee1578866aa7aa74a8eb77d2b3a4d373aabe130f6ce2f61188f1e23132", 3_325_952L, "4f74f400c9b428c8c76d8079b8fdba9a78ba67ad726036f2b46ea85b137e8f78")),
+        Riwaya("shuba", "شعبة", "Shu'ba", "شعبة عن عاصم", "Shu'ba from 'Asim", pack("shuba", 786267L, "91cedd9e63a1868cb89a9fe7fb145433df6a2c63dbaf0eb79c630b0eb0341768", 3092480L, "49651e559abaca3728d9977d3482380431c4e0fef37efd03b0201c409faf0078", version = 4)),
+        Riwaya("warsh", "ورش", "Warsh", "ورش عن نافع", "Warsh from Nafi'", pack("warsh", 977210L, "4b7a9bd5be96416c7ade14152f78f3398420c9e9fac25773d12e0c60d6e44d98", 3563520L, "0de4ad54c22fc1aa866b01bb658680afda890d796279ce1ec8cfa9652bc2e765", version = 4)),
+        Riwaya("qalun", "قالون", "Qalun", "قالون عن نافع", "Qalun from Nafi'", pack("qalun", 875933L, "11e4bef868d799905eb2a14408b673db8ba3ab0193866ad8a901c9f52dc1a5da", 3325952L, "0c841068d7855db94228dd10c4e1d8e7c1fc0be2b2a5e81f2cf7d7667f0673db", version = 4)),
         Riwaya("bazzi", "البزي", "al-Bazzi", "البزي عن ابن كثير", "al-Bazzi from Ibn Kathir", pack("bazzi", 1_026_858L, "b1b32f7f91b31098cd0b2d88d68874a310b38e1a31bd2f19764058cb4ac460bf", 3_710_976L, "9bfca16951cd3bd85ead545329ff0540e51efedde4d9c88f4f24b43d121397a2")),
         Riwaya("qunbul", "قنبل", "Qunbul", "قنبل عن ابن كثير", "Qunbul from Ibn Kathir", pack("qunbul", 1_026_235L, "328ee2d68364fe1dc469b39f6e91fce67c55b99da5f9c2796ed7e3c88e2703fb", 3_710_976L, "a5a0a2ec53f4efe340c1da4638babbc01c21d373ec2849e349e327875d4eff8d")),
-        Riwaya("duri", "الدوري", "al-Duri", "الدوري عن أبي عمرو", "al-Duri from Abu 'Amr", pack("duri", 855_250L, "caced2c958c7381020e16d527cabae4bc7f0f495df9258a5fe433e2fe9bc5ff5", 3_239_936L, "723a0f7ffda6ebb42f5a2833a225fed4dac8c603f7c7dce5a6d602cca1922687")),
-        Riwaya("susi", "السوسي", "al-Susi", "السوسي عن أبي عمرو", "al-Susi from Abu 'Amr", pack("susi", 978_813L, "f1800128c9238f958bffaa42fb7ff773d7d7b4895a9b36c5037ceea452e0b803", 3_547_136L, "1eef473cc0e9715e6de8787e7d40d01b4d09d417f17d7ba3a30926b24e44c5ef")),
+        Riwaya("duri", "الدوري", "al-Duri", "الدوري عن أبي عمرو", "al-Duri from Abu 'Amr", pack("duri", 855829L, "f19c7f04e65b148ce64a3485ba7d9f6eb95e977672e53cf77ceed3243f1f8f22", 3239936L, "8efdb579fcb2a79fa013d267a80e754635611a9ed4ccaa07555da1cbf59cc06c", version = 4)),
+        Riwaya("susi", "السوسي", "al-Susi", "السوسي عن أبي عمرو", "al-Susi from Abu 'Amr", pack("susi", 978744L, "9b933ca6645ffb9e895af996e656c13220a658e0a8e2741d70ba589ffd6b2155", 3547136L, "384033d0c1116c6188ef840e0a1d6315918460f9ce9c02cbdb375ed746a30c2d", version = 4)),
     )
 
     /** The riwaya of [id], or null for Hafs (or an id this version doesn't know). */
