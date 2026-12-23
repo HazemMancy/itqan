@@ -8,8 +8,8 @@ BRANCH, CODE = "claude/itqan-aio-exp1", "/tmp/itqan-aio1"
 
 
 def main():
-    print(">>> itqan-aio: التجربة 1، النسخة 2 (التنبيه الفوري، حفص فقط)", flush=True)
-    print(">>> itqan-aio experiment 1, version 2 (instant alerts, Hafs)", flush=True)
+    print(">>> itqan-aio: التجربة 1، النسخة 3 (التنبيه الفوري وسماع تغيير الحركات، حفص فقط)", flush=True)
+    print(">>> itqan-aio experiment 1, version 3 (instant alerts, changed harakat, Hafs)", flush=True)
     if subprocess.run(["nvidia-smi"], capture_output=True).returncode != 0:
         sys.exit(">>> لا يوجد GPU. من Settings ثم Accelerator اختر GPU T4 x2 وشغّل من جديد.")
     tok = os.environ.get("GITHUB_TOKEN", "").strip()

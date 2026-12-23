@@ -1,7 +1,8 @@
-"""itqan-aio, experiment 1 (version 2, instant alerts): can one model hear a mistake the moment it is made?
+"""itqan-aio, experiment 1 (version 3, instant alerts and changed harakat): can one model hear a mistake
+the moment it is made?
 
 The app now needs three models: Tilawa follows live, HisnLabs and Itqan v3 judge the harakat afterwards. itqan-aio has to
-do both jobs with one encoder, at once. This short run (one Kaggle session, at most --hours) tries the two riskiest parts first:
+do both jobs with one encoder, at once. This short run (one Kaggle session, at most --hours) tries the riskiest parts first:
 
 1. Instant reading. A mistake must show as soon as its word can be judged, not after the ayah. The same Whisper-base
    encoder is trained to read in small blocks (a frame sees its own block and the 5 s before it) of 0.16 s and 0.32 s,
@@ -9,13 +10,19 @@ do both jobs with one encoder, at once. This short run (one Kaggle session, at m
    the look at everything heard so far.
 2. Hearing instead of remembering. The Quran is a fixed text, so a model can learn to write what the ayah should say.
    Part of the training clips are "mixed recitations": two clips of one reciter cut in a pause and joined. They exist
-   only as training audio, never as Quran in the app. (Whether a changed haraka is heard inside a word is tested
-   afterwards, on the exported model, with tools/aio/.)
+   only as training audio, never as Quran in the app.
+3. Changed harakat. A check with tools/aio found that learning from correct recitations alone makes a model deafer to
+   mistakes: of 83 words with one haraka really changed, HisnLabs' model marked 98.8%, round 5b (the same model taught
+   further on correct recitations) 89.2%, the big teacher 72.3%. So in part of the clips a short vowel is replaced by
+   another one that the same reciter said between the same two letters, and the model must write what is heard. Training
+   audio only, as above.
 
 The main number is "heard in time": the share of sounds read right when the model has heard only 0.16, 0.32 or 0.48 s
 past the sound itself. Hafs recitations only.
 
-Starts from round 5b (distill-work-v8, real-time frames; rounds 2 to 4 write in half the time, so they can't read live).
+Starts from three parts HisnLabs' model and one part round 5b, averaged: the average kept HisnLabs' ear for changed
+harakat and read ordinary recitation better. (Both write in real time; rounds 2 to 4 write in half the time, so they
+can't read live.)
 Teacher readings and audio: distill-work-v5 (w2v-bert, MIT). Nothing here goes to the app.
 
     python aio_exp1.py --work /tmp/aio --hours 5          # on Kaggle, needs GITHUB_TOKEN to upload the report
@@ -38,13 +45,14 @@ import distill as D  # noqa: E402
 
 BASE = "https://github.com/%s/releases/download/" % D.REPO
 FULL = 0                       # block size 0: the whole clip
-VERSION = "itqan-aio experiment 1, version 2 (instant alerts, Hafs)"
+VERSION = "itqan-aio experiment 1, version 3 (instant alerts, changed harakat, Hafs)"
 BLOCKS = (8, 16, FULL)         # 0.16 s, 0.32 s, all that was heard (20 ms frames)
 DELAYS = (0.16, 0.32, 0.48)    # how much audio past a sound the model has when it must have read it
 LEFT = 250                     # a block sees 5 s back
 EDGE = 3                       # teacher frames (40 ms each): a sound this close to the stop is not asked for
 # In-time marks: four sounds in a row, all right. The whole-clip reading before training gives about 98 and 95 that way.
-PASS = dict(delay=0.32, clean=94.0, phone=88.0, full_loss=0.3, mixed_gap=0.5)
+PASS = dict(delay=0.32, clean=94.0, phone=88.0, full_loss=0.3, mixed_gap=0.5, changed=(95.0, 88.0))
+INIT_5B = 0.25                 # round 5b's share in the starting weights
 
 
 def block_mask(n, block, device):
@@ -122,6 +130,65 @@ def mix(a, b, blank, rng):
     return (x, seq) if len(seq) >= 8 and len(x) <= D.MAX_AUDIO else None
 
 
+LETTERS = set("ءبتثجحخدذرزسشصضطظعغفقكلمنه")     # no waw or yaa: their glides carry the vowel
+SHORT = "\u064e\u064f\u0650"
+
+
+def slots(it, vocab):
+    """Places of the clip where a short vowel stands between two letters, close together."""
+    q = it["seq"]
+    return [k for k in range(1, len(q) - 1) if vocab[q[k][0]] in SHORT and vocab[q[k - 1][0]] in LETTERS
+            and vocab[q[k + 1][0]] in LETTERS and q[k + 1][1] - q[k - 1][1] <= 14]
+
+
+def vowels(items, vocab):
+    """Short vowels each reciter says between two letters: {(reciter, letter, letter): {vowel: [(clip, place)]}}."""
+    out = {}
+    for it in items:
+        q = it["seq"]
+        for k in slots(it, vocab):
+            out.setdefault((it["who"], q[k - 1][0], q[k + 1][0]), {}).setdefault(q[k][0], []).append((it, k))
+    return out
+
+
+def change(it, table, vocab, rng, most):
+    """The clip with up to [most] short vowels really changed: (audio, symbols, [(place, new, old)]) or None. The piece from
+    the middle of the letter before to the middle of the letter after comes from another place of the same reciter."""
+    q = it["seq"]
+
+    def choices(k):
+        return {v: c for v, c in table.get((it["who"], q[k - 1][0], q[k + 1][0]), {}).items() if v != q[k][0]}
+    can = [k for k in slots(it, vocab) if choices(k)]
+    if not can:
+        return None
+    ks = []
+    for k in rng.permutation(can):
+        if len(ks) < int(rng.integers(1, most + 1)) and all(abs(k - j) > 4 for j in ks):
+            ks.append(int(k))
+    seq, did, out, at = [i for i, _ in q], [], np.zeros(0, np.float32), 0
+
+    def cut(c, k):
+        hop = len(c["x"]) / c["lp"].shape[0]
+        return int((c["seq"][k - 1][1] + .5) * hop), int((c["seq"][k + 1][1] + .5) * hop)
+
+    def join(a, b):                                            # 5 ms crossfade
+        n = min(80, len(a), len(b))
+        w = np.linspace(0, 1, n, dtype=np.float32)
+        return np.concatenate([a[: len(a) - n], a[len(a) - n:] * (1 - w) + b[:n] * w, b[n:]])
+    for k in sorted(ks):
+        ch = choices(k)
+        new = list(ch)[int(rng.integers(len(ch)))]
+        d, j = ch[new][int(rng.integers(len(ch[new])))]
+        (a, b), (c, e) = cut(it, k), cut(d, j)
+        piece = d["x"][c:e] * (D._rms(it["x"][a:b]) / max(1e-4, D._rms(d["x"][c:e])))
+        out = join(join(out, it["x"][at:a]), piece)
+        at = b
+        did.append((k, new, seq[k]))
+        seq[k] = new
+    out = np.clip(join(out, it["x"][at:]), -1, 1).astype(np.float32)
+    return (out, seq, did) if len(out) <= D.MAX_AUDIO else None
+
+
 def items_of(path, blank, skip):
     out = []
     for it in torch.load(path, weights_only=True):
@@ -140,7 +207,8 @@ def mates(items):
 
 
 class Clips(torch.utils.data.IterableDataset):
-    def __init__(self, files, fe, blank, batch, seed, mixed, phone):
+    def __init__(self, files, fe, vocab, blank, batch, seed, mixed, changed, phone):
+        self.vocab, self.changed = vocab, changed
         self.files, self.fe, self.blank, self.batch, self.seed = files, fe, blank, batch, seed
         self.mixed, self.phone, self.cut, self.skip = mixed, phone, 0.6, D.test_skeletons()
 
@@ -152,11 +220,14 @@ class Clips(torch.utils.data.IterableDataset):
         while True:
             for f in rng.permutation(files):
                 items = items_of(f, self.blank, self.skip)
-                who = mates(items)
+                who, table = mates(items), vowels(items, self.vocab)
                 for k in rng.permutation(len(items)):
                     it = items[k]
                     x, seq = it["x"], [i for i, _ in it["seq"]]
-                    if rng.random() < self.mixed and len(who[it["who"]]) > 1:
+                    new = change(it, table, self.vocab, rng, 4) if rng.random() < self.changed else None
+                    if new:
+                        x, seq = new[:2]
+                    elif rng.random() < self.mixed and len(who[it["who"]]) > 1:
                         m = mix(it, who[it["who"]][int(rng.integers(len(who[it["who"]])))], self.blank, rng)
                         if m:
                             x, seq = m
@@ -244,6 +315,31 @@ def in_time(model, fe, file, blank, device, limit, looks=3):
     return out
 
 
+@torch.no_grad()
+def changed(model, fe, file, vocab, blank, device, limit):
+    """Clips with one haraka really changed (%): the model wrote the new one ("heard"), or the usual one ("corrected")."""
+    model.eval()
+    items, rng, out = items_of(file, blank, set()), np.random.default_rng(31), {}
+    table = vowels(items, vocab)
+    cases = [c for c in (change(it, table, vocab, rng, 1) for it in items) if c][:limit]
+    for name in ("clean", "phone"):
+        heard = fixed = 0
+        for x, seq, did in cases:
+            k, new, old = did[0]
+            y = D.phone_view(x, torch.zeros(len(x) // 640 + 1, 2), rng)[0] if name == "phone" else x
+            got = D.greedy(model(D.app_mel(fe, y)[None].to(device))[0].argmax(-1).tolist(), blank)
+            a = max(0, k - 2)
+            near = [got[j: j + 5] for j in range(max(0, a - 6), a + 7)]
+            usual = seq[a:k] + [old] + seq[k + 1: k + 3]
+            h = seq[a: k + 3] in [g[: len(usual)] for g in near]
+            heard, fixed = heard + h, fixed + (not h and usual in [g[: len(usual)] for g in near])
+        out["changed/%s heard" % name] = round(100.0 * heard / max(1, len(cases)), 1)
+        out["changed/%s corrected" % name] = round(100.0 * fixed / max(1, len(cases)), 1)
+    out["changed clips"] = len(cases)
+    model.train()
+    return out
+
+
 def verdict(a, b):
     """The questions of this experiment, answered by the numbers before (a) and after (b)."""
     mixed = b["mixed/full"] - b["clean/full"]
@@ -256,6 +352,9 @@ def verdict(a, b):
           b["clean/full"] - a["clean/full"] <= PASS["full_loss"] and b["phone/full"] - a["phone/full"] <= PASS["full_loss"]),
          ("mixed recitations read as well as ordinary ones, within %.1f" % PASS["mixed_gap"], mixed,
           mixed <= PASS["mixed_gap"])]
+    for n, least in zip(("clean", "phone"), PASS["changed"]):
+        v = b["changed/%s heard" % n]
+        q.append(("%s: changed harakat heard as said, at least %.0f%%" % (n, least), v, v >= least))
     return ["%s  %s: %.2f" % ("PASS" if ok else "FAIL", t, v) for t, v, ok in q]
 
 
@@ -298,7 +397,8 @@ def main():
     ap.add_argument("--shards", type=int, default=60)
     ap.add_argument("--batch", type=int, default=12)
     ap.add_argument("--lr", type=float, default=3e-5)
-    ap.add_argument("--mixed", type=float, default=0.4)
+    ap.add_argument("--mixed", type=float, default=0.3)
+    ap.add_argument("--changed", type=float, default=0.35)
     ap.add_argument("--phone", type=float, default=0.5)
     ap.add_argument("--steps", type=int, default=12000)
     ap.add_argument("--eval-every", type=int, default=2000)
@@ -319,7 +419,8 @@ def main():
 
     voc = json.load(open(get(BASE + "distill-work-v8/teacher-vocab.json", os.path.join(w, "vocab.json")), encoding="utf-8"))
     blank = voc["blank"]
-    init = get(BASE + "distill-work-v8/ckpt-best.pt", os.path.join(w, "init.pt"))
+    r5b = get(BASE + "distill-work-v8/ckpt-best.pt", os.path.join(w, "init.pt"))
+    hisn = get(BASE + "hisn-src-v1/hisn-init.pt", os.path.join(w, "hisn-init.pt"))
     names = ["shard-%05d.pt" % i for i in ([0] if a.smoke else np.linspace(0, 198, a.shards).astype(int))]
     for k, n in enumerate(names + ["shard-00199.pt"]):  # 199 was never trained on: the held-out check
         get(BASE + "distill-work-v5/" + n, os.path.join(w, "shards", n))
@@ -328,15 +429,18 @@ def main():
     files, hold = [os.path.join(w, "shards", n) for n in names], os.path.join(w, "shards", "shard-00199.pt")
 
     model, fe = net(len(voc["vocab"]))
-    model.load_state_dict(torch.load(init, map_location="cpu", weights_only=True)["model"])
+    r5b, hisn = (torch.load(p, map_location="cpu", weights_only=True) for p in (r5b, hisn))
+    r5b, hisn = r5b["model"], hisn.get("model", hisn)
+    model.load_state_dict({k: (1 - INIT_5B) * hisn[k].float() + INIT_5B * v.float() for k, v in r5b.items()})
     model.to(device)
     lim = 6 if a.smoke else 120
-    look = lambda: dict(check(model, fe, hold, blank, device, lim), **in_time(model, fe, hold, blank, device, lim))
+    look = lambda: dict(check(model, fe, hold, blank, device, lim), **in_time(model, fe, hold, blank, device, lim),
+                        **changed(model, fe, hold, voc["vocab"], blank, device, lim))
     before = look()
     D.log("before:", json.dumps(before))
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     scaler = torch.amp.GradScaler("cuda", enabled=device == "cuda")
-    dl = torch.utils.data.DataLoader(Clips(files, fe, blank, a.batch, 5, a.mixed, a.phone), batch_size=None,
+    dl = torch.utils.data.DataLoader(Clips(files, fe, voc["vocab"], blank, a.batch, 5, a.mixed, a.changed, a.phone), batch_size=None,
                                      num_workers=3 if device == "cuda" else 0)
     rnd, step, now, t0 = random.Random(3), 0, before, time.time()
     model.train()
