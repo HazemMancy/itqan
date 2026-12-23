@@ -61,8 +61,20 @@ pick() { # $1 long name to choose (the row in the riwaya choice); opens al-Baqar
   tap "$cur" || return 1
   for i in 1 2 3 4; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && break; swipe 50 75 50 40; sleep 1; done
   tap "$1" || { adb shell input keyevent KEYCODE_BACK; return 1; }
-  for i in $(seq 1 45); do sleep 2; dump; grep -q 'text="Go to"\|text="انتقال"' /tmp/ui.xml && break; done
-  if grep -q 'text="Go to"' /tmp/ui.xml; then tap "Go to" && tap "2. Al-Baqarah"; else swipe 15 50 85 50; fi
+  for i in $(seq 1 45); do sleep 2; dump; grep -q 'text="Go to"\|text="Surah \|text="انتقال"' /tmp/ui.xml && break; done
+  # The same page before and after: the surah title opens the surah list (and "Go to" where the screen shows it).
+  local xy
+  xy=$(python3 - <<'EOF'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    t = n.get('text') or ''
+    if t.startswith('Surah ') or t == 'Go to':
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get('bounds', ''))
+        if m:
+            a, b, c, d = map(int, m.groups()); print((a + c) // 2, (b + d) // 2); break
+EOF
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 2; tap "2. Al-Baqarah" || adb shell input keyevent KEYCODE_BACK; else note "no surah title to go to page 2"; fi
   sleep 3
 }
 coloured_word() { # taps across the page until a coloured word opens its card
