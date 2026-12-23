@@ -91,7 +91,8 @@ a chapter together; the commentaries on the Sunan pass over narrations they have
     - The hadiths still without a commentary: the nearest 1,100 read beside the closest hadith that has one (`GROUP4`).
     - `owncheck.py`: does the passage speak of the words the reader has in front of him, or of another part of a longer version, or only of
       who else has the hadith? 967 did not; `review3.json` holds what stands there now. 435 hadiths of the Musnad keep al-Fath al-Rabbani's
-      own note though it only names sources, and are counted apart. 94 long texts with a word or two explained got a second, fuller passage.
+      own note though it only names sources, and are counted apart. 94 long texts with a word or two explained got a second, fuller passage;
+      about 580 others still have only that (right hadith, short gloss; about 80 of these read here).
     - 300 links to a commentary written elsewhere, drawn at random at the end and read: no wrong hadith, one passage on another part of the text.
 
     | | |
