@@ -34,6 +34,7 @@ clear_dialogs() {
     dump
     grep -q "t responding" /tmp/ui.xml && { tap "Close app" || adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
     grep -q 'text="I understand"' /tmp/ui.xml && { tap "I understand"; continue; }
+    grep -q 'text="فهمت"' /tmp/ui.xml && { tap "فهمت"; continue; }
     grep -q 'package="com.android.settings"\|permissioncontroller"' /tmp/ui.xml && { adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
     break
   done
@@ -41,9 +42,12 @@ clear_dialogs() {
 open_app() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 5; clear_dialogs; }
 
 # First opening: the battery question and the tashkeel notice, in English, then the Mushaf's layout is read.
-adb shell cmd locale set-app-locales $PKG --locales en || true
+# (A new install opens in Arabic whatever is set before, so English is set after it.)
 open_app
 sleep 20
+adb shell cmd locale set-app-locales $PKG --locales en || true
+open_app
+note "language: $(adb shell cmd locale get-app-locales $PKG | tr -d '\r')"
 # The Qalun Mushaf is downloaded once, at the phone size.
 tap Home; tap Mushaf; sleep 3
 if tap Hafs && tap "Qalun from Nafi'"; then
