@@ -116,15 +116,40 @@ else note "WRONG: no coloured word opened its card"; fi
 pick "al-Susi from Abu 'Amr"
 if coloured_word; then shot after-word-card-susi; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 
+# The listening settings in the Mushaf player (1.14.0): Hafs light and dark, while playing, the reciters, a riwaya
+# with its own recitation and one with none, and landscape.
+panel() { # $1 the picture's name, $2 the button's label
+  if tap "${2:-Listening settings}"; then sleep 2; shot $1; dump; grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 24 | while IFS= read -r l; do note "  $1 $l"; done; adb shell input keyevent KEYCODE_BACK; sleep 1
+  else note "WRONG: no listening settings button ($1)"; fi
+}
+pick "Hafs from 'Asim"
+panel after-panel-light
+adb shell cmd uimode night yes; sleep 3; panel after-panel-dark; adb shell cmd uimode night no; sleep 3
+if tap "Listen to the page"; then sleep 12; shot after-listening
+  if tap "Listening settings"; then sleep 2; shot after-panel-playing
+    if tap "Mahmoud Khalil Al-Husary"; then sleep 2; shot after-panel-reciters; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+    adb shell input keyevent KEYCODE_BACK; sleep 1
+  fi
+  tap "Stop" || true
+fi
+pick "Warsh from Nafi'"; panel after-panel-warsh
+pick "Shu'ba from 'Asim"; panel after-panel-shuba
+pick "Hafs from 'Asim"
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; size
+panel after-panel-landscape
+adb shell settings put system user_rotation 0; sleep 4; size
+
 # Arabic, and a large text size.
 adb shell cmd locale set-app-locales $PKG --locales ar || true
 open_app; size
 tap "الرئيسية"; tap "المصحف"; sleep 4; pick "ورش عن نافع"; shot after-ar-warsh
 if tap "دليل الألوان"; then sleep 2; shot after-ar-key-dialog; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 if coloured_word; then shot after-ar-word-card; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+pick "حفص عن عاصم"; panel after-ar-panel "إعدادات الاستماع"
 adb shell settings put system font_scale 1.3; sleep 3; open_app
 tap "الرئيسية"; tap "المصحف"; sleep 4; pick "السوسي عن أبي عمرو"; shot after-ar-large-text
 if tap "دليل الألوان"; then sleep 2; shot after-ar-large-key; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+pick "حفص عن عاصم"; panel after-ar-large-panel "إعدادات الاستماع"
 adb shell settings put system font_scale 1.0
 
 if adb logcat -d -b crash | grep -q "$PKG"; then note "CRASH:"; adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done; fi
