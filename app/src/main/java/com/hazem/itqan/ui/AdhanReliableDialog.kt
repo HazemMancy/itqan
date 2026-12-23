@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -60,7 +61,7 @@ fun AdhanReliableDialog(lateMinutes: Long? = null, onDismiss: () -> Unit) {
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
                 if (lateMinutes != null) {
-                    Text(stringResource(R.string.reliable_late, localDigits(lateMinutes.toString(), isArabic())), style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
+                    Text(stringResource(R.string.reliable_late, pluralStringResource(R.plurals.minute_count, lateMinutes.toInt(), localDigits(lateMinutes.toString(), isArabic()))), style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
                     Spacer(Modifier.height(6.dp))
                 }
                 Text(stringResource(R.string.reliable_intro), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
@@ -112,7 +113,11 @@ private fun StepRow(item: AdhanReliability.Item, maker: MakerBattery.Maker?, onO
         }
         Text(how, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
         if (item.state != State.DONE) {
-            TextButton(onClick = onOpen) { Text(stringResource(R.string.reliable_open), color = Palette.GreenText) }
+            TextButton(
+                onClick = onOpen,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                modifier = Modifier.align(Alignment.End).heightIn(min = 36.dp),
+            ) { Text(stringResource(R.string.reliable_open), color = Palette.GreenText) }
         }
     }
 }
