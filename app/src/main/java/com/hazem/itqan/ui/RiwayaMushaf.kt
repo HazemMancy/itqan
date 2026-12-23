@@ -177,7 +177,7 @@ private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onMutun: () -> 
                         onPick(r.id)
                     }
                 }
-                item { PickerRow(stringResource(R.string.mutun_row), stringResource(R.string.mutun_row_note), false, onMutun) }
+                item { PickerRow(stringResource(R.string.mutun_row), stringResource(R.string.mutun_row_note), false, onClick = onMutun) }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
