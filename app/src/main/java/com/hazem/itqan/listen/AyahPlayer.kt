@@ -67,8 +67,56 @@ object AyahPlayer {
 
     fun reciter(id: String): Reciter = RECITERS.firstOrNull { it.id == id } ?: RECITERS.first()
 
-    /** What to play. */
-    data class Plan(val ayahs: List<AyahRef>, val reciter: String, val ayahRepeat: Int, val rangeRepeat: Int)
+    /**
+     * What to play. The first round [firstRound] starts at [ayahs]`[`[startAt]`]`, the later ones at the first ayah: a
+     * change made while listening carries on from the ayah playing now ([retune]).
+     */
+    data class Plan(
+        val ayahs: List<AyahRef>, val reciter: String, val ayahRepeat: Int, val rangeRepeat: Int,
+        val startAt: Int = 0, val firstRound: Int = 1,
+    )
+
+    /** The steps of [plan]: each ayah's playings, in order, round by round. */
+    internal fun steps(plan: Plan): List<Triple<AyahRef, Int, Int>> {
+        val rounds = plan.rangeRepeat.coerceAtLeast(1)
+        val reps = plan.ayahRepeat.coerceAtLeast(1)
+        val first = plan.firstRound.coerceIn(1, rounds)
+        val start = plan.startAt.coerceIn(0, (plan.ayahs.size - 1).coerceAtLeast(0))
+        return buildList {
+            for (round in first..rounds) for ((k, ref) in plan.ayahs.withIndex()) {
+                if (round == first && k < start) continue
+                for (rep in 1..reps) add(Triple(ref, rep, round))
+            }
+        }
+    }
+
+    /** The ayahs last asked for, whatever the recitation, so a change of reciter while listening keeps the same passage. */
+    private var asked: List<AyahRef> = emptyList()
+    private var plan: Plan? = null
+    /** The whole-surah recitation playing: its reciter and rounds. */
+    private var wholeNow: Pair<String, Int>? = null
+
+    /**
+     * A change of reciter or repeats while listening: playback goes on with it from the ayah playing now (from the start of
+     * the surah playing now, for a whole-surah recitation, which has no ayah timings), in the same round. Nothing happens
+     * when nothing plays or nothing changed.
+     */
+    fun retune(context: Context, quran: Quran, reciter: String, ayahRepeat: Int, rangeRepeat: Int) {
+        val st = _state.value as? State.Playing ?: return
+        val list = asked.ifEmpty { return }
+        val rounds = rangeRepeat.coerceAtLeast(1)
+        val round = st.round.coerceAtMost(rounds)
+        if (SurahAudio.isWhole(reciter)) {
+            if (st.whole && wholeNow == reciter to rounds) return
+            val surahs = list.map { it.surah }.distinct()
+            playSurahs(context, reciter, surahs, rounds, asked = list, startAt = surahs.indexOf(st.ayah.surah).coerceAtLeast(0), firstRound = round)
+        } else {
+            val p = plan
+            if (!st.whole && p != null && p.reciter == reciter && p.ayahRepeat == ayahRepeat && p.rangeRepeat == rounds) return
+            val at = if (st.whole) list.indexOfFirst { it.surah == st.ayah.surah } else list.indexOf(st.ayah)
+            play(context, quran, Plan(list, reciter, ayahRepeat, rounds, startAt = at.coerceAtLeast(0), firstRound = round))
+        }
+    }
 
     sealed interface State {
         data object Idle : State
@@ -126,6 +174,8 @@ object AyahPlayer {
     fun play(context: Context, quran: Quran, plan: Plan) {
         stop()
         if (plan.ayahs.isEmpty()) return
+        asked = plan.ayahs
+        this.plan = plan
         val app = context.applicationContext
         job = scope.launch {
             try {
@@ -135,7 +185,7 @@ object AyahPlayer {
                     fun fetch(ref: AyahRef) = files.getOrPut(ref) { async(Dispatchers.IO) { file(app, quran, plan.reciter, ref) } }
                     val rounds = plan.rangeRepeat.coerceAtLeast(1)
                     val reps = plan.ayahRepeat.coerceAtLeast(1)
-                    val steps = buildList { for (round in 1..rounds) for (ref in plan.ayahs) for (rep in 1..reps) add(Step(ref, rep, round)) }
+                    val steps = steps(plan).map { (ref, rep, round) -> Step(ref, rep, round) }
                     fun state(st: Step, loading: Boolean) = State.Playing(st.ref, st.rep, reps, st.round, rounds, loading)
                     _state.value = state(steps[0], loading = true)
                     var cur = prepared(fetch(steps[0].ref).await())
@@ -201,17 +251,28 @@ object AyahPlayer {
      * Plays a whole-surah recitation ([SurahAudio]): each of [surahs] from its start to its end, the whole list [rounds]
      * times. A surah's file is downloaded the first time (from our repository, checked against its index) and kept.
      */
-    fun playSurahs(context: Context, reciter: String, surahs: List<Int>, rounds: Int) {
+    fun playSurahs(
+        context: Context, reciter: String, surahs: List<Int>, rounds: Int,
+        asked: List<AyahRef> = surahs.map { AyahRef(it, 1) }, startAt: Int = 0, firstRound: Int = 1,
+    ) {
         stop()
         if (surahs.isEmpty()) return
+        this.asked = asked
+        plan = null
+        wholeNow = reciter to rounds.coerceAtLeast(1)
         val app = context.applicationContext
         job = scope.launch {
             try {
                 val n = rounds.coerceAtLeast(1)
+                val first = firstRound.coerceIn(1, n)
+                val start = startAt.coerceIn(0, surahs.size - 1)
                 fun state(surah: Int, round: Int, loading: Boolean, pct: Int? = null) =
                     State.Playing(AyahRef(surah, 1), 1, 1, round, n, loading, whole = true, percent = pct)
-                for (round in 1..n) for ((i, surah) in surahs.withIndex()) {
-                    if (round > 1 || i > 0) delay(GAP_MS)
+                var firstOne = true
+                for (round in first..n) for ((i, surah) in surahs.withIndex()) {
+                    if (round == first && i < start) continue
+                    if (!firstOne) delay(GAP_MS)
+                    firstOne = false
                     _state.value = state(surah, round, loading = true)
                     val f = withContext(Dispatchers.IO) {
                         val alive = this
@@ -245,6 +306,7 @@ object AyahPlayer {
     fun stop() {
         job?.cancel()
         job = null
+        wholeNow = null
         release()
         if (_state.value !is State.Failed) _state.value = State.Idle
     }
