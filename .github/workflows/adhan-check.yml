@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        old: [v1.12.1, v1.13.0]
+        old: [v1.13.0]
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
