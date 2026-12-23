@@ -115,9 +115,10 @@ object RiwayatData {
     private const val BASE = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/riwayat/"
 
     /**
-     * Shu'ba, Warsh, Qalun, al-Duri and al-Susi read pack version 4: the Complex's files with the 77 words where its
-     * printed Mushaf of the riwaya writes the developer data's form instead of the Word file's, written as printed, on
-     * the reader's decision of 23 Dec 2026 (riwayat/v4/RIWAYAT-PRINT.md). Al-Bazzi and Qunbul read version 2, exactly as
+     * Shu'ba, Warsh, Qalun and al-Duri read pack version 4: the Complex's files with the 77 words where its printed
+     * Mushaf of the riwaya writes the developer data's form instead of the Word file's, written as printed, on the
+     * reader's decision of 23 Dec 2026 (riwayat/v4/RIWAYAT-PRINT.md). Al-Susi reads version 5 (1.14.0): version 4 and
+     * the wasl alif of 32:27 «اَ۬لۡأَرۡضِ» as its print has it (both Complex files write the kasra sign; riwayat/v5). Al-Bazzi and Qunbul read version 2, exactly as
      * the Complex's files have them (no printed Mushaf of theirs could be compared). Version 3 of Warsh and Qunbul
      * (1.9.3 to 1.10.x) is no longer used.
      */
@@ -140,10 +141,9 @@ object RiwayatData {
         Riwaya("bazzi", "البزي", "al-Bazzi", "البزي عن ابن كثير", "al-Bazzi from Ibn Kathir", pack("bazzi", 1_026_858L, "b1b32f7f91b31098cd0b2d88d68874a310b38e1a31bd2f19764058cb4ac460bf", 3_710_976L, "9bfca16951cd3bd85ead545329ff0540e51efedde4d9c88f4f24b43d121397a2")),
         Riwaya("qunbul", "قنبل", "Qunbul", "قنبل عن ابن كثير", "Qunbul from Ibn Kathir", pack("qunbul", 1_026_235L, "328ee2d68364fe1dc469b39f6e91fce67c55b99da5f9c2796ed7e3c88e2703fb", 3_710_976L, "a5a0a2ec53f4efe340c1da4638babbc01c21d373ec2849e349e327875d4eff8d")),
         Riwaya("duri", "الدوري", "al-Duri", "الدوري عن أبي عمرو", "al-Duri from Abu 'Amr", pack("duri", 855829L, "f19c7f04e65b148ce64a3485ba7d9f6eb95e977672e53cf77ceed3243f1f8f22", 3239936L, "8efdb579fcb2a79fa013d267a80e754635611a9ed4ccaa07555da1cbf59cc06c", version = 4)),
-        Riwaya("susi", "السوسي", "al-Susi", "السوسي عن أبي عمرو", "al-Susi from Abu 'Amr", pack("susi", 978744L, "9b933ca6645ffb9e895af996e656c13220a658e0a8e2741d70ba589ffd6b2155", 3547136L, "384033d0c1116c6188ef840e0a1d6315918460f9ce9c02cbdb375ed746a30c2d", version = 4)),
+        Riwaya("susi", "السوسي", "al-Susi", "السوسي عن أبي عمرو", "al-Susi from Abu 'Amr", pack("susi", 978760L, "8c081d984ac20172ee5fcf6c991ad16358cb2cc3b2fe40599319fd1aae4b3960", 3547136L, "50d35744b0accd9f1cc4ffcb3dd9422479048455e753c7c74bb268f9e63cf9c2", version = 5)),
     )
 
-    /** The riwaya of [id], or null for Hafs (or an id this version doesn't know). */
     /**
      * Mushafs held back from readers while a correction waits for the reader's decision. Qunbul (Hazem, 23 Dec 2026):
      * the Complex's own Qunbul files have two wrong words (4:135 and 10:16), so 1.14.0 holds it back. A held Mushaf stays
