@@ -145,7 +145,7 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
         scope.launch(Dispatchers.Default) { SalahAlarms.schedule(context) }
     }
     var pickMethod by remember { mutableStateOf(false) }
-    val anyReminder = s.prayerAlerts || s.countdown || s.afterPrayer || s.morningEvening || s.sleep || s.dhikr || s.wird
+    val anyReminder = s.prayerAlerts || s.countdown || s.afterPrayer || s.morningEvening || s.sleep || s.dhikr || data.awrad.reminders.values.any { it.on }
 
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -268,10 +268,6 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                     if (on) turnOn { it.copy(dhikr = true) } else set { it.copy(dhikr = false) }
                 }
                 if (s.dhikr) DhikrEvery(s.dhikrMinutes, arabic) { v -> set { it.copy(dhikrMinutes = v) } }
-                SwitchRow(stringResource(R.string.salah_wird), stringResource(if (noPlace) R.string.salah_needs_place else R.string.salah_wird_sub), s.wird) { on ->
-                    if (on) turnOn { it.copy(wird = true) } else set { it.copy(wird = false) }
-                }
-                if (s.wird) Stepper(stringResource(R.string.salah_wird_minutes), s.wirdMinutes, 10, 120, step = 5) { v -> set { it.copy(wirdMinutes = v) } }
                 // 1.12.1: one place for everything that keeps the adhan and the counter on time on this phone: Android's
                 // own settings, read and opened in one tap each, and the maker's battery manager, opened on its page.
                 if (anyReminder) {
