@@ -405,7 +405,21 @@ fun CityPickerScreen(store: Store, onBack: () -> Unit) {
     var all by remember { mutableStateOf<List<City>>(emptyList()) }
     LaunchedEffect(Unit) { all = withContext(Dispatchers.IO) { Cities.all(context) } }
     var query by rememberSaveable { mutableStateOf("") }
-    val results = remember(all, query) { Cities.search(all, query) }
+    // The reader's country: the one their place is in, else the phone's network or SIM country, else its language's.
+    val home = remember {
+        store.current.settings.salah.country.ifBlank {
+            val tm = context.getSystemService(android.content.Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+            listOfNotNull(tm?.networkCountryIso, tm?.simCountryIso, java.util.Locale.getDefault().country)
+                .firstOrNull { it.length == 2 }.orEmpty()
+        }.uppercase()
+    }
+    fun countryName(cc: String, ar: Boolean) = java.util.Locale("", cc).getDisplayCountry(java.util.Locale(if (ar) "ar" else "en"))
+    // With nothing typed: the reader's country, then the Arab countries, then the rest, each under its name, with its
+    // capital and the seat of each governorate, province or emirate first.
+    val groups = remember(all, home) { Cities.byCountry(all, home) }
+    val results = remember(all, query, home) {
+        Cities.search(all, query, home, countryNames = { cc -> listOf(countryName(cc, true), countryName(cc, false)) })
+    }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -422,32 +436,44 @@ fun CityPickerScreen(store: Store, onBack: () -> Unit) {
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Palette.Green, cursorColor = Palette.Green),
         )
         Spacer(Modifier.height(8.dp))
+        val pick: (City) -> Unit = { c ->
+            store.updateSettings {
+                it.copy(salah = it.salah.copy(lat = c.lat, lon = c.lon, place = c.label(arabic), placeAr = c.label(true), placeEn = c.label(false), country = c.country, cityTz = c.tz, fromGps = false))
+            }
+            scope.launch(Dispatchers.Default) {
+                SalahAlarms.schedule(context)
+                SalahWidget.update(context)
+            }
+            onBack()
+        }
         LazyColumn(Modifier.fillMaxSize()) {
-            items(results, key = { "${it.name}|${it.lat}|${it.lon}" }) { c ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            store.updateSettings {
-                                it.copy(salah = it.salah.copy(lat = c.lat, lon = c.lon, place = c.label(arabic), placeAr = c.label(true), placeEn = c.label(false), country = c.country, cityTz = c.tz, fromGps = false))
-                            }
-                            scope.launch(Dispatchers.Default) {
-                                SalahAlarms.schedule(context)
-                                SalahWidget.update(context)
-                            }
-                            onBack()
-                        }
-                        .padding(horizontal = 24.dp, vertical = 10.dp),
-                ) {
-                    Text(c.label(arabic), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        listOf(if (arabic) c.name else c.arabic, java.util.Locale("", c.country).getDisplayCountry(java.util.Locale(if (arabic) "ar" else "en")))
-                            .filter { it.isNotBlank() }.joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
-                    )
+            if (query.isBlank()) {
+                for ((cc, cities) in groups) {
+                    item(key = "country|$cc") {
+                        Text(
+                            countryName(cc, arabic),
+                            style = MaterialTheme.typography.titleSmall, color = Palette.GreenText,
+                            modifier = Modifier.fillMaxWidth().background(Palette.Cream).padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 4.dp),
+                        )
+                    }
+                    items(cities, key = { "${it.name}|${it.lat}|${it.lon}" }) { c -> CityRow(c, arabic, null) { pick(c) } }
                 }
+            } else {
+                items(results, key = { "${it.name}|${it.lat}|${it.lon}" }) { c -> CityRow(c, arabic, countryName(c.country, arabic)) { pick(c) } }
             }
         }
+    }
+}
+
+/** A city of the picker: its name, then its other name, the governorate or province it is the seat of, and [country]. */
+@Composable
+private fun CityRow(c: City, arabic: Boolean, country: String?, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 10.dp)) {
+        Text(c.label(arabic), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            listOfNotNull(if (arabic) c.name else c.arabic, c.region(arabic), country).filter { it.isNotBlank() }.joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
+        )
     }
 }
 

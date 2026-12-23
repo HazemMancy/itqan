@@ -7,18 +7,37 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** A city from GeoNames (CC BY 4.0): its English and Arabic names, country, place and time zone. */
-data class City(val name: String, val arabic: String, val country: String, val lat: Double, val lon: Double, val tz: String, val population: Long) {
+/**
+ * A city from GeoNames (CC BY 4.0): its English and Arabic names, country, place and time zone, and whether it is the
+ * capital ([kind] 'C') or the seat of a governorate, province or emirate ('A'), with that division's names.
+ */
+data class City(
+    val name: String, val arabic: String, val country: String, val lat: Double, val lon: Double, val tz: String, val population: Long,
+    val kind: Char = ' ', val regionEn: String = "", val regionAr: String = "",
+) {
     fun label(arabic: Boolean): String = if (arabic && this.arabic.isNotBlank()) this.arabic else name
+
+    /** The division it is the seat of, in the reader's language, when its name says more than the city's own. */
+    fun region(arabic: Boolean): String {
+        val r = if (arabic && regionAr.isNotBlank()) regionAr else regionEn
+        return if (r.isBlank() || Cities.fold(r) == Cities.fold(label(arabic))) "" else r
+    }
+
+    /** A capital or a division's seat. */
+    val seat: Boolean get() = kind == 'C' || kind == 'A'
 
     /** Both names folded once, for the search as the reader types. */
     internal val foldedName: String by lazy { Cities.fold(name) }
     internal val foldedArabic: String by lazy { Cities.fold(arabic) }
+    internal val foldedRegions: List<String> by lazy { listOf(regionEn, regionAr).filter { it.isNotBlank() }.map { Cities.fold(it) } }
 }
 
 /** The offline city list (assets/salah/cities.tsv), for picking a city by hand and naming the phone's location. */
 object Cities {
     @Volatile private var cached: List<City>? = null
+
+    /** The Arab League's countries, shown right after the reader's own country. */
+    val ARAB = setOf("EG", "SA", "AE", "KW", "QA", "BH", "OM", "YE", "IQ", "SY", "JO", "LB", "PS", "SD", "LY", "TN", "DZ", "MA", "MR", "SO", "DJ", "KM")
 
     fun all(context: Context): List<City> = cached ?: synchronized(this) {
         cached ?: context.assets.open("salah/cities.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
@@ -29,19 +48,53 @@ object Cities {
     fun parse(line: String): City? {
         val f = line.split('\t')
         if (f.size < 7) return null
-        return City(f[0], f[1], f[2], f[3].toDoubleOrNull() ?: return null, f[4].toDoubleOrNull() ?: return null, f[5], f[6].toLongOrNull() ?: 0)
+        return City(
+            f[0], f[1], f[2], f[3].toDoubleOrNull() ?: return null, f[4].toDoubleOrNull() ?: return null, f[5], f[6].toLongOrNull() ?: 0,
+            kind = f.getOrNull(7)?.firstOrNull() ?: ' ', regionEn = f.getOrNull(8).orEmpty(), regionAr = f.getOrNull(9).orEmpty(),
+        )
     }
 
-    /** Cities whose English or Arabic name starts with (then contains) [query], biggest first. */
-    fun search(all: List<City>, query: String, limit: Int = 60): List<City> {
+    /**
+     * The countries in the order the picker shows them: [home] (the reader's country) first, then the Arab countries,
+     * then the rest, each country's capital and division seats first and then its other cities, biggest first.
+     */
+    fun byCountry(all: List<City>, home: String?): List<Pair<String, List<City>>> {
+        val groups = all.groupBy { it.country }
+        val size = groups.mapValues { (_, l) -> l.sumOf { it.population } }
+        fun rank(cc: String) = when {
+            cc == home -> 0
+            cc in ARAB -> 1
+            else -> 2
+        }
+        return groups.keys.sortedWith(compareBy<String>({ rank(it) }, { -(size[it] ?: 0) }))
+            .map { cc -> cc to sortInCountry(groups.getValue(cc)) }
+    }
+
+    private fun sortInCountry(l: List<City>) = l.sortedWith(compareBy<City>({ if (it.kind == 'C') 0 else if (it.kind == 'A') 1 else 2 }, { -it.population }))
+
+    /**
+     * What the reader typed, found in a city's name (Arabic or English, with or without spaces, hamza and tashkeel), in
+     * the name of the governorate or province it is the seat of, or in its country's name ([countryNames]): names that
+     * start with it first, then the seats of the divisions it names, then the country's cities, then names that contain
+     * it. The reader's country ([home]) first within each, then the biggest.
+     */
+    fun search(all: List<City>, query: String, home: String? = null, countryNames: (String) -> List<String> = { emptyList() }, limit: Int = 80): List<City> {
         val q = fold(query)
         if (q.isEmpty()) return all.take(limit)
-        val starts = all.filter { it.foldedName.startsWith(q) || it.foldedArabic.startsWith(q) }
-        if (starts.size >= limit) return starts.take(limit)
-        val contains = all.asSequence()
-            .filter { !(it.foldedName.startsWith(q) || it.foldedArabic.startsWith(q)) && (it.foldedName.contains(q) || it.foldedArabic.contains(q)) }
-            .take(limit - starts.size)
-        return starts + contains
+        val qs = q.replace(" ", "")
+        fun String.hit(start: Boolean) = if (start) startsWith(q) || replace(" ", "").startsWith(qs) else contains(q) || replace(" ", "").contains(qs)
+        fun starts(c: City) = c.foldedName.hit(true) || c.foldedArabic.hit(true)
+        fun inRegion(c: City) = c.seat && c.foldedRegions.any { it.hit(false) }
+        fun contains(c: City) = c.foldedName.hit(false) || c.foldedArabic.hit(false)
+        val countries = if (q.length >= 3) all.asSequence().map { it.country }.distinct()
+            .filter { cc -> countryNames(cc).any { fold(it).hit(true) } }.toList() else emptyList()
+        val order = compareBy<City>({ if (it.country == home) 0 else 1 }, { -it.population })
+        val out = LinkedHashSet<City>()
+        out += all.filter(::starts).sortedWith(order)
+        out += all.filter(::inRegion).sortedWith(order)
+        for (cc in countries) out += sortInCountry(all.filter { it.country == cc })
+        if (out.size < limit) out += all.filter(::contains).sortedWith(order)
+        return out.take(limit)
     }
 
     /**

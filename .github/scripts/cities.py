@@ -7,8 +7,11 @@ its size. Each line: name<TAB>arabic name<TAB>country code<TAB>lat<TAB>lon<TAB>t
 (C capital, A seat of a division, empty otherwise)<TAB>division's English name<TAB>division's Arabic name, sorted by
 population.
 
-Usage: cities.py cities1000.txt admin1CodesASCII.txt admin1-ar.tsv out.tsv
-(admin1-ar.tsv: geonameid<TAB>Arabic name, the preferred Arabic name of each division, cut from alternateNamesV2.)
+Usage: cities.py cities1000.txt admin1CodesASCII.txt admin1-ar.tsv ar-names.tsv out.tsv
+(admin1-ar.tsv: geonameid<TAB>Arabic name, the preferred Arabic name of each division, cut from alternateNamesV2;
+ar-names.tsv: every Arabic name in alternateNamesV2, as geonameid, name, preferred, short, colloquial, historic.)
+A city's Arabic name is its preferred Arabic name in alternateNamesV2, else its first one that is neither colloquial nor
+historic, else (as before) the first Arabic-lettered name in cities1000's own list; FIX below overrides all three.
 """
 import re
 import sys
@@ -40,7 +43,15 @@ if sys.argv[1] == "--fix":
             o.write("\t".join(f) + "\n")
     sys.exit(0)
 
-src, admin1, admin1_ar, out = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+src, admin1, admin1_ar, ar_names, out = sys.argv[1:6]
+city_ar = {}  # geonameid -> (rank, name): preferred 0, plain 1
+for line in open(ar_names, encoding="utf-8"):
+    f = line.rstrip("\n").split("\t")
+    if len(f) < 6 or f[4] == "1" or f[5] == "1" or not ARABIC.match(f[1].strip()):
+        continue
+    r = 0 if f[2] == "1" else 1
+    if f[0] not in city_ar or r < city_ar[f[0]][0]:
+        city_ar[f[0]] = (r, f[1].strip())
 regions = {}  # "EG.06" -> (English name, geonameid)
 for line in open(admin1, encoding="utf-8"):
     f = line.rstrip("\n").split("\t")
@@ -60,7 +71,7 @@ for line in open(src, encoding="utf-8"):
         continue
     if fcode.startswith("PPLH") or fcode in ("PPLQ", "PPLW"):
         continue  # historical, abandoned or destroyed places
-    ar = FIX.get((name, cc)) or next((a.strip() for a in alts.split(",") if a.strip() and ARABIC.match(a.strip())), "")
+    ar = FIX.get((name, cc)) or city_ar.get(f[0], (0, ""))[1] or next((a.strip() for a in alts.split(",") if a.strip() and ARABIC.match(a.strip())), "")
     kind = "C" if fcode == "PPLC" else "A" if fcode == "PPLA" else ""
     reg_en, gid = regions.get(f"{cc}.{a1}", ("", ""))
     rows.append((pop, name, ar, cc, lat, lon, tz, kind, reg_en if kind else "", region_ar.get(gid, "") if kind else ""))
