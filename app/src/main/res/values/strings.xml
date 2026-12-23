@@ -305,20 +305,6 @@
     <string name="ayah_share_ref">سورة %1$s، الآية %2$s</string>
     <string name="mushaf_ayah_title">سورة %1$s · الآية %2$s</string>
     <string name="mushaf_tap_hint">المس أي آية لتسمّع منها أو تستمع إليها، واضغط عليها مطولا لنسخها بالتشكيل أو مشاركتها.</string>
-    <string name="mushaf_font_loading">جارٍ تنزيل خط هذه الصفحة من المصحف…</string>
-    <string name="mushaf_font_failed">تعذّر تنزيل خط الصفحة، فهي معروضة بخط التطبيق مؤقتًا.</string>
-    <string name="mushaf_dl_title">المصحف كاملًا على هاتفك</string>
-    <string name="mushaf_dl_running">جارٍ التنزيل: %1$s من %2$s صفحة (%3$s٪). يكمل من حيث توقف إذا انقطع.</string>
-    <string name="mushaf_dl_idle">نزّل صفحات المصحف كلها مرة واحدة لتفتح كل صفحة فورًا ولو بلا إنترنت. على الهاتف %1$s من %2$s صفحة، والتنزيل كله نحو %3$s ميجابايت.</string>
-    <string name="mushaf_dl_failed">توقف التنزيل عند %1$s من %2$s صفحة. اضغط «حاول مجددًا» ليكمل من حيث توقف.</string>
-    <string name="mushaf_dl_reason">السبب: %1$s</string>
-    <string name="mushaf_dl_pause">إيقاف مؤقت</string>
-    <string name="mushaf_dl_start">تنزيل</string>
-    <string name="mushaf_dl_resume">متابعة</string>
-    <string name="mushaf_dl_done">المصحف كله على هاتفك، ويعمل بلا إنترنت.</string>
-    <string name="mushaf_dl_speed">السرعة: %1$s</string>
-    <string name="mushaf_dl_kbps">%1$s كيلوبايت في الثانية</string>
-    <string name="mushaf_dl_mbps">%1$s ميجابايت في الثانية</string>
     <string name="mushaf_err_offline">لا يوجد اتصال بالإنترنت</string>
     <string name="mushaf_err_timeout">الاتصال بطيء جدًا وانتهت المهلة</string>
     <string name="mushaf_err_lost">انقطع الاتصال أثناء التنزيل، وسيكمل من حيث توقف</string>
@@ -393,7 +379,6 @@
     <string name="kept_title">تم التحديث إلى %1$s</string>
     <string name="kept_all">بقي كل شيء كما هو: المصحف ونموذج التلاوة ونموذج التشكيل وتلاوات القرّاء وتقدّمك، فلا حاجة لتنزيل شيء.</string>
     <string name="kept_some">تقدّمك وما نُزِّل محفوظ، وبقي تنزيل ما يلي:</string>
-    <string name="kept_missing_mushaf">بقية صفحات المصحف</string>
     <string name="kept_missing_engine">نموذج التعرّف على التلاوة</string>
     <string name="kept_missing_harakat">نموذج فحص التشكيل</string>
     <string name="kept_mb">نحو %1$s ميجابايت</string>
@@ -463,7 +448,7 @@
     <string name="salah_use_location">استخدم موقعي</string>
     <string name="salah_pick_city">اختر مدينة</string>
     <string name="salah_city_search">ابحث باسم المدينة بالعربية أو الإنجليزية</string>
-    <string name="salah_location_note">يُستخدم الموقع التقريبي مرة واحدة عند الضغط فقط، ولا يُرسَل لأي جهة.</string>
+    <string name="salah_location_note">يُقرأ الموقع التقريبي عند الضغط، ثم كلما فتحت التطبيق ليتبعك لو انتقلت أكثر من 5 كم. ولا يُرسَل لأي جهة.</string>
     <string name="salah_locate_denied">لم يُسمح بالموقع. يمكنك اختيار مدينتك من القائمة.</string>
     <string name="salah_locate_off">خدمة الموقع مغلقة في الهاتف. افتحها أو اختر مدينتك من القائمة.</string>
     <string name="salah_locate_failed">تعذّر تحديد الموقع الآن. حاول مرة أخرى أو اختر مدينتك من القائمة.</string>
@@ -763,7 +748,6 @@
     <string name="dl_reciters_confirm_title">تنزيل كل القراء (%1$s)؟</string>
     <string name="dl_reciters_confirm">الحجم أكثر من %1$s جيجابايت، والمساحة المتاحة على الهاتف %2$s جيجابايت. يُنزَّل قارئ واحد في كل مرة، ويمكنك إيقاف أي منهم مؤقتًا.</string>
     <string name="dl_reciters_yes">تنزيل الكل</string>
-    <string name="dl_mushaf">صفحات المصحف (مجمع الملك فهد)</string>
     <string name="dl_engine">نموذج التعرف على التلاوة</string>
     <string name="dl_harakat">نموذج التشكيل (الفحص السريع)</string>
     <string name="dl_harakat_itqan">نموذج التشكيل Itqan (الفحص السريع)</string>
@@ -782,6 +766,11 @@
     <string name="dl_retry">إعادة محاولة %1$s</string>
     <string name="dl_resume">استئناف %1$s</string>
     <string name="dl_pause">إيقاف %1$s مؤقتًا</string>
+    <string name="dl_btn_download">تنزيل</string>
+    <string name="dl_btn_retry">إعادة</string>
+    <string name="dl_btn_resume">استئناف</string>
+    <string name="dl_btn_pause">إيقاف</string>
+    <string name="dl_btn_delete">حذف</string>
     <string name="dl_delete_confirm">يُحذف من الهاتف، ويمكنك تنزيله هنا مرة أخرى في أي وقت.</string>
     <string name="dl_delete_model_confirm">يُحذف من الهاتف ويُطفأ الفحص الذي يستخدمه، ويمكنك تنزيله هنا مرة أخرى في أي وقت.</string>
     <string name="riwaya_title">الرواية</string>
@@ -969,7 +958,6 @@
     <!-- 1.9.8: notifications -->
     <string name="channel_dhikr">تذكير بالذكر</string>
     <string name="channel_dhikr_desc">ذكر قصير في نافذة منبثقة، بلا صوت ولا اهتزاز</string>
-    <string name="notif_dhikr_text">اضغط لفتح المسبحة</string>
     <string name="salah_dhikr_every">كل</string>
     <string name="dhikr_every_30">نصف ساعة</string>
     <string name="dhikr_every_60">ساعة</string>

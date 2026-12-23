@@ -5,6 +5,7 @@ import android.os.StatFs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,8 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.hazem.itqan.R
 import com.hazem.itqan.data.Quran
@@ -42,16 +46,15 @@ import com.hazem.itqan.data.SinglePack
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.hadith.HadithData
 import com.hazem.itqan.hadith.IsnadData
-import com.hazem.itqan.mushaf.RiwayatData
 import com.hazem.itqan.hadith.RijalData
 import com.hazem.itqan.hadith.RijalMore
 import com.hazem.itqan.hadith.SharhData
 import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.listen.AyahPlayer
-import com.hazem.itqan.listen.SurahAudio
 import com.hazem.itqan.listen.ReciterDownload
-import com.hazem.itqan.mushaf.MushafDownload
+import com.hazem.itqan.listen.SurahAudio
+import com.hazem.itqan.mushaf.RiwayatData
 import com.hazem.itqan.recite.EngineState
 import com.hazem.itqan.recite.ReciteEngine
 import com.hazem.itqan.tafsir.TafsirData
@@ -116,21 +119,7 @@ object Downloads {
 
     fun quran(context: Context, store: Store): List<DlEntry> {
     val app = context.applicationContext
-    return listOf(
-        DlEntry(
-            "mushaf", { stringResource(R.string.dl_mushaf) }, MushafDownload.DOWNLOAD_MB,
-            MushafDownload.state.map {
-                when (it) {
-                    MushafDownload.State.Unknown -> Dl.Missing
-                    is MushafDownload.State.Idle -> if (it.done <= 0) Dl.Missing else Dl.Partial(it.done.toFloat() / it.total.coerceAtLeast(1))
-                    is MushafDownload.State.Running -> Dl.Running(it.done.toFloat() / it.total.coerceAtLeast(1))
-                    is MushafDownload.State.Failed -> Dl.Failed(it.reason)
-                    MushafDownload.State.Complete -> Dl.Ready
-                }
-            },
-            refresh = { MushafDownload.refresh(it) }, start = { MushafDownload.start(it) }, pause = { MushafDownload.pause(it) },
-        ),
-    ) + RiwayatData.RIWAYAT.map { r ->
+    return RiwayatData.RIWAYAT.map { r ->
         r.pack.entry("riwaya-${r.id}", onDelete = { c -> RiwayatData.delete(c, r) }) {
             stringResource(R.string.dl_riwaya, if (isArabic()) r.nameAr else r.nameEn)
         }
@@ -428,37 +417,43 @@ private fun DlRow(e: DlEntry, state: Dl, agreed: Boolean, onConsent: ((DlEntry, 
     fun start() {
         if (e.consent && !agreed && onConsent != null) onConsent(e) { e.start(context) } else e.start(context)
     }
+    // The name and its state on the left, a short button on the right (its full words, such as "Download Saud
+    // Al-Shuraim", are read out by TalkBack): the button used to repeat the reciter's long name, and in Arabic it took
+    // two or three lines under each one, which left wide empty gaps between the reciters.
     Column(Modifier.fillMaxWidth()) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = Palette.Ink)
-        val size = if (e.mb == null) stringResource(R.string.dl_size_unknown) else stringResource(R.string.dl_size, mbText(e.mb))
-        val line = when (state) {
-            Dl.Ready -> stringResource(R.string.dl_state_ready, size)
-            Dl.Missing -> stringResource(R.string.dl_state_missing, size)
-            is Dl.Partial -> stringResource(R.string.dl_state_partial, num((state.fraction * 100).toInt().coerceIn(1, 99)), size)
-            is Dl.Running -> if (state.fraction == null) stringResource(R.string.dl_state_preparing)
-                else stringResource(R.string.dl_state_running, num((state.fraction * 100).toInt().coerceIn(0, 100)))
-            Dl.Waiting -> stringResource(R.string.dl_state_waiting)
-            is Dl.Failed -> stringResource(R.string.dl_state_failed)
-        }
-        Text(line, style = MaterialTheme.typography.bodySmall, color = if (state is Dl.Failed) Palette.Red else if (state == Dl.Ready) Palette.GreenText else Palette.Muted)
-        if (state is Dl.Running) {
-            Spacer(Modifier.height(4.dp))
-            if (state.fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
-            else LinearProgressIndicator(progress = { state.fraction ?: 0f }, modifier = Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
-        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            when (state) {
-                Dl.Missing, is Dl.Failed -> TextButton(onClick = { start() }) {
-                    Text(stringResource(if (state is Dl.Failed) R.string.dl_retry else R.string.dl_download, title), color = Palette.GreenText)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = Palette.Ink)
+                val size = if (e.mb == null) stringResource(R.string.dl_size_unknown) else stringResource(R.string.dl_size, mbText(e.mb))
+                val line = when (state) {
+                    Dl.Ready -> stringResource(R.string.dl_state_ready, size)
+                    Dl.Missing -> stringResource(R.string.dl_state_missing, size)
+                    is Dl.Partial -> stringResource(R.string.dl_state_partial, num((state.fraction * 100).toInt().coerceIn(1, 99)), size)
+                    is Dl.Running -> if (state.fraction == null) stringResource(R.string.dl_state_preparing)
+                        else stringResource(R.string.dl_state_running, num((state.fraction * 100).toInt().coerceIn(0, 100)))
+                    Dl.Waiting -> stringResource(R.string.dl_state_waiting)
+                    is Dl.Failed -> stringResource(R.string.dl_state_failed)
                 }
-                is Dl.Partial -> TextButton(onClick = { start() }) { Text(stringResource(R.string.dl_resume, title), color = Palette.GreenText) }
-                is Dl.Running, Dl.Waiting -> e.pause?.let { p -> TextButton(onClick = { p(context) }) { Text(stringResource(R.string.dl_pause, title), color = Palette.GoldText) } }
+                Text(line, style = MaterialTheme.typography.bodySmall, color = if (state is Dl.Failed) Palette.Red else if (state == Dl.Ready) Palette.GreenText else Palette.Muted)
+            }
+            when (state) {
+                Dl.Missing, is Dl.Failed -> RowButton(
+                    stringResource(if (state is Dl.Failed) R.string.dl_btn_retry else R.string.dl_btn_download),
+                    stringResource(if (state is Dl.Failed) R.string.dl_retry else R.string.dl_download, title), Palette.GreenText,
+                ) { start() }
+                is Dl.Partial -> RowButton(stringResource(R.string.dl_btn_resume), stringResource(R.string.dl_resume, title), Palette.GreenText) { start() }
+                is Dl.Running, Dl.Waiting -> e.pause?.let { p -> RowButton(stringResource(R.string.dl_btn_pause), stringResource(R.string.dl_pause, title), Palette.GoldText) { p(context) } }
                 Dl.Ready -> Unit
             }
             val canDelete = state == Dl.Ready || (state is Dl.Partial && e.pause != null) || (state is Dl.Failed && e.pause != null)
             if (e.delete != null && canDelete) {
-                TextButton(onClick = { asking = true }) { Text(stringResource(R.string.pack_delete, title), color = Palette.Muted) }
+                RowButton(stringResource(R.string.dl_btn_delete), stringResource(R.string.pack_delete, title), Palette.Muted) { asking = true }
             }
+        }
+        if (state is Dl.Running) {
+            Spacer(Modifier.height(4.dp))
+            if (state.fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
+            else LinearProgressIndicator(progress = { state.fraction ?: 0f }, modifier = Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.Line)
         }
     }
     if (asking) {
@@ -470,5 +465,13 @@ private fun DlRow(e: DlEntry, state: Dl, agreed: Boolean, onConsent: ((DlEntry, 
             confirmButton = { TextButton(onClick = { asking = false; e.delete?.invoke(context) }) { Text(stringResource(R.string.hadith_delete_yes), color = Palette.Red) } },
             dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.hadith_delete_no), color = Palette.GreenText) } },
         )
+    }
+}
+
+/** A download row's short button; [full] names the item, for TalkBack and the screen checks. */
+@Composable
+private fun RowButton(label: String, full: String, color: Color, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 10.dp), modifier = Modifier.semantics { contentDescription = full }) {
+        Text(label, color = color, maxLines = 1)
     }
 }

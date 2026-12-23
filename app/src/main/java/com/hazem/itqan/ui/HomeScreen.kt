@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +56,7 @@ import com.hazem.itqan.hadith.HadithText
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.salah.Salah
 import com.hazem.itqan.salah.SalahAlarms
+import com.hazem.itqan.ui.theme.Hafs
 import com.hazem.itqan.ui.theme.Mushaf
 import com.hazem.itqan.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
@@ -131,11 +134,9 @@ fun HomeScreen(quran: Quran, store: Store, wird: PortionState?, nav: HomeNav) {
             SettingsGear(nav.settings)
         }
 
-        MushafDownloadCard(store)
-
-        // The next prayer and today's wird, side by side.
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ItqanCard(Modifier.weight(1f).clickable(onClick = nav.prayer), padding = 14.dp) {
+        // The next prayer and today's wird, side by side, the two cards always the same height.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ItqanCard(Modifier.weight(1f).fillMaxHeight().clickable(onClick = nav.prayer), padding = 14.dp) {
                 Text(stringResource(R.string.salah_next), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 if (nextAt == null) {
                     Text(stringResource(R.string.salah_set_place), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText)
@@ -148,7 +149,7 @@ fun HomeScreen(quran: Quran, store: Store, wird: PortionState?, nav: HomeNav) {
                     )
                 }
             }
-            ItqanCard(Modifier.weight(1f).clickable(onClick = nav.wird), padding = 14.dp) {
+            ItqanCard(Modifier.weight(1f).fillMaxHeight().clickable(onClick = nav.wird), padding = 14.dp) {
                 Text(stringResource(R.string.notif_wird_title), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 if (wird == null) {
                     Text(stringResource(R.string.home_wird_done), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText)
@@ -211,7 +212,7 @@ private fun AyahOfTheDay(quran: Quran, epochDay: Long) {
     val ayah = remember(quran, epochDay) { Daily.ayah(quran, epochDay) }
     var share by remember { mutableStateOf(false) }
     DailyCard(stringResource(R.string.home_ayah), ItqanIcons.Quran, onClick = { share = true }) {
-        Text(AyahText.text(ayah, marks ?: emptyMap()) + " " + AyahText.number(ayah.number), style = DailyText)
+        Text(AyahText.text(ayah, marks ?: emptyMap()) + " " + AyahText.number(ayah.number), style = DailyText.copy(fontFamily = Hafs))
         Source(stringResource(R.string.home_ayah_ref, surahLabel(quran.surah(ayah.surah)), num(ayah.number)))
     }
     if (share) AyahShareDialog(quran, AyahRef(ayah.surah, ayah.number), onDismiss = { share = false })
@@ -255,7 +256,7 @@ private fun DuaOfTheDay(quran: Quran, epochDay: Long) {
             val ayah = quran.ayah(d.surah, d.ayah)
             var share by remember { mutableStateOf(false) }
             DailyCard(stringResource(R.string.home_dua), ItqanIcons.Star, onClick = { share = true }) {
-                Text(AyahText.text(ayah, marks ?: emptyMap()) + " " + AyahText.number(ayah.number), style = DailyText)
+                Text(AyahText.text(ayah, marks ?: emptyMap()) + " " + AyahText.number(ayah.number), style = DailyText.copy(fontFamily = Hafs))
                 Source(stringResource(R.string.home_ayah_ref, surahLabel(quran.surah(ayah.surah)), num(ayah.number)))
             }
             if (share) AyahShareDialog(quran, AyahRef(ayah.surah, ayah.number), onDismiss = { share = false })

@@ -47,7 +47,7 @@ import com.hazem.itqan.data.Stage
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.harakat.AccurateModel
 import com.hazem.itqan.harakat.HarakatModel
-import com.hazem.itqan.mushaf.MushafDownload
+import com.hazem.itqan.mushaf.MushafFonts
 import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.recite.ReciteMode
 import com.hazem.itqan.recite.ReciteViewModel
@@ -123,10 +123,11 @@ fun ItqanRoot() {
         if (java.io.File(context.filesDir, "accurate").listFiles()?.isNotEmpty() == true) AccurateModel.delete(context)
     }
 
-    // The whole Mushaf downloads once, on the first launch, and picks up where it stopped on the next ones.
+    // The Mushaf is inside the app (the King Fahd Complex's Hafs font and pages); its pages are read once now, so
+    // recitation can open on the page at once. Up to 1.10, its 604 page fonts were downloaded: they are removed here.
     LaunchedEffect(Unit) {
-        runCatching { MushafLayout.pages(context) } // read once now, so recitation can open on the page at once
-        if (store.current.settings.mushafAutoDownload) MushafDownload.start(context) else MushafDownload.refresh(context)
+        runCatching { MushafLayout.pages(context) }
+        MushafFonts.removeOldDownload(context)
     }
 
     UpdateDialog(store)

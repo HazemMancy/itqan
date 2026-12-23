@@ -1,6 +1,5 @@
 package com.hazem.itqan
 
-import com.hazem.itqan.data.Ayah
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.QuranSearch
 import java.io.File
@@ -9,13 +8,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuranSearchTest {
+    /** The app's Quran: the reading text, shown as the King Fahd Complex's text, which the search looks in. */
     private val quran: Quran by lazy {
-        val f = listOf("src/main/assets/quran/quran-uthmani.txt", "app/src/main/assets/quran/quran-uthmani.txt").map(::File).first { it.exists() }
-        val by = f.readLines().mapNotNull { l ->
-            val p = l.split('|', limit = 3)
-            if (p.size < 3) null else Ayah(p[0].toInt(), p[1].toInt(), p[2].split(' '))
-        }.groupBy { it.surah }
-        Quran((1..114).map { by.getValue(it) })
+        fun file(name: String) = listOf("src/main/assets/quran/$name", "app/src/main/assets/quran/$name").map(::File).first { it.exists() }
+        Quran.parse(file("quran-uthmani.txt").readLines().asSequence(), Quran.parseShown(file("quran-kfgqpc.txt").readLines().asSequence()))
     }
 
     private fun refs(q: String) = QuranSearch.search(quran, q, limit = 10_000).hits.map { "${it.surah}:${it.ayah}" }
@@ -60,20 +56,14 @@ class QuranSearchTest {
         assertEquals(0, QuranSearch.search(quran, "  ").total)
     }
 
-    /** The Mushaf's pause marks show in the results, after their words, and don't break a search across them. */
+    /** The Mushaf's own marks show in the results, on their words as it prints them, and don't break a search across them. */
     @Test
     fun resultsShowTheSaktaAndSajdaSigns() {
-        val f = listOf("src/main/assets/quran/waqf.txt", "app/src/main/assets/quran/waqf.txt").map(::File).first { it.exists() }
-        val marks = HashMap<Long, HashMap<Int, String>>()
-        f.readLines().forEach { l ->
-            val p = l.split('|')
-            if (p.size == 4) marks.getOrPut(p[0].toLong() * 1000 + p[1].toInt()) { HashMap() }.merge(p[2].toInt(), p[3]) { a, b -> "$a $b" }
-        }
-        val sakta = QuranSearch.search(quran, "من مرقدنا", marks).hits.first { it.surah == 36 && it.ayah == 52 }
-        // after its sixth word, مرقدنا: the sakta and a pause mark on the same word
-        assertEquals(listOf("ۜ", "ۗ"), sakta.text.split(' ').subList(6, 8))
-        val across = QuranSearch.search(quran, "وقيل من راق", marks).hits.first { it.surah == 75 && it.ayah == 27 }
-        assertEquals("ۜ", across.text.split(' ')[2])  // after من
-        assertTrue(QuranSearch.search(quran, "واسجد واقترب", marks).hits.first { it.surah == 96 && it.ayah == 19 }.text.endsWith("۩"))
+        val sakta = QuranSearch.search(quran, "من مرقدنا").hits.first { it.surah == 36 && it.ayah == 52 }
+        // its sixth word, مَّرۡقَدِنَاۜۗ: the sakta and a pause mark on the word
+        assertTrue(sakta.text.split(' ')[5].endsWith("ۜۗ"))
+        val across = QuranSearch.search(quran, "وقيل من راق").hits.first { it.surah == 75 && it.ayah == 27 }
+        assertEquals("مَنۡۜ", across.text.split(' ')[1])
+        assertTrue(QuranSearch.search(quran, "واسجد واقترب").hits.first { it.surah == 96 && it.ayah == 19 }.text.endsWith("۩"))
     }
 }

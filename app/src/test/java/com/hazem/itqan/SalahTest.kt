@@ -57,10 +57,20 @@ class SalahTest {
     }
 
     @Test fun cairoTimesMatchAlAdhan() {
-        // AlAdhan, Egyptian General Authority of Survey, Cairo, 14 Dec 2026 (prayer-check.yml): Dhuhr there is one
-        // minute earlier, Adhan adds a minute of caution.
+        // AlAdhan, Egyptian General Authority of Survey, Cairo, 14 Dec 2026 (prayer-check.yml).
         val t = Salah.times(30.0444, 31.2357, LocalDate.of(2026, 12, 14), PrayerMethod.EGYPTIAN, false)
         listOf("05:10", "06:43", "11:50", "14:38", "16:57", "18:20").forEachIndexed { i, e -> near(e, hm(t[i], cairoZone)) }
+    }
+
+    @Test fun egyptDhuhrAsTheSurveyAuthority() {
+        // The Egyptian General Survey Authority's own timetable (esa.gov.eg/praytimes.aspx), 23 Dec 2026: Cairo
+        // 5:15 6:48 11:54 2:42 5:00 6:23, Aswan 5:00 6:28 11:47 2:47 5:07 6:26. Dhuhr has no extra minute.
+        val c = Salah.times(30.0444, 31.2357, LocalDate.of(2026, 12, 23), PrayerMethod.EGYPTIAN, false)
+        assertEquals(LocalTime.of(11, 54), hm(c[Salah.DHUHR], cairoZone))
+        listOf("05:15", "06:48", "11:54", "14:42", "17:00", "18:23").forEachIndexed { i, e -> near(e, hm(c[i], cairoZone)) }
+        val a = Salah.times(24.0889, 32.8998, LocalDate.of(2026, 12, 23), PrayerMethod.EGYPTIAN, false)
+        assertEquals(LocalTime.of(11, 47), hm(a[Salah.DHUHR], cairoZone))
+        listOf("05:00", "06:28", "11:47", "14:47", "17:07", "18:26").forEachIndexed { i, e -> near(e, hm(a[i], cairoZone)) }
     }
 
     @Test fun istanbulMatchesDiyanet() {

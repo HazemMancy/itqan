@@ -49,6 +49,8 @@ object SalahAlarms {
     const val ACTION_FIRE = "com.hazem.itqan.SALAH_ALARM"
     /** What a notification opens: "salah", "adhkar:<chapter id>", "tasbih", "tasbih:<reminder>" or "wird". */
     const val EXTRA_OPEN = "itqan.open"
+    /** Set on the alert's tap while the adhan plays: opening Itqan from it stops the adhan. */
+    const val EXTRA_STOP_ADHAN = "com.hazem.itqan.STOP_ADHAN"
     private const val PREFS = "salah_alarm"
 
     val isRamadan: (LocalDate) -> Boolean = { HijriDate.of(it).month == 9 }
@@ -176,10 +178,11 @@ object SalahAlarms {
     fun allowedToNotify(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    fun openIntent(context: Context, open: String, code: Int): PendingIntent = PendingIntent.getActivity(
+    fun openIntent(context: Context, open: String, code: Int, stopAdhan: Boolean = false): PendingIntent = PendingIntent.getActivity(
         context, code,
         Intent(context, MainActivity::class.java)
             .putExtra(EXTRA_OPEN, open)
+            .putExtra(EXTRA_STOP_ADHAN, stopAdhan)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
@@ -335,7 +338,6 @@ object SalahAlarms {
         val n2 = NotificationCompat.Builder(context, CHANNEL_DHIKR)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(text)
-            .setContentText(context.getString(R.string.notif_dhikr_text))
             .setContentIntent(openIntent(context, "tasbih:$index", DHIKR_ID))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

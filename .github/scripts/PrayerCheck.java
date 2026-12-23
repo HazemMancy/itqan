@@ -14,6 +14,8 @@ public class PrayerCheck {
                 ? new CalculationParameters(18.0, 17.0).withMethodAdjustments(new PrayerAdjustments(0, -7, 5, 4, 7, 0))
                 : a[3].equals("SINGAPORE") ? new CalculationParameters(20.0, 18.0)
                 : CalculationMethod.valueOf(a[3]).getParameters();
+        // As the app: no extra Dhuhr minute for Egypt (the Survey Authority's own timetable has none).
+        if (a[3].equals("EGYPTIAN")) p.methodAdjustments = new PrayerAdjustments();
         p.madhab = Madhab.valueOf(a[4]);
         p.highLatitudeRule = HighLatitudeRule.TWILIGHT_ANGLE;
         PrayerTimes t = new PrayerTimes(c, date, p);

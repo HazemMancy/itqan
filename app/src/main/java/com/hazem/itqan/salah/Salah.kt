@@ -109,6 +109,10 @@ object Salah {
      */
     fun times(lat: Double, lon: Double, date: LocalDate, method: PrayerMethod, hanafi: Boolean, adjust: List<Int> = List(6) { 0 }, ramadan: Boolean = false): DayTimes {
         val p = method.parameters()
+        // Adhan adds a minute to Dhuhr for the Egyptian method; the Egyptian General Survey Authority's own timetable
+        // (esa.gov.eg/praytimes.aspx) has no such minute: checked for 23 cities on 23 Dec 2026, Dhuhr matched in 21 of
+        // 23 without it and in 1 of 23 with it.
+        if (method == PrayerMethod.EGYPTIAN) p.methodAdjustments = PrayerAdjustments()
         p.madhab = if (hanafi) Madhab.HANAFI else Madhab.SHAFI
         // Far north in summer the sun doesn't go 18° down, so Fajr and Isha come from a share of the night set by
         // their angles (as AlAdhan does). It changes nothing where the night is long enough.
