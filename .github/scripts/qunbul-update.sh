@@ -4,7 +4,7 @@
 set -u
 PKG=com.hazem.itqan.debug; ACT=com.hazem.itqan.MainActivity; D=/tmp/upd; mkdir -p $D; : > $D/log.txt
 note() { echo "$*"; echo "$*" >> $D/log.txt; }
-dump() { local i; for i in 1 2 3 4 5; do adb shell rm -f /sdcard/ui.xml; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; [ -s /tmp/ui.xml ] && return; sleep 1; done; echo '<hierarchy/>' > /tmp/ui.xml; }
+dump() { local i xy; for i in 1 2 3 4 5; do adb shell rm -f /sdcard/ui.xml; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; if [ -s /tmp/ui.xml ]; then grep -q "t responding" /tmp/ui.xml || return; grep -o "text=\"[^\"]*t responding\"" /tmp/ui.xml | grep -qi "itqan\|إتقان" && note "WRONG: Itqan is not responding"; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Close app") && adb shell input tap $xy; sleep 2; fi; sleep 1; done; echo '<hierarchy/>' > /tmp/ui.xml; }
 shot() { adb exec-out screencap -p > $D/$1.png; }
 tap() { dump; local xy; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || return 1; adb shell input tap $xy; sleep 2; }
 texts() { grep -oh '\(text\|content-desc\)="[^"]\{2,90\}' /tmp/ui.xml | cut -d'"' -f2 | sort -u | head -n ${1:-30} | tr '\n' '|'; }
@@ -17,7 +17,7 @@ python3 .github/scripts/update_prefs.py seed $D/a.xml $D/b.xml
 python3 - $D/b.xml <<'PY'
 import json, sys, xml.etree.ElementTree as ET
 t = ET.parse(sys.argv[1]); n = next(n for n in t.getroot() if n.get('name') == 'data.v1'); d = json.loads(n.text)
-d['settings']['mushafRiwaya'] = 'qunbul'; d['settings']['lastMushafPage'] = 25; n.text = json.dumps(d, ensure_ascii=False); t.write(sys.argv[1], encoding='utf-8', xml_declaration=True)
+d['settings']['mushafRiwaya'] = 'qunbul'; d['settings']['harakatNoticeSeen'] = True; d['settings']['lastMushafPage'] = 25; n.text = json.dumps(d, ensure_ascii=False); t.write(sys.argv[1], encoding='utf-8', xml_declaration=True)
 PY
 adb push $D/b.xml /data/local/tmp/itqan.xml >/dev/null; adb shell chmod 644 /data/local/tmp/itqan.xml; adb shell run-as $PKG cp /data/local/tmp/itqan.xml shared_prefs/itqan.xml
 curl -sfL --retry 4 "$(grep -o 'https://[^"]*' app/src/main/java/com/hazem/itqan/mushaf/RiwayatData.kt | head -n 1)v2/riwayat-qunbul-v2.db.gz" | gunzip > /tmp/q.db; ls -l /tmp/q.db
