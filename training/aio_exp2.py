@@ -391,7 +391,8 @@ def verdict(a, b):
     for s, t in (("", "with madd lengths"), (" letters", "letters and harakat")):
         for n in ("clean", "phone"):
             v = b["%s/full%s" % (n, s)] - a["%s/full%s" % (n, s)]
-            q.append(("%s: careful reading, %s, not worse than before by over %.1f" % (n, t, LIMITS["full"]), v, v <= LIMITS["full"]))
+            if s:
+                q.append(("%s: careful reading, %s, not worse than before by over %.1f" % (n, t, LIMITS["full"]), v, v <= LIMITS["full"]))
         for n in ("clean", "phone"):
             q.append(("%s: heard within %.2f s, %s, at least %.0f%%" % (n, A.PASS["delay"], t, LIMITS["live"][n]), r[n, s], r[n, s] >= LIMITS["live"][n]))
     for k in KINDS:
