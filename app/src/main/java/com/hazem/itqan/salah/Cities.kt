@@ -74,9 +74,10 @@ object Cities {
 
     /**
      * What the reader typed, found in a city's name (Arabic or English, with or without spaces, hamza and tashkeel), in
-     * the name of the governorate or province it is the seat of, or in its country's name ([countryNames]): names that
-     * start with it first, then the seats of the divisions it names, then the country's cities, then names that contain
-     * it. The reader's country ([home]) first within each, then the biggest.
+     * the name of the governorate or province it is the seat of, or in its country's name ([countryNames]): a country
+     * named in full first, then names that start with it, then the seats of the divisions it names, then the cities of
+     * a country whose name starts with it, then names that contain it. The reader's country ([home]) first within each,
+     * then the biggest.
      */
     fun search(all: List<City>, query: String, home: String? = null, countryNames: (String) -> List<String> = { emptyList() }, limit: Int = 80): List<City> {
         val q = fold(query)
@@ -90,6 +91,9 @@ object Cities {
             .filter { cc -> countryNames(cc).any { fold(it).hit(true) } }.toList() else emptyList()
         val order = compareBy<City>({ if (it.country == home) 0 else 1 }, { -it.population })
         val out = LinkedHashSet<City>()
+        // A country's whole name ("مصر") lists that country first, before cities whose names start with it (مصراتة).
+        val exact = countries.filter { cc -> countryNames(cc).any { fold(it).replace(" ", "") == qs } }
+        for (cc in exact) out += sortInCountry(all.filter { it.country == cc })
         out += all.filter(::starts).sortedWith(order)
         out += all.filter(::inRegion).sortedWith(order)
         for (cc in countries) out += sortInCountry(all.filter { it.country == cc })
