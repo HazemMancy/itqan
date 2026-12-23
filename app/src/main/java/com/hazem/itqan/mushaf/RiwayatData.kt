@@ -48,6 +48,28 @@ class RiwayaDiff(
 }
 
 /**
+ * The runs a word of [n] characters is drawn in: triples of start, end (excluded) and kind (-1 for the plain ink), one
+ * after another from 0 to [n], so every character of the word is drawn once and only the colour comes from [spans].
+ */
+fun colourRuns(n: Int, spans: IntArray): IntArray {
+    val col = IntArray(n) { -1 }
+    var i = 0
+    while (i + 2 < spans.size) {
+        for (k in spans[i + 1].coerceAtLeast(0) until spans[i + 2].coerceAtMost(n)) col[k] = spans[i]
+        i += 3
+    }
+    val out = ArrayList<Int>()
+    var s = 0
+    while (s < n) {
+        var e = s + 1
+        while (e < n && col[e] == col[s]) e++
+        out += s; out += e; out += col[s]
+        s = e
+    }
+    return out.toIntArray()
+}
+
+/**
  * The kinds of al-Ma'sarawi's colour key (al-Kamil al-Mufassal fi al-Qira'at al-Arba'at 'Ashar, p. 4), in the order of
  * the codes in assets mushaf/riwayat_colours.tsv, and [GREY] for words that differ only in silat al-mim or madd, which
  * the book leaves uncoloured. The two kinds of idgham at the waw and ya and in the lam and ra (gold and pistachio in the

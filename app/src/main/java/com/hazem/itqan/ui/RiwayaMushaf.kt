@@ -591,23 +591,18 @@ private fun PageGeometry.wordAt(x: Float, y: Float): MushafLayout.Word? {
  */
 internal fun drawColouredWord(canvas: android.graphics.Canvas, text: String, left: Float, y: Float, paint: Paint, spans: IntArray, ink: Int) {
     val n = text.length
-    val col = IntArray(n) { -1 }
+    val total = paint.getRunAdvance(text, 0, n, 0, n, true, n)
+    val runs = com.hazem.itqan.mushaf.colourRuns(n, spans)
     var i = 0
-    while (i + 2 < spans.size) {
-        for (k in spans[i + 1].coerceAtLeast(0) until spans[i + 2].coerceAtMost(n)) col[k] = spans[i]
+    while (i < runs.size) {
+        val s = runs[i]; val e = runs[i + 1]; val kind = runs[i + 2]
+        val end = paint.getRunAdvance(text, 0, n, 0, n, true, e)
+        paint.color = if (kind < 0) ink else Palette.riwayaKind(kind).toArgb()
+        canvas.drawTextRun(text, s, e, 0, n, left + total - end, y, true, paint)
         i += 3
     }
-    val total = paint.getRunAdvance(text, 0, n, 0, n, true, n)
-    var s = 0
-    while (s < n) {
-        var e = s + 1
-        while (e < n && col[e] == col[s]) e++
-        val end = paint.getRunAdvance(text, 0, n, 0, n, true, e)
-        paint.color = if (col[s] < 0) ink else Palette.riwayaKind(col[s]).toArgb()
-        canvas.drawTextRun(text, s, e, 0, n, left + total - end, y, true, paint)
-        s = e
-    }
 }
+
 
 /** The word [glyph] with its parts in the colours of their kinds, for showing it in Compose text. */
 internal fun colouredWord(glyph: String, spans: IntArray?): AnnotatedString = buildAnnotatedString {
