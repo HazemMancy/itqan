@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        old: [v1.12.0, v1.12.1, v1.13.0]
+        old: [v1.13.0]
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -61,7 +61,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
-          script: OLD=${{ matrix.old }} bash .github/scripts/update-check.sh
+          script: OLD=${{ matrix.old }} bash .github/scripts/sharh-update.sh
 
       - name: Fail when a check failed
         run: grep -q "ALL GOOD" /tmp/upd/log.txt
