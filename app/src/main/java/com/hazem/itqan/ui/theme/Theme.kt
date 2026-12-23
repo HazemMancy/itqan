@@ -80,9 +80,20 @@ object Palette {
     val Frame get() = if (nightPage) Color(0xFFE8803F) else Gold
     /** The ayah markers on the page: the ink by day, a clear green at night. */
     val Marker get() = if (nightPage) Color(0xFF4FC79C) else Ink
-    /** A riwaya Mushaf's words read differently from Hafs: in the letters, and in the vowels or other signs. */
-    val DiffLetters get() = pick(0xFFC62828, 0xFFFF8A80)
-    val DiffMarks get() = pick(0xFF1565C0, 0xFF82B1FF)
+    /**
+     * The colours of al-Ma'sarawi's key for the words of a riwaya Mushaf read differently from Hafs, by
+     * [com.hazem.itqan.mushaf.RiwayaKind] ordinal: red usul and farsh, blue naql and sakt, green taqlil and imala, pink
+     * ibdal, violet idgham, and a neutral grey for silat al-mim and madd. Each set is checked to keep every pair apart for
+     * the common kinds of colour blindness and at 3:1 or more on its page (cream by day; the dark page and black at night).
+     */
+    fun riwayaKind(kind: Int): Color = when (kind) {
+        0 -> pick(0xFFA80401, 0xFFFA3B15)
+        1 -> pick(0xFF1E69FA, 0xFF2E99FF)
+        2 -> pick(0xFF309143, 0xFF4FB182)
+        3 -> pick(0xFFDC5E9C, 0xFFE63FAF)
+        4 -> pick(0xFF7612A0, 0xFF8F50ED)
+        else -> pick(0xFF878C88, 0xFF8E9590)
+    }
     /** The Shatibiyya print's colours: red for rumuz and readers' names, blue for Quranic words. */
     val MatnRed get() = pick(0xFFC62828, 0xFFFF8A80)
     val MatnBlue get() = pick(0xFF1565C0, 0xFF82B1FF)

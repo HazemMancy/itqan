@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The words of the riwayat Mushafs read differently from Hafs are now coloured by the key of Shaykh Ahmad Isa al-Ma'sarawi's al-Kamil al-Mufassal fi al-Qira'at al-Arba'at 'Ashar (the colour-coded teaching Mushaf of the qira'at): red for usul and farsh, blue for naql and sakt, green for taqlil and imala, pink for ibdal and violet for idgham, on the letter of the rule with its vowel, as the book does. Before, a whole word was red when its letters differed and blue when only its vowels or signs did, a key of Itqan's own. Words that differ from Hafs only in silat al-mim or madd, which the book leaves uncoloured, are a quiet grey. Each of the 51,436 words was sorted from the marks of the Complex's Mushaf of the riwaya, as the Complex explains them at the end of its Mushafs; 36 words whose only difference is in how they are written, with the same reading (يستأذن in Qalun, وألو / وأن لو in 72:16, among them), are no longer coloured. A Colour key button above the page shows the whole key and its source, and a tapped word shows its kinds.
+
+- In al-Nawawi's Forty and the Forty Hadith Qudsi, 31 hadiths (21 of the Qudsi, 10 of al-Nawawi's) showed a raw "<br>" before "رواه ..." (for example Qudsi no. 16), the line break of the source written out as code. It is now shown, and copied, as a line break.
+- A hadith, narrator or chapter opened from a link inside the hadith pages now opens at its top. Before, it kept the scroll position of the page it was opened from, so it could open halfway down. Going back finds the earlier page where it was left.
+
 ## 1.12.1
 
 - The adhan now comes on time on phones whose battery saver held it back (reported on Xiaomi). Every prayer's adhan, and sunrise, is now set as an alarm clock, the kind of alarm Android rings on time even when the phone is idle or saving battery, the same way a clock app's alarm rings. Before, the adhan was meant to be an alarm clock only while the prayer counter was showing, and even then it was not: the prayer-time library keeps the milliseconds of the moment it works a time out, so the check that the alarm was the counter turning round never matched, and the adhan was always an ordinary exact alarm, which battery savers can delay (on stock Android too, when the phone limits Itqan in the background). Prayer times are now cut to the second, so each working-out of a time is the same instant. Reminders that are not at a prayer's time (after the prayer, the morning and evening adhkar, the wird) stay ordinary alarms.

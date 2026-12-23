@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # A short look at chosen screens on the emulator, for one question at a time (the full walk is ui-check.sh).
-# Now: free recitation on the Mushaf page, and two facing pages, at true landscape and tablet sizes (the screen size
-# is set with "wm size", so the app gets a real landscape or tablet configuration): the Hafs Mushaf, the Qalun Mushaf,
-# Hide mode, and free recitation drawn from a made-up take by a debug screen.
+# Now: the riwayat colour key, before (v1.12.1, old.apk) and after (this branch, new.apk): the first page of
+# al-Baqarah in each riwaya Mushaf by day, at night and in the dark theme, the key's legend and dialog, a tapped word,
+# in English and Arabic and at a large text size. The two debug builds share a signing key, so the second installs
+# over the first and keeps the downloaded packs.
 set -u
 PKG=com.hazem.itqan.debug
 ACT=com.hazem.itqan.MainActivity
@@ -11,7 +12,7 @@ mkdir -p "$OUT"
 : > /tmp/ui.txt
 note() { echo "$*"; echo "$*" >> /tmp/ui.txt; }
 adb logcat -c || true
-adb install -r -g app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || adb install -r -g "$(ls app/build/outputs/apk/debug/*.apk | head -n 1)"
+adb install -r -g old.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell pm grant $PKG android.permission.RECORD_AUDIO || true
 adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
@@ -41,68 +42,78 @@ clear_dialogs() {
 }
 open_app() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 5; clear_dialogs; }
 
-# First opening: the battery question and the tashkeel notice, in English, then the Mushaf's layout is read.
-# (A new install opens in Arabic whatever is set before, so English is set after it.)
+# First opening: the battery question and the tashkeel notice, then English.
 open_app
 sleep 20
 adb shell cmd locale set-app-locales $PKG --locales en || true
 open_app
-note "language: $(adb shell cmd locale get-app-locales $PKG | tr -d '\r')"
-# The city picker: the place from the emulator's location (Cairo, so Egypt is the reader's country), then the list
-# with nothing typed, a governorate's name typed, and the list in Arabic.
-tap Home; tap Prayer
-if tap "Set place"; then
-  if tap "Use my location"; then
-    for i in $(seq 1 8); do adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1; sleep 3; has_text 'text="Cairo' && break; done
-  fi
-  if tap "Pick a city"; then
-    sleep 3; shot cities-en; swipe 50 80 50 25; sleep 1; shot cities-en2
-    tap "Search a city in English or Arabic"; adb shell input text "New%sValley"; sleep 2; shot cities-new-valley
-    adb shell input keyevent KEYCODE_BACK; sleep 1
-  else note "WRONG: no Pick a city"; fi
-fi
-adb shell cmd locale set-app-locales $PKG --locales ar || true
-open_app
-tap "الرئيسية"; tap "الصلاة"
-for i in 1 2 3 4 5; do has_text 'text="إعدادات الصلاة"' && break; swipe 50 80 50 35; sleep 1; done
-tap "إعدادات الصلاة"; sleep 2
-if tap "اختر مدينة"; then sleep 3; shot cities-ar; swipe 50 80 50 25; sleep 1; shot cities-ar2; swipe 50 80 50 25; sleep 1; shot cities-ar3; fi
-adb shell cmd locale set-app-locales $PKG --locales en || true
-open_app
+size
 
-# The Qalun Mushaf is downloaded once, at the phone size.
-tap Home; tap Mushaf; sleep 3
-if tap Hafs && tap "Qalun from Nafi'"; then
-  for i in $(seq 1 30); do sleep 3; dump; grep -q 'text="Download the Mushaf"\|Downloading' /tmp/ui.xml || break; done
-  sleep 3; shot phone-qalun
-else note "WRONG: could not open the Qalun Mushaf"; shot phone-qalun-fail; fi
-
-look() { # $1 name, then the wm size and density
-  local n=$1
-  adb shell wm size "$2"; adb shell wm density "$3"; sleep 4; size
-  note "$n: screen ${W}x${H} at density $3 ($(adb shell wm size | tr -d '\r' | tail -n 1))"
-  # Free recitation from the made-up take.
-  adb shell am start -W -n $PKG/com.hazem.itqan.ui.FreePagesGalleryActivity >/dev/null; sleep 5; shot "$n-free"
-  adb shell am start -W -n $PKG/com.hazem.itqan.ui.FreePagesGalleryActivity --ez night true >/dev/null; sleep 4; shot "$n-free-dark"
-  adb shell am force-stop $PKG
-  # The Qalun Mushaf (the app opens on the Mushaf it showed last).
-  open_app
-  tap Home; tap Mushaf; sleep 4; shot "$n-qalun"
-  # The Hafs Mushaf.
-  if tap Qalun && tap "Hafs from 'Asim"; then sleep 4; shot "$n-hafs"; fi
-  adb shell input keyevent KEYCODE_BACK; sleep 2
-  # Hide mode.
-  tap Home; tap Recite; sleep 3; tap Hide; sleep 4; shot "$n-hide"
-  # Free mode before anything is recognised.
-  tap Free; sleep 3; shot "$n-free-empty"
-  tap Show || true
-  adb shell am force-stop $PKG
+SHORTS=(Hafs Warsh Qalun "al-Duri" "al-Susi" "Shu'ba" "al-Bazzi" "Qunbul" حفص ورش قالون الدوري السوسي شعبة البزي قنبل)
+current() { # the riwaya button now shown in the bar
+  dump; local b
+  for b in "${SHORTS[@]}"; do grep -q "text=\"$b\"" /tmp/ui.xml && { echo "$b"; return 0; }; done
+  return 1
 }
-look phone 1080x2400 420
-look phone-landscape 2400x1080 420
-look tablet 1600x2560 320
-look tablet-landscape 2560x1600 320
-adb shell wm size reset; adb shell wm density reset
+pick() { # $1 long name to choose (the row in the riwaya choice); opens al-Baqarah
+  local cur i
+  cur=$(current) || { note "no riwaya button"; return 1; }
+  tap "$cur" || return 1
+  for i in 1 2 3 4; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && break; swipe 50 75 50 40; sleep 1; done
+  tap "$1" || { adb shell input keyevent KEYCODE_BACK; return 1; }
+  for i in $(seq 1 45); do sleep 2; dump; grep -q 'text="Go to"\|text="انتقال"' /tmp/ui.xml && break; done
+  if grep -q 'text="Go to"' /tmp/ui.xml; then tap "Go to" && tap "2. Al-Baqarah"; else swipe 15 50 85 50; fi
+  sleep 3
+}
+coloured_word() { # taps across the page until a coloured word opens its card
+  local x y
+  for y in 30 36 42 48 54 60 66 72; do
+    for x in 80 68 56 44 32 20; do
+      adb shell input tap $((W * x / 100)) $((H * y / 100)); sleep 1; dump
+      if grep -q 'Read differently from Hafs\|الاختلاف عن رواية حفص' /tmp/ui.xml; then return 0; fi
+      grep -q 'text="Copy"\|text="نسخ"' /tmp/ui.xml && { adb shell input keyevent KEYCODE_BACK; sleep 1; }
+    done
+  done
+  return 1
+}
+walk() { # $1 before or after
+  local t=$1
+  tap Home; tap Mushaf; sleep 3
+  pick "Warsh from Nafi'" && { shot $t-warsh-day; tap "Night reading" && sleep 2 && shot $t-warsh-night; tap "Turn off night reading"; sleep 1; }
+  pick "Qalun from Nafi'" && shot $t-qalun-day
+  pick "al-Duri from Abu 'Amr" && shot $t-duri-day
+  pick "al-Susi from Abu 'Amr" && shot $t-susi-day
+  pick "Shu'ba from 'Asim" && shot $t-shuba-day
+  pick "al-Bazzi from Ibn Kathir" && shot $t-bazzi-day
+  pick "Qunbul from Ibn Kathir" && shot $t-qunbul-day
+  pick "Warsh from Nafi'"
+  adb shell cmd uimode night yes; sleep 3; shot $t-warsh-dark; adb shell cmd uimode night no; sleep 3
+}
+walk before
+note "before: $(ls $OUT | wc -l) shots"
+
+adb install -r -g new.apk
+open_app
+size
+walk after
+pick "Warsh from Nafi'"
+if tap "Colour key"; then sleep 2; shot after-key-dialog; dump; grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 20 | while IFS= read -r l; do note "  $l"; done; adb shell input keyevent KEYCODE_BACK; sleep 1
+else note "WRONG: no Colour key button"; fi
+if coloured_word; then shot after-word-card; grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 14 | while IFS= read -r l; do note "  $l"; done; adb shell input keyevent KEYCODE_BACK; sleep 1
+else note "WRONG: no coloured word opened its card"; fi
+pick "al-Susi from Abu 'Amr"
+if coloured_word; then shot after-word-card-susi; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+
+# Arabic, and a large text size.
+adb shell cmd locale set-app-locales $PKG --locales ar || true
+open_app; size
+tap "الرئيسية"; tap "المصحف"; sleep 4; pick "ورش عن نافع"; shot after-ar-warsh
+if tap "دليل الألوان"; then sleep 2; shot after-ar-key-dialog; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+if coloured_word; then shot after-ar-word-card; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+adb shell settings put system font_scale 1.3; sleep 3; open_app
+tap "الرئيسية"; tap "المصحف"; sleep 4; pick "السوسي عن أبي عمرو"; shot after-ar-large-text
+if tap "دليل الألوان"; then sleep 2; shot after-ar-large-key; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+adb shell settings put system font_scale 1.0
 
 if adb logcat -d -b crash | grep -q "$PKG"; then note "CRASH:"; adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done; fi
 ls "$OUT" | wc -l | xargs -I{} echo "{} screenshots"

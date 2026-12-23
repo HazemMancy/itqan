@@ -654,7 +654,7 @@ if tap Mushaf; then
         adb shell input keyevent KEYCODE_BACK; sleep 1
         if tap "Go to" && tap "2. Al-Baqarah"; then
           sleep 2; shot en-riwaya-warsh-baqarah; dump
-          if python3 .github/scripts/find_node.py /tmp/ui.xml "Tap a coloured word to see the Hafs reading" >/dev/null; then note "Warsh: words read differently from Hafs are coloured (legend shown)"
+          if python3 .github/scripts/find_node.py /tmp/ui.xml "Colour key" >/dev/null; then note "Warsh: words read differently from Hafs are coloured (legend and Colour key shown)"
           else note "WRONG: no colour legend on the Warsh Mushaf"; hijri_bad=1; fi
           # Tap across the page until a coloured word opens its Hafs reading (an ayah tap opens the ayah instead).
           found=0

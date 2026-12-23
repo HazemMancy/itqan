@@ -28,7 +28,38 @@ class RiwayaDiff(
     val noteAr: String? = null,
     val noteEn: String? = null,
     val bayts: IntArray? = null,
-)
+    /**
+     * The colour of each part of the word by al-Ma'sarawi's key (assets mushaf/riwayat_colours.tsv): triples of kind
+     * ([RiwayaKind] ordinal), start and end (end excluded) in the word as the pack writes it, whose length is [length].
+     * Null when the file has no row for the word; then the whole word takes the colour of usul and farsh.
+     */
+    val spans: IntArray? = null,
+    val length: Int = -1,
+) {
+    fun withSpans(length: Int, spans: IntArray) = RiwayaDiff(kind, hafs, hafsSurah, hafsAyah, noteAr, noteEn, bayts, spans, length)
+
+    /** The spans that fit [glyph], the word as drawn; null when they were made for another writing of it. */
+    fun spansFor(glyph: String): IntArray? = spans?.takeIf { length == glyph.length }
+
+    /** The kinds this word is coloured with, strongest first. */
+    val kinds: List<RiwayaKind>
+        get() = spans?.let { s -> (s.indices step 3).map { RiwayaKind.entries[s[it]] }.distinct().sortedBy { it.ordinal } }
+            ?: listOf(RiwayaKind.USUL)
+}
+
+/**
+ * The kinds of al-Ma'sarawi's colour key (al-Kamil al-Mufassal fi al-Qira'at al-Arba'at 'Ashar, p. 4), in the order of
+ * the codes in assets mushaf/riwayat_colours.tsv, and [GREY] for words that differ only in silat al-mim or madd, which
+ * the book leaves uncoloured. The two kinds of idgham at the waw and ya and in the lam and ra (gold and pistachio in the
+ * book) never come up in these seven riwayat.
+ */
+enum class RiwayaKind(val code: Char) {
+    USUL('R'), NAQL('B'), IMALA('G'), IBDAL('P'), IDGHAM('V'), GREY('N');
+
+    companion object {
+        fun of(code: Char) = entries.firstOrNull { it.code == code }
+    }
+}
 
 /**
  * A riwaya Mushaf of the King Fahd Glorious Quran Printing Complex: its 604 pages of 15 lines as printed, in the
@@ -101,6 +132,9 @@ object RiwayatData {
         /** The Complex's Hafs font, for showing a Hafs word. */
         val hafsFace: Typeface?,
     ) {
+        /** The kinds of the colour key that this Mushaf's words are coloured with, in the key's order. */
+        val kinds: List<RiwayaKind> by lazy { diffs.values.flatMap { it.kinds }.distinct().sortedBy { it.ordinal } }
+
         /** The difference from Hafs of [word] of this Mushaf's pages, if any. */
         fun diffOf(word: MushafLayout.Word): RiwayaDiff? = if (word.marker) null else diffs[diffKey(word)]
 
@@ -237,6 +271,7 @@ object RiwayatData {
             }
         }
         for ((k, d) in unwritten(context, riwaya.id)) diffs[k] = d
+        colours(context, riwaya.id, diffs)
         val text = StringBuilder(1 shl 20)
         db.rawQuery("SELECT layout FROM page ORDER BY n", null).use { c ->
             while (c.moveToNext()) text.append(c.getString(0)).append('\n')
@@ -265,6 +300,40 @@ object RiwayatData {
             }
         }
         return out
+    }
+
+    /**
+     * Gives each difference its colours from assets mushaf/riwayat_colours.tsv, and takes out the words that differ from
+     * Hafs only in how they are written (the same reading), which the file marks with "-".
+     */
+    private fun colours(context: Context, riwaya: String, diffs: HashMap<Long, RiwayaDiff>) {
+        context.assets.open("mushaf/riwayat_colours.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            for (line in lines) {
+                if (line.startsWith("#") || !line.startsWith(riwaya) || line.getOrNull(riwaya.length) != '\t') continue
+                val f = line.split('\t')
+                if (f.size < 4) continue
+                val k = f[1].split(':').map { it.toInt() }
+                val key = diffKey(k[0], k[1], k[2])
+                if (f[3] == "-") {
+                    diffs.remove(key)
+                    continue
+                }
+                val d = diffs[key] ?: continue
+                val parts = f[3].split(' ')
+                val spans = IntArray(parts.size * 3)
+                var ok = true
+                parts.forEachIndexed { i, p ->
+                    val kind = RiwayaKind.of(p[0])
+                    val se = p.substring(1).split('-')
+                    if (kind == null || se.size != 2) ok = false else {
+                        spans[3 * i] = kind.ordinal
+                        spans[3 * i + 1] = se[0].toInt()
+                        spans[3 * i + 2] = se[1].toInt()
+                    }
+                }
+                if (ok) diffs[key] = d.withSpans(f[2].toInt(), spans)
+            }
+        }
     }
 
     /** Deletes the riwaya's pack and its font from the phone. */
