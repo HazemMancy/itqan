@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hazem.itqan.R
@@ -249,7 +250,7 @@ private fun GoalCard(quran: Quran, progress: Progress, goal: Goal, todays: List<
             strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
         )
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.goal_progress, num(total - left.size), num(total)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        Text(if (left.size == total) pluralStringResource(R.plurals.goal_portions, total, num(total)) else stringResource(R.string.goal_progress, num(total - left.size), num(total)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
         Text(
             when {
                 left.isEmpty() -> stringResource(R.string.goal_done)
@@ -281,7 +282,8 @@ private fun GoalCard(quran: Quran, progress: Progress, goal: Goal, todays: List<
 internal fun saveHifzGoal(store: Store, g: Goal?) = store.update {
     it.copy(
         settings = it.settings.copy(goal = g), goalDay = 0, goalToday = emptyList(),
-        awrad = if (g != null) Awrad.withApp(it.awrad, Task.HIFZ) else Awrad.without(it.awrad, Task.HIFZ),
+        // A goal only changed leaves the list alone: the reader may have taken its line off.
+        awrad = if (g != null) (if (it.settings.goal == null) Awrad.withApp(it.awrad, Task.HIFZ) else it.awrad) else Awrad.without(it.awrad, Task.HIFZ),
     )
 }
 
@@ -349,7 +351,7 @@ private fun WirdCard(quran: Quran, wird: PortionState, onRecite: () -> Unit, onK
             strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
         )
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.solid_of, num(wird.solid.size), num(p.size)), style = MaterialTheme.typography.bodySmall, color = Palette.SoftGold)
+        Text(if (wird.solid.isEmpty()) pluralStringResource(R.plurals.ayahs_in, p.size, num(p.size)) else stringResource(R.string.solid_of, num(wird.solid.size), num(p.size)), style = MaterialTheme.typography.bodySmall, color = Palette.SoftGold)
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Button(

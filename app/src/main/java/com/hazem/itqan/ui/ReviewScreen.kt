@@ -70,7 +70,7 @@ fun ReviewScreen(quran: Quran, store: Store, progress: Progress, onRecite: (Pass
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.review_due), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(stringResource(R.string.review_done_count, num(ratedStates.size), num(total)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Text(if (ratedStates.isEmpty()) portionsOf(0, total) else stringResource(R.string.review_done_count, num(ratedStates.size), num(total)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
             LinearProgressIndicator(
                 progress = { if (total == 0) 0f else ratedStates.size.toFloat() / total },

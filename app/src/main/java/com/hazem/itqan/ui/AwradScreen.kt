@@ -121,7 +121,8 @@ fun AwradScreen(
                     extra = if (t.done) null else stringResource(R.string.wird_read_elsewhere) to {
                         changeAwrad(context, store) { d -> d.reading?.let { Reading.mark(d, Reading.left(it, d.pages, today), today) } ?: d }
                     },
-                    foot = if (goal.endDay == null || t.finished) null else stringResource(R.string.khatma_progress, num(t.totalRead), num(t.total)),
+                    foot = if (goal.endDay == null || t.finished) null else if (t.totalRead == 0) stringResource(R.string.khatma_total, pluralStringResource(R.plurals.pages, t.total, num(t.total)))
+                    else stringResource(R.string.khatma_progress, num(t.totalRead), num(t.total)),
                 )
             }
             val rev = wirdView(WirdKind.REVISION, quran, data, today, hifz)
@@ -312,7 +313,7 @@ fun ReadingGoalScreen(quran: Quran, store: Store, onBack: () -> Unit) {
             ReminderCard(WirdKind.READING, store)
             MainButton(stringResource(if (old == null || !keep) R.string.wird_begin else R.string.save), Modifier.fillMaxWidth()) {
                 changeAwrad(context, store) { d ->
-                    Awrad.withApp(d.copy(reading = goal, pages = if (keep) d.pages else emptyMap()), Task.READING)
+                    d.copy(reading = goal, pages = if (keep) d.pages else emptyMap()).let { if (d.reading == null) Awrad.withApp(it, Task.READING) else it }
                 }
                 onBack()
             }
@@ -355,7 +356,7 @@ fun RevisionScreen(quran: Quran, store: Store, plan: List<Passage>, progress: Pr
     val words = remember(data.portions) { memorized.sumOf { progress.words(it.passage) } }
     val pages = (words.toDouble() / Revision.PAGE_WORDS).roundToInt()
     var adding by remember { mutableStateOf(false) }
-    fun set(g: RevisionGoal) = changeAwrad(context, store) { d -> Awrad.withApp(d.copy(revision = g, revisionDay = 0), Task.REVISION) }
+    fun set(g: RevisionGoal) = changeAwrad(context, store) { d -> d.copy(revision = g, revisionDay = 0).let { if (d.revision == null) Awrad.withApp(it, Task.REVISION) else it } }
 
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         PageBar(stringResource(R.string.revision_goal), onBack = onBack)
@@ -398,7 +399,7 @@ fun RevisionScreen(quran: Quran, store: Store, plan: List<Passage>, progress: Pr
                 ItqanCard(padding = 14.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.revision_today), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        if (list.isNotEmpty()) Text(pluralStringResource(R.plurals.portions_of, list.size, num(done.size), num(list.size)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                        if (list.isNotEmpty()) Text(portionsOf(done.size, list.size), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                     }
                     if (list.isEmpty()) Text(stringResource(R.string.revision_none_today), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                     list.forEachIndexed { i, p ->

@@ -199,4 +199,35 @@
         <item quantity="one">About %1$s page a day</item>
         <item quantity="other">About %1$s pages a day</item>
     </plurals>
+    <string name="undo">Undo</string>
+    <string name="task_delete_it">Delete: %1$s</string>
+    <string name="task_remove_it">Remove from the list: %1$s</string>
+    <string name="task_deleted">Deleted “%1$s”</string>
+    <string name="task_removed">Off the list: %1$s</string>
+    <string name="tasks_put_back">Put back on the list</string>
+    <string name="khatma_total">%1$s in this khatma</string>
+    <plurals name="tasks_today">
+        <item quantity="one">%1$s task today</item>
+        <item quantity="other">%1$s tasks today</item>
+    </plurals>
+    <plurals name="pages_today">
+        <item quantity="one">%1$s page today</item>
+        <item quantity="other">%1$s pages today</item>
+    </plurals>
+    <plurals name="portions_today">
+        <item quantity="one">%1$s portion today</item>
+        <item quantity="other">%1$s portions today</item>
+    </plurals>
+    <plurals name="goal_portions">
+        <item quantity="one">%1$s portion in this goal</item>
+        <item quantity="other">%1$s portions in this goal</item>
+    </plurals>
+    <plurals name="ayahs_in">
+        <item quantity="one">%1$s ayah</item>
+        <item quantity="other">%1$s ayahs</item>
+    </plurals>
+    <plurals name="adhkar_in">
+        <item quantity="one">%1$s dhikr</item>
+        <item quantity="other">%1$s adhkar</item>
+    </plurals>
 </resources>

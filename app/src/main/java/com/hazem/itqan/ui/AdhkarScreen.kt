@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -109,7 +110,7 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit, onAllSaid: () -> Unit = 
             color = Palette.Green, trackColor = Palette.Line,
         )
         Text(
-            stringResource(R.string.adhkar_done_of, num(done), num(c.items.size)),
+            if (done == 0) pluralStringResource(R.plurals.adhkar_in, c.items.size, num(c.items.size)) else stringResource(R.string.adhkar_done_of, num(done), num(c.items.size)),
             style = MaterialTheme.typography.labelSmall, color = Palette.Muted,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
         )
