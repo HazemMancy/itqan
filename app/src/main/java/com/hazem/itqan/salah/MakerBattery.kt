@@ -14,14 +14,17 @@ import com.hazem.itqan.R
  * adhan comes late or not at all and the prayer counter disappears. Android's own exemption ([SalahAlarms.askUnrestricted])
  * is not always enough there. This opens, in one tap, the maker's own screen where Itqan is let run in the background
  * (auto-start, protected or unrestricted apps), trying each screen that maker has shipped across its versions, and the
- * app's own Android settings page (where the Battery entry is) when none of them is on this phone. Samsung, Google,
- * Motorola and Nokia are not listed: on them Android's own exemption is the whole setting (Samsung shows it as the app's
- * battery "Unrestricted", which also keeps it out of the sleeping-apps lists).
+ * app's own Android settings page (where the Battery entry is) when none of them is on this phone. Google, Motorola and
+ * Nokia are not listed: on them Android's own exemption is the whole setting. Samsung is listed since 1.12.1 for its
+ * "Never sleeping apps" list, which its own developer pages describe and give an action for.
  */
 object MakerBattery {
-    /** A maker with a battery manager of its own: its name in Arabic and English, and its screens, best first. */
+    /**
+     * A maker with a battery manager of its own: its name, its screens (best first), what to turn on there ([how], from the
+     * maker's own support pages), and for Samsung the action that opens its list of never sleeping apps.
+     */
     @VisibleForTesting
-    class Maker(val ar: Int, val screens: List<ComponentName>)
+    class Maker(val ar: Int, val screens: List<ComponentName>, val how: Int = R.string.maker_how_generic, val neverSleeping: Boolean = false)
 
     private fun c(pkg: String, cls: String) = ComponentName(pkg, if (cls.startsWith(".")) pkg + cls else cls)
 
@@ -32,17 +35,17 @@ object MakerBattery {
             "xiaomi" in m || "redmi" in m || "poco" in m -> Maker(R.string.maker_xiaomi, listOf(
                 c("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
                 c("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"),
-            ))
+            ), R.string.maker_how_xiaomi)
             "huawei" in m -> Maker(R.string.maker_huawei, listOf(
                 c("com.huawei.systemmanager", ".startupmgr.ui.StartupNormalAppListActivity"),
                 c("com.huawei.systemmanager", ".appcontrol.activity.StartupAppControlActivity"),
                 c("com.huawei.systemmanager", ".optimize.process.ProtectActivity"),
-            ))
+            ), R.string.maker_how_huawei)
             "honor" in m -> Maker(R.string.maker_honor, listOf(
                 c("com.hihonor.systemmanager", ".startupmgr.ui.StartupNormalAppListActivity"),
                 c("com.huawei.systemmanager", ".startupmgr.ui.StartupNormalAppListActivity"),
                 c("com.huawei.systemmanager", ".optimize.process.ProtectActivity"),
-            ))
+            ), R.string.maker_how_honor)
             "oppo" in m || "realme" in m || "oneplus" in m -> Maker(
                 if ("realme" in m) R.string.maker_realme else if ("oneplus" in m) R.string.maker_oneplus else R.string.maker_oppo, listOf(
                     c("com.coloros.safecenter", ".permission.startup.StartupAppListActivity"),
@@ -64,6 +67,9 @@ object MakerBattery {
             "tecno" in m || "infinix" in m || "itel" in m -> Maker(R.string.maker_transsion, listOf(
                 c("com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"),
             ))
+            // Samsung's own developer pages: apps not used for some days sleep, and their alarms are held back; the
+            // reader can add an app to "Never sleeping apps" (Settings > Device care > Battery > Background usage limits).
+            "samsung" in m -> Maker(R.string.maker_samsung, emptyList(), R.string.maker_how_samsung, neverSleeping = true)
             else -> null
         }
     }
@@ -79,6 +85,12 @@ object MakerBattery {
      * Android settings page. True when something opened.
      */
     fun open(context: Context): Boolean {
+        if (maker()?.neverSleeping == true) {
+            // Samsung's own action for its list of never sleeping apps (activity_type 2).
+            val list = Intent("com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY").setPackage("com.samsung.android.lool")
+                .putExtra("activity_type", 2).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { context.startActivity(list) }.isSuccess) return true
+        }
         val screens = maker()?.screens.orEmpty()
         for (cn in screens) {
             val i = Intent().setComponent(cn).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
