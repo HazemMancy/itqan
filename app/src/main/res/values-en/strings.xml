@@ -273,6 +273,10 @@
     <string name="listen_surah_repeat">Repeat the surah</string>
     <string name="listen_whole_now">%1$s, whole surah</string>
     <string name="listen_whole_loading">Downloading %1$s… %2$s%%</string>
+    <string name="listen_settings">Listening settings</string>
+    <string name="listen_whole_limits">This recitation is recorded as whole surahs, so ayah repeat and choosing ayahs aren\'t available with it. Choose an ayah-by-ayah recitation for them.</string>
+    <string name="listen_range">Ayahs of Surah %1$s</string>
+    <string name="listen_play_range">Listen to ayahs %1$s to %2$s</string>
     <string name="listen_stop">Stop</string>
     <string name="listen_error">Couldn\'t play the recitation. Check your internet connection and try again.</string>
     <string name="listen_note">Each ayah needs the internet the first time it plays, then stays on the phone.</string>

@@ -257,13 +257,14 @@ class Store private constructor(private val prefs: SharedPreferences) {
     val current: AppData get() = _data.value
 
     @Synchronized
-    fun update(transform: (AppData) -> AppData) {
+    /** [now]: written to disk before returning, for a choice that must outlast the app being closed at once (a notice read). */
+    fun update(now: Boolean = false, transform: (AppData) -> AppData) {
         val next = transform(_data.value)
         _data.value = next
-        write(next)
+        write(next, now)
     }
 
-    fun updateSettings(transform: (Settings) -> Settings) = update { it.copy(settings = transform(it.settings)) }
+    fun updateSettings(now: Boolean = false, transform: (Settings) -> Settings) = update(now) { it.copy(settings = transform(it.settings)) }
 
     fun updateAwrad(transform: (AwradData) -> AwradData) = update { d -> transform(d.awrad).let { if (it == d.awrad) d else d.copy(awrad = it) } }
 
@@ -302,8 +303,9 @@ class Store private constructor(private val prefs: SharedPreferences) {
         return runCatching { decode(JSONObject(raw)) }.getOrDefault(AppData())
     }
 
-    private fun write(d: AppData) {
-        prefs.edit().putString(KEY, encode(d).toString()).apply()
+    private fun write(d: AppData, now: Boolean = false) {
+        val e = prefs.edit().putString(KEY, encode(d).toString())
+        if (now) e.commit() else e.apply()
     }
 
     companion object {
