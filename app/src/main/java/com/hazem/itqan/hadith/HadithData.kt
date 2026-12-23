@@ -248,7 +248,7 @@ object HadithData {
 
     private fun read(c: android.database.Cursor): Hadith = Hadith(
         id = c.getInt(0), book = c.getInt(1), section = c.getInt(2), num = c.getString(3), arabicNum = c.getString(4) ?: "",
-        // The Hadith API's forties (al-Nawawi's and the Qudsi) break a line with "<br>" before "رواه ..." (42 in all, in
+        // The Hadith API's forties (al-Nawawi's and the Qudsi) break a line with "<br>" before "رواه ..." (42 times in 31 hadiths, in
         // the pack as the source gives it); shown and copied as the line break it stands for (1.12.2).
         text = c.getString(5).replace(BR, "\n"),
         grades = c.getString(6)?.let { g ->
