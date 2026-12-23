@@ -67,7 +67,7 @@ look() { # $1 name, then the wm size and density
   open_app
   tap Home; tap Mushaf; sleep 4; shot "$n-qalun"
   # The Hafs Mushaf.
-  if tap Qalun && tap "Hafs"; then sleep 4; shot "$n-hafs"; fi
+  if tap Qalun && tap "Hafs from 'Asim"; then sleep 4; shot "$n-hafs"; fi
   adb shell input keyevent KEYCODE_BACK; sleep 2
   # Hide mode.
   tap Home; tap Recite; sleep 3; tap Hide; sleep 4; shot "$n-hide"
