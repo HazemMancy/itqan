@@ -161,7 +161,12 @@ class AdhanService : Service() {
                 override fun onChange(selfChange: Boolean) {
                     val now = streams.map { am.getStreamVolume(it) }
                     android.util.Log.i("ItqanAdhan", "settings changed: volumes $before -> $now")
-                    if (now != before) finish(fallback = false, why = "volume key")
+                    if (now != before) {
+                        // The press only stops the adhan: each volume goes back to what it was, so the next adhan
+                        // isn't a step quieter.
+                        streams.forEachIndexed { i, st -> if (now[i] != before[i]) runCatching { am.setStreamVolume(st, before[i], 0) } }
+                        finish(fallback = false, why = "volume key")
+                    }
                 }
             }
             contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, w)
