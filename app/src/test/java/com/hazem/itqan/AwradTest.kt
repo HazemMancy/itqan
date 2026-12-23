@@ -161,6 +161,19 @@ class AwradTest {
         assertEquals(1, Awrad.withApp(Awrad.withApp(AwradData(), Task.HADITH), Task.HADITH).tasks.size)
     }
 
+    @Test fun aReminderAtThePrayersMinuteTakesNothingFromIt() {
+        val s = cairo.copy(prayerAlerts = true)
+        val noon = LocalDate.of(2026, 12, 23).atTime(12, 30).atZone(cairoZone).toInstant()
+        val (_, maghrib) = Events.nextPrayer(s, LocalDate.of(2026, 12, 23).atTime(16, 0).atZone(cairoZone).toInstant())!!
+        val at = maghrib.atZone(cairoZone)
+        val d = AwradData(reading = khatma, reminders = mapOf(WirdKind.READING to WirdReminder(true, hour = at.hour, minute = at.minute)))
+        val both = Events.upcoming(s, noon, false, cairoZone, awrad = d).filter { it.at == maghrib }.map { it.kind }
+        assertEquals(setOf(EventKind.PRAYER, EventKind.READING), both.toSet())
+        // The prayers' own moments are the same with the awrad and without them.
+        fun prayers(a: AwradData?) = Events.upcoming(s, noon, false, cairoZone, awrad = a).filter { it.kind == EventKind.PRAYER }
+        assertEquals(prayers(null), prayers(d))
+    }
+
     @Test fun partsOfTheDay() {
         assertEquals(listOf(0, 1, 2, 3, 3), (0..4).map { Awrad.slot(Task("x", prayer = it)) })
         assertEquals(Awrad.ANY_TIME, Awrad.slot(Task("x")))

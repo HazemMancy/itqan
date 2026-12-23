@@ -84,6 +84,22 @@ walk dark
 adb shell cmd uimode night no; sleep 1; home
 tap "التلاوة"; dump; note "before: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"
 sleep 60; dump; note "after a minute on the page: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"; shot mushaf-counted
+# The largest text size: nothing of the tasks page is covered.
+adb shell settings put system font_scale 1.6; sleep 2; home; swipe 50 80 50 60; sleep 1; tap "الكل"; shot tasks-large; swipe 50 80 50 10; swipe 50 80 50 10; sleep 1; shot tasks-large2
+home; tap "أورادي"; tap "تعديل"; shot reading-goal-large
+adb shell settings put system font_scale 1.0; sleep 2
+# A wird's reminder at a prayer's very minute: both come, on time.
+home; adb logcat -c; demo clash
+at=$(adb logcat -d -s ItqanClash | grep -o 'at [0-9]*' | tail -n 1 | cut -d' ' -f2)
+if [ -n "$at" ]; then
+  note "alarm kind: $(adb shell dumpsys alarm | grep -c "$PKG" ) lines; next alarm clock: $(adb shell dumpsys alarm | tr -d '\r' | grep -m1 -i 'next alarm clock information' )"
+  adb shell date "$(TZ=Africa/Cairo date -d @$((at - 25)) +%m%d%H%M%Y.%S)" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1
+  sleep 45
+  shown=$(adb shell dumpsys notification --noredact | tr -d '\r' | grep "NotificationRecord" | grep "$PKG" | grep -o 'channel=[a-z_]*' | sort | uniq -c | tr '\n' ' ')
+  note "at the prayer's minute: $shown"
+  echo "$shown" | grep -q "channel=awrad" && echo "$shown" | grep -q "channel=prayer" && note "both came: the prayer and the wird" || note "WRONG: one of the two is missing"
+  adb logcat -d -s ItqanAlarm | tail -n 6 | while IFS= read -r l; do note "$l"; done
+else note "WRONG: no clash time"; fi
 adb shell cmd locale set-app-locales $PKG --locales en || true; sleep 1
 home; shot home-en; tap "My awrad" && shot awrad-en; home; tap "All" && shot tasks-en
 

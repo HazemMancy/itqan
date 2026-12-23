@@ -35,7 +35,11 @@ class AwradDemoReceiver : BroadcastReceiver() {
         val done = goAsync()
         Thread {
             try {
-                if (intent.getStringExtra("do") == "remind") remind(app) else fill(app)
+                when (intent.getStringExtra("do")) {
+                    "remind" -> remind(app)
+                    "clash" -> clash(app)
+                    else -> fill(app)
+                }
             } finally {
                 done.finish()
             }
@@ -94,6 +98,17 @@ class AwradDemoReceiver : BroadcastReceiver() {
         data = data.copy(portions = memorized, goalDay = today, goalToday = goalToday.map { it.id }, awrad = awrad)
         store.replaceAll(data)
         SalahAlarms.schedule(context)
+    }
+
+    /** Puts the reading reminder at the very minute of the next prayer, with that prayer's alert on, for the reminders check. */
+    private fun clash(context: Context) {
+        val store = Store.get(context)
+        store.updateSettings { it.copy(salah = it.salah.copy(prayerAlerts = true)) }
+        val (_, at) = Events.nextPrayer(store.current.settings.salah, Instant.now()) ?: return
+        val t = at.atZone(java.time.ZoneId.systemDefault())
+        store.updateAwrad { it.copy(reminders = it.reminders + (WirdKind.READING to WirdReminder(true, hour = t.hour, minute = t.minute))) }
+        SalahAlarms.schedule(context)
+        android.util.Log.i("ItqanClash", "at ${at.epochSecond}")
     }
 
     private fun remind(context: Context) {

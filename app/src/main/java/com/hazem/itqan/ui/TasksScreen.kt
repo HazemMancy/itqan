@@ -206,8 +206,10 @@ internal fun HomeTasksCard(quran: Quran, store: Store, weak: List<Pair<Int, Int>
     val d = data.awrad
     val starts = rememberStarts(data, today)
     val slot = rememberSlot(starts)
-    // The awrad have their own card just above, so this one is for the rest.
-    val list = d.tasks.filter { Awrad.shows(it, d, today) && !Awrad.isWird(it.id) }
+    // The awrad have their own card just above, so they aren't listed here; the count is the whole list's, as on its page.
+    val all = d.tasks.filter { Awrad.shows(it, d, today) }
+    val allDone = all.count { Awrad.taskDone(it.id, data, today) }
+    val list = all.filter { !Awrad.isWird(it.id) }
     val left = list.filter { !Awrad.taskDone(it.id, data, today) }
         // What belongs to now and later first, then what was left from earlier.
         .sortedBy { t -> Awrad.slot(t, starts).let { if (it < slot) it + 10 else it } }
@@ -216,14 +218,14 @@ internal fun HomeTasksCard(quran: Quran, store: Store, weak: List<Pair<Int, Int>
     ItqanCard(padding = 0.dp) {
         Row(Modifier.fillMaxWidth().clickable(onClick = onAll).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.tasks_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            if (list.isNotEmpty()) {
-                Text(stringResource(R.string.count_of, num(list.size - left.size), num(list.size)), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            if (all.isNotEmpty()) {
+                Text(stringResource(R.string.count_of, num(allDone), num(all.size)), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 Spacer(Modifier.width(10.dp))
             }
             Text(stringResource(R.string.tasks_all), style = MaterialTheme.typography.labelMedium, color = Palette.GreenText)
         }
         if (list.isNotEmpty() && left.isEmpty()) {
-            Text(stringResource(R.string.tasks_all_done), style = MaterialTheme.typography.bodyMedium, color = Palette.GreenText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            Text(stringResource(if (allDone == all.size) R.string.tasks_all_done else R.string.tasks_awrad_left), style = MaterialTheme.typography.bodyMedium, color = Palette.GreenText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         }
         left.take(3).forEachIndexed { i, t ->
             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Palette.Line)
@@ -288,8 +290,8 @@ fun TasksScreen(
     val slot = rememberSlot(starts)
     val list = d.tasks.filter { Awrad.shows(it, d, today) }
     val done = list.count { Awrad.taskDone(it.id, data, today) }
-    Box(Modifier.fillMaxSize().background(Palette.Cream)) {
-        Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(Palette.Cream)) {
+        Column(Modifier.weight(1f)) {
             PageBar(
                 stringResource(R.string.tasks_title),
                 localDigits(HijriDate.of(LocalDate.ofEpochDay(today)).format(isArabic()), isArabic()) + if (list.isEmpty()) "" else " · " + stringResource(R.string.tasks_done_of, num(done), num(list.size)),
@@ -335,11 +337,12 @@ fun TasksScreen(
                 } else if (!d.suggest) TextButton(
                     onClick = { changeAwrad(context, store) { it.copy(suggest = true, dismissed = emptySet()) } }, modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) { Text(stringResource(R.string.suggest_show), color = Palette.Muted) }
-                Spacer(Modifier.height(96.dp))
+                Spacer(Modifier.height(12.dp))
             }
         }
+        // In a row of its own under the list, so it never covers a line of it, whatever the text size.
         ExtendedFloatingActionButton(
-            onClick = { onEdit(null) }, modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+            onClick = { onEdit(null) }, modifier = Modifier.align(Alignment.End).padding(horizontal = 20.dp, vertical = 10.dp),
             containerColor = Palette.Green, contentColor = Color.White,
             icon = { Icon(ItqanIcons.Plus, contentDescription = stringResource(R.string.task_new)) }, text = { Text(stringResource(R.string.task_new_short)) },
         )

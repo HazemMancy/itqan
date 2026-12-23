@@ -69,8 +69,8 @@ object WirdAlarms {
     /** The next thing put off that is still to come, for the alarm. */
     fun nextLater(context: Context, now: Instant): Instant? = laters(context).values.filter { it.isAfter(now) }.minOrNull()
 
-    /** Shows what [events] and the things put off call for now. */
-    fun fire(context: Context, events: List<SalahEvent>, now: Instant, until: Instant) {
+    /** Shows what [events] and the things put off call for now; without a sound when [quiet] (the adhan is playing). */
+    fun fire(context: Context, events: List<SalahEvent>, now: Instant, until: Instant, quiet: Boolean = false) {
         val a = Store.get(context).current
         val day = LocalDate.now()
         val today = day.toEpochDay()
@@ -85,13 +85,13 @@ object WirdAlarms {
             val show = WirdKind.entries.filter { k -> (k in rang || times[k]?.isBefore(until.plus(JOIN)) == true) && Awrad.has(k, a) && !Awrad.wirdDone(k, a, today) }
             val ahead = show.filter { k -> times[k]?.isAfter(until) == true }
             prefs.edit().putStringSet(JOINED, joined + ahead.map { "$today:$it" }).apply()
-            if (show.isNotEmpty()) wird(context, a, show, today)
+            if (show.isNotEmpty()) wird(context, a, show, today, quiet)
         }
 
         val tasks = events.filter { it.kind == EventKind.TASK }.mapNotNull { it.task } + back.filter { it != WIRD }
         for (id in tasks.distinct()) {
             val t = a.awrad.tasks.firstOrNull { it.id == id } ?: continue
-            if (Awrad.shows(t, a.awrad, today) && !Awrad.taskDone(id, a, today)) task(context, t)
+            if (Awrad.shows(t, a.awrad, today) && !Awrad.taskDone(id, a, today)) task(context, t, quiet)
         }
     }
 
@@ -129,7 +129,7 @@ object WirdAlarms {
         WirdKind.HIFZ -> SalahWidget.wird(context) ?: context.getString(R.string.notif_wird_text_plain)
     }
 
-    private fun wird(context: Context, a: AppData, kinds: List<WirdKind>, today: Long) {
+    private fun wird(context: Context, a: AppData, kinds: List<WirdKind>, today: Long, quiet: Boolean) {
         if (!SalahAlarms.allowedToNotify(context)) return
         val one = kinds.singleOrNull()
         val title = if (one != null) context.getString(title(one)) else context.getString(R.string.wird_left_today)
@@ -150,6 +150,7 @@ object WirdAlarms {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            .setSilent(quiet)
             .setTimeoutAfter(6 * 3_600_000L)
             .addAction(0, context.getString(R.string.wird_later), action(context, ACTION_LATER, WIRD))
         if (one == WirdKind.READING) {
@@ -161,7 +162,7 @@ object WirdAlarms {
         NotificationManagerCompat.from(context).notify(ID, b.build())
     }
 
-    private fun task(context: Context, t: Task) {
+    private fun task(context: Context, t: Task, quiet: Boolean) {
         if (!SalahAlarms.allowedToNotify(context)) return
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -171,6 +172,7 @@ object WirdAlarms {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            .setSilent(quiet)
             .setTimeoutAfter(6 * 3_600_000L)
             .addAction(0, context.getString(R.string.task_done), action(context, ACTION_DONE, t.id))
             .addAction(0, context.getString(R.string.wird_later), action(context, ACTION_LATER, t.id))
@@ -199,12 +201,15 @@ object WirdAlarms {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
+    /** A whole minute, as every other reminder: one alarm shows what its whole next minute holds, a prayer's alert too. */
+    private fun wholeMinute(t: Instant): Instant = t.plusSeconds(59).truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+
     /** A button of a reminder: "Later" brings it back in an hour, "Done" marks it. */
     fun onAction(context: Context, intent: Intent) {
         val what = intent.getStringExtra(EXTRA_WHAT) ?: return
         val nm = NotificationManagerCompat.from(context)
         if (what == WIRD) nm.cancel(ID) else nm.cancel(TAG_TASK + what, ID)
-        if (intent.action == ACTION_LATER) setLater(context, what, Instant.now().plus(LATER))
+        if (intent.action == ACTION_LATER) setLater(context, what, wholeMinute(Instant.now().plus(LATER)))
         else {
             val today = Store.today()
             Store.get(context).updateAwrad { d ->

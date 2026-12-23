@@ -35,10 +35,12 @@
     <string name="reading_daily">An amount every day</string>
     <string name="reading_how_much">How much every day?</string>
     <string name="reading_from">Where to begin?</string>
-    <string name="reading_from_running">Go on with my khatma</string>
     <string name="reading_from_start">From Al-Fatihah</string>
-    <string name="reading_from_stopped">Where I stopped (page %1$s)</string>
-    <string name="reading_from_other">Another page</string>
+    <string name="reading_goes_on">You go on from %1$s</string>
+    <string name="reading_begins">You begin at %1$s</string>
+    <string name="reading_elsewhere">Start elsewhere</string>
+    <string name="reading_page_number">Or a page number</string>
+    <string name="tasks_awrad_left">Only the awrad are left</string>
     <string name="reading_plan">Your share</string>
     <string name="reading_every_day">%1$s a day</string>
     <string name="khatma_when">When to finish?</string>

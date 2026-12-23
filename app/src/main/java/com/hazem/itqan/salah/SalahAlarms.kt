@@ -212,7 +212,9 @@ object SalahAlarms {
         val awrad = Events.upcoming(s, maxOf(handled, now.minusSeconds(3 * 3600)), widget = false, ramadan = isRamadan, awrad = data.awrad)
             .filter { !it.at.isAfter(until) && (it.kind == EventKind.TASK || WirdAlarms.kindOf(it.kind) != null) }
         due.filter { it.kind != EventKind.COUNTER }.distinctBy { it.kind to it.prayer }.forEach { notify(context, it) }
-        WirdAlarms.fire(context, awrad, now, until)
+        // While the adhan may be playing, a wird's reminder comes without a sound of its own.
+        val adhan = Events.upcoming(s, now.minusSeconds(5 * 60), widget = false, ramadan = isRamadan).any { it.kind == EventKind.PRAYER && !it.at.isAfter(until) }
+        WirdAlarms.fire(context, awrad, now, until, quiet = adhan)
         SalahWidget.update(context)
         schedule(context)
     }

@@ -245,19 +245,24 @@ fun ReadingGoalScreen(quran: Quran, store: Store, onBack: () -> Unit) {
     val ramadan = remember(today) { beforeRamadan(today) }
     var khatma by rememberSaveable { mutableStateOf(old == null || old.endDay != null) }
     var end by rememberSaveable { mutableLongStateOf(old?.endDay?.takeIf { it > today } ?: ramadan ?: (today + 29)) }
-    // Where to begin: 0 goes on with the khatma running now, else a page.
-    var from by rememberSaveable { mutableIntStateOf(if (running) 0 else 1) }
+    // Where the reader is: the page the present goal goes on from, else the page last open in the Mushaf.
+    val here = when {
+        old == null -> data.settings.lastMushafPage.coerceIn(1, Mushaf.PAGES)
+        old.endDay != null && !running -> 1
+        else -> Reading.today(old, data.awrad.pages, today).next
+    }
+    // Where to begin: 0 goes on from [here], else the page the reader chose.
+    var from by rememberSaveable { mutableIntStateOf(0) }
     var unit by rememberSaveable { mutableStateOf(old?.unit ?: ReadingUnit.PAGE) }
     var amount by rememberSaveable { mutableIntStateOf(old?.amount ?: 4) }
     var askPage by remember { mutableStateOf(false) }
-    val stopped = data.settings.lastMushafPage
 
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         PageBar(stringResource(R.string.reading_goal), onBack = onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             PickSection(null) {
                 PickChip(stringResource(R.string.reading_khatma), khatma) { khatma = true }
-                PickChip(stringResource(R.string.reading_daily), !khatma) { khatma = false; if (from == 0) from = 1 }
+                PickChip(stringResource(R.string.reading_daily), !khatma) { khatma = false }
             }
             if (khatma) PickSection(stringResource(R.string.khatma_when)) {
                 val choices = listOfNotNull(
@@ -280,17 +285,18 @@ fun ReadingGoalScreen(quran: Quran, store: Store, onBack: () -> Unit) {
                 }
                 ItqanCard(padding = 10.dp) { Stepper(amountText(unit, amount), amount, 1, if (unit == ReadingUnit.PAGE) 60 else 8) { amount = it } }
             }
-            PickSection(stringResource(R.string.reading_from)) {
-                if (running && khatma) PickChip(stringResource(R.string.reading_from_running), from == 0) { from = 0 }
-                PickChip(stringResource(R.string.reading_from_start), from == 1) { from = 1 }
-                if (stopped > 1) PickChip(stringResource(R.string.reading_from_stopped, num(stopped)), from == stopped) { from = stopped }
-                val other = from > 1 && from != stopped
-                PickChip(if (other) stringResource(R.string.mushaf_page, num(from)) else stringResource(R.string.reading_from_other), other) { askPage = true }
+            // The same kind of goal, begun where it is: its days and pages go on. Anything else begins afresh.
+            val keep = from == 0 && old != null && (if (khatma) running else old.endDay == null)
+            val start = if (from == 0) here else from
+            val goal = when {
+                keep && old != null -> if (khatma) old.copy(endDay = end) else old.copy(unit = unit, amount = amount)
+                khatma -> ReadingGoal(today, end, start)
+                else -> ReadingGoal(today, null, start, unit, amount)
             }
-            val goal = if (khatma) {
-                if (from == 0 && old != null) old.copy(endDay = end) else ReadingGoal(today, end, max(1, from))
-            } else ReadingGoal(today, null, max(1, from), unit, amount)
-            val keep = from == 0
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(if (start > 1) R.string.reading_goes_on else R.string.reading_begins, pageLabel(quran, start)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { askPage = true }) { Text(stringResource(R.string.reading_elsewhere), color = Palette.GreenText) }
+            }
             val t = Reading.today(goal, if (keep) data.awrad.pages else emptyMap(), today)
             ItqanCard(background = Palette.GreenTint, padding = 16.dp) {
                 Text(stringResource(R.string.reading_plan), style = MaterialTheme.typography.labelMedium, color = Palette.GreenText)
@@ -322,8 +328,16 @@ fun ReadingGoalScreen(quran: Quran, store: Store, onBack: () -> Unit) {
         val n = text.trim().toIntOrNull()
         AlertDialog(
             onDismissRequest = { askPage = false },
-            title = { Text(stringResource(R.string.reading_from_other)) },
-            text = { OutlinedTextField(text, { text = it.take(3) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)) },
+            title = { Text(stringResource(R.string.reading_from)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PickChip(stringResource(R.string.reading_from_start), text == "1") { text = "1" }
+                    OutlinedTextField(
+                        text, { text = it.take(3) }, singleLine = true, label = { Text(stringResource(R.string.reading_page_number)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                }
+            },
             confirmButton = { TextButton(enabled = n in 1..Mushaf.PAGES, onClick = { askPage = false; from = n ?: 1 }) { Text(stringResource(R.string.save), color = Palette.GreenText) } },
             dismissButton = { TextButton(onClick = { askPage = false }) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
         )

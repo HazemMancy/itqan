@@ -35,10 +35,12 @@
     <string name="reading_daily">قدر كل يوم</string>
     <string name="reading_how_much">كم تقرأ كل يوم؟</string>
     <string name="reading_from">من أين تبدأ؟</string>
-    <string name="reading_from_running">أكمل ختمتي الحالية</string>
     <string name="reading_from_start">من الفاتحة</string>
-    <string name="reading_from_stopped">من حيث توقفت (صفحة %1$s)</string>
-    <string name="reading_from_other">صفحة أخرى</string>
+    <string name="reading_goes_on">تكمل من %1$s</string>
+    <string name="reading_begins">تبدأ من %1$s</string>
+    <string name="reading_elsewhere">ابدأ من مكان آخر</string>
+    <string name="reading_page_number">أو اكتب رقم الصفحة</string>
+    <string name="tasks_awrad_left">لم يبق إلا الأوراد</string>
     <string name="reading_plan">نصيبك</string>
     <string name="reading_every_day">%1$s كل يوم</string>
     <string name="khatma_when">متى تختم؟</string>
