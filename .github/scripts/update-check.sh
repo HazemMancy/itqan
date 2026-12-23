@@ -4,7 +4,7 @@ set -u
 PKG=com.hazem.itqan.debug; ACT=com.hazem.itqan.MainActivity; D=/tmp/upd; mkdir -p $D; : > $D/log.txt
 note() { echo "$*"; echo "$*" >> $D/log.txt; }
 prefs() { adb shell am force-stop $PKG; adb exec-out run-as $PKG cat shared_prefs/itqan.xml > "$1"; }
-launch() { adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 12; adb shell pidof $PKG >/dev/null || note "WRONG: not running after launch"; }
+launch() { adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 12; adb shell pidof $PKG >/dev/null || { note "WRONG: not running after launch"; adb shell dumpsys activity exit-info $PKG | head -n 30; adb logcat -d -b crash | tail -n 40; adb logcat -d | grep -i "itqan" | tail -n 30; }; }
 adb install -g old.apk; launch; prefs $D/a.xml
 python3 .github/scripts/update_prefs.py seed $D/a.xml $D/b.xml
 adb push $D/b.xml /data/local/tmp/itqan.xml >/dev/null; adb shell chmod 644 /data/local/tmp/itqan.xml
