@@ -265,6 +265,33 @@ class SalahTest {
         assertEquals("Cairo", Cities.search(all, "cairo").first().name)
         assertEquals("Alexandria", Cities.search(all, "اسكندريه").first().name)
         assertEquals("Makkah", Cities.search(all, "مكه").first().name)
+        // 1.12.0: every governorate's seat, found by the governorate's name too, and spellings with or without hamza or space.
+        assertEquals("Alexandria", Cities.search(all, "الاسكندرية", "EG").first().name)
+        assertEquals("Al Mansurah", Cities.search(all, "المنصورة", "EG").first().name)
+        assertEquals("Al Khārjah", Cities.search(all, "الوادي الجديد", "EG").first().name)
+        assertEquals("Marsá Maţrūḩ", Cities.search(all, "مطروح", "EG").first().name)
+        assertEquals("As Sallūm", Cities.search(all, "السلوم", "EG").first().name)
+        assertEquals("Sharm el-Sheikh", Cities.search(all, "شرم الشيخ").first().name)
+        assertEquals("Buraydah", Cities.search(all, "القصيم", "SA").first().name)
+        assertEquals("Abu Dhabi", Cities.search(all, "ابو ظبي").first().name)
+        assertEquals("Dubai", Cities.search(all, "دبي").first().name)
+        assertEquals("Basrah", Cities.search(all, "البصرة").first().name)
+        assertEquals("Cairo", Cities.search(all, "مصر", countryNames = { cc -> if (cc == "EG") listOf("مصر", "Egypt") else emptyList() }).first().name)
+        // With nothing typed: the reader's country first, its capital first, then every governorate seat; then the
+        // Arab countries.
+        val groups = Cities.byCountry(all, "EG")
+        assertEquals("EG", groups[0].first)
+        assertEquals("Cairo", groups[0].second.first().name)
+        assertEquals(27, groups[0].second.count { it.seat })
+        assertTrue(groups[0].second.take(27).all { it.seat })
+        assertTrue(groups.take(22).all { it.first in Cities.ARAB })
+        // The Arabic names the old list had wrong.
+        val ar = all.associateBy({ it.name to it.country }, { it.arabic })
+        assertEquals("الجزائر", ar["Algiers" to "DZ"])
+        assertEquals("الخرطوم", ar["Khartoum" to "SD"])
+        assertEquals("دمشق", ar["Damascus" to "SY"])
+        assertEquals("عمّان", ar["Amman" to "JO"])
+        assertEquals("طرابلس", ar["Tripoli" to "LY"])
     }
 
     @Test fun notificationsOnFrom198() {

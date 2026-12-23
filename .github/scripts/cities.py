@@ -11,7 +11,8 @@ Usage: cities.py cities1000.txt admin1CodesASCII.txt admin1-ar.tsv ar-names.tsv 
 (admin1-ar.tsv: geonameid<TAB>Arabic name, the preferred Arabic name of each division, cut from alternateNamesV2;
 ar-names.tsv: every Arabic name in alternateNamesV2, as geonameid, name, preferred, short, colloquial, historic.)
 A city's Arabic name is its preferred Arabic name in alternateNamesV2, else its first one that is neither colloquial nor
-historic, else (as before) the first Arabic-lettered name in cities1000's own list; FIX below overrides all three.
+historic, else (as before) the first Arabic-lettered name in cities1000's own list (that one also where the first only
+adds the division's kind or drops the article); FIX below overrides them.
 """
 import re
 import sys
@@ -31,7 +32,31 @@ FIX = {
     ("Istanbul", "TR"): "إسطنبول", ("Ankara", "TR"): "أنقرة",
     # GeoNames gives the emirate's name for the city, and دبى with a dotless ya.
     ("Dubai", "AE"): "دبي", ("Sharjah", "AE"): "الشارقة",
+    # Where alternateNamesV2's Arabic name is another place's name (the district's, a quarter's, a colonial or a
+    # Kurdish one) or drops the article, the name the city goes by in Arabic, as it was in the earlier list or as its
+    # own country writes it.
+    ("Amman", "JO"): "عمّان", ("Khartoum", "SD"): "الخرطوم", ("Khartoum North", "SD"): "الخرطوم بحري",
+    ("Al Khums", "LY"): "الخمس", ("Al Ajaylat", "LY"): "العجيلات", ("Bani Walid", "LY"): "بني وليد",
+    ("Al Bayḑā’", "LY"): "البيضاء", ("Brak", "LY"): "براك", ("Mohammedia", "MA"): "المحمدية",
+    ("Asilah", "MA"): "أصيلة", ("Ouarzazate", "MA"): "ورزازات", ("Al-Tabqa", "SY"): "الطبقة", ("I‘zāz", "SY"): "أعزاز",
+    ("Seeb", "OM"): "السيب", ("Al ‘Amārah", "IQ"): "العمارة", ("Xebat", "IQ"): "خبات", ("Baḥarkah", "IQ"): "بحركة",
+    ("Nahiyat Ghammas", "IQ"): "غماس", ("‘Anah", "IQ"): "عنة", ("Sa'dah", "YE"): "صعدة", ("Laḩij", "YE"): "الحوطة",
+    ("Dhī as Sufāl", "YE"): "ذي السفال", ("Bayt Ḩānūn", "PS"): "بيت حانون", ("Aş Şalāḩāt", "EG"): "الصلاحات",
+    ("Al Aḩmadī", "KW"): "الأحمدي", ("Az̧ Z̧ulayl", "JO"): "الضليل", ("Safi", "JO"): "الصافي", ("Borama", "SO"): "بوراما",
+    ("Az̧ Z̧a‘āyin", "QA"): "الظعاين",
+    # No Arabic name that could be trusted: the English one is shown.
+    ("Garbahaarrey", "SO"): "", ("Xuddur", "SO"): "",
 }
+# A name that only adds the kind of division ("ولاية الجلفة") or drops the article is not taken over the city's own.
+PREFIX = ("ولاية ", "شعبية ", "محافظة ", "حي ", "ناحية ", "قضاء ", "قرية ", "إمارة ", "منطقة ", "مدينة ")
+
+
+def arabic_name(pref, alias):
+    if not pref:
+        return alias
+    if alias and (alias == "ال" + pref or (pref.startswith(PREFIX) and not alias.startswith(PREFIX))):
+        return alias
+    return pref
 
 if sys.argv[1] == "--fix":
     # Applies FIX to a list built earlier: cities.py --fix in.tsv out.tsv
@@ -71,7 +96,8 @@ for line in open(src, encoding="utf-8"):
         continue
     if fcode.startswith("PPLH") or fcode in ("PPLQ", "PPLW"):
         continue  # historical, abandoned or destroyed places
-    ar = FIX.get((name, cc)) or city_ar.get(f[0], (0, ""))[1] or next((a.strip() for a in alts.split(",") if a.strip() and ARABIC.match(a.strip())), "")
+    alias = next((a.strip() for a in alts.split(",") if a.strip() and ARABIC.match(a.strip())), "")
+    ar = FIX[(name, cc)] if (name, cc) in FIX else arabic_name(city_ar.get(f[0], (0, ""))[1], alias)
     kind = "C" if fcode == "PPLC" else "A" if fcode == "PPLA" else ""
     reg_en, gid = regions.get(f"{cc}.{a1}", ("", ""))
     rows.append((pop, name, ar, cc, lat, lon, tz, kind, reg_en if kind else "", region_ar.get(gid, "") if kind else ""))
