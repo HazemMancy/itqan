@@ -661,6 +661,10 @@
     <string name="tafsir_delete">Delete</string>
     <string name="tafsir_delete_confirm">Delete “%1$s” from the phone? You can download it again any time.</string>
     <string name="tafsir_delete_no">Cancel</string>
+    <plurals name="minute_count">
+        <item quantity="one">%s minute</item>
+        <item quantity="other">%s minutes</item>
+    </plurals>
     <plurals name="ayah_count">
         <item quantity="one">1 ayah</item>
         <item quantity="other">%s ayahs</item>
@@ -871,7 +875,7 @@
     <string name="maker_samsung">Samsung</string>
     <string name="reliable_title">Keep the adhan on time</string>
     <string name="reliable_intro">Some phones stop apps to save battery, so the adhan comes late or the prayer counter stays after the adhan. Your phone\'s steps:</string>
-    <string name="reliable_late">The last adhan came %1$s min late.</string>
+    <string name="reliable_late">The last adhan came %1$s late.</string>
     <string name="reliable_done_all">Everything Itqan can read is set.</string>
     <string name="reliable_done">Done</string>
     <string name="reliable_missing">To do</string>

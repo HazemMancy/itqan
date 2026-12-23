@@ -49,12 +49,16 @@ object Weather {
     /** Two decimals of a degree: about 1.1 km north to south, less east to west. */
     fun round(x: Double): Double = (x * 100).roundToInt() / 100.0
 
+    /** The reading is for this place: the same to two decimals (kept as hundredths, so no rounding error creeps in). */
+    private fun samePlace(r: Reading, lat: Double, lon: Double): Boolean =
+        (r.lat * 100).roundToInt() == (lat * 100).roundToInt() && (r.lon * 100).roundToInt() == (lon * 100).roundToInt()
+
     fun last(context: Context): Reading? {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!p.contains("wAt")) return null
         return Reading(
             p.getFloat("wTemp", 0f).toDouble(), p.getInt("wCode", 0), p.getBoolean("wDay", true), p.getLong("wAt", 0),
-            p.getFloat("wLat", 0f).toDouble(), p.getFloat("wLon", 0f).toDouble(),
+            p.getInt("wLat100", 0) / 100.0, p.getInt("wLon100", 0) / 100.0,
         )
     }
 
@@ -65,7 +69,7 @@ object Weather {
         val lat = s.lat ?: return null
         val lon = s.lon ?: return null
         val r = last(context) ?: return null
-        if (r.lat != round(lat) || r.lon != round(lon)) return null
+        if (!samePlace(r, lat, lon)) return null
         if (now - r.at > 24 * 3_600_000L || r.at - now > 3_600_000L) return null
         return r
     }
@@ -88,7 +92,7 @@ object Weather {
             PeriodicWorkRequestBuilder<WeatherWorker>(1, TimeUnit.HOURS, 15, TimeUnit.MINUTES).setConstraints(net).build(),
         )
         val r = last(context)
-        if (r == null || r.lat != round(s.lat) || r.lon != round(s.lon)) {
+        if (r == null || !samePlace(r, s.lat, s.lon)) {
             wm.enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<WeatherWorker>().setConstraints(net).setInputData(workDataOf("now" to true)).build())
         }
     }
@@ -96,7 +100,7 @@ object Weather {
     fun save(context: Context, r: Reading) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putFloat("wTemp", r.celsius.toFloat()).putInt("wCode", r.code).putBoolean("wDay", r.day)
-            .putLong("wAt", r.at).putFloat("wLat", r.lat.toFloat()).putFloat("wLon", r.lon.toFloat())
+            .putLong("wAt", r.at).putInt("wLat100", (r.lat * 100).roundToInt()).putInt("wLon100", (r.lon * 100).roundToInt())
             .apply()
     }
 

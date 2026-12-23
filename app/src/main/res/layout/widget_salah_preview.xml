@@ -27,16 +27,33 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical">
-                <TextView
-                    android:id="@+id/widget_next_label"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:textColor="@color/wg_accent"
-                    android:textSize="12sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="@string/salah_next" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/widget_next_label"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textColor="@color/wg_accent"
+                        android:textSize="12sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/salah_next" />
+                    <TextClock
+                        android:id="@+id/widget_clock"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:format12Hour="h:mm"
+                        android:format24Hour="HH:mm"
+                        android:maxLines="1"
+                        android:textColor="@color/wg_text"
+                        android:textSize="20sp"
+                        android:fontFamily="sans-serif-medium" />
+                </LinearLayout>
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -49,7 +66,7 @@
                         android:maxLines="1"
                         android:ellipsize="end"
                         android:textColor="@color/wg_text"
-                        android:textSize="28sp"
+                        android:textSize="26sp"
                         android:fontFamily="sans-serif-medium"
                         android:text="@string/widget_preview_next" />
                     <TextView
@@ -64,38 +81,20 @@
                         android:layout_marginStart="8dp" />
                 </LinearLayout>
             </LinearLayout>
-            <LinearLayout
+            <TextView
+                android:id="@+id/widget_countdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="end"
-                android:orientation="vertical">
-                <TextClock
-                    android:id="@+id/widget_clock"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:format12Hour="h:mm"
-                    android:format24Hour="HH:mm"
-                    android:maxLines="1"
-                    android:textColor="@color/wg_text"
-                    android:textSize="28sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="@string/widget_preview_time" />
-                <TextView
-                    android:id="@+id/widget_countdown"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/widget_pill"
-                    android:fontFamily="sans-serif-medium"
-                    android:layoutDirection="ltr"
-                    android:paddingStart="14dp"
-                    android:paddingTop="6dp"
-                    android:paddingEnd="14dp"
-                    android:paddingBottom="6dp"
-                    android:textColor="@color/wg_on_container"
-                    android:textSize="17sp"
-                    android:text="@string/widget_preview_left" />
-            </LinearLayout>
+                android:background="@drawable/widget_pill"
+                android:fontFamily="sans-serif-medium"
+                android:layoutDirection="ltr"
+                android:paddingStart="14dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="6dp"
+                android:textColor="@color/wg_on_container"
+                android:textSize="17sp"
+                android:text="@string/widget_preview_left" />
         </LinearLayout>
         <LinearLayout
             android:layout_width="match_parent"
@@ -160,7 +159,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
             <LinearLayout
                 android:id="@+id/widget_p0"
@@ -171,8 +170,8 @@
                 android:layout_marginEnd="2dp"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingTop="6dp"
-                android:paddingBottom="6dp">
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
                 <TextView
                     android:id="@+id/widget_p0_name"
                     android:layout_width="wrap_content"
@@ -202,8 +201,8 @@
                 android:layout_marginEnd="2dp"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingTop="6dp"
-                android:paddingBottom="6dp">
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
                 <TextView
                     android:id="@+id/widget_p1_name"
                     android:layout_width="wrap_content"
@@ -234,8 +233,8 @@
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
                 android:background="@drawable/widget_cell_next"
-                android:paddingTop="6dp"
-                android:paddingBottom="6dp">
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
                 <TextView
                     android:id="@+id/widget_p2_name"
                     android:layout_width="wrap_content"
@@ -265,8 +264,8 @@
                 android:layout_marginEnd="2dp"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingTop="6dp"
-                android:paddingBottom="6dp">
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
                 <TextView
                     android:id="@+id/widget_p3_name"
                     android:layout_width="wrap_content"
@@ -296,8 +295,8 @@
                 android:layout_marginEnd="2dp"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingTop="6dp"
-                android:paddingBottom="6dp">
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
                 <TextView
                     android:id="@+id/widget_p4_name"
                     android:layout_width="wrap_content"

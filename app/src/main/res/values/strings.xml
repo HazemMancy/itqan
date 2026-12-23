@@ -672,6 +672,14 @@
     <string name="tafsir_delete">حذف</string>
     <string name="tafsir_delete_confirm">حذف «%1$s» من الهاتف؟ يمكنك تنزيله مرة أخرى متى شئت.</string>
     <string name="tafsir_delete_no">إلغاء</string>
+    <plurals name="minute_count">
+        <item quantity="zero">%s دقيقة</item>
+        <item quantity="one">دقيقة واحدة</item>
+        <item quantity="two">دقيقتين</item>
+        <item quantity="few">%s دقائق</item>
+        <item quantity="many">%s دقيقة</item>
+        <item quantity="other">%s دقيقة</item>
+    </plurals>
     <plurals name="ayah_count">
         <item quantity="zero">لا آيات</item>
         <item quantity="one">آية واحدة</item>
@@ -890,7 +898,7 @@
     <string name="maker_samsung">سامسونج</string>
     <string name="reliable_title">ليصل الأذان في وقته</string>
     <string name="reliable_intro">بعض الهواتف توقف التطبيقات لتوفير البطارية، فيتأخر الأذان أو يبقى عدّاد الصلاة بعد الأذان. هذه خطوات هاتفك:</string>
-    <string name="reliable_late">آخر أذان وصل متأخرًا %1$s دقيقة عن وقته.</string>
+    <string name="reliable_late">آخر أذان وصل متأخرًا %1$s عن وقته.</string>
     <string name="reliable_done_all">كل ما يستطيع إتقان قراءته مضبوط.</string>
     <string name="reliable_done">تم</string>
     <string name="reliable_missing">باقٍ</string>

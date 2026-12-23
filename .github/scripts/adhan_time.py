@@ -2,6 +2,7 @@
 """The adhan timing check's helper (reads dumpsys output from a file; prints one line).
 
   adhan_time.py alarm FILE PKG NOW_MS     the next alarm of PKG after NOW_MS: "<when_ms> <clock|exact|other>"
+  adhan_time.py prayer FILE AFTER_MS      the next prayer time logged by TimesDemoReceiver: "<when_ms> <prayer>"
   adhan_time.py notif FILE PKG            the package's notifications: "id:channel" for each, space separated
 """
 import re, sys
@@ -23,12 +24,22 @@ if cmd == 'alarm':
         when = int(m.group(1))
         if when < now - 1000:
             continue
-        kind = 'clock' if re.search(r'alarmClock=AlarmClockInfo|flags=0x[0-9a-f]*[13579bdf]?.*ALARM_CLOCK|exactAllowReason=allow-listed|alarmClock=', b) and 'alarmClock=null' not in b else 'other'
-        if kind == 'other' and re.search(r'window=?\s*0\b', b):
-            kind = 'exact'
+        fl = re.search(r'flags=0x([0-9a-f]+)', b)
+        flags = int(fl.group(1), 16) if fl else 0
+        # FLAG_WAKE_FROM_IDLE (0x2) is set on alarm clocks; FLAG_ALLOW_WHILE_IDLE (0x4) on setExactAndAllowWhileIdle.
+        kind = 'clock' if flags & 0x2 else ('exact-allow-while-idle' if flags & 0x4 else f'other(0x{flags:x})')
         if best is None or when < best[0]:
             best = (when, kind)
     print(f'{best[0]} {best[1]}' if best else 'none')
+elif cmd == 'prayer':
+    # FILE: "ItqanTimes <i> <ms>" lines; prints the first prayer (not sunrise) at least AFTER_MS + 10 minutes away.
+    after = int(sys.argv[3])
+    best = None
+    for m in re.finditer(r'ItqanTimes\s*:?\s*(\d) (\d{12,})', text):
+        i, ms = int(m.group(1)), int(m.group(2))
+        if i != 1 and ms > after + 600_000 and (best is None or ms < best[1]):
+            best = (i, ms)
+    print(f'{best[1]} {best[0]}' if best else 'none')
 elif cmd == 'notif':
     pkg = sys.argv[3]
     out = []
