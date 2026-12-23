@@ -438,7 +438,7 @@
     <string name="salah_use_location">Use my location</string>
     <string name="salah_pick_city">Pick a city</string>
     <string name="salah_city_search">Search a city in English or Arabic</string>
-    <string name="salah_location_note">Your approximate location is read once, only when you tap, and is never sent anywhere.</string>
+    <string name="salah_location_note">Your approximate location is read when you tap, then each time Itqan opens, to follow you if you move more than 5 km. It is never sent anywhere.</string>
     <string name="salah_locate_denied">Location wasn\'t allowed. You can pick your city from the list.</string>
     <string name="salah_locate_off">Location is off on the phone. Turn it on or pick your city from the list.</string>
     <string name="salah_locate_failed">Couldn\'t get your location just now. Try again or pick your city from the list.</string>

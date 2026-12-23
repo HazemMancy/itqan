@@ -448,7 +448,7 @@
     <string name="salah_use_location">استخدم موقعي</string>
     <string name="salah_pick_city">اختر مدينة</string>
     <string name="salah_city_search">ابحث باسم المدينة بالعربية أو الإنجليزية</string>
-    <string name="salah_location_note">يُستخدم الموقع التقريبي مرة واحدة عند الضغط فقط، ولا يُرسَل لأي جهة.</string>
+    <string name="salah_location_note">يُقرأ الموقع التقريبي عند الضغط، ثم كلما فتحت التطبيق ليتبعك لو انتقلت أكثر من 5 كم. ولا يُرسَل لأي جهة.</string>
     <string name="salah_locate_denied">لم يُسمح بالموقع. يمكنك اختيار مدينتك من القائمة.</string>
     <string name="salah_locate_off">خدمة الموقع مغلقة في الهاتف. افتحها أو اختر مدينتك من القائمة.</string>
     <string name="salah_locate_failed">تعذّر تحديد الموقع الآن. حاول مرة أخرى أو اختر مدينتك من القائمة.</string>
