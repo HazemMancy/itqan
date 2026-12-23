@@ -1,0 +1,35 @@
+# How the sharh v6 links were made
+
+`.github/scripts/sharh6/entries.tsv.gz` and `links.tsv.gz` are the result of the scripts here: which stretch of which commentary
+explains which hadith. The workflow `sharh6.yml` builds the packs and the app's index from those two tables alone; the scripts
+are kept so that every decision can be read and repeated. They were run once, in a scratch folder (`/home/claude/w`), with the
+sources of `.github/scripts/sharh6/sources.txt`, al-Mizzi's Tuhfat al-Ashraf (on the branch `resources`), the app's hadith
+databases and the packs sharh-v4, sharh-v5 and isnad-v9.
+
+## Why hadiths had no sharh
+
+The v4 packs hold only what each commentary prints under the hadith's own number. The Fath al-Bari text prints about 5,000 of
+al-Bukhari's 7,500 numbers, because Ibn Hajar explains a repeated hadith in one of its places; al-Nawawi explains the narrations of
+a chapter together; the commentaries on the Sunan pass over narrations they have already explained. Musnad Ahmad, al-Darimi, the
+40 Qudsi and al-Dehlawi's 40 had no commentary at all.
+
+## The order of the work (`run_all.sh`)
+
+1. `own_all.py`, with `irshad.py`, `docs*.py`, `tuhfa_rest.py`, `suyuti.py`, `bab.py`, `muslim_ch.py`: another commentary on the
+   same book, matched by number *and* wording. `muslim_place.py`: Muslim repeats a hadith in another chapter under its first
+   number; the chapter where the hadith stands comes first.
+2. `ents.py`: the commentator's words alone. The hadith book printed at the top of the page, footnote marks, editors'
+   cross-references and a modern centre's additions are taken out.
+3. `cross2.py`, `decide2.py`: the same hadith in another place or book. A pair needs its wording (weighed by how rare the words
+   are) *and* its Companion or the men of its chain; the Companion comes from Tuhfat al-Ashraf for the six books, from the Musnad's
+   own arrangement, or from the text. The rules were measured against al-Mizzi's own grouping (97 to 100 in 100 right) and a rule
+   below that was dropped. A chain that ends "the like of it" is linked only to the narration it points to.
+4. `fathx.py`: for a gap of al-Bukhari, the place in Fath al-Bari where Ibn Hajar explains that hadith.
+5. `links.py`, then `wide.py`: a second look at what is still without a commentary, for the same Companion, comparing the words
+   shared whatever their order. Its limits come from reading its links in bands. `nasai_read.py`: al-Nasa'i's last hadiths, read one
+   by one.
+6. `links.py` again and `pack6.py`: the tables.
+
+`reviewed_*.txt` and `muslim_ch.py` hold what was read and settled by eye, `sample.py` and `sample2.py` print random links with
+the hadith and the commentary side by side for reading, and `compcheck.py` and `compmus.py` compare the Companions afresh.
+A hadith with nothing confirmed is in the index as "none", and the app says so.

@@ -3,6 +3,10 @@ package com.hazem.itqan
 import com.hazem.itqan.hadith.HadithText
 import com.hazem.itqan.hadith.NarratorProfile
 import com.hazem.itqan.hadith.SharhData
+import com.hazem.itqan.hadith.SharhIndex
+import com.hazem.itqan.hadith.SharhKind
+import java.io.File
+import java.nio.ByteBuffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -70,5 +74,51 @@ class SharhTest {
         assertEquals("", SharhData.pages("", "", true))
         assertEquals("bukhari", SharhData.forBook("bukhari")!!.bookKey)
         assertNull(SharhData.forBook("ahmad"))
+    }
+
+    @Test
+    fun noPageIsShownWhereTheSourceHasNone() {
+        assertEquals("", SharhData.pages("0/0", "0/0", true))
+        assertEquals("ج ١ ص ٢٠", SharhData.pages("1/20", "1/20", true))
+    }
+
+    /** The app's own index (the unit tests run in the module's directory). */
+    private fun index() = SharhIndex(ByteBuffer.wrap(File("src/main/assets/hadith/sharh-index.bin").readBytes()))
+
+    @Test
+    fun everyCommentaryOfTheIndexIsInTheApp() {
+        assertEquals(19, SharhData.ALL.size)
+        // The order is sharh6.py's PACKS: the index names a commentary by its place.
+        val order = Regex("^PACKS = \\[(.*?)]", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.MULTILINE))
+            .find(File("../.github/scripts/sharh6.py").readText())!!.groupValues[1]
+        assertEquals(Regex("\"(\\w+)\"").findAll(order).map { it.groupValues[1] }.toList(), SharhData.ALL.map { it.key })
+        // No two commentaries of one download share an entry number.
+        SharhData.MORE.groupBy { it.pack }.values.forEach { g -> assertEquals(g.size, g.map { it.offset }.toSet().size) }
+        assertEquals(SharhData.ALL.map { it.pack }.toSet(), SharhData.DOWNLOADS.map { it.pack }.toSet())
+    }
+
+    @Test
+    fun hadithsWithoutTheirOwnEntryAreLedToAnotherCommentary() {
+        val index = index()
+        // Hadith 1 of al-Bukhari has its own entry in Fath al-Bari, so the index leaves it to that.
+        assertNull(index.links(1))
+        // Every row reads back, and a link never comes without an entry.
+        var linked = 0
+        var none = 0
+        for (id in 1..140_000) {
+            val links = index.links(id) ?: continue
+            if (links.isEmpty()) none++ else linked++
+            links.forEach { l ->
+                assertTrue("$id", l.entry > 0 && l.kind != SharhKind.NONE)
+                if (l.kind == SharhKind.CHAPTER) assertEquals("nawawi6", l.book.key)
+            }
+        }
+        assertEquals(LINKED, linked)
+        assertEquals(NONE, none)
+    }
+
+    private companion object {
+        const val LINKED = 35_089
+        const val NONE = 10_698
     }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.1
+
+- Hadiths that had no sharh now have one. In al-Bukhari, Muslim, Ibn Majah, the Muwatta and the 40 Qudsi every hadith now leads to a commentary, and so do nearly all of Abu Dawud and al-Tirmidhi and most of al-Nasa'i; Musnad Ahmad, Sunan al-Darimi and al-Dehlawi's 40 had none at all and now have one wherever a link is confirmed. The gaps came from the commentaries themselves: Ibn Hajar, for one, explains a repeated hadith in one of its places only.
+- Where the book's own commentary has nothing on a hadith, the Sharh tab shows another commentator on the same book (Irshad al-Sari on al-Bukhari, al-Nawawi's whole chapter on Muslim, Ibn Raslan and Badhl al-Majhud on Abu Dawud, al-Zurqani on the Muwatta...) or the commentary on the same hadith in another book, and says which book and number it was written on. Where there are two, both are offered. Many of al-Bukhari's gaps also open Ibn Hajar's own words on the hadith where he explains it.
+- A link is shown only when it is confirmed by the wording and by the Companion or the chain. A hadith with no confirmed commentary says so.
+- Seven new optional downloads hold these commentaries, each downloaded once, when it is first needed.
+
 ## 1.12.0
 
 - In landscape, the recitation column beside the Mushaf pages showed its title one letter a line (the listen, fit and night buttons took the whole row). They now have a row of their own under the title.

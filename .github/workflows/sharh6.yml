@@ -1,0 +1,179 @@
+name: Sharh packs v6
+
+# Builds the sharh v6 packs: commentaries for the hadiths that the v4 and v5 packs have none for (Irshad al-Sari, Ibn Raslan,
+# Badhl al-Majhud, al-Zurqani, the rest of Tuhfat al-Ahwadhi, al-Nawawi's chapters, al-Suyuti, al-Sindi, Mirqat al-Mafatih,
+# Fayd al-Qadir, Nayl al-Awtar). Which text goes with which hadith stands in .github/scripts/sharh6/*.tsv.gz (see sharh6.py and
+# tools/sharh-links). Sources: the OpenITI corpus (https://github.com/OpenITI), CC BY-NC-SA 4.0, read at pinned commits and
+# checked by SHA-256; copies are kept on the branch "resources" under sources/openiti.
+# On a pull request it only builds and checks. It publishes (a prerelease and the branch "resources") when run by hand or from
+# the branch build-sharh6, and never replaces a published file: the run stops if one is there with other bytes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-sharh6]
+  pull_request:
+    paths:
+      - '.github/scripts/sharh6**'
+      - '.github/scripts/sharh6/**'
+      - '.github/workflows/sharh6.yml'
+      - 'app/src/main/java/com/hazem/itqan/hadith/Sharh*'
+      - 'app/src/main/java/com/hazem/itqan/ui/HadithDetail.kt'
+      - 'app/src/main/assets/hadith/sharh-index.bin'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sharh6-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the sources
+        run: |
+          mkdir -p src
+          while read -r key sha repo commit path; do
+            ( curl -fsSL --retry 5 -o "src/$key" "https://raw.githubusercontent.com/OpenITI/$repo/$commit/data/$path" ) &
+          done < .github/scripts/sharh6/sources.txt
+          wait
+          awk '{print $2 "  src/" $1}' .github/scripts/sharh6/sources.txt | sha256sum -c
+
+      - name: Build the packs
+        run: |
+          mkdir -p out
+          while read -r key sha repo commit path; do
+            export "SHARH_${key^^}=$(basename "$path") OpenITI/$repo@$commit"
+          done < .github/scripts/sharh6/sources.txt
+          python3 -I .github/scripts/sharh6.py packs src .github/scripts/sharh6 out
+          python3 -I .github/scripts/sharh6.py index .github/scripts/sharh6 out/sharh-index.bin
+          cmp out/sharh-index.bin app/src/main/assets/hadith/sharh-index.bin
+          rm out/sharh-index.bin
+          for f in out/*.db; do gzip -9 -n -k "$f"; done
+          {
+            echo "Built from the OpenITI corpus (https://github.com/OpenITI), released under the Creative Commons"
+            echo "Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/), and shared"
+            echo "under the same licence. Sources (file, repository, commit):"
+            awk '{n=split($5,a,"/"); print a[n], "OpenITI/" $3, $4}' .github/scripts/sharh6/sources.txt
+          } > out/SOURCE-LICENSE.txt
+          ( cd out && sha256sum *.db.gz *.db > SHA256SUMS.txt && stat -c '%n %s' *.db.gz *.db > SIZES.txt && cat SHA256SUMS.txt SIZES.txt )
+
+      - name: Check that the app asks for these very packs
+        run: python3 -I .github/scripts/sharh6_check.py out app/src/main/java/com/hazem/itqan/hadith/SharhData.kt .github/scripts/sharh6
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sharh-v6
+          path: out/
+          retention-days: 7
+
+      - name: Publish
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q --depth 1 origin resources
+          git worktree add -q res FETCH_HEAD
+          empty=$(printf '' | sha256sum | cut -d' ' -f1)
+          tag=sharh-v6
+          if ! gh api "repos/${{ github.repository }}/releases/tags/$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Sharh packs v6" \
+              --notes "Optional downloads of the Itqan app, built by .github/workflows/sharh6.yml. The app checks their SHA-256. This is not an app release."
+          fi
+          for f in out/*.db.gz; do
+            name=$(basename "$f")
+            want=$(sha256sum "$f" | cut -d' ' -f1)
+            if got=$(curl -fsSL "https://github.com/${{ github.repository }}/releases/download/$tag/$name" 2>/dev/null | sha256sum | cut -d' ' -f1) \
+                && [ "$got" != "$empty" ] && [ "$got" != "$want" ]; then
+              echo "::error::$tag/$name is already published with other bytes; use a new name"; exit 1
+            fi
+          done
+          gh release upload "$tag" out/*.db.gz out/SHA256SUMS.txt out/SIZES.txt out/SOURCE-LICENSE.txt --clobber
+          mkdir -p res/sharh/v6 res/sources/openiti
+          cp out/*.db.gz out/SHA256SUMS.txt out/SIZES.txt out/SOURCE-LICENSE.txt res/sharh/v6/
+          while read -r key sha repo commit path; do
+            t="res/sources/openiti/$(basename "$path").gz"
+            [ -f "$t" ] || gzip -9 -n -c "src/$key" > "$t"
+          done < .github/scripts/sharh6/sources.txt
+          cd res
+          git add sharh/v6 sources/openiti
+          if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
+          git commit -q -m "Sharh packs v6: commentaries for the hadiths v4 and v5 leave out"
+          git push -q origin HEAD:resources
+
+  preview:
+    # The sharh tab with these packs, on an emulator: they are put on it by hand, since they aren't published yet.
+    if: github.event_name != 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sharh-v6
+          path: /tmp/packs
+
+      - name: The hadith books and the older packs
+        run: |
+          cd /tmp/packs && rm -f *.db.gz
+          get() { curl -fsSL --retry 5 "https://github.com/$GH_REPO/releases/download/$1/$2.gz" | gunzip > "$2"; }
+          get hadith-v3 hadith-v3.db; get hadith-more-v2 hadith-more-v2.db; get sharh-v5 sharh-ibnrajab-v5.db
+          for k in $(grep -oE 'pack\("[a-z]+", [0-9_]+L, "[0-9a-f]+",$' "$GITHUB_WORKSPACE/app/src/main/java/com/hazem/itqan/hadith/SharhData.kt" | cut -d'"' -f2); do
+            [ -f "sharh-$k-v6.db" ] || [ "$k" = ibnrajab ] || get sharh-v4 "sharh-$k-v4.db"
+          done
+          ls -la
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build
+        run: |
+          set -o pipefail
+          ./gradlew --stacktrace -Pitqan.x86=true assembleDebug 2>&1 | tee /tmp/gradle.log || {
+            grep -E '^e: |error:|FAILED' /tmp/gradle.log | head -n 40 | while IFS= read -r l; do echo "::error title=Build::${l}"; done
+            exit 1
+          }
+
+      - name: Look at the sharh tab
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/sharh6-preview.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharh-preview
+          path: |
+            /tmp/shots/
+            /tmp/ui.txt
+          retention-days: 14
