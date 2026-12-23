@@ -52,8 +52,74 @@ home() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/
 open_app
 sleep 15
 open_app
+# A reader who never set anything: Home as it is after the update.
+tap "الرئيسية"; shot new-home; swipe 50 80 50 30; sleep 1; shot new-home2
+adb shell am force-stop $PKG
+demo fill
+home
+walk() { # $1 the pictures' ending
+  local e=$1
+  home
+  shot "home-$e"
+  tap "أورادي" && shot "awrad-$e"; swipe 50 80 50 30; sleep 1; shot "awrad2-$e"
+  home
+  tap "الكل" && shot "tasks-$e"; swipe 50 80 50 30; sleep 1; shot "tasks2-$e"
+  if tap "مهمة جديدة"; then
+    tap "اكتب المهمة"; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; tap "أيام محددة"; tap "بعد صلاة"; tap "المغرب"; shot "task-new-$e"
+  fi
+  home
+  tap "أورادي"; tap "تعديل" && shot "reading-goal-$e"; swipe 50 80 50 30; sleep 1; shot "reading-goal2-$e"
+  home
+  tap "المراجعة" && shot "revision-$e"; swipe 50 80 50 30; sleep 1; shot "revision2-$e"
+  home
+  tap "التلاوة" && sleep 3 && shot "mushaf-$e"
+  home
+  tap "أورادي"; swipe 50 80 50 20; sleep 1; tap "التذكيرات" && shot "reminders-$e"; swipe 50 80 50 30; sleep 1; shot "reminders2-$e"
+  demo remind; adb shell cmd statusbar expand-notifications; sleep 2; shot "notifications-$e"; tap "Expand" && shot "notifications2-$e"; adb shell cmd statusbar collapse
+}
+walk light
+# The delete button beside each task: gone at once, back with Undo, and a goal's line can be put on the list again.
+home; tap "الكل"; dump; n0=$(grep -o 'content-desc="\(حذف\|إزالة من القائمة\): [^"]*"' /tmp/ui.xml | sort | uniq | tee /tmp/rows0.txt | wc -l); note "tasks with a delete button: $n0"
+first=$(grep -m1 -o 'حذف: [^"]*' /tmp/rows0.txt || true); [ -n "$first" ] || note "WRONG: no task of the reader's own to delete"
+tap "$first" && shot tasks-deleted; dump; grep -q "content-desc=\"$first\"" /tmp/ui.xml && note "WRONG: still listed after delete"
+adb shell input tap $(python3 .github/scripts/find_node.py /tmp/ui.xml "تراجع") ; sleep 1; dump; grep -q "content-desc=\"$first\"" /tmp/ui.xml && note "undo brought it back" || note "WRONG: undo did not bring it back"
+tap "إزالة من القائمة: ورد التلاوة"; sleep 7; dump; grep -q 'text="تراجع"' /tmp/ui.xml && note "WRONG: the undo bar stayed"
+for i in 1 2 3 4; do grep -q "أعد إلى القائمة" /tmp/ui.xml && break; swipe 50 75 50 30; sleep 1; dump; done; shot tasks-put-back; tap "+ ورد التلاوة"
+home; tap "الكل"; dump; grep -q "إزالة من القائمة: ورد التلاوة" /tmp/ui.xml && note "the goal's line is back" || note "WRONG: the goal's line did not come back"
+adb shell cmd uimode night yes; sleep 2
+walk dark
+home; tap "الكل"; tap "$first" && shot tasks-deleted-dark; adb shell input tap $(python3 .github/scripts/find_node.py /tmp/ui.xml "تراجع"); sleep 1
+# A page read by itself: after its time the wird moves from 6 pages to 7.
+adb shell cmd uimode night no; sleep 1; home
+tap "التلاوة"; dump; note "before: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"
+sleep 60; dump; note "after a minute on the page: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"; shot mushaf-counted
+# The start of a day: no count begins with an Arabic zero, which looks like the dot between two parts.
+demo start; home; shot start-home; dump; cp /tmp/ui.xml /tmp/z1.xml; tap "الكل"; shot start-tasks; cp /tmp/ui.xml /tmp/z2.xml; dump; cp /tmp/ui.xml /tmp/z3.xml
+home; tap "أورادي"; shot start-awrad; dump; cp /tmp/ui.xml /tmp/z4.xml; home; tap "التلاوة"; sleep 3; shot start-mushaf; dump; cp /tmp/ui.xml /tmp/z5.xml
+zero=$(python3 -c "import re,glob; print(' | '.join(t for f in sorted(glob.glob('/tmp/z?.xml')) for t in re.findall('text=\"([^\"]*)\"', open(f,encoding='utf-8').read()) if re.search('(?<![٠-٩])٠ من', t)))")
+if [ -n "$zero" ]; then note "WRONG: a count that starts with a zero: $zero"; else note "no count starts with a zero"; fi
+demo fill
+# The largest text size: nothing of the tasks page is covered.
+adb shell settings put system font_scale 1.6; sleep 2; home; swipe 50 80 50 60; sleep 1; tap "الكل"; shot tasks-large; swipe 50 80 50 10; swipe 50 80 50 10; sleep 1; shot tasks-large2
+home; tap "أورادي"; tap "تعديل"; shot reading-goal-large
+adb shell settings put system font_scale 1.0; sleep 2
+# A wird's reminder at a prayer's very minute: both come, on time.
+home; adb logcat -c; demo clash
+at=$(adb logcat -d -s ItqanClash | grep -o 'at [0-9]*' | tail -n 1 | cut -d' ' -f2)
+if [ -n "$at" ]; then
+  note "alarm kind: $(adb shell dumpsys alarm | grep -c "$PKG" ) lines; next alarm clock: $(adb shell dumpsys alarm | tr -d '\r' | grep -m1 -i 'next alarm clock information' )"
+  adb shell date "$(TZ=Africa/Cairo date -d @$((at - 25)) +%m%d%H%M%Y.%S)" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1
+  sleep 45
+  shown=$(adb shell dumpsys notification --noredact | tr -d '\r' | grep "NotificationRecord" | grep "$PKG" | grep -o 'channel=[a-z_]*' | sort | uniq -c | tr '\n' ' ')
+  note "at the prayer's minute: $shown"
+  echo "$shown" | grep -q "channel=awrad" && echo "$shown" | grep -q "channel=prayer" && note "both came: the prayer and the wird" || note "WRONG: one of the two is missing"
+  adb logcat -d -s ItqanAlarm | tail -n 6 | while IFS= read -r l; do note "$l"; done
+else note "WRONG: no clash time"; fi
+adb shell cmd locale set-app-locales $PKG --locales en || true; sleep 1
+home; shot home-en; tap "My awrad" && shot awrad-en; home; tap "All" && shot tasks-en
+
 # The backup page: Google Drive (this emulator has Google's services but no account) and the backup file.
-adb shell am force-stop $PKG; demo fill
+adb shell cmd locale set-app-locales $PKG --locales ar || true; adb shell am force-stop $PKG; demo fill
 back() { adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open backup >/dev/null; sleep 4; clear_dialogs; }
 for m in no yes; do
   adb shell cmd uimode night $m; sleep 1; home; back; shot "backup-$m"

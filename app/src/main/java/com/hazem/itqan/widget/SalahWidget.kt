@@ -122,7 +122,7 @@ object SalahWidget {
         } else {
             val (p, at) = next
             v.setTextViewText(R.id.widget_next_name, context.getString(Salah.NAMES[Salah.PRAYERS[p]]))
-            v.setTextViewText(R.id.widget_next_time, SalahAlarms.timeText(context, at, zone))
+            v.setTextViewText(R.id.widget_next_time, SalahAlarms.timeText(context, at, zone, short = size == Size.SMALL))
             v.setViewVisibility(R.id.widget_countdown, View.VISIBLE)
             v.setChronometer(R.id.widget_countdown, SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli()), null, true)
             v.setChronometerCountDown(R.id.widget_countdown, true)

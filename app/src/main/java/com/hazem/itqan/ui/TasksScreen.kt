@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -64,6 +65,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -181,10 +185,10 @@ private fun toggle(context: android.content.Context, store: Store, id: String, t
 /** One line of the list: its circle, its name and what it is about, and its icon. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TaskRow(t: Task, sub: String?, done: Boolean, onToggle: () -> Unit, onOpen: () -> Unit, onLong: (() -> Unit)?, handle: (@Composable () -> Unit)? = null) {
+private fun TaskRow(t: Task, sub: String?, done: Boolean, onToggle: () -> Unit, onOpen: () -> Unit, onLong: (() -> Unit)?, onRemove: (() -> Unit)? = null, handle: (@Composable () -> Unit)? = null) {
     val title = taskTitle(t)
     Row(
-        Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onLong).padding(end = 12.dp, top = 2.dp, bottom = 2.dp),
+        Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onLong).padding(end = if (onRemove == null) 12.dp else 0.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(6.dp))
@@ -195,6 +199,26 @@ private fun TaskRow(t: Task, sub: String?, done: Boolean, onToggle: () -> Unit, 
         }
         handle?.invoke()
         Icon(taskIcon(t), contentDescription = null, tint = if (t.own) taskColor(t.color) else Palette.GreenText, modifier = Modifier.size(22.dp))
+        if (onRemove != null) IconButton(onClick = onRemove) {
+            Icon(ItqanIcons.Trash, contentDescription = stringResource(if (t.own) R.string.task_delete_it else R.string.task_remove_it, title), tint = Palette.Muted, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** What was just taken off the list, with the way back; it goes away by itself after a few seconds. */
+@Composable
+private fun UndoBar(r: Awrad.Removed, onUndo: () -> Unit) {
+    val title = taskTitle(r.task)
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp).background(Palette.GreenTint, RoundedCornerShape(16.dp)).padding(start = 16.dp, end = 4.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(if (r.task.own) R.string.task_deleted else R.string.task_removed, title),
+            style = MaterialTheme.typography.bodyMedium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+        )
+        TextButton(onClick = onUndo) { Text(stringResource(R.string.undo), color = Palette.GreenText) }
     }
 }
 
@@ -219,7 +243,7 @@ internal fun HomeTasksCard(quran: Quran, store: Store, weak: List<Pair<Int, Int>
         Row(Modifier.fillMaxWidth().clickable(onClick = onAll).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.tasks_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (all.isNotEmpty()) {
-                Text(stringResource(R.string.count_of, num(allDone), num(all.size)), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text(if (allDone == 0) pluralStringResource(R.plurals.tasks_today, all.size, num(all.size)) else stringResource(R.string.count_of, num(allDone), num(all.size)), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 Spacer(Modifier.width(10.dp))
             }
             Text(stringResource(R.string.tasks_all), style = MaterialTheme.typography.labelMedium, color = Palette.GreenText)
@@ -274,6 +298,8 @@ private fun Suggestion(id: String, quran: Quran, weak: List<Pair<Int, Int>>, sto
     }
 }
 
+private const val UNDO_MS = 6_000L
+
 private val SLOT_NAMES = listOf(R.string.slot_fajr, R.string.slot_dhuhr, R.string.slot_asr, R.string.slot_maghrib, R.string.slot_any)
 
 /** The reader's to-do list for today, by the parts of the day. */
@@ -290,11 +316,19 @@ fun TasksScreen(
     val slot = rememberSlot(starts)
     val list = d.tasks.filter { Awrad.shows(it, d, today) }
     val done = list.count { Awrad.taskDone(it.id, data, today) }
+    var gone by remember { mutableStateOf<Awrad.Removed?>(null) }
+    LaunchedEffect(gone) { if (gone != null) { delay(UNDO_MS); gone = null } }
+    fun remove(id: String) {
+        val r = Awrad.remove(store.current.awrad, id)?.second ?: return
+        changeAwrad(context, store) { Awrad.remove(it, id)?.first ?: it }
+        WirdAlarms.clearTask(context, id)
+        gone = r
+    }
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
         Column(Modifier.weight(1f)) {
             PageBar(
                 stringResource(R.string.tasks_title),
-                localDigits(HijriDate.of(LocalDate.ofEpochDay(today)).format(isArabic()), isArabic()) + if (list.isEmpty()) "" else " · " + stringResource(R.string.tasks_done_of, num(done), num(list.size)),
+                localDigits(HijriDate.of(LocalDate.ofEpochDay(today)).format(isArabic()), isArabic()) + if (list.isEmpty()) "" else " · " + (if (done == 0) pluralStringResource(R.plurals.tasks_today, list.size, num(list.size)) else stringResource(R.string.tasks_done_of, num(done), num(list.size))),
                 onBack,
             )
             if (list.isNotEmpty()) Box(Modifier.padding(horizontal = 20.dp)) { Bar(done.toFloat() / list.size) }
@@ -313,7 +347,7 @@ fun TasksScreen(
                                 wirdText(t.id, quran, data, today, hifz)
                                     ?: listOfNotNull(if (t.prayer == Task.AT_CLOCK) taskTime(t) else null, taskDays(t), t.note.ifBlank { null }).joinToString(" · ")
                             },
-                            done = { Awrad.taskDone(it.id, data, today) }, today = today, store = store, onOpen = onOpen, onEdit = onEdit,
+                            done = { Awrad.taskDone(it.id, data, today) }, today = today, store = store, onOpen = onOpen, onEdit = onEdit, onRemove = ::remove,
                         )
                     }
                 }
@@ -337,9 +371,16 @@ fun TasksScreen(
                 } else if (!d.suggest) TextButton(
                     onClick = { changeAwrad(context, store) { it.copy(suggest = true, dismissed = emptySet()) } }, modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) { Text(stringResource(R.string.suggest_show), color = Palette.Muted) }
+                val off = Awrad.removed(data, weak.isNotEmpty())
+                if (off.isNotEmpty()) Box(Modifier.padding(top = 12.dp)) {
+                    PickSection(stringResource(R.string.tasks_put_back)) {
+                        off.forEach { id -> PickChip("+ " + taskTitle(Task.app(id)), false) { gone = null; changeAwrad(context, store) { Awrad.withApp(it, id) } } }
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
             }
         }
+        gone?.let { r -> UndoBar(r) { changeAwrad(context, store) { Awrad.putBack(it, r) }; gone = null } }
         // In a row of its own under the list, so it never covers a line of it, whatever the text size.
         ExtendedFloatingActionButton(
             onClick = { onEdit(null) }, modifier = Modifier.align(Alignment.End).padding(horizontal = 20.dp, vertical = 10.dp),
@@ -353,7 +394,7 @@ fun TasksScreen(
 @Composable
 private fun TaskGroup(
     tasks: List<Task>, d: AwradData, sub: @Composable (Task) -> String?, done: (Task) -> Boolean, today: Long, store: Store,
-    onOpen: (Task) -> Unit, onEdit: (String?) -> Unit,
+    onOpen: (Task) -> Unit, onEdit: (String?) -> Unit, onRemove: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val ids = tasks.map { it.id }
@@ -384,7 +425,7 @@ private fun TaskGroup(
                             t, sub(t), isDone,
                             // A wird is done by reading, revising or reciting it, so its circle leads there.
                             onToggle = { if (wird) onOpen(t) else toggle(context, store, t.id, today, !isDone) },
-                            onOpen = { onOpen(t) }, onLong = { menu = t.id },
+                            onOpen = { onOpen(t) }, onLong = { menu = t.id }, onRemove = { onRemove(t.id) },
                             handle = if (order.size < 2) null else ({
                                 Icon(
                                     ItqanIcons.Drag, contentDescription = null, tint = Palette.Muted,
@@ -419,11 +460,7 @@ private fun TaskGroup(
                         if (i > 0) entry(R.string.task_up) { save(order.toMutableList().apply { add(i - 1, removeAt(i)) }) }
                         if (i < order.lastIndex) entry(R.string.task_down) { save(order.toMutableList().apply { add(i + 1, removeAt(i)) }) }
                         entry(R.string.task_hide_today) { changeAwrad(context, store) { it.copy(hidden = it.hidden.filterValues { day -> day == today } + (t.id to today)) } }
-                        entry(if (t.own) R.string.task_delete else R.string.task_remove) {
-                            // Taken off the list by the reader, so it isn't suggested straight back.
-                            changeAwrad(context, store) { a -> Awrad.without(a, t.id).let { if (t.own) it else it.copy(dismissed = it.dismissed + t.id) } }
-                            WirdAlarms.clearTask(context, t.id)
-                        }
+                        entry(if (t.own) R.string.task_delete else R.string.task_remove) { onRemove(t.id) }
                     }
                 }
             }

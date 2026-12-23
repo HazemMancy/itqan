@@ -101,6 +101,16 @@ internal fun rememberWithNotifications(): (() -> Unit) -> Unit {
     }
 }
 
+// With nothing done yet the count is in words ("13 pages today"): an Arabic zero looks like the dot between two parts.
+
+@Composable
+internal fun pagesOf(read: Int, all: Int): String =
+    if (read == 0) pluralStringResource(R.plurals.pages_today, all, num(all)) else pluralStringResource(R.plurals.pages_of, all, num(read), num(all))
+
+@Composable
+internal fun portionsOf(done: Int, all: Int): String =
+    if (done == 0) pluralStringResource(R.plurals.portions_today, all, num(all)) else pluralStringResource(R.plurals.portions_of, all, num(done), num(all))
+
 /** A wird as the screens show it. */
 internal class WirdView(val kind: WirdKind, val title: String, val short: String, val icon: ImageVector, val progress: Float, val text: String, val done: Boolean, val set: Boolean)
 
@@ -117,7 +127,7 @@ internal fun wirdView(kind: WirdKind, quran: Quran, data: AppData, today: Long, 
                 when {
                     t == null -> stringResource(R.string.wird_set_goal)
                     t.finished -> stringResource(R.string.khatma_done_short)
-                    else -> pluralStringResource(R.plurals.pages_of, t.target, num(t.read), num(t.target))
+                    else -> pagesOf(t.read, t.target)
                 },
                 done, g != null,
             )
@@ -130,7 +140,7 @@ internal fun wirdView(kind: WirdKind, quran: Quran, data: AppData, today: Long, 
                 when {
                     data.awrad.revision == null -> stringResource(R.string.wird_set_goal)
                     r == null || r.second == 0 -> stringResource(R.string.revision_none_today)
-                    else -> pluralStringResource(R.plurals.portions_of, r.second, num(r.first), num(r.second))
+                    else -> portionsOf(r.first, r.second)
                 },
                 done, data.awrad.revision != null,
             )

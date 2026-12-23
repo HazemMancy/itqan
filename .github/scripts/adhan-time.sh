@@ -171,6 +171,11 @@ read T4 kind4 < <(next_alarm); alarm_lines "C-update"; note "C. after an update:
 fi  # PART
 
 # ---- D. the steps list and the widget (new.apk)
+# A real read from Open-Meteo, as the widget's hourly read does (Cairo, rounded to two decimals).
+adb logcat -c
+adb shell am broadcast -n $PKG/com.hazem.itqan.widget.WeatherDemoReceiver >/dev/null; sleep 15
+w=$(adb logcat -d -s ItqanWeather:I | grep "fetch ok" | tail -1); note "D. weather: $w"
+echo "$w" | grep -q "ok=true" || wrong "D. the weather read from Open-Meteo failed"
 adb shell am set-standby-bucket $PKG restricted
 adb shell cmd appops set $PKG RUN_ANY_IN_BACKGROUND ignore
 open_app

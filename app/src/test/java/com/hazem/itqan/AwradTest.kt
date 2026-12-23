@@ -236,6 +236,33 @@ class AwradTest {
         assertFalse(Awrad.hifzDone(AppData(portions = mapOf(p.passage.id to p)), t + 1))
     }
 
+    @Test fun aTaskTakenOffTheListComesBackAsItWas() {
+        val own = Task(id = "t1", title = "x", repeat = Repeat.DAILY, prayer = 2, remind = true)
+        val d = AwradData(
+            reading = ReadingGoal(startDay = 20_000, endDay = null), reminders = mapOf(WirdKind.READING to WirdReminder(true)),
+            tasks = listOf(Task.app(Task.READING), own, Task.app(Task.MORNING)), done = mapOf("t1" to setOf(20_000L, 20_001L)),
+        )
+        for (t in d.tasks) {
+            val (off, r) = Awrad.remove(d, t.id)!!
+            assertTrue(off.tasks.none { it.id == t.id })
+            assertEquals(d, Awrad.putBack(off, r))
+            assertEquals(d, Awrad.putBack(Awrad.decode(Awrad.encode(off)), r))
+        }
+        assertEquals(null, Awrad.remove(d, "none"))
+        // The reader's own is gone with its days; a goal's line leaves the goal and its reminder.
+        assertTrue("t1" !in Awrad.remove(d, "t1")!!.first.done)
+        val noWird = Awrad.remove(d, Task.READING)!!.first
+        assertEquals(d.reading to d.reminders, noWird.reading to noWird.reminders)
+        // Both of Itqan's own can be put on the list again; the adhkar aren't suggested meanwhile.
+        val none = Awrad.remove(noWird, Task.MORNING)!!.first
+        val a = AppData(awrad = none)
+        assertEquals(listOf(Task.READING, Task.MORNING), Awrad.removed(a, weak = false))
+        assertFalse(Task.MORNING in Awrad.suggestions(a, weak = false, slot = 0, today = 20_001))
+        val back = Awrad.withApp(Awrad.withApp(none, Task.READING), Task.MORNING)
+        assertEquals(emptyList<String>(), Awrad.removed(AppData(awrad = back), weak = false))
+        assertEquals(d.dismissed, back.dismissed)
+    }
+
     /** What 1.12.0 saved: the same JSON without the awrad part. */
     private fun as1120(d: AppData) = Store.encode(d).apply { remove("awrad") }
 

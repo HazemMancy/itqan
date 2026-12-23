@@ -259,4 +259,59 @@
         <item quantity="many">نحو %1$s صفحة كل يوم</item>
         <item quantity="other">نحو %1$s صفحة كل يوم</item>
     </plurals>
+    <string name="undo">تراجع</string>
+    <string name="task_delete_it">حذف: %1$s</string>
+    <string name="task_remove_it">إزالة من القائمة: %1$s</string>
+    <string name="task_deleted">حُذفت «%1$s»</string>
+    <string name="task_removed">أُزيل من القائمة: %1$s</string>
+    <string name="tasks_put_back">أعد إلى القائمة</string>
+    <string name="khatma_total">%1$s في هذه الختمة</string>
+    <plurals name="tasks_today">
+        <item quantity="zero">لا مهام اليوم</item>
+        <item quantity="one">مهمة واحدة اليوم</item>
+        <item quantity="two">مهمتان اليوم</item>
+        <item quantity="few">%1$s مهام اليوم</item>
+        <item quantity="many">%1$s مهمة اليوم</item>
+        <item quantity="other">%1$s مهمة اليوم</item>
+    </plurals>
+    <plurals name="pages_today">
+        <item quantity="zero">لا صفحات اليوم</item>
+        <item quantity="one">صفحة واحدة اليوم</item>
+        <item quantity="two">صفحتان اليوم</item>
+        <item quantity="few">%1$s صفحات اليوم</item>
+        <item quantity="many">%1$s صفحة اليوم</item>
+        <item quantity="other">%1$s صفحة اليوم</item>
+    </plurals>
+    <plurals name="portions_today">
+        <item quantity="zero">لا مقاطع اليوم</item>
+        <item quantity="one">مقطع واحد اليوم</item>
+        <item quantity="two">مقطعان اليوم</item>
+        <item quantity="few">%1$s مقاطع اليوم</item>
+        <item quantity="many">%1$s مقطعًا اليوم</item>
+        <item quantity="other">%1$s مقطع اليوم</item>
+    </plurals>
+    <plurals name="goal_portions">
+        <item quantity="zero">لا مقاطع في هذا الهدف</item>
+        <item quantity="one">مقطع واحد في هذا الهدف</item>
+        <item quantity="two">مقطعان في هذا الهدف</item>
+        <item quantity="few">%1$s مقاطع في هذا الهدف</item>
+        <item quantity="many">%1$s مقطعًا في هذا الهدف</item>
+        <item quantity="other">%1$s مقطع في هذا الهدف</item>
+    </plurals>
+    <plurals name="ayahs_in">
+        <item quantity="zero">لا آيات</item>
+        <item quantity="one">آية واحدة</item>
+        <item quantity="two">آيتان</item>
+        <item quantity="few">%1$s آيات</item>
+        <item quantity="many">%1$s آية</item>
+        <item quantity="other">%1$s آية</item>
+    </plurals>
+    <plurals name="adhkar_in">
+        <item quantity="zero">لا أذكار</item>
+        <item quantity="one">ذكر واحد</item>
+        <item quantity="two">ذكران</item>
+        <item quantity="few">%1$s أذكار</item>
+        <item quantity="many">%1$s ذكرًا</item>
+        <item quantity="other">%1$s ذكر</item>
+    </plurals>
 </resources>
