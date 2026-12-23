@@ -1,5 +1,11 @@
 # Changelog
 
+## Google Drive backup (not released yet)
+
+- Backups in the reader's own Google Drive: connect an account once, and a backup is saved every day by itself when something changed, or at once with "Back up now". Itqan asks only for its own hidden folder in the account and sees no other file. Each phone keeps its last seven days and three months, and a new backup is checked on Drive before an older one goes.
+- Bringing a backup back, from Drive or from a file, first keeps what was on the phone, so it can be undone. Drive's backup and the phone are shown side by side before one takes the other's place.
+- On phones without Google's services the backup file stays as the way.
+
 ## Goals and tasks (not released yet)
 
 - A reading goal beside the memorizing goal: a khatma by a day the reader picks, or a set amount every day (pages, quarters, hizbs or juz). Itqan works out each day's share. A page counts by itself once it has been open long enough to be read, in the Hafs Mushaf and the riwayat alike, and a tick under the page sets it by hand. A missed day is shared out over the days left, never more than twice the usual share; if that is not enough, the last day moves.

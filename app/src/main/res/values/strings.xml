@@ -384,8 +384,8 @@
     <string name="kept_mb">نحو %1$s ميجابايت</string>
     <string name="kept_total">المجموع نحو %1$s ميجابايت.</string>
     <string name="kept_download_now">نزّل الآن</string>
-    <string name="backup_title">نسخة احتياطية</string>
-    <string name="backup_sub">احفظ تقدّمك وخطتك وسجل الأخطاء وأعداد الأذكار والإعدادات في ملف تختار مكانه (على الهاتف أو في Google Drive)، واسترجعها على هاتف آخر أو بعد إعادة التثبيت. وإن كان نسخ Google الاحتياطي مفعّلًا في هاتفك، يحفظها أندرويد في حسابك من تلقاء نفسه.</string>
+    <string name="backup_title">نسخة في ملف</string>
+    <string name="backup_sub">احفظ تقدّمك وإعداداتك كلها في ملف تختار مكانه، واسترجعها على هاتف آخر أو بعد إعادة التثبيت. وإن كان نسخ Google الاحتياطي مفعّلًا في هاتفك، يحفظها أندرويد في حسابك من تلقاء نفسه.</string>
     <string name="backup_export">حفظ نسخة</string>
     <string name="backup_import">استرجاع نسخة</string>
     <string name="backup_saved">حُفظت النسخة الاحتياطية.</string>

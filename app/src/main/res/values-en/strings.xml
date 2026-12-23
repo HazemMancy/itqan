@@ -374,8 +374,8 @@
     <string name="kept_mb">about %1$s MB</string>
     <string name="kept_total">About %1$s MB in all.</string>
     <string name="kept_download_now">Download now</string>
-    <string name="backup_title">Backup</string>
-    <string name="backup_sub">Save your progress, plan, mistake history, dhikr counts and settings to a file wherever you choose (on the phone or in Google Drive), and bring them back on another phone or after reinstalling. If Google backup is on in your phone, Android also keeps them in your account by itself.</string>
+    <string name="backup_title">A backup in a file</string>
+    <string name="backup_sub">Save all your progress and settings to a file where you choose, and bring them back on another phone or after a reinstall. If Google\'s own phone backup is on, Android also keeps them in your account by itself.</string>
     <string name="backup_export">Save backup</string>
     <string name="backup_import">Restore backup</string>
     <string name="backup_saved">Backup saved.</string>
