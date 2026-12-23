@@ -97,17 +97,47 @@ walk() { # $1 before or after
   pick "al-Susi from Abu 'Amr" && shot $t-susi-day
   pick "Shu'ba from 'Asim" && shot $t-shuba-day
   pick "al-Bazzi from Ibn Kathir" && shot $t-bazzi-day
-  pick "Qunbul from Ibn Kathir" && shot $t-qunbul-day
+  # Qunbul is on hold from 1.14.0 (under review): only the old version opens it.
+  [ "$t" = before ] && pick "Qunbul from Ibn Kathir" && shot $t-qunbul-day
   pick "Warsh from Nafi'"
   adb shell cmd uimode night yes; sleep 3; shot $t-warsh-dark; adb shell cmd uimode night no; sleep 3
 }
 walk before
+# The update arrives with Qunbul chosen (and downloaded) in 1.13.0.
+pick "Qunbul from Ibn Kathir"
 note "before: $(ls $OUT | wc -l) shots"
 
 adb install -r -g new.apk
 open_app
 size
+# Qunbul on hold: the reader who had it chosen sees Hafs with one line saying why; the lists say "Under review".
+tap Home; tap Mushaf; sleep 5; shot after-qunbul-hold; dump
+grep -q 'under review' /tmp/ui.xml && note "Qunbul hold: the Mushaf says it is under review" || note "WRONG: no under-review line after the update with Qunbul chosen"
+grep -o 'text="[^"]*review[^"]*"' /tmp/ui.xml | head -n 3 | while IFS= read -r l; do note "  $l"; done
+if tap "Hafs"; then sleep 2; shot after-hold-picker; dump
+  grep -q 'text="Under review"' /tmp/ui.xml && note "Qunbul listed as Under review" || note "WRONG: Qunbul not marked Under review"
+  tap "Qunbul from Ibn Kathir" || true; sleep 2; dump
+  grep -q 'under review' /tmp/ui.xml && note "Qunbul row can't be opened" || note "WRONG: Qunbul opened from the list"
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
 walk after
+# al-Susi 32:27 as printed (pack version 5, downloaded by itself over version 4): page 417.
+pick "al-Susi from Abu 'Amr"
+for i in $(seq 1 60); do sleep 2; dump; grep -q 'text="Surah ' /tmp/ui.xml && break; done
+xy=$(python3 - <<'EOF'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    t = n.get('text') or ''
+    if t.startswith('Surah '):
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get('bounds', ''))
+        if m:
+            a, b, c, d = map(int, m.groups()); print((a + c) // 2, (b + d) // 2); break
+EOF
+)
+if [ -n "$xy" ]; then adb shell input tap $xy; sleep 2
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "32. As-Sajdah" >/dev/null && break; swipe 50 75 50 35; sleep 1; done
+  tap "32. As-Sajdah" && { sleep 3; swipe 15 50 85 50; sleep 2; swipe 15 50 85 50; sleep 3; shot after-susi-32-27; }
+fi
 pick "Warsh from Nafi'"
 if tap "Colour key"; then sleep 2; shot after-key-dialog; dump; grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 20 | while IFS= read -r l; do note "  $l"; done; adb shell input keyevent KEYCODE_BACK; sleep 1
 else note "WRONG: no Colour key button"; fi
