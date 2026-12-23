@@ -40,7 +40,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build this branch and v1.12.1
+      - name: Build this branch and v1.13.0
         run: |
           set -o pipefail
           ./gradlew --stacktrace -Pitqan.x86=true assembleDebug 2>&1 | tee /tmp/gradle.log || {
@@ -48,7 +48,7 @@ jobs:
             exit 1
           }
           cp "$(ls app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls app/build/outputs/apk/debug/*.apk | head -n 1)" new.apk
-          git worktree add /tmp/old v1.12.1
+          git worktree add /tmp/old v1.13.0
           (cd /tmp/old && ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40)
           cp "$(ls /tmp/old/app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls /tmp/old/app/build/outputs/apk/debug/*.apk | head -n 1)" old.apk
           ls -l new.apk old.apk

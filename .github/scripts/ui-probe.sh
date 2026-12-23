@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A short look at chosen screens on the emulator, for one question at a time (the full walk is ui-check.sh).
-# Now: the riwayat colour key, before (v1.12.1, old.apk) and after (this branch, new.apk): the first page of
+# Now: the riwayat colour key, before (v1.13.0, old.apk) and after (this branch, new.apk): the first page of
 # al-Baqarah in each riwaya Mushaf by day, at night and in the dark theme, the key's legend and dialog, a tapped word,
 # in English and Arabic and at a large text size. The two debug builds share a signing key, so the second installs
 # over the first and keeps the downloaded packs.
