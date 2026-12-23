@@ -65,6 +65,7 @@ class AdhanService : Service() {
     private var focus: AudioFocusRequest? = null
     private var prayer = -1
     private var startedAt = 0L
+    private var session: android.media.session.MediaSession? = null
     private var at = 0L
     private var volumeWatch: android.database.ContentObserver? = null
     private var screenOff: android.content.BroadcastReceiver? = null
@@ -140,10 +141,15 @@ class AdhanService : Service() {
     }
 
     /**
-     * While the adhan plays: a volume key (any change of a stream's volume, which Android records in its settings) or the
-     * power button turning the screen off stops it.
+     * While the adhan plays: a volume key or the power button turning the screen off stops it. A volume key reaches the
+     * adhan through a media session whose volume is its own ([volumeKeys]): Android hands the key to a playing session
+     * before any stream, so the first press stops the adhan and leaves the phone's volumes as they were. (Watching the
+     * volumes alone needed two presses: Android only shows its volume panel on the first press when the stream it would
+     * change isn't playing, and the adhan plays on the alarm stream, not the ring stream that the keys change by default.)
+     * Any change of a stream's volume still stops it too.
      */
     private fun watchStops() {
+        if (session == null) session = runCatching { volumeKeys() }.onFailure { android.util.Log.w("ItqanAdhan", "no media session", it) }.getOrNull()
         if (volumeWatch == null) {
             // Only a real change of a volume counts, not any other setting that changes meanwhile (at full volume a key
             // pressed up changes nothing, and then the other ways stop the adhan).
@@ -169,6 +175,25 @@ class AdhanService : Service() {
             ContextCompat.registerReceiver(this, r, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
             screenOff = r
         }
+    }
+
+    private fun volumeKeys(): android.media.session.MediaSession = android.media.session.MediaSession(this, "ItqanAdhan").apply {
+        setPlaybackToRemote(object : android.media.VolumeProvider(android.media.VolumeProvider.VOLUME_CONTROL_RELATIVE, 10, 5) {
+            override fun onAdjustVolume(direction: Int) {
+                android.os.Handler(mainLooper).post { finish(fallback = false, why = "volume key") }
+            }
+        })
+        setPlaybackState(
+            android.media.session.PlaybackState.Builder()
+                .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 1f)
+                .setActions(android.media.session.PlaybackState.ACTION_STOP)
+                .build(),
+        )
+        setCallback(object : android.media.session.MediaSession.Callback() {
+            override fun onStop() = finish(fallback = false, why = "media stop")
+        })
+        isActive = true
+        android.util.Log.i("ItqanAdhan", "volume keys go to the adhan")
     }
 
     private fun vibrate() {
@@ -216,6 +241,8 @@ class AdhanService : Service() {
     }
 
     private fun release() {
+        session?.let { runCatching { it.isActive = false; it.release() } }
+        session = null
         volumeWatch?.let { contentResolver.unregisterContentObserver(it) }
         volumeWatch = null
         screenOff?.let { runCatching { unregisterReceiver(it) } }

@@ -100,6 +100,7 @@ play() { # prayer, longest wait in seconds, then what stops it: wait | stop | vo
     stop)
       sleep 6; adb shell cmd statusbar expand-notifications; sleep 2; shot "b-playing-$1"
       tap "Stop the adhan" || tap "STOP THE ADHAN" || true ;;
+    screen) sleep 6; adb shell input keyevent KEYCODE_POWER; sleep 3; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard ;;
     volume)
       sleep 6
       note "B. volumes before the key: $(adb shell settings list system | grep -i '^volume' | tr -d '\r' | tr '\n' ' ')"
@@ -115,6 +116,8 @@ play() { # prayer, longest wait in seconds, then what stops it: wait | stop | vo
 }
 e=$(play 2 30 stop | tail -n 1); echo "$e" | grep -q "finished: stop" || wrong "B. Stop did not stop the adhan: $e"
 e=$(play 3 30 volume | tail -n 1); echo "$e" | grep -q "finished: volume key" || wrong "B. a volume key did not stop the adhan: $e"
+v=$(adb shell settings list system | grep -i '^volume' | tr -d '\r' | tr '\n' ' '); note "B. volumes after the volume key stop: $v"
+e=$(play 4 30 screen | tail -n 1); echo "$e" | grep -q "finished: screen off" || wrong "B. turning the screen off did not stop the adhan: $e"
 e=$(play 0 360 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 3[12][0-9][0-9][0-9][0-9] ms" || wrong "B. the Fajr adhan did not play to its end (5:22): $e"
 e=$(play 1 300 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 2[56][0-9][0-9][0-9][0-9] ms" || wrong "B. the other adhan did not play to its end (4:20): $e"
 
