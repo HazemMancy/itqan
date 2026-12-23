@@ -50,7 +50,7 @@ def ayah_audio(who, n, variant, rng):
                 time.sleep(1)
         else:
             return None
-    filt = ["-af", "asetrate=44100*1.12,aresample=44100,atempo=0.95,highpass=f=300,lowpass=f=3400"] if variant == "phone" else []
+    filt = ["-af", "aresample=44100,asetrate=44100*1.12,aresample=44100,atempo=0.95,highpass=f=300,lowpass=f=3400"] if variant == "phone" else []
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", mp3, *filt, "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
                          check=True, capture_output=True).stdout
     x = np.frombuffer(raw, dtype=np.float32).copy()
