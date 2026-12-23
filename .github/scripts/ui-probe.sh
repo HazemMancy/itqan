@@ -114,11 +114,15 @@ size
 tap Home; tap Mushaf; sleep 5; shot after-qunbul-hold; dump
 grep -q 'under review' /tmp/ui.xml && note "Qunbul hold: the Mushaf says it is under review" || note "WRONG: no under-review line after the update with Qunbul chosen"
 grep -o 'text="[^"]*review[^"]*"' /tmp/ui.xml | head -n 3 | while IFS= read -r l; do note "  $l"; done
-if tap "Hafs"; then sleep 2; shot after-hold-picker; dump
+if tap "Hafs"; then sleep 2
+  for i in 1 2 3 4; do dump; grep -q 'text="Under review"' /tmp/ui.xml && break; swipe 50 70 50 45; sleep 1; done
+  shot after-hold-picker
   grep -q 'text="Under review"' /tmp/ui.xml && note "Qunbul listed as Under review" || note "WRONG: Qunbul not marked Under review"
-  tap "Qunbul from Ibn Kathir" || true; sleep 2; dump
-  grep -q 'under review' /tmp/ui.xml && note "Qunbul row can't be opened" || note "WRONG: Qunbul opened from the list"
-  adb shell input keyevent KEYCODE_BACK; sleep 1
+  tap "Qunbul from Ibn Kathir" || true; sleep 3; dump
+  # The row does nothing: the list stays open, and the Mushaf behind it is still Hafs.
+  grep -q 'text="Riwaya"' /tmp/ui.xml && note "Qunbul row can't be opened (the list stays)" || note "WRONG: the Qunbul row did something"
+  adb shell input keyevent KEYCODE_BACK; sleep 2; dump
+  grep -q 'text="Hafs"' /tmp/ui.xml && note "still Hafs after tapping Qunbul" || note "WRONG: not Hafs after tapping Qunbul"
 fi
 walk after
 # al-Susi 32:27 as printed (pack version 5, downloaded by itself over version 4): page 417.

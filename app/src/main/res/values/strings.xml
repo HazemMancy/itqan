@@ -284,7 +284,8 @@
     <string name="listen_whole_now">سورة %1$s كاملة</string>
     <string name="listen_whole_loading">تنزيل سورة %1$s… %2$s٪</string>
     <string name="listen_settings">إعدادات الاستماع</string>
-    <string name="listen_whole_limits">هذه التلاوة مسجلة للسورة كاملة، فلا يتاح معها تكرار الآية ولا اختيار الآيات. اختر تلاوة آيةً آية لهما.</string>
+    <string name="listen_whole_limits">هذه التلاوة مسجلة للسورة كاملة، فلا يتاح معها تكرار الآية ولا اختيار الآيات.</string>
+    <string name="listen_whole_choose">اختر تلاوة آيةً آية لهما.</string>
     <string name="listen_range">آيات من سورة %1$s</string>
     <string name="listen_play_range">استمع من الآية %1$s إلى الآية %2$s</string>
     <string name="listen_stop">إيقاف</string>
