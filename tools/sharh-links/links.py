@@ -77,8 +77,17 @@ def rows():
             elif z>=900000: continue
             else: continue
             T[h]=[('text' if k=='text' else 'same',s_,e,z if k in('own','bab','part') else v)]
-    from nopair import OTHER
-    for h in OTHER: T[h]=[('text' if k=='same' and s_!='rabbani' else k,s_,e,v) for i,(k,s_,e,v) in enumerate(T[h])]
+    from nopair import OTHER,BADY,REP2,RABTEXT
+    for h,y in BADY.items(): T[h]=[x for x in T.get(h,[]) if x[0]=='own' or x[0]=='bab' or not(x[3]==y or x[3]==0 and x[2]==y)]
+    for h,(k,y) in REP2.items():
+        if any(x[0]=='own' for x in T[h]): continue
+        b=best(y) if y in out or y in V else ('fayd',y)
+        if b is None: r=T.get(y); b=(r[0][1],r[0][2]) if r else None
+        if b is None: print('no page for',h,y); continue
+        T[h].append((k,b[0],b[1],0 if y>=900000 else y))
+    for h in OTHER: T[h]=[('text' if k=='same' and (s_=='rabbani')==(h in RABTEXT) else k,s_,e,v) for i,(k,s_,e,v) in enumerate(T[h])]
+    from nopair import SAMEMAN
+    for h,s_,e in SAMEMAN: T[h]=[('same',)+x[1:] if x[0]=='text' and x[1:3]==(s_,e) else x for x in T[h]]
     for h,r in T.items():
         seen=set(); T[h]=[x for x in r if not((x[1],x[2]) in seen or seen.add((x[1],x[2])))]
     return T

@@ -43,6 +43,8 @@ def cset(o):
     while i<len(w):
         for L in (4,3,2,1):
             k=' '.join(w[i:i+L])
+            # "على" is spelt like "علي" once the text is folded: alone it is the Companion only after a word that names a teller
+            if k=='علي' and w[i-1] not in('عن','ان','سمعت','وعن','رايت','حدثنا','حدثني','اخبرني','سال','سالت'): continue
             if len(w[i:i+L])==L and k in _cn: r.add(ALIAS.get(k,k)); i+=L-1; break
         i+=1
     return r

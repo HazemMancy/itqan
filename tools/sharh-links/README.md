@@ -38,6 +38,26 @@ a chapter together; the commentaries on the Sunan pass over narrations they have
    come from another Companion (`OTHER` in `nopair.py`, read by eye) the app says so.
 9. `links.py` again and `pack6.py`: the tables.
 
+10. `sahabi.py`: a second reading of the finished links, made after a sample of 46 turned up a wrong one (al-Nasa'i 1266). The
+    cause was in `cross2.py`: once the text is folded, the preposition "على" is written like the name "علي", so almost any two
+    texts seemed to name the same Companion. `sahabi.py` settles the Companion of both sides afresh, strictly (al-Mizzi's index, the
+    Musnad's sections, the name in the text, the chain), and what it could not settle was read:
+
+    | What was read | Links | Wrong | Same words, another Companion |
+    |---|---|---|---|
+    | Companion differs or is not settled | 882 | 13 | about 320 |
+    | Companion settled by a shared name only (all looked through) | 926 | 1 | 27 |
+    | Chain settles it, no name (the ones not plain at sight, about 560 of 807) | 560 | 0 | 2 |
+    | Weakest wording, 1 to 200 | 200 | 16 | |
+    | 201 to 500 | 300 | 6 | 2 |
+    | 501 to 820 | 320 | 5 | |
+    | 821 to 1100 | 280 | 0 new | |
+    | Drawn at random above that (18,075 links) | 175 | 0 | |
+    | Drawn at random, 90% of the words shared (9,381 links) | 121 | 0 | |
+    | Drawn at random, one entry of al-Mizzi (2,016 links) | 60 | 0 | |
+
+    The wrong ones are in `BADY` and `REP2` (what stands there now), the relabelled ones in `OTHER`.
+
 `reviewed_*.txt` and `muslim_ch.py` hold what was read and settled by eye, `sample.py` and `sample2.py` print random links with
 the hadith and the commentary side by side for reading, and `compcheck.py` and `compmus.py` compare the Companions afresh.
 A hadith with nothing confirmed is in the index as "none", and the app says so.
