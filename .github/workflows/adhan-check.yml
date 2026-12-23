@@ -6,11 +6,6 @@ name: Adhan check
 # screenshots and the log go to the "ci-adhan" prerelease (a prerelease, so the in-app updater never sees it).
 
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/adhan-check.yml'
-      - '.github/scripts/adhan-check.sh'
-      - '.github/scripts/adhan_prefs.py'
   workflow_dispatch:
 
 permissions:
@@ -22,6 +17,10 @@ concurrency:
 
 jobs:
   adhan:
+    strategy:
+      fail-fast: false
+      matrix:
+        old: [v1.12.0, v1.12.1, v1.13.0]
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -42,15 +41,14 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build this branch and v1.11.0
+      - name: Build this branch and ${{ matrix.old }}
         run: |
           set -o pipefail
           ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40
           cp "$(ls app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls app/build/outputs/apk/debug/*.apk | head -n 1)" new.apk
-          git worktree add /tmp/old v1.11.0
+          git worktree add /tmp/old ${{ matrix.old }}
           (cd /tmp/old && ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40)
           cp "$(ls /tmp/old/app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls /tmp/old/app/build/outputs/apk/debug/*.apk | head -n 1)" old.apk
-          ls -l new.apk old.apk
 
       - name: Check the adhans on an emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -63,21 +61,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
-          script: bash .github/scripts/adhan-check.sh
-
-      - name: Publish the screenshots and the log
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ci-adhan
-        run: |
-          ls /tmp/shots/* >/dev/null 2>&1 || exit 0
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Adhan check" \
-              --notes "Screenshots and the log from the adhan check workflow, replaced on each run. This is not an app release."
-          fi
-          cd /tmp/shots && gh release upload "$TAG" * --clobber
+          script: OLD=${{ matrix.old }} bash .github/scripts/update-check.sh
 
       - name: Fail when a check failed
-        run: grep -q "ALL GOOD" /tmp/shots/adhan.txt
+        run: grep -q "ALL GOOD" /tmp/upd/log.txt
