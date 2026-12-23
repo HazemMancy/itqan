@@ -392,7 +392,9 @@ if [ "${T1:-0}" -ge 15 ] 2>/dev/null; then note "statistics: today's total $T1 (
 open_backup() { # $1: the button
   to_tabs Home; tap Home
   tap Settings || return 1
-  for i in 1 2 3 4 5 6 7 8 9 10; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && break; swipe 50 80 50 30; sleep 1; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "Backup" >/dev/null && break; swipe 50 80 50 30; sleep 1; done
+  # The Backup page: Google Drive first, then the backup file.
+  tap "Backup" || return 1
   tap "$1"
 }
 saved=0
@@ -403,7 +405,7 @@ if open_backup "Save backup"; then
   sleep 3; swipe 50 70 50 45; sleep 1; dump
   if grep -q 'text="Backup saved."' /tmp/ui.xml; then note "backup file saved through the file picker"; saved=1; else note "WRONG: the backup file was not saved"; dhikr_bad=1; fi
   salah_shot en-backup-saved
-else note "WRONG: no Save backup in Settings"; dhikr_bad=1; fi
+else note "WRONG: no Save backup on the Backup page"; dhikr_bad=1; fi
 if [ "$saved" = 1 ]; then
   adb shell am force-stop $PKG
   adb shell run-as $PKG rm -f databases/dhikr.db databases/dhikr.db-journal
@@ -425,7 +427,7 @@ if [ "$saved" = 1 ]; then
       if grep -q 'text="Ya Hayyu Ya Qayyum"' /tmp/ui.xml; then note "backup file round trip: own dhikr came back"; else note "WRONG: own dhikr didn't come back"; dhikr_bad=1; fi
       adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
     else note "WRONG: $bname not offered by the file picker"; dhikr_bad=1; fi
-  else note "WRONG: no Restore backup in Settings"; dhikr_bad=1; fi
+  else note "WRONG: no Restore backup on the Backup page"; dhikr_bad=1; fi
 fi
 
 # Android's own backup (here the emulator's local one, as Google's would be): back up, clear the counts, restore.
@@ -1235,8 +1237,8 @@ if tap "المسبحة"; then
 fi
 to_tabs "الرئيسية"
 if tap "الإعدادات"; then
-  for i in 1 2 3 4 5 6 7 8 9 10; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "حفظ نسخة" >/dev/null && break; swipe 50 80 50 30; sleep 1; done
-  shot ar-dark-backup
+  for i in 1 2 3 4 5 6 7 8 9 10; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "النسخ الاحتياطي" >/dev/null && break; swipe 50 80 50 30; sleep 1; done
+  if tap "النسخ الاحتياطي"; then shot ar-dark-backup; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
   adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 adb shell cmd uimode night no
