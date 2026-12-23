@@ -298,6 +298,12 @@ fun ItqanRoot() {
                 overlay = Overlay.NONE
                 tab = Tab.HADITH
             }
+            // One hadith's page by its id (the sharh preview, .github/scripts/sharh6-preview.sh).
+            open.startsWith("hadith:") -> {
+                HadithOpen.hadith.value = open.removePrefix("hadith:").toIntOrNull()
+                overlay = Overlay.NONE
+                tab = Tab.HADITH
+            }
             open.startsWith("hadith-search:") -> {
                 HadithOpen.search.value = android.net.Uri.decode(open.removePrefix("hadith-search:"))
                 overlay = Overlay.NONE

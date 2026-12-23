@@ -1,10 +1,15 @@
 # Changelog
 
-## Google Drive backup (not released yet)
+## 1.14.0
 
 - Backups in the reader's own Google Drive: connect an account once, and a backup is saved every day by itself when something changed, or at once with "Back up now". Itqan asks only for its own hidden folder in the account and sees no other file. Each phone keeps its last seven days and three months, and a new backup is checked on Drive before an older one goes.
 - Bringing a backup back, from Drive or from a file, first keeps what was on the phone, so it can be undone. Drive's backup and the phone are shown side by side before one takes the other's place.
 - On phones without Google's services the backup file stays as the way.
+- Hadiths that had no sharh now have one. In al-Bukhari, Muslim, Ibn Majah, the Muwatta and the 40 Qudsi every hadith now leads to a commentary, and so do nearly all of Abu Dawud and al-Tirmidhi and most of al-Nasa'i; Musnad Ahmad, Sunan al-Darimi and al-Dehlawi's 40 had none at all and now have one wherever a link is confirmed. The gaps came from the commentaries themselves: Ibn Hajar, for one, explains a repeated hadith in one of its places only.
+- Where the book's own commentary has nothing on a hadith, the Sharh tab shows another commentator on the same book (Irshad al-Sari on al-Bukhari, al-Nawawi's whole chapter on Muslim, Ibn Raslan and Badhl al-Majhud on Abu Dawud, al-Zurqani on the Muwatta...) or the commentary on the same hadith in another book, and says which book and number it was written on. Where there are two, both are offered. Many of al-Bukhari's gaps also open Ibn Hajar's own words on the hadith where he explains it.
+- Musnad Ahmad now has its own commentary too: al-Fath al-Rabbani by Ahmad al-Banna al-Sa'ati. Where he gives only a hadith's takhrij, the page says so, and the book's symbols open under the text.
+- A link is shown only when it is confirmed by the wording and by the Companion or the chain. A hadith with no confirmed commentary says so.
+- Eight new optional downloads hold these commentaries, each downloaded once, when it is first needed.
 
 ## 1.13.0
 

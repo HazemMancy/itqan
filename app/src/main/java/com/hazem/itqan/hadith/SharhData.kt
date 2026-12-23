@@ -7,7 +7,8 @@ import com.hazem.itqan.data.SinglePack
  * One commentary (sharh) on one of the hadith books: an optional download of its own, built by the workflow
  * "Sharh and narrator packs" (or, for Ibn Rajab, "Sharh of al-Nawawi's Forty") and kept in our repository (the prereleases
  * "sharh-v4" and "sharh-v5" and the branch "resources").
- * [bookKey] is the hadith book it explains.
+ * [bookKey] is the hadith book it explains. The commentaries in [SharhData.MORE] (packs "sharh-v6") complete these for the
+ * hadiths they leave out; several of them can share one [pack], each with its entries from [offset] on.
  */
 class SharhBook(
     val key: String,
@@ -17,7 +18,11 @@ class SharhBook(
     val authorAr: String,
     val authorEn: String,
     val pack: SinglePack,
+    val offset: Int = 0,
 )
+
+/** One download and the names it goes by in the lists of downloads. */
+class SharhDownload(val key: String, val nameAr: String, val nameEn: String, val pack: SinglePack)
 
 /**
  * The commentary on one hadith: [lead] is what the commentator wrote before it (chapter headings, notes on the chapter),
@@ -99,6 +104,59 @@ object SharhData {
         ),
     )
 
+    private val IRSHAD = pack("irshad", 2_855_307L, "48770e6e0e37a25bac70404d9a3871d3ed7a2f01c986c240791b51acfb7365df",
+        13_131_776L, "2c1daf5fe118f4ac97eb9e17e8540e09cbb10cd191673fe9be370a0e066a676e", 3, 14, v = 6)
+    private val MINHAJ = pack("minhaj", 1_553_907L, "d660668df31295d3752d68d196d575f083b31322ac0b7ba163e0225e92c73942",
+        6_742_016L, "97b65138e7ab4157f441c44feca842dce82c4a6460962fbbd97b26ddfead4e41", 2, 7, v = 6)
+    private val SUNAN = pack("sunan", 1_850_675L, "c9231a15f6c72e9166dc351c0108448e5d00a5ac842fe1d8202f694ea6b92d7a",
+        8_200_192L, "b476fd7dbd2f5c64112804aa61bfe44f104bfd69e17118d32f9b326258959bcd", 2, 9, v = 6)
+    private val ZURQANI = pack("zurqani", 543_907L, "6d9186a00000455d97801d803405570cfff111cd468f78858760de95f80af052",
+        2_297_856L, "b89a2afa50f9602a70206d41d5778fb62badedd2bbc6a1df6b0fc4783d3c3eba", 1, 3, v = 6)
+    private val MIRQAT = pack("mirqat", 2_345_488L, "382b3a89fe52a87f5d201e71186c22649a295d1b3b7b83b0e48ab61e27de5d9f",
+        9_887_744L, "7666d38a991a1e43f29e5de5fc4bc0bc1d9fab3e3459ff49ebc33e1772a19a48", 2, 10, v = 6)
+    private val FAYD = pack("fayd", 827_657L, "2806479dfb46991e3155daa588b3274df56380fad7b8cae471f112f9ea5b4228",
+        3_411_968L, "98a5cb7f023815c64b8e807f780f059c91a4c5ff99e2548a865cde1f2a448107", 1, 4, v = 6)
+    private val NAYL = pack("nayl", 1_048_028L, "ecbfb3e1627920eeb038533bfa63d08018736cfc6254dc2df1b71a4a6ae5d7df",
+        4_546_560L, "cc7d6408bf753bf321ac8ed6f70da8893f38341238862af50193dc2f37daea58", 1, 5, v = 6)
+    private val RABBANI = pack("rabbani", 2_492_544L, "b1548de81b986855e69b0031b9880ba4852866667735515afe02f4c43bd5e773",
+        10_854_400L, "fcede9157880ac604d226b1c6c1b938f91bf66da08df002c6dcad3ebd8c7b16a", 2, 11, v = 6)
+
+    /** The commentaries for the hadiths that [BOOKS] leave out, in the order of sharh6.py's PACKS (which [SharhIndex] follows). */
+    val MORE: List<SharhBook> = listOf(
+        SharhBook("irshad", "bukhari", "إرشاد الساري", "Irshad al-Sari", "القسطلاني", "al-Qastallani", IRSHAD),
+        SharhBook("raslan", "abudawud", "شرح سنن أبي داود", "Sharh Sunan Abi Dawud", "ابن رسلان", "Ibn Raslan", SUNAN),
+        SharhBook("badhl", "abudawud", "بذل المجهود", "Badhl al-Majhud", "خليل أحمد السهارنفوري", "Khalil Ahmad al-Saharanpuri", SUNAN, 10_000_000),
+        SharhBook("zurqani", "malik", "شرح الزرقاني على الموطأ", "al-Zurqani on the Muwatta", "الزرقاني", "al-Zurqani", ZURQANI),
+        SharhBook("tuhfa6", "tirmidhi", "تحفة الأحوذي", "Tuhfat al-Ahwadhi", "المباركفوري", "al-Mubarakfuri", SUNAN, 20_000_000),
+        SharhBook("nawawi6", "muslim", "المنهاج شرح صحيح مسلم", "al-Minhaj (on Muslim)", "النووي", "al-Nawawi", MINHAJ),
+        SharhBook("suyuti", "nasai", "حاشية السيوطي على النسائي", "al-Suyuti on al-Nasa'i", "السيوطي", "al-Suyuti", SUNAN, 30_000_000),
+        SharhBook("sindimajah6", "ibnmajah", "حاشية السندي على ابن ماجه", "al-Sindi on Ibn Majah", "نور الدين السندي", "Nur al-Din al-Sindi", SUNAN, 40_000_000),
+        SharhBook("mirqat", "", "مرقاة المفاتيح", "Mirqat al-Mafatih", "الملا علي القاري", "Mulla 'Ali al-Qari", MIRQAT),
+        SharhBook("fayd", "", "فيض القدير", "Fayd al-Qadir", "المناوي", "al-Munawi", FAYD),
+        SharhBook("nayl", "", "نيل الأوطار", "Nayl al-Awtar", "الشوكاني", "al-Shawkani", NAYL),
+        SharhBook("rabbani", "ahmad", "الفتح الرباني", "al-Fath al-Rabbani", "أحمد البنا الساعاتي", "Ahmad al-Banna al-Sa'ati", RABBANI),
+    )
+
+    /** Every commentary, in the index's order: its rows name one by its place here. */
+    val ALL: List<SharhBook> = BOOKS + MORE
+
+    /** Every download, for the lists of what is on the phone. */
+    val DOWNLOADS: List<SharhDownload> = BOOKS.map { SharhDownload(it.key, it.nameAr, it.nameEn, it.pack) } + listOf(
+        SharhDownload("irshad", "إرشاد الساري (البخاري)", "Irshad al-Sari (al-Bukhari)", IRSHAD),
+        SharhDownload("minhaj", "المنهاج: أبواب مسلم", "al-Minhaj: Muslim's chapters", MINHAJ),
+        SharhDownload("sunan", "تتمة شروح السنن", "More on the Sunan", SUNAN),
+        SharhDownload("zurqani", "شرح الزرقاني على الموطأ", "al-Zurqani on the Muwatta", ZURQANI),
+        SharhDownload("mirqat", "مرقاة المفاتيح", "Mirqat al-Mafatih", MIRQAT),
+        SharhDownload("fayd", "فيض القدير", "Fayd al-Qadir", FAYD),
+        SharhDownload("nayl", "نيل الأوطار", "Nayl al-Awtar", NAYL),
+        SharhDownload("rabbani", "الفتح الرباني (مسند أحمد)", "al-Fath al-Rabbani (Musnad Ahmad)", RABBANI),
+    )
+
+    /** The entry [key] of [book] as [SharhIndex] names it; null while the pack isn't on the phone. Off the main thread. */
+    fun entry(context: Context, book: SharhBook, key: Int): SharhEntry? = book.pack.database(context)?.rawQuery(
+        "SELECT $COLUMNS FROM entry WHERE hadith = ?", arrayOf((book.offset + key).toString()),
+    )?.use { c -> if (c.moveToNext()) read(c) else null }
+
     /** The commentary on the hadith book with [bookKey], or null when none is in the app. */
     fun forBook(bookKey: String): SharhBook? = BOOKS.firstOrNull { it.bookKey == bookKey }
 
@@ -133,7 +191,8 @@ object SharhData {
 
     /** "ج ١ ص ٢٠-٢٢" from "1/20" and "1/22" (or across volumes, "ج ١ ص ٥٠٠ - ج ٢ ص ٣"). */
     fun pages(first: String, last: String, arabic: Boolean): String {
-        fun split(s: String) = s.split('/').takeIf { it.size == 2 && it.all { p -> p.isNotBlank() } }
+        // "0/0": the source gives no page.
+        fun split(s: String) = s.split('/').takeIf { it.size == 2 && it.all { p -> p.isNotBlank() && p != "0" } }
         val a = split(first) ?: return ""
         val b = split(last) ?: a
         val d = { s: String -> if (arabic) HadithText.arabicDigits(s) else s }
