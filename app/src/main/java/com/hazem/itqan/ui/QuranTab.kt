@@ -180,19 +180,19 @@ private fun MushafPane(
         // Every Mushaf: Hafs, on the phone, and the seven riwayat, each a small download the first time.
         SectionTitle(stringResource(R.string.quran_choose_mushaf), stringResource(R.string.quran_choose_mushaf_sub))
         ItqanCard(padding = 0.dp) {
-            ChoiceRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), current == RiwayatData.HAFS) {
+            ChoiceRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), riwaya == null) {
                 store.updateSettings { it.copy(mushafRiwaya = RiwayatData.HAFS) }
                 onOpenMushaf()
             }
             RiwayatData.RIWAYAT.forEach { r ->
                 HorizontalDivider(color = Palette.Line, modifier = Modifier.padding(horizontal = 16.dp))
                 val state by r.pack.state.collectAsStateWithLifecycle()
-                val note = when (val s = state) {
+                val note = if (r.onHold) stringResource(R.string.riwaya_under_review) else when (val s = state) {
                     SinglePack.State.Ready -> stringResource(R.string.riwaya_ready)
                     is SinglePack.State.Downloading -> stringResource(R.string.dl_state_running, num((s.fraction * 100).toInt().coerceIn(0, 100)))
                     else -> stringResource(R.string.riwaya_download_size, num(r.pack.downloadMb))
                 }
-                ChoiceRow(if (arabic) r.nameAr else r.nameEn, note, current == r.id) {
+                ChoiceRow(if (arabic) r.nameAr else r.nameEn, note, current == r.id && !r.onHold, enabled = !r.onHold) {
                     r.pack.ensure(context)
                     store.updateSettings { it.copy(mushafRiwaya = r.id) }
                     onOpenMushaf()
@@ -221,16 +221,16 @@ internal fun SectionTitle(title: String, sub: String? = null) {
 }
 
 @Composable
-private fun ChoiceRow(title: String, note: String, on: Boolean, onClick: () -> Unit) {
+private fun ChoiceRow(title: String, note: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (on) Palette.GreenText else Palette.Ink, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
-            Text(note, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (on) Palette.GreenText else if (enabled) Palette.Ink else Palette.Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = if (enabled) Palette.Muted else Palette.GoldText)
         }
-        if (on) Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.GreenText) else Icon(ItqanIcons.ChevronEnd, contentDescription = null, tint = Palette.Muted)
+        if (on) Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.GreenText) else if (enabled) Icon(ItqanIcons.ChevronEnd, contentDescription = null, tint = Palette.Muted)
     }
 }
 
