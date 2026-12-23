@@ -65,22 +65,27 @@ PY
 }
 net() { adb shell cmd connectivity airplane-mode $1 >/dev/null 2>&1; sleep 6; }
 # al-Susi and al-Duri: version 4 on the phone, version 5 in the app. With no network a plain word and a way to try again; with one it comes by itself.
-for k in susi:417:978760:50d35744b0accd9f1cc4ffcb3dd9422479048455e753c7c74bb268f9e63cf9c2:السوسي duri:495:855837:5f6f5261cf507139d2b00f76c27b25d0ecbbb40a01208ec65d47c0b7cf993861:الدوري; do
-  IFS=: read -r id page _ sha name <<< "$k"
-  choose $id $page; net enable; launch; open mushaf; sleep 15; dump; shot $id-offline; note "$id with no network: $(texts 30)"
-  adb shell pidof $PKG >/dev/null || note "WRONG: $id closed the app with no network"
-  net disable; sleep 8; adb shell am force-stop $PKG; launch; open mushaf
-  for i in $(seq 1 20); do sleep 3; got=$(adb shell "run-as $PKG sha256sum files/riwayat/$id/riwayat-$id-v5.db 2>/dev/null" | cut -d' ' -f1); [ "$got" = $sha ] && break; done
-  sleep 4; dump; shot $id-online
-  [ "$got" = $sha ] && note "$id: version 5 came by itself" || note "WRONG: $id version 5 did not come ($got)"
-  grep -q "$name" /tmp/ui.xml && grep -q "دليل الألوان" /tmp/ui.xml || note "WRONG: $id does not show: $(texts 30)"
-done
+SUSI=50d35744b0accd9f1cc4ffcb3dd9422479048455e753c7c74bb268f9e63cf9c2; DURI=5f6f5261cf507139d2b00f76c27b25d0ecbbb40a01208ec65d47c0b7cf993861
+sha() { adb shell "run-as $PKG sha256sum files/riwayat/$1/riwayat-$1-v5.db 2>/dev/null" | cut -d' ' -f1; }
+have() { adb shell "run-as $PKG ls files/riwayat/$1" | tr -d '\r' | tr '\n' ' '; }
+if [ "$(sha susi)" = $SUSI ] && [ "$(sha duri)" = $DURI ]; then note "both new packs came at the first start, on Home: $(have susi)$(have duri)"; else note "WRONG: after the first starts: $(have susi)$(have duri)"; fi
+# Again, as a phone that had no network at its first starts after the update.
+adb shell am force-stop $PKG; net enable
+for k in susi duri; do adb push /tmp/$k.db /data/local/tmp/q.db >/dev/null; adb shell "run-as $PKG sh -c 'rm -f files/riwayat/$k/*; cp /data/local/tmp/q.db files/riwayat/$k/riwayat-$k-v4.db'"; done
+for k in susi:417 duri:495; do id=${k%:*}; choose $id ${k#*:}; launch; open mushaf; sleep 12; dump; shot $id-offline; note "$id with no network: $(texts 30)"; adb shell pidof $PKG >/dev/null || note "WRONG: closed with no network"; note "$id on the phone: $(have $id)"; done
+adb shell am force-stop $PKG; net disable; sleep 10; launch
+for i in $(seq 1 20); do [ "$(sha susi)" = $SUSI ] && [ "$(sha duri)" = $DURI ] && break; sleep 3; done
+if [ "$(sha susi)" = $SUSI ] && [ "$(sha duri)" = $DURI ]; then note "back online: both came by themselves on Home, the old ones went: $(have susi)$(have duri)"; else note "WRONG: back online: $(have susi)$(have duri)"; fi
+have susi | grep -q v4 && note "WRONG: the old al-Susi stayed"
+for k in susi:417:السوسي duri:495:الدوري; do IFS=: read -r id page name <<< "$k"; choose $id $page; net enable; launch; open mushaf; sleep 4; dump; shot $id-online
+  grep -q "$name" /tmp/ui.xml && grep -q "دليل الألوان" /tmp/ui.xml && note "$id opens on page $page with no network" || note "WRONG: $id does not show: $(texts 30)"; done
+net disable
 # The page's text before, behind and after the listening settings (a page of plain lines, and page 2).
 ink() { python3 - $D/$1.png $2 $3 <<'PY'
 import sys
 from PIL import Image
 i = Image.open(sys.argv[1]).convert('L'); w, h = i.size; b = i.crop((int(w * .08), int(h * float(sys.argv[2])), int(w * .92), int(h * float(sys.argv[3]))))
-x = sorted(b.getdata()); mid = x[len(x) // 2]; print(round(100 * sum(v < mid * .6 for v in x) / len(x), 2))
+x = sorted(b.getdata()); mid = x[len(x) // 2]; print(round(100 * sum(abs(v - mid) > 40 for v in x) / len(x), 2))
 PY
 }
 python3 -c "import PIL" 2>/dev/null || python3 -m pip install -q pillow
