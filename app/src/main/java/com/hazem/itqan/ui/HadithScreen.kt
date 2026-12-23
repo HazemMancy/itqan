@@ -123,8 +123,12 @@ fun HadithScreen(onSettings: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(0) }
     var narratorQuery by rememberSaveable { mutableStateOf("") }
+    // Each page on the stack keeps its own state (its scroll above all) under its own key, so a hadith or narrator opened
+    // from a link starts at its top instead of where the page before it was scrolled, and going back finds that page as
+    // it was left (1.12.2).
+    val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val push: (String) -> Unit = { stack = stack + it }
-    val pop: () -> Unit = { stack = stack.dropLast(1) }
+    val pop: () -> Unit = { pages.removeState("${stack.size}:${stack.last()}"); stack = stack.dropLast(1) }
     BackHandler(enabled = stack.size > 1) { pop() }
     val asked by HadithOpen.search.collectAsState()
     LaunchedEffect(asked) {
@@ -150,6 +154,7 @@ fun HadithScreen(onSettings: () -> Unit) {
     val parts = page.split(':')
     val nav = remember { HadithNav(details = { push("hadith:$it") }, narrator = { push("narrator:$it") }, isnad = { push("isnad:$it") }, kamal = { push("kamal:$it") }) }
     androidx.compose.runtime.CompositionLocalProvider(LocalHadithNav provides nav) {
+    pages.SaveableStateProvider("${stack.size}:$page") {
     when (parts[0]) {
         "hadith" -> HadithDetailPage(
             parts[1].toInt(), onBack = pop,
@@ -183,6 +188,7 @@ fun HadithScreen(onSettings: () -> Unit) {
             onNarrators = { push("narrators") },
             onSettings = onSettings,
         )
+    }
     }
     }
 }
