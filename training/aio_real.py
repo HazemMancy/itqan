@@ -7,8 +7,8 @@ For training, only sets whose licence allows it and whose readings can be checke
 For the test only:
   bench      obadx/qdat_bench             Apache-2.0 one clip of nearly every qdat reader, sounds written by experts. That
                                           is why obadx/qdat is not trained on: its readers are the same people.
-  errors     quran-recitation-errors      MIT        Hafs rows only. Its card doesn't say where the audio comes from, so it
-                                          is neither trained on nor copied to our repository.
+Tried and left out: sobolev210/quran-recitation-errors (MIT). Its pieces often hold another ayah's words than the row says
+(a quarter of its unmarked words read as something else), and only 54 Hafs words carry a mark.
 
 The target of a training clip is what the teacher (w2v-bert) hears, and the clip is kept only where that agrees with the
 label: a clip of a known ayah must match its text, and a clip with a marked mistake must differ from the text at the
@@ -36,28 +36,59 @@ import teacher_w2vbert as W  # noqa: E402
 
 TAG, OPEN = "real-work-v1", {"cc-by-4.0", "mit", "apache-2.0", "cc0-1.0"}
 SETS = dict(greentech="greentechapps/user_recited_verses_full", events="nurlingo/quran-recitation-events",
-            ikhlas="MuazAhmad7/Surah_Ikhlas-Labeled_Dataset", bench="obadx/qdat_bench", errors="sobolev210/quran-recitation-errors")
-IKHLAS_MAX, LONGEST = 300, 24.0
+            ikhlas="MuazAhmad7/Surah_Ikhlas-Labeled_Dataset", bench="obadx/qdat_bench")
+IKHLAS_MAX, LONGEST, EVENTS_OFF = 300, 24.0, .15
 BARE = re.compile("[^ء-ي]")
 
 
 # ---------------------------------------------------------------------------------------------------------- the files
-def rows(name, config=None, split=None):
-    """(rows of the set, revision) after checking the licence on its card. Audio stays as bytes."""
-    from datasets import Audio, load_dataset
-    from huggingface_hub import HfApi
-    info = HfApi().dataset_info(SETS[name])
-    card = info.card_data
-    lic = (card.get("license") if card else None) or ""
-    lic = lic if isinstance(lic, list) else [lic]
-    if not lic or any(x not in OPEN for x in lic):
-        raise ValueError("licence is %r, not one we may use" % (lic,))
-    ds = load_dataset(SETS[name], *([config] if config else []), split=split or "train", revision=info.sha)
-    for c, f in ds.features.items():
-        if isinstance(f, Audio):
-            ds = ds.cast_column(c, Audio(decode=False))
-    D.log(name, info.sha[:10], lic, len(ds), "rows", {k: str(v)[:40] for k, v in ds.features.items()})
-    return ds, info.sha, lic[0]
+FILES = dict(greentech="data/*.parquet", bench="data/*.parquet", ikhlas="metadata.csv")
+_CARD = {}
+
+
+def card(name):
+    """(revision, licence) after checking the licence on the set's card."""
+    if name not in _CARD:
+        from huggingface_hub import HfApi
+        info = HfApi().dataset_info(SETS[name])
+        lic = (info.card_data.get("license") if info.card_data else None) or ""
+        lic = lic if isinstance(lic, list) else [lic]
+        if any(x not in OPEN for x in lic):
+            raise ValueError("%s: licence is %r, not one we may use" % (name, lic))
+        _CARD[name] = (info.sha, lic[0])
+    return _CARD[name]
+
+
+def files(name, pattern):
+    """The set's files of this pattern, at the revision whose card was read."""
+    import glob
+    from huggingface_hub import snapshot_download
+    for k in range(4):
+        try:
+            d = snapshot_download(SETS[name], repo_type="dataset", revision=card(name)[0], allow_patterns=pattern, max_workers=8)
+            return sorted(glob.glob(os.path.join(d, pattern), recursive=True)), d
+        except Exception as e:  # noqa: BLE001 - e.g. too many requests: waits and goes on where it stopped
+            if k == 3:
+                raise
+            D.log("waiting:", repr(e)[:200])
+            time.sleep(60 * (k + 1))
+
+
+def rows(name, pattern=None):
+    """The rows of a set, one by one: parquet files, or a table beside sound files."""
+    if name == "ikhlas":
+        import csv
+        paths, d = files(name, FILES[name])
+        text = open(paths[0], encoding="utf-8-sig")
+        table = list(csv.DictReader(text))
+        files(name, "**/*.wav")
+        for r in table:
+            yield dict(r, audio=dict(path=os.path.join(d, r["file_name"])))
+        return
+    import pyarrow.parquet as pq
+    for p in files(name, pattern or FILES[name])[0]:
+        for batch in pq.ParquetFile(p).iter_batches(batch_size=16):
+            yield from batch.to_pylist()
 
 
 def sound(a):
@@ -78,6 +109,13 @@ def bare(s):
     return BARE.sub("", s).replace("ا", "").replace("ء", "")
 
 
+def bones(s):
+    """The letters that both a plain transcript and a reading show: no alif, waw, yaa or hamza, no lam (it joins the sun
+    letters), nothing doubled."""
+    s = re.sub("[ںۨ]", "ن", s).replace("۾", "ن")
+    return re.sub(r"(.)\1+", r"\1", re.sub("[ويئؤل]", "", bare(s)))
+
+
 def judge(lp, words, chars):
     """For each word: "wrong" (a letter or haraka was heard differently), "ok" or "?", by the known text."""
     out, _ = K.score(lp.astype(np.float64), words, chars)
@@ -86,10 +124,30 @@ def judge(lp, words, chars):
         if v < 0:                                           # a letter: [the written one, another], missing
             bad, ok = max(q[1], no) >= .8, q[0] >= .6
         else:
-            bad, ok = max(q[k] for k in range(3) if k != v) >= .8, q[v] + max(0, -no) >= .6
+            # a vowel left out counts too, except at a permitted stop (there [no] is negative)
+            bad, ok = max(no, *(q[k] for k in range(3) if k != v)) >= .8, q[v] + max(0, -no) >= .6
         b, o = by.get(w, (False, True))
         by[w] = (b or bad, o and ok)
     return ["wrong" if by.get(w, (0, 1))[0] else "ok" if by.get(w, (0, 1))[1] else "?" for w in range(len(words))]
+
+
+def ikhlas_marks(r):
+    """What the teacher of the Ikhlas set marked: (words with a letter or haraka mistake, words with the qalqalah missing)."""
+    place = [bare(w) for w in str(r["error_location"] or "").replace("،", ",").split(",")]
+    why = [w for w in str(r["error_explanation"] or "").split(",")]
+    said, echo = set(), set()
+    for k, w in enumerate(why):
+        w0 = place[k] if len(why) == len(place) else None
+        for piece in w.split(" وخطأ"):
+            for x in ([w0] if w0 else place):
+                if x:
+                    (echo if "قلقلة" in piece else said).add(x)
+    return said, echo
+
+
+def echoed(ids, vocab):
+    """Whether the reading ends with a qalqalah."""
+    return any(vocab[i] == "ڇ" for i in ids[-2:])
 
 
 def split_long(x, lp, blank, longest=LONGEST):
@@ -136,9 +194,11 @@ class Maker:
         self.count[name][what] += 1
 
     def greentech(self, limit=9000):
-        ds, rev, lic = rows("greentech")
+        rev, lic = card("greentech")
         self.src.append((SETS["greentech"], rev, lic, "clips whose reading matches the ayah"))
-        for r in ds.select(range(min(limit, len(ds)))):
+        for n, r in enumerate(rows("greentech")):
+            if n >= limit:
+                break
             words = self.q.get((int(r["sura"]), int(r["ayah"])))
             x = sound(r["audio"])
             if not words or not 1.5 * D.SR < len(x) < 28 * D.SR:
@@ -153,32 +213,30 @@ class Maker:
             self.train.append(entry(x, lp, "greentech", "%s:%s" % (r["sura"], r["ayah"])))
 
     def events(self):
-        cases = {}
-        for split in ("train", "test"):
-            ds, rev, lic = rows("events", split=split)
-            cases.update({r["case_id"]: r for r in ds})
+        cases, (rev, lic) = {}, card("events")
+        for p in files("events", "data/t*.jsonl")[0]:
+            cases.update({r["case_id"]: r for r in (json.loads(x) for x in open(p, encoding="utf-8"))})
         self.src.append((SETS["events"], rev, lic, "reciter R1, cut in the pauses"))
-        for split in ("train", "test"):
-            for r in rows("events", "audio", split)[0]:
-                if r["reciter"] != "R1":
+        for r in rows("events", "audio/*.parquet"):
+            if r["reciter"] != "R1":
+                continue
+            c, x = cases.get(r["case_id"]), sound(r["audio"])
+            said = bones(c["transcript"])
+            for piece, plp in [p for y in range(0, len(x), 40 * D.SR) for p in
+                               split_long(x[y: y + 40 * D.SR], self.hear(x[y: y + 40 * D.SR]), self.blank)]:
+                heard = bones("".join(self.vocab[i] for i in D.greedy(plp.argmax(-1).tolist(), self.blank)))
+                if len(heard) < 6 or inside(heard, said) > EVENTS_OFF * len(heard):
+                    self.note("events", "reading and transcript differ")
                     continue
-                c, x = cases.get(r["case_id"]), sound(r["audio"])
-                units = c["units"] if isinstance(c["units"], list) else json.loads(c["units"])
-                said = bare("".join(str(u.get("transcript") or "") for u in units))
-                for piece, plp in [p for y in range(0, len(x), 28 * D.SR * 4) for p in
-                                   split_long(x[y: y + 28 * D.SR * 4], self.hear(x[y: y + 28 * D.SR * 4]), self.blank)]:
-                    heard = bare("".join(self.vocab[i] for i in D.greedy(plp.argmax(-1).tolist(), self.blank)))
-                    heard = re.sub(r"(.)\1+", r"\1", heard)
-                    if len(heard) < 6 or inside(heard, re.sub(r"(.)\1+", r"\1", said)) > .12 * len(heard):
-                        self.note("events", "reading and transcript differ")
-                        continue
-                    self.note("events", "kept")
-                    self.train.append(entry(piece, plp, "events-R1", r["case_id"]))
+                self.note("events", "kept")
+                self.train.append(entry(piece, plp, "events-R1", r["case_id"]))
 
     def ikhlas(self):
-        ds, rev, lic = rows("ikhlas")
+        rev, lic = card("ikhlas")
         self.src.append((SETS["ikhlas"], rev, lic, "at most %d clips; every fifth person kept for the test" % IKHLAS_MAX))
-        for r in ds.shuffle(seed=5):
+        table = list(rows("ikhlas"))
+        for k in np.random.default_rng(5).permutation(len(table)):
+            r = table[k]
             who = person(r["audio"].get("path"))
             if who is None or who % 5 == 0 or self.count.get("ikhlas", {}).get("kept", 0) >= IKHLAS_MAX:
                 self.note("ikhlas", "test person, no person or over the cap")
@@ -190,9 +248,8 @@ class Maker:
             lp = self.hear(x)
             j = judge(lp.numpy(), words, self.chars)
             wrong = {bare(w) for w, s in zip(words, j) if s == "wrong"}
-            place = {bare(w) for w in str(r["error_location"] or "").split()}
-            right = r["label_name"] == "correct"
-            if (right and wrong) or (not right and not (wrong and wrong <= place)):
+            said, echo = ikhlas_marks(r)
+            if wrong != said or echoed(D.greedy(lp.argmax(-1).tolist(), self.blank), self.vocab) == (bare(words[-1]) in echo):
                 self.note("ikhlas", "reading and label differ")
                 continue
             self.note("ikhlas", "kept")
@@ -221,25 +278,17 @@ def tests():
     q, out = K.text(), []
 
     def bench():
-        for r in rows("bench")[0]:
-            yield "bench", sound(r["audio"]), dict(seq=r["phonetic_transcript"])
+        for r in rows("bench"):
+            yield "bench", sound(r["audio"]), dict(seq=r["phonetic_transcript"], echo=int(r["qalqalah"]), madd=dict(separate=int(r["separate_madd"]), stop=int(r["madd_aared_len"])))
 
     def ikhlas():
-        for r in rows("ikhlas")[0]:
+        for r in rows("ikhlas"):
             who = person(r["audio"].get("path"))
             if who is not None and who % 5 == 0:
-                yield "ikhlas", sound(r["audio"]), dict(words=q[112, int(r["verse_number"])], place=[
-                    bare(w) for w in str(r["error_location"] or "").split()], right=r["label_name"] == "correct", kind=str(r["error_type"]))
+                said, echo = ikhlas_marks(r)
+                yield "ikhlas", sound(r["audio"]), dict(words=q[112, int(r["verse_number"])], said=said, echo=echo)
 
-    def errors():
-        for r in rows("errors")[0]:
-            if r["riwayah"] != "Hafs" or str(r["reviewer_id"]) == "not reviewed":
-                continue
-            words, e = q.get((int(r["surah"]), int(r["ayah"]))), r["errors"]
-            e = json.loads(e) if isinstance(e, str) else e
-            if words:
-                yield "errors", sound(r["audio"]), dict(words=words, marked={bare(w): v for w, v in (e or {}).items() if v})
-    for f in (bench, ikhlas, errors):
+    for f in (bench, ikhlas):
         try:
             n = len(out)
             out += [r for r in f() if .5 * D.SR < len(r[1]) < 28 * D.SR]
@@ -249,11 +298,27 @@ def tests():
     return out
 
 
+def paces(lp, vocab, blank):
+    """How long the reader held the two long sounds of the qdat ayah (lanaa innaka, al-ghuyoob), measured by the times at
+    which the letters around them are heard, in paces of that reader (a letter with a short vowel is one pace)."""
+    from aio_exp2 import timed
+    q = timed(torch.as_tensor(lp), blank)
+    v = [vocab[i] for i, _, _ in q]
+    short = [q[j + 1][1] - q[j - 1][1] for j in range(1, len(q) - 1) if v[j] in "\u064e\u064f\u0650" and "ء" <= v[j + 1] <= "ي"]
+    out = {}
+    for name, around in dict(separate=["ن", "\u064e", "ا", "ء"], stop=["ي", "\u064f", "ۥ", "ب"]).items():
+        j = next((j for j in range(len(v) - 3) if v[j: j + 4] == around), None)
+        if j is not None and short:
+            out[name] = (q[j + 3][1] - q[j + 1][2]) / max(1.0, float(np.median(short)))
+    return out
+
+
 def marks(logp, data, vocab, blank):
     """The marks on real people of a model given as logp(audio) -> [frames, symbols]."""
     from aio_exp1 import letters
     from collections import Counter
     c, chars = Counter(), [""] + list(vocab[1:])
+    held = dict(separate=([], []), stop=([], []))
     ix = {s: i for i, s in enumerate(vocab)}
     for kind, x, k in data:
         lp = logp(x)
@@ -262,21 +327,27 @@ def marks(logp, data, vocab, blank):
             got = D.greedy(lp.argmax(-1).tolist(), blank)
             c["bench sounds"] += len(want)
             c["bench sounds wrong"] += D.edits(got, want)
+            for name, t in paces(lp, vocab, blank).items():
+                if k["madd"][name] <= 2 or k["madd"][name] >= 4:
+                    held[name][k["madd"][name] >= 4].append(t)
             c["bench letters"] += len(letters(want))
             c["bench letters wrong"] += D.edits(letters(got), letters(want))
+            c["bench qalqalah %s" % ("said" if k["echo"] else "missing")] += 1
+            c["bench qalqalah %s, seen" % ("said" if k["echo"] else "missing")] += echoed(got, vocab) == bool(k["echo"])
             continue
         j = judge(np.asarray(lp, np.float64), k["words"], chars)
+        e = bare(k["words"][-1]) in k["echo"]
+        c["ikhlas qalqalah %s" % ("missing" if e else "said")] += 1
+        c["ikhlas qalqalah %s, seen" % ("missing" if e else "said")] += echoed(D.greedy(lp.argmax(-1).tolist(), blank), vocab) != e
         for w, s in zip(k["words"], j):
-            if kind == "ikhlas":
-                t = "right" if k["right"] else k["kind"] if bare(w) in k["place"] else None
-                labels = [t] if t else []
-            else:
-                m = k["marked"].get(bare(w))
-                labels = [str(y) for y in (m if isinstance(m, (list, tuple)) else [m])] if m else ["right"]
-            for t in labels:
-                c["%s: %s words" % (kind, t)] += 1
-                c["%s: %s words flagged" % (kind, t)] += s == "wrong"
-                c["%s: %s words confirmed" % (kind, t)] += s == "ok"
+            t = "letter or haraka mistake" if bare(w) in k["said"] else "right"
+            c["%s: %s words" % (kind, t)] += 1
+            c["%s: %s words flagged" % (kind, t)] += s == "wrong"
+            c["%s: %s words confirmed" % (kind, t)] += s == "ok"
+    # A short and a long madd of two readers: how often the long one is measured longer (%).
+    for name, (a, b) in held.items():
+        if a and b:
+            c["bench %s madd, long over short" % name] = round(100 * float(np.mean([(y > x) + .5 * (y == x) for x in a for y in b])), 1)
     return dict(c)
 
 

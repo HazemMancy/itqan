@@ -371,6 +371,21 @@ def score(b):
             - 5 * (b["clean/full letters"] + b["phone/full letters"]))
 
 
+def people_verdict(a, b):
+    """Real people: the marks before run 1 (a) against the best weights (b)."""
+    if not a or not b:
+        return ["FAIL  real people: not marked"]
+    share = lambda c, x, y: 100.0 * c.get(x, 0) / max(1, c.get(y, 0))
+    q = []
+    for t, x, y, up in (("letter and haraka mistakes caught", "ikhlas: letter or haraka mistake words flagged", "ikhlas: letter or haraka mistake words", True),
+                        ("right words flagged", "ikhlas: right words flagged", "ikhlas: right words", False),
+                        ("missing qalqalah seen", "bench qalqalah missing, seen", "bench qalqalah missing", True),
+                        ("letters read differently from the experts", "bench letters wrong", "bench letters", False)):
+        v, w = share(a, x, y), share(b, x, y)
+        q.append("%s  real people: %s %.1f%% (before %.1f%%)" % ("PASS" if (w >= v if up else w <= v) else "FAIL", t, w, v))
+    return q
+
+
 def verdict(a, b):
     r, q = rows(b), []
     for s, t in (("", "with madd lengths"), (" letters", "letters and harakat")):
@@ -522,7 +537,7 @@ def main():
     seen["best"] = people(model)
     lines = [VERSION + ", %d steps, best at step %d" % (step, best[1]), "before run 1 " + json.dumps(before), "start of run 2 " + json.dumps(begin),
              "best " + json.dumps(best[2]), "last " + json.dumps(now),
-             "real people " + json.dumps(seen, ensure_ascii=False)] + verdict(before, best[2])
+             "real people " + json.dumps(seen, ensure_ascii=False)] + verdict(before, best[2]) + people_verdict(seen["before run 1"], seen["best"])
     rep = os.path.join(w, "aio-run2-report.txt")
     open(rep, "w").write("\n".join(lines) + "\n")
     print("\n" + "\n".join(lines) + "\n", flush=True)
