@@ -82,6 +82,28 @@ a chapter together; the commentaries on the Sunan pass over narrations they have
     22,914 hadiths open their own book's commentary. 16,902 open another book's, which the page names: 16,141 the same hadith,
     761 the same words from another Companion.
 
+12. All of it once more, looking for what step 11 lets through (the numbers in step 11 are from before this step).
+    - `second.py`: plain words in their order, the Companion, and the hadiths standing beside it, with none of step 11's weights.
+      About 3,400 links on which the two checks differ were read: 13 passages were not the hadith's.
+    - All 803 texts that only say "the like of it" were read against the hadith they point back to: 21 stood on the one before (`FIX`, `LIKE`).
+    - The label "the same words from another Companion" was read wherever the Companions could not be shown to agree: the passages
+      were right, 123 labels said "another" of the same man and 9 the reverse (`ISSAME`, `ISTEXT`).
+    - The hadiths still without a commentary: the nearest 1,100 read beside the closest hadith that has one (`GROUP4`).
+    - `owncheck.py`: does the passage speak of the words the reader has in front of him, or of another part of a longer version, or only of
+      who else has the hadith? 967 did not; `review3.json` holds what stands there now. 435 hadiths of the Musnad keep al-Fath al-Rabbani's
+      own note though it only names sources, and are counted apart. 94 long texts with a word or two explained got a second, fuller passage.
+    - 300 links to a commentary written elsewhere, drawn at random at the end and read: no wrong hadith, one passage on another part of the text.
+
+    | | |
+    |---|---|
+    | Hadiths that had no commentary before 1.12.1 | 45,787 |
+    | Now with one | 40,146 |
+    | of them, their own book's | 22,310 |
+    | of them, another book's, the same hadith | 16,956 |
+    | of them, the same words from another Companion | 880 |
+    | (of the 40,146, only sources named) | 435 |
+    | Nothing confirmed | 5,641 |
+
 `reviewed_*.txt` and `muslim_ch.py` hold what was read and settled by eye, `sample.py` and `sample2.py` print random links with
 the hadith and the commentary side by side for reading, and `compcheck.py` and `compmus.py` compare the Companions afresh.
 A hadith with nothing confirmed is in the index as "none", and the app says so.

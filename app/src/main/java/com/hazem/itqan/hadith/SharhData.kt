@@ -108,16 +108,16 @@ object SharhData {
         13_131_776L, "2c1daf5fe118f4ac97eb9e17e8540e09cbb10cd191673fe9be370a0e066a676e", 3, 14, v = 6)
     private val MINHAJ = pack("minhaj", 1_553_907L, "d660668df31295d3752d68d196d575f083b31322ac0b7ba163e0225e92c73942",
         6_742_016L, "97b65138e7ab4157f441c44feca842dce82c4a6460962fbbd97b26ddfead4e41", 2, 7, v = 6)
-    private val SUNAN = pack("sunan", 1_850_311L, "012e2c44dc5c95a5290a1cfca8138ba9d574b706e2cf9e9e69466e61bca7f2b8",
-        8_200_192L, "71bbab0188d5a7cd8b4ccc0f6cf6538e487650b8ef2217653106fc4e5700f174", 2, 9, v = 6)
+    private val SUNAN = pack("sunan", 1_850_675L, "c9231a15f6c72e9166dc351c0108448e5d00a5ac842fe1d8202f694ea6b92d7a",
+        8_200_192L, "b476fd7dbd2f5c64112804aa61bfe44f104bfd69e17118d32f9b326258959bcd", 2, 9, v = 6)
     private val ZURQANI = pack("zurqani", 543_907L, "6d9186a00000455d97801d803405570cfff111cd468f78858760de95f80af052",
         2_297_856L, "b89a2afa50f9602a70206d41d5778fb62badedd2bbc6a1df6b0fc4783d3c3eba", 1, 3, v = 6)
-    private val MIRQAT = pack("mirqat", 2_317_451L, "b1631c963c55b1636f1dd7b64ae755f2129c4fc577ae4349460c2067ad38ee20",
-        9_773_056L, "51e8268d290b740060ddceaea63d2c619920b91b3599973b0b0e1bf04e60b5a4", 2, 10, v = 6)
-    private val FAYD = pack("fayd", 803_925L, "2de0cda715075f2b60b706da2d78839111b1226ce546f559971c60ae6c85fb1c",
-        3_330_048L, "d505503e2ad6ce4c03bc54d1bb33462c9ff3196f8993bd1f9122613adf4d1b73", 1, 4, v = 6)
-    private val NAYL = pack("nayl", 1_027_230L, "0ecdcb4b46f15c429fba3a2c6fa516131ca29a8ac646809296cda0d7b148bd0f",
-        4_452_352L, "23277ccf36f53fb13fa13596b0921f92cc28663009a3f893b79264af0f79b5c5", 1, 5, v = 6)
+    private val MIRQAT = pack("mirqat", 2_345_488L, "382b3a89fe52a87f5d201e71186c22649a295d1b3b7b83b0e48ab61e27de5d9f",
+        9_887_744L, "7666d38a991a1e43f29e5de5fc4bc0bc1d9fab3e3459ff49ebc33e1772a19a48", 2, 10, v = 6)
+    private val FAYD = pack("fayd", 827_657L, "2806479dfb46991e3155daa588b3274df56380fad7b8cae471f112f9ea5b4228",
+        3_411_968L, "98a5cb7f023815c64b8e807f780f059c91a4c5ff99e2548a865cde1f2a448107", 1, 4, v = 6)
+    private val NAYL = pack("nayl", 1_048_028L, "ecbfb3e1627920eeb038533bfa63d08018736cfc6254dc2df1b71a4a6ae5d7df",
+        4_546_560L, "cc7d6408bf753bf321ac8ed6f70da8893f38341238862af50193dc2f37daea58", 1, 5, v = 6)
     private val RABBANI = pack("rabbani", 2_492_544L, "b1548de81b986855e69b0031b9880ba4852866667735515afe02f4c43bd5e773",
         10_854_400L, "fcede9157880ac604d226b1c6c1b938f91bf66da08df002c6dcad3ebd8c7b16a", 2, 11, v = 6)
 

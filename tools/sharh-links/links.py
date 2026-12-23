@@ -94,7 +94,7 @@ def rows():
     return T
 def text_check(T):
     "What the check from the commentary's side changed (sigfinal.py, read by eye): wrong rows out, chapters put right, the passage that quotes the text put in"
-    import json; from textadd import BADROW,BABOUT,BABIN,FIX
+    import json; from textadd import BADROW,BABOUT,BABIN,FIX,LIKE,ISSAME,GROUP4,ISTEXT,ISTEXT2
     J=json.load(open(W+'scripts/textlinks.json')); A={int(h):tuple(v) for h,v in J['add'].items()}; R={int(h):tuple(v) for h,v in J['rep'].items()}
     for h,s_,e in BADROW: assert any(x[1:3]==(s_,e) for x in T[h]),(h,s_,e); T[h]=[x for x in T[h] if x[1:3]!=(s_,e)]
     for h,k in BABOUT.items(): T[h]=[x for x in T[h] if x[:3]!=('bab','nawawi6',k)]
@@ -106,6 +106,25 @@ def text_check(T):
         own=[x for x in T[h] if x[0] in('own','part','bab') and x[1:3]!=v[1:3]]
         first=[x for x in own if x[0]=='bab' or size(x[1],x[2])>=300]; T[h]=first+[v]+[x for x in own if x not in first]
     T.update({h:list(v) for h,v in FIX.items()})
+    T.pop(None,None)
+    for h,(k,z) in GROUP4.items():
+        if T.get(h): print('GROUP4: already linked',h); continue
+        if z>=900000: b=best(z) if z>=914680 else ('mirqat' if z<906154 else 'fayd',z); assert b,(h,z); T[h]=[(k,b[0],b[1],0)]; continue
+        r=[x for x in T.get(z,()) if x[0]!='ref']
+        if not r: b=best(z); assert b,(h,z); r=[('own',b[0],b[1],0)]
+        T[h]=[(('text' if k=='text' or x[0]=='text' else 'same'),x[1],x[2],z if x[0] in('own','bab','part') else x[3]) for x in(r[:1] if k=='text' else r)]
+    for h,y in LIKE.items(): assert T[y],(h,y); T[h]=[('ref',s_,e,y) for k,s_,e,v in T[y]]
+    for h in ISSAME: T[h]=[('same',)+tuple(x[1:]) if x[0]=='text' else x for x in T[h]]
+    for h in ISTEXT: T[h]=[('text',)+tuple(x[1:]) if x[0]=='same' else x for x in T[h]]
+    T.update({h:[('text',)+tuple(x[1:]) if (h,x[1]) in ISTEXT2 and x[0]=='same' else x for x in T[h]] for h,_ in ISTEXT2})
+    # does the passage speak of this very wording? (own words check, read by eye): a better passage, or none; and a passage that only names who else has the hadith is no commentary on a hadith other than its own
+    J=json.load(open(W+'scripts/review3.json')); bare=set(J['bare'])
+    for h in J['drop']: T[h]=[]
+    for h,s_ in J['rows']: T[h]=[x for x in T[h] if x[1]!=s_]
+    for h,v in J['repl'].items(): h=int(h); T[h]=[tuple(v)]+[x for x in T.get(h,[]) if x[0] in('own','part') and x[1:3]!=tuple(v[1:3])]
+    for h in T: T[h]=[x for x in T[h] if x[0] in('own','part') or x[1]!='rabbani' or x[2] not in bare]
+    for h,v in J.get('more',{}).items():   # the passage only glosses a word or two of a long text: another one that explains more of it, beside it
+        h=int(h); v=tuple(v); r=T[h]; nas=out[h]['b']=='nasai' and r and r[0][1] in('sindinasai-v4','suyuti'); T[h]=r[:1]+[v]+r[1:] if nas else [v]+r
 def own_ahmad(T):
     "Musnad Ahmad's own commentary, al-Fath al-Rabbani: first where it explains the text, second where it only names who else has the hadith"
     X2,H2=pk('rab'); SIB=pk('rabsib') if os.path.exists(W+'rabsib.pkl') else {}
