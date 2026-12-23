@@ -46,12 +46,13 @@ look() { # name, hadith id, words that must be on the page, then tabs to tap for
   adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open "hadith:$id" >/dev/null; sleep 4
   # the page before may have left the list scrolled down
   for _ in 1 2 3; do adb shell input swipe 540 800 540 1900 150; done; sleep 1
-  dump; shot "$name"
-  if grep -q "$want" /tmp/ui.xml; then note "$name ($id): $want"; else
+  # a long hadith pushes the sharh below the first screen, so the second one counts too
+  dump; cp /tmp/ui.xml /tmp/ui1.xml; shot "$name"
+  adb shell input swipe 540 1900 540 900 400; sleep 1; dump; shot "$name-2"
+  if grep -q "$want" /tmp/ui1.xml /tmp/ui.xml; then note "$name ($id): $want"; else
     note "WRONG: $name ($id): '$want' is not on the page"; bad=1
-    grep -o 'text="[^"]\{3,160\}' /tmp/ui.xml | head -n 14 | while IFS= read -r l; do note "    $l"; done
+    grep -ho 'text="[^"]\{3,160\}' /tmp/ui1.xml /tmp/ui.xml | head -n 24 | while IFS= read -r l; do note "    $l"; done
   fi
-  adb shell input swipe 540 1900 540 900 400; sleep 1; shot "$name-2"
   local n=3 t
   for t in "$@"; do
     adb shell input swipe 540 900 540 1900 400; sleep 1
