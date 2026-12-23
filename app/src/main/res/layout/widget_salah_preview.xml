@@ -43,16 +43,6 @@
                         android:textSize="12sp"
                         android:fontFamily="sans-serif-medium"
                         android:text="@string/salah_next" />
-                    <TextClock
-                        android:id="@+id/widget_clock"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:format12Hour="h:mm"
-                        android:format24Hour="HH:mm"
-                        android:maxLines="1"
-                        android:textColor="@color/wg_text"
-                        android:textSize="20sp"
-                        android:fontFamily="sans-serif-medium" />
                 </LinearLayout>
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -81,20 +71,37 @@
                         android:layout_marginStart="8dp" />
                 </LinearLayout>
             </LinearLayout>
-            <TextView
-                android:id="@+id/widget_countdown"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/widget_pill"
-                android:fontFamily="sans-serif-medium"
-                android:layoutDirection="ltr"
-                android:paddingStart="14dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="6dp"
-                android:textColor="@color/wg_on_container"
-                android:textSize="17sp"
-                android:text="@string/widget_preview_left" />
+                android:layout_marginStart="8dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+                <TextClock
+                    android:id="@+id/widget_clock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:format12Hour="h:mm"
+                    android:format24Hour="HH:mm"
+                    android:maxLines="1"
+                    android:textColor="@color/wg_text"
+                    android:textSize="22sp"
+                    android:fontFamily="sans-serif-medium" />
+                <TextView
+                    android:id="@+id/widget_countdown"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_pill"
+                    android:fontFamily="sans-serif-medium"
+                    android:layoutDirection="ltr"
+                    android:paddingStart="14dp"
+                    android:paddingTop="3dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="3dp"
+                    android:textColor="@color/wg_on_container"
+                    android:textSize="16sp"
+                    android:text="@string/widget_preview_left" />
+            </LinearLayout>
         </LinearLayout>
         <LinearLayout
             android:layout_width="match_parent"

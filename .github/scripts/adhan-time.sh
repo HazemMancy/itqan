@@ -79,6 +79,9 @@ setup() {  # $1 apk
   adb shell input keyevent KEYCODE_HOME; sleep 2
 }
 
+if [ "${PART:-all}" = D ]; then
+  setup new.apk 'countdown=true'
+else
 # The prayer times for three days, from new.apk's debug receiver (the times are the same in both builds).
 setup new.apk 'countdown=false'
 adb logcat -c
@@ -164,6 +167,8 @@ read T3 kind3 < <(next_alarm); alarm_lines "C-reboot"; note "C. after restart: $
 adb install -r -g new.apk >/dev/null; sleep 8
 read T4 kind4 < <(next_alarm); alarm_lines "C-update"; note "C. after an update: $T4 $kind4"
 [ "$T4" = none ] && wrong "C. no alarm after the update"
+
+fi  # PART
 
 # ---- D. the steps list and the widget (new.apk)
 adb shell am set-standby-bucket $PKG restricted
