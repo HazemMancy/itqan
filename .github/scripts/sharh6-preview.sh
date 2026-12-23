@@ -44,6 +44,8 @@ done
 look() { # name, hadith id, words that must be on the page, then tabs to tap for further shots
   local name=$1 id=$2 want=$3; shift 3
   adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open "hadith:$id" >/dev/null; sleep 4
+  # the page before may have left the list scrolled down
+  for _ in 1 2 3; do adb shell input swipe 540 800 540 1900 150; done; sleep 1
   dump; shot "$name"
   if grep -q "$want" /tmp/ui.xml; then note "$name ($id): $want"; else
     note "WRONG: $name ($id): '$want' is not on the page"; bad=1
