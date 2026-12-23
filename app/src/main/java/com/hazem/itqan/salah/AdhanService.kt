@@ -141,12 +141,11 @@ class AdhanService : Service() {
     }
 
     /**
-     * While the adhan plays: a volume key or the power button turning the screen off stops it. A volume key reaches the
-     * adhan through a media session whose volume is its own ([volumeKeys]): Android hands the key to a playing session
-     * before any stream, so the first press stops the adhan and leaves the phone's volumes as they were. (Watching the
-     * volumes alone needed two presses: Android only shows its volume panel on the first press when the stream it would
-     * change isn't playing, and the adhan plays on the alarm stream, not the ring stream that the keys change by default.)
-     * Any change of a stream's volume still stops it too.
+     * While the adhan plays: a volume key or the power button turning the screen off stops it. A volume key is seen as a
+     * change of a stream's volume, which Android records in its settings. Without more, Android sends the keys to the ring
+     * volume, and only shows its volume panel on the first press because the ring stream isn't playing, so it took two
+     * presses; a media session that plays on the alarm stream ([volumeKeys]) sends the keys to the alarm volume, which
+     * is playing, so the first press changes it and stops the adhan.
      */
     private fun watchStops() {
         if (session == null) session = runCatching { volumeKeys() }.onFailure { android.util.Log.w("ItqanAdhan", "no media session", it) }.getOrNull()
@@ -178,11 +177,11 @@ class AdhanService : Service() {
     }
 
     private fun volumeKeys(): android.media.session.MediaSession = android.media.session.MediaSession(this, "ItqanAdhan").apply {
-        setPlaybackToRemote(object : android.media.VolumeProvider(android.media.VolumeProvider.VOLUME_CONTROL_RELATIVE, 10, 5) {
-            override fun onAdjustVolume(direction: Int) {
-                android.os.Handler(mainLooper).post { finish(fallback = false, why = "volume key") }
-            }
-        })
+        // Local playback on the alarm stream: a volume key then changes the alarm volume, which is playing, so Android
+        // changes it on the first press, and the change stops the adhan (see [watchStops]).
+        setPlaybackToLocal(
+            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
+        )
         setPlaybackState(
             android.media.session.PlaybackState.Builder()
                 .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 1f)
@@ -193,7 +192,7 @@ class AdhanService : Service() {
             override fun onStop() = finish(fallback = false, why = "media stop")
         })
         isActive = true
-        android.util.Log.i("ItqanAdhan", "volume keys go to the adhan")
+        android.util.Log.i("ItqanAdhan", "volume keys go to the alarm volume")
     }
 
     private fun vibrate() {

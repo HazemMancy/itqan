@@ -107,7 +107,11 @@ play() { # prayer, longest wait in seconds, then what stops it: wait | stop | vo
       adb shell input keyevent KEYCODE_VOLUME_DOWN; sleep 3
       note "B. volumes after the key: $(adb shell settings list system | grep -i '^volume' | tr -d '\r' | tr '\n' ' ')"
       note "B. audio log: $(adb shell dumpsys audio | grep -i 'adjustStreamVolume\|adj.*Volume' | tail -n 3 | tr -d '\r' | tr '\n' ' ')"
-      note "B. adhan log: $(adb logcat -d -s ItqanAdhan:I | tail -n 4 | tr -d '\r' | tr '\n' ' ')" ;;
+      note "B. adhan log: $(adb logcat -d -s ItqanAdhan:I | tail -n 4 | tr -d '\r' | tr '\n' ' ')"
+      if ! adb logcat -d -s ItqanAdhan:I | grep -q "finished: volume key"; then
+        adb shell input keyevent KEYCODE_VOLUME_DOWN; sleep 3
+        adb logcat -d -s ItqanAdhan:I | grep -q "finished: volume key" && note "B. a second press stopped it" || note "B. a second press did not stop it either"
+      fi ;;
   esac
   for i in $(seq 1 $2); do end=$(adb logcat -d -s ItqanAdhan:I | grep -o 'finished: .*' | tail -n 1); [ -n "$end" ] && break; sleep 1; done
   adb shell cmd statusbar collapse >/dev/null 2>&1
@@ -116,6 +120,7 @@ play() { # prayer, longest wait in seconds, then what stops it: wait | stop | vo
 }
 e=$(play 2 30 stop | tail -n 1); echo "$e" | grep -q "finished: stop" || wrong "B. Stop did not stop the adhan: $e"
 e=$(play 3 30 volume | tail -n 1); echo "$e" | grep -q "finished: volume key" || wrong "B. a volume key did not stop the adhan: $e"
+grep -q "B. a second press" /tmp/ui.txt && wrong "B. the first press of a volume key did not stop the adhan"
 v=$(adb shell settings list system | grep -i '^volume' | tr -d '\r' | tr '\n' ' '); note "B. volumes after the volume key stop: $v"
 e=$(play 4 30 screen | tail -n 1); echo "$e" | grep -q "finished: screen off" || wrong "B. turning the screen off did not stop the adhan: $e"
 e=$(play 0 360 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 3[12][0-9][0-9][0-9][0-9] ms" || wrong "B. the Fajr adhan did not play to its end (5:22): $e"
