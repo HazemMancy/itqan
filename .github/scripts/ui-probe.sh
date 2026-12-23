@@ -48,6 +48,28 @@ sleep 20
 adb shell cmd locale set-app-locales $PKG --locales en || true
 open_app
 note "language: $(adb shell cmd locale get-app-locales $PKG | tr -d '\r')"
+# The city picker: the place from the emulator's location (Cairo, so Egypt is the reader's country), then the list
+# with nothing typed, a governorate's name typed, and the list in Arabic.
+tap Home; tap Prayer
+if tap "Set place"; then
+  if tap "Use my location"; then
+    for i in $(seq 1 8); do adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1; sleep 3; has_text 'text="Cairo' && break; done
+  fi
+  if tap "Pick a city"; then
+    sleep 3; shot cities-en; swipe 50 80 50 25; sleep 1; shot cities-en2
+    tap "Search a city in English or Arabic"; adb shell input text "New%sValley"; sleep 2; shot cities-new-valley
+    adb shell input keyevent KEYCODE_BACK; sleep 1
+  else note "WRONG: no Pick a city"; fi
+fi
+adb shell cmd locale set-app-locales $PKG --locales ar || true
+open_app
+tap "الرئيسية"; tap "الصلاة"
+for i in 1 2 3 4 5; do has_text 'text="إعدادات الصلاة"' && break; swipe 50 80 50 35; sleep 1; done
+tap "إعدادات الصلاة"; sleep 2
+if tap "اختر مدينة"; then sleep 3; shot cities-ar; swipe 50 80 50 25; sleep 1; shot cities-ar2; swipe 50 80 50 25; sleep 1; shot cities-ar3; fi
+adb shell cmd locale set-app-locales $PKG --locales en || true
+open_app
+
 # The Qalun Mushaf is downloaded once, at the phone size.
 tap Home; tap Mushaf; sleep 3
 if tap Hafs && tap "Qalun from Nafi'"; then
