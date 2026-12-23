@@ -793,6 +793,8 @@
     <string name="riwaya_mushaf">Mushaf</string>
     <string name="riwaya_of">Riwaya of %1$s</string>
     <string name="riwaya_listen_surah">Listen to the surah</string>
+    <string name="riwaya_under_review">Under review</string>
+    <string name="riwaya_on_hold_notice">The %1$s Mushaf is under review for now, so the Hafs Mushaf opens until it\'s done. Your download and progress are kept.</string>
     <string name="riwaya_no_audio_title">No recitation of this riwaya yet</string>
     <string name="riwaya_no_audio">Itqan has no recorded recitation in the riwaya of %1$s yet. A recitation in another riwaya is never played over this Mushaf.</string>
     <string name="riwaya_search_hint">Search this Mushaf</string>

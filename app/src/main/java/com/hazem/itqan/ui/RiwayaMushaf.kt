@@ -124,8 +124,11 @@ fun MushafHost(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passag
         MutunScreen(onBack = { mutun = false; mutunBayt = 0 }, startBayt = mutunBayt)
         return
     }
+    // A Mushaf on hold opens as Hafs, with one line saying why; the reader's choice stays for when it comes back.
+    val held = if (search == null) RiwayatData.held(data.settings.mushafRiwaya) else null
+    val heldNote = held?.let { stringResource(R.string.riwaya_on_hold_notice, if (isArabic()) it.shortAr else it.shortEn) }
     if (riwaya == null) {
-        MushafScreen(quran, store, onBack, onRecite, search, onPickRiwaya = { picking = true })
+        MushafScreen(quran, store, onBack, onRecite, search, onPickRiwaya = { picking = true }, notice = heldNote)
     } else {
         androidx.compose.runtime.key(riwaya.id) {
             RiwayaMushafScreen(quran, store, riwaya, onBack, onPickRiwaya = { picking = true }, onBayt = { n -> mutunBayt = n; mutun = true })
@@ -160,16 +163,16 @@ private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onMutun: () -> 
             LazyColumn(Modifier.heightIn(max = 480.dp)) {
                 item {
                     Text(stringResource(R.string.riwaya_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(bottom = 6.dp))
-                    PickerRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), current == RiwayatData.HAFS) { onPick(RiwayatData.HAFS) }
+                    PickerRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), RiwayatData.of(current) == null) { onPick(RiwayatData.HAFS) }
                 }
                 items(RiwayatData.RIWAYAT) { r ->
                     val state by r.pack.state.collectAsStateWithLifecycle()
-                    val note = when (val s = state) {
+                    val note = if (r.onHold) stringResource(R.string.riwaya_under_review) else when (val s = state) {
                         SinglePack.State.Ready -> stringResource(R.string.riwaya_ready)
                         is SinglePack.State.Downloading -> stringResource(R.string.dl_state_running, num((s.fraction * 100).toInt().coerceIn(0, 100)))
                         else -> stringResource(R.string.riwaya_download_size, num(r.pack.downloadMb))
                     }
-                    PickerRow(if (isArabic()) r.nameAr else r.nameEn, note, current == r.id) {
+                    PickerRow(if (isArabic()) r.nameAr else r.nameEn, note, current == r.id && !r.onHold, enabled = !r.onHold) {
                         r.pack.ensure(context)
                         onPick(r.id)
                     }
@@ -182,12 +185,12 @@ private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onMutun: () -> 
 }
 
 @Composable
-private fun PickerRow(title: String, note: String, on: Boolean, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+private fun PickerRow(title: String, note: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick)) {
         Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, color = if (on) Palette.GreenText else Palette.Ink)
-                Text(note, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = if (on) Palette.GreenText else if (enabled) Palette.Ink else Palette.Muted)
+                Text(note, style = MaterialTheme.typography.bodySmall, color = if (enabled) Palette.Muted else Palette.GoldText)
             }
             if (on) Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.GreenText)
         }

@@ -95,7 +95,10 @@ class Riwaya(
     val nameAr: String,
     val nameEn: String,
     val pack: SinglePack,
-)
+) {
+    /** Held back from readers for now ([RiwayatData.ON_HOLD]): listed as under review, never opened or downloaded. */
+    val onHold: Boolean get() = id in RiwayatData.ON_HOLD
+}
 
 /**
  * The seven riwayat Mushafs of the King Fahd Complex beside the default Hafs Mushaf: Shu'ba from 'Asim, Warsh and
@@ -141,7 +144,19 @@ object RiwayatData {
     )
 
     /** The riwaya of [id], or null for Hafs (or an id this version doesn't know). */
-    fun of(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id }
+    /**
+     * Mushafs held back from readers while a correction waits for the reader's decision. Qunbul (Hazem, 23 Dec 2026):
+     * the Complex's own Qunbul files have two wrong words (4:135 and 10:16), so 1.14.0 holds it back. A held Mushaf stays
+     * in the list as under review and can't be opened or downloaded; a reader who had it chosen sees the Hafs Mushaf with
+     * one line saying why, and their download, choice and progress are kept. Take the id out of this set to bring it back.
+     */
+    val ON_HOLD: Set<String> = setOf("qunbul")
+
+    /** The riwaya Mushaf to show for [id]; null for Hafs, an unknown id or a Mushaf on hold. */
+    fun of(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id && !it.onHold }
+
+    /** The held Mushaf [id] names, if it names one. */
+    fun held(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id && it.onHold }
 
     /** A riwaya's pages and font, read from its pack. */
     class Loaded(
