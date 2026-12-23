@@ -9,6 +9,7 @@ if sys.argv[1] == 'seed':
     s['salah'].update(wird=True, wirdMinutes=25, sounds=['adhan:fajr-v2', 'vibrate', 'adhan:salawat-v2', 'vibrate', 'adhan:salawat-v2'], countdownBefore=20, adhanWhenSilent=True); s['theme'] = 'DARK'; s['fontScale'] = 1.2
     d['portions'] = [{'id': '78:1-5', 'stage': 'REVIEW', 'solid': [1, 2, 3, 4, 5], 'interval': 6, 'ease': 2.4, 'reps': 3, 'due': day, 'last': day - 6, 'rating': 'EASY'},
                      {'id': '78:6-16', 'stage': 'NEW', 'solid': [6, 7], 'interval': 0, 'ease': 2.3, 'reps': 0, 'due': 0, 'last': day - 1}]
+    d['goalDay'] = day; d['goalToday'] = ['78:1-5', '78:6-16']
     d['days'] = [day - 6, day - 2, day - 1]; d['recent'] = ['78:6-16', '78:1-5']
     d['ayahStats'] = {'78:3': [2, day - 6, 1]}
     n.text = json.dumps(d, ensure_ascii=False); t.write(sys.argv[3], encoding='utf-8', xml_declaration=True)
