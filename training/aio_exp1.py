@@ -1,16 +1,19 @@
-"""itqan-aio, experiment 1: can one model both follow the reciter live and judge what was read?
+"""itqan-aio, experiment 1 (version 2, instant alerts): can one model hear a mistake the moment it is made?
 
 The app now needs three models: Tilawa follows live, HisnLabs and Itqan v3 judge the harakat afterwards. itqan-aio has to
-do both jobs with one encoder. This short run (one Kaggle session, at most --hours) tries the two riskiest parts first:
+do both jobs with one encoder, at once. This short run (one Kaggle session, at most --hours) tries the two riskiest parts first:
 
-1. Live reading. The same Whisper-base encoder is trained to read in blocks: a frame sees only its own block and the 5 s
-   before it. Each batch draws a block size (0.32 s, 0.64 s or the whole clip), so one set of weights gives both the live
-   reading (blocks) and the careful second look (whole clip).
+1. Instant reading. A mistake must show as soon as its word can be judged, not after the ayah. The same Whisper-base
+   encoder is trained to read in small blocks (a frame sees its own block and the 5 s before it) of 0.16 s and 0.32 s,
+   and to read a recitation that stops anywhere, as a live look hears it. One set of weights gives the live reading and
+   the look at everything heard so far.
 2. Hearing instead of remembering. The Quran is a fixed text, so a model can learn to write what the ayah should say.
    Part of the training clips are "mixed recitations": two clips of one reciter cut in a pause and joined. They exist
-   only as training audio, never as Quran in the app. The reading to learn is what is heard, so the model can't lean on
-   knowing how the ayah goes on. The held-out check scores ordinary and mixed clips apart. (Whether a changed haraka is
-   heard inside a word is tested afterwards, on the exported model, with tools/aio/mistakes.py.)
+   only as training audio, never as Quran in the app. (Whether a changed haraka is heard inside a word is tested
+   afterwards, on the exported model, with tools/aio/.)
+
+The main number is "heard in time": the share of sounds read right when the model has heard only 0.16, 0.32 or 0.48 s
+past the sound itself. Hafs recitations only.
 
 Starts from round 5b (distill-work-v8, real-time frames; rounds 2 to 4 write in half the time, so they can't read live).
 Teacher readings and audio: distill-work-v5 (w2v-bert, MIT). Nothing here goes to the app.
@@ -35,9 +38,13 @@ import distill as D  # noqa: E402
 
 BASE = "https://github.com/%s/releases/download/" % D.REPO
 FULL = 0                       # block size 0: the whole clip
-BLOCKS = (16, 32, FULL)        # 0.32 s, 0.64 s, whole clip (20 ms frames)
+VERSION = "itqan-aio experiment 1, version 2 (instant alerts, Hafs)"
+BLOCKS = (8, 16, FULL)         # 0.16 s, 0.32 s, all that was heard (20 ms frames)
+DELAYS = (0.16, 0.32, 0.48)    # how much audio past a sound the model has when it must have read it
 LEFT = 250                     # a block sees 5 s back
-PASS = dict(live_gap=1.5, full_loss=0.3, mixed_gap=0.5)
+EDGE = 3                       # teacher frames (40 ms each): a sound this close to the stop is not asked for
+# In-time marks: four sounds in a row, all right. The whole-clip reading before training gives about 98 and 95 that way.
+PASS = dict(delay=0.32, clean=94.0, phone=88.0, full_loss=0.3, mixed_gap=0.5)
 
 
 def block_mask(n, block, device):
@@ -135,7 +142,7 @@ def mates(items):
 class Clips(torch.utils.data.IterableDataset):
     def __init__(self, files, fe, blank, batch, seed, mixed, phone):
         self.files, self.fe, self.blank, self.batch, self.seed = files, fe, blank, batch, seed
-        self.mixed, self.phone, self.skip = mixed, phone, D.test_skeletons()
+        self.mixed, self.phone, self.cut, self.skip = mixed, phone, 0.6, D.test_skeletons()
 
     def __iter__(self):
         info = torch.utils.data.get_worker_info()
@@ -153,6 +160,11 @@ class Clips(torch.utils.data.IterableDataset):
                         m = mix(it, who[it["who"]][int(rng.integers(len(who[it["who"]])))], self.blank, rng)
                         if m:
                             x, seq = m
+                    elif rng.random() < self.cut:      # the recitation stops here: only the sounds that were heard
+                        t = int(rng.integers(it["lp"].shape[0] // 4, it["lp"].shape[0]))
+                        k = [i for i, u in it["seq"] if u <= t - EDGE]
+                        if len(k) >= 8:
+                            x, seq = x[: int(t * len(x) / it["lp"].shape[0])], k
                     y, _ = D.augment(x, it["lp"], rng, voices, self.phone)
                     voices.append(x)
                     del voices[:-24]
@@ -206,15 +218,43 @@ def check(model, fe, file, blank, device, limit):
     return out
 
 
+@torch.no_grad()
+def in_time(model, fe, file, blank, device, limit, looks=3):
+    """Heard in time (%): the sound at a random place and the three before it, read when the audio stops DELAY after it."""
+    model.eval()
+    out, rng = {}, np.random.default_rng(23)
+    items = [it for it in items_of(file, blank, set()) if len(it["seq"]) > 16][:limit]
+    for name in ("clean", "phone"):
+        cases = []
+        for it in items:
+            x, lp = (it["x"], it["lp"]) if name == "clean" else D.phone_view(it["x"], it["lp"], rng)
+            seq = reading(lp, blank)
+            for k in rng.integers(6, len(seq) - 2, looks):
+                cases.append((x, seq, int(k), len(x) / lp.shape[0]))
+        for b in BLOCKS:
+            for d in DELAYS:
+                ok = 0
+                for x, seq, k, hop in cases:
+                    y = x[: int((seq[k][1] + 1) * hop + d * D.SR)]
+                    got = D.greedy(model(D.app_mel(fe, y)[None].to(device), block=b)[0].argmax(-1).tolist(), blank)
+                    want = [i for i, _ in seq[k - 3: k + 1]]
+                    ok += any(got[j: j + 4] == want for j in range(max(0, k - 9), len(got) - 3))
+                out["%s/%s/+%.2fs" % (name, "all" if b == FULL else "%.2fs" % (b * .02), d)] = round(100.0 * ok / max(1, len(cases)), 1)
+    model.train()
+    return out
+
+
 def verdict(a, b):
-    """The three questions of this experiment, answered by the numbers before (a) and after (b)."""
-    live = max(b["clean/0.64s"] - b["clean/full"], b["phone/0.64s"] - b["phone/full"])
-    mixed = max(b["mixed/0.64s"] - b["clean/0.64s"], b["mixed/full"] - b["clean/full"])
-    q = [("live reading (0.64 s) within %.1f points of the careful one" % PASS["live_gap"], live, live <= PASS["live_gap"]),
+    """The questions of this experiment, answered by the numbers before (a) and after (b)."""
+    mixed = b["mixed/full"] - b["clean/full"]
+    d = "/+%.2fs" % PASS["delay"]
+    live = {n: max(b["%s/%s%s" % (n, w, d)] for w in ("0.16s", "0.32s", "all")) for n in ("clean", "phone")}
+    q = [("clean: sounds heard within %.2f s, at least %.0f%%" % (PASS["delay"], PASS["clean"]), live["clean"], live["clean"] >= PASS["clean"]),
+         ("phone: sounds heard within %.2f s, at least %.0f%%" % (PASS["delay"], PASS["phone"]), live["phone"], live["phone"] >= PASS["phone"]),
          ("careful reading not worse than before by over %.1f" % PASS["full_loss"],
           max(b["clean/full"] - a["clean/full"], b["phone/full"] - a["phone/full"]),
           b["clean/full"] - a["clean/full"] <= PASS["full_loss"] and b["phone/full"] - a["phone/full"] <= PASS["full_loss"]),
-         ("mixed recitations read as well as ordinary ones, within %.1f (live and careful)" % PASS["mixed_gap"], mixed,
+         ("mixed recitations read as well as ordinary ones, within %.1f" % PASS["mixed_gap"], mixed,
           mixed <= PASS["mixed_gap"])]
     return ["%s  %s: %.2f" % ("PASS" if ok else "FAIL", t, v) for t, v, ok in q]
 
@@ -265,6 +305,7 @@ def main():
     ap.add_argument("--tag", default="aio-exp1")
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
+    D.log(VERSION)
     if a.smoke:
         a.shards, a.batch, a.steps, a.eval_every = 1, 2, 4, 4
     start, w = time.time(), a.work
@@ -290,7 +331,8 @@ def main():
     model.load_state_dict(torch.load(init, map_location="cpu", weights_only=True)["model"])
     model.to(device)
     lim = 6 if a.smoke else 120
-    before = check(model, fe, hold, blank, device, lim)
+    look = lambda: dict(check(model, fe, hold, blank, device, lim), **in_time(model, fe, hold, blank, device, lim))
+    before = look()
     D.log("before:", json.dumps(before))
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     scaler = torch.amp.GradScaler("cuda", enabled=device == "cuda")
@@ -316,18 +358,18 @@ def main():
             D.log("step %d  loss %.3f  block %s  %.2f s/step" % (step, loss.item(), b or "full", (time.time() - t0) / step))
         late = time.time() - start > a.hours * 3600
         if step % a.eval_every == 0 or step >= a.steps or late:
-            now = check(model, fe, hold, blank, device, lim)
+            now = look()
             D.log("step %d:" % step, json.dumps(now))
             torch.save({"model": model.state_dict(), "step": step, "held_out": now}, os.path.join(w, "aio-exp1.pt"))
         if step >= a.steps or late:
             break
-    lines = ["itqan-aio experiment 1, %d steps" % step, "before " + json.dumps(before), "after  " + json.dumps(now)] + verdict(before, now)
+    lines = [VERSION + ", %d steps" % step, "before " + json.dumps(before), "after  " + json.dumps(now)] + verdict(before, now)
     rep = os.path.join(w, "aio-exp1-report.txt")
     open(rep, "w").write("\n".join(lines) + "\n")
     print("\n" + "\n".join(lines) + "\n", flush=True)
     model.cpu().eval()
     out = [rep, os.path.join(w, "aio-exp1.pt")]
-    for b in (32, FULL):
+    for b in (16, FULL):
         p = os.path.join(w, "aio-exp1-%s.onnx" % ("live" if b else "full"))
         torch.onnx.export(Net(model, b), (torch.zeros(1, 80, 800),), p, input_names=["mel"], output_names=["logp"],
                           dynamic_axes={"mel": {2: "frames"}, "logp": {1: "steps"}}, opset_version=17, dynamo=False)
@@ -337,7 +379,7 @@ def main():
         upload(out, a.tag, tok)
     good = all(x.startswith("PASS") for x in lines[3:])
     print(">>> انتهت التجربة. النتيجة: %s. التقرير %s." % (
-        "نجحت في الشروط التلاتة" if good else "فيه شرط أو أكتر ما اتحققش", "اترفع للريبو" if tok and not a.smoke else "في السجل فوق"))
+        "نجحت في كل الشروط" if good else "فيه شرط أو أكتر ما اتحققش", "اترفع للريبو" if tok and not a.smoke else "في السجل فوق"))
 
 
 if __name__ == "__main__":
