@@ -1,1 +1,2 @@
 riwayat-susi-v5.db.gz 978760 riwayat-susi-v5.db 3547136
+riwayat-duri-v5.db.gz 855837 riwayat-duri-v5.db 3239936
