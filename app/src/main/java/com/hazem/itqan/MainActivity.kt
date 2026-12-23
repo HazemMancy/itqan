@@ -44,6 +44,8 @@ class MainActivity : AppCompatActivity() {
     // then, on a phone whose maker stops apps with a battery manager of its own, offers that maker's screen in one tap.
     private val askBattery = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { offerMakerOnce() }
     private val makerDialog = mutableStateOf<String?>(null)
+    /** The "keep the adhan on time" steps: null when closed, -1 opened from the maker's offer, else the minutes the last adhan was late. */
+    private val reliableDialog = mutableStateOf<Long?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,14 +78,17 @@ class MainActivity : AppCompatActivity() {
                         title = { Text(stringResource(R.string.maker_battery_title)) },
                         text = { Text(stringResource(R.string.maker_battery_text, name)) },
                         confirmButton = {
-                            TextButton(onClick = { makerDialog.value = null; makerAsked(); MakerBattery.open(this@MainActivity) }) {
-                                Text(stringResource(R.string.maker_battery_open, name))
+                            TextButton(onClick = { makerDialog.value = null; makerAsked(); reliableDialog.value = -1L }) {
+                                Text(stringResource(R.string.reliable_show))
                             }
                         },
                         dismissButton = {
                             TextButton(onClick = { makerDialog.value = null; makerAsked() }) { Text(stringResource(R.string.maker_battery_later)) }
                         },
                     )
+                }
+                reliableDialog.value?.let { late ->
+                    com.hazem.itqan.ui.AdhanReliableDialog(lateMinutes = late.takeIf { it >= 0 }) { reliableDialog.value = null }
                 }
             }
         }
@@ -153,10 +158,25 @@ class MainActivity : AppCompatActivity() {
             val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
             if (runCatching { askBattery.launch(ask) }.isSuccess) return
         }
+        if (offerAfterLate()) return
         offerMakerOnce()
     }
 
-    private fun offerMakerOnce() {
+    /**
+     * Once after an adhan came late (its alarm rang a minute or more after the prayer's time), at most once a week: the
+     * steps that keep it on time, with how late it was (1.12.1).
+     */
+    private fun offerAfterLate(): Boolean {
+        val (by, at) = com.hazem.itqan.salah.SalahAlarms.lastLate(this) ?: return false
+        val prefs = getSharedPreferences("itqan_device", MODE_PRIVATE)
+        if (prefs.getLong("lateOffered", 0) == at) return false
+        if (System.currentTimeMillis() - prefs.getLong("lateOfferedOn", 0) < 7L * 86_400_000L) return false
+        prefs.edit().putLong("lateOffered", at).putLong("lateOfferedOn", System.currentTimeMillis()).apply()
+        reliableDialog.value = (by + 30) / 60
+        return true
+    }
+
+$a
         val name = MakerBattery.makerName(this) ?: return
         val prefs = getSharedPreferences("itqan_device", MODE_PRIVATE)
         if (prefs.getBoolean(ASKED_MAKER, false)) return
@@ -182,7 +202,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val ASKED_NOTIFICATIONS = "askedNotifications198"
         const val ASKED_BATTERY = "askedBattery1100"
-        const val ASKED_MAKER = "askedMakerBattery1100"
+        const val ASKED_MAKER = "askedMakerBattery1121"
         const val LOCALE_PENDING = "localePending1100"
         /** Arabic set again at most twice in one run, so the questions can never be held back for good. */
         private var localeTries = 0

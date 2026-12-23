@@ -42,6 +42,7 @@ class SalahWidgetProvider : AppWidgetProvider() {
 
     override fun onDisabled(context: Context) {
         SalahAlarms.schedule(context)
+        runCatching { Weather.schedule(context) }
     }
 }
 
@@ -72,6 +73,8 @@ object SalahWidget {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, SalahWidgetProvider::class.java))
         for (id in ids) update(context, manager, id)
+        // Starts, keeps or stops the hourly weather read, and reads it now when the place changed (1.12.1).
+        runCatching { Weather.schedule(context) }
     }
 
     /** The three layouts by size: 2x1/2x2 shows the next prayer; 4x2 adds the five times; 4x3 and up the wird. */
@@ -145,8 +148,38 @@ object SalahWidget {
             v.setTextViewText(R.id.widget_wird, if (wird != null) context.getString(R.string.widget_wird, wird) else context.getString(R.string.widget_wird_none))
             v.setOnClickPendingIntent(R.id.widget_wird_row, SalahAlarms.openIntent(context, "wird", 201))
         }
+        weather(context, v, size, zone, now, arabic)
         v.setOnClickPendingIntent(R.id.widget_root, SalahAlarms.openIntent(context, "salah", 200))
         return v
+    }
+
+    /**
+     * The weather now at the prayer place (1.12.1): the sky's icon and the temperature, and on the larger sizes the sky's
+     * name. A reading older than two hours shows the time it was read; none, or one older than a day, hides it all, and
+     * nothing else in the widget changes.
+     */
+    private fun weather(context: Context, v: RemoteViews, size: Size, zone: java.time.ZoneId, now: Instant, arabic: Boolean) {
+        val r = Weather.shown(context, now.toEpochMilli())
+        val old = r != null && now.toEpochMilli() - r.at > 2 * 3_600_000L
+        // The small size has no room to say when an older reading was read, so it shows only a fresh one.
+        if (r == null || (old && size == Size.SMALL)) {
+            v.setViewVisibility(R.id.widget_wx, View.GONE)
+            return
+        }
+        v.setViewVisibility(R.id.widget_wx, View.VISIBLE)
+        v.setImageViewResource(R.id.widget_wx_icon, Weather.icon(r.code, r.day))
+        val deg = Math.round(r.celsius).toInt()
+        // A minus sign that stays on the left of the number in Arabic text too.
+        val num = if (deg < 0) "\u2212" + localDigits((-deg).toString(), arabic) else localDigits(deg.toString(), arabic)
+        v.setTextViewText(R.id.widget_wx_temp, "\u2066" + context.getString(R.string.weather_temp, num) + "\u2069")
+        if (size != Size.SMALL) {
+            val sky = context.getString(Weather.label(r.code))
+            v.setTextViewText(
+                R.id.widget_wx_sky,
+                if (old) context.getString(R.string.weather_as_of, sky, SalahAlarms.timeText(context, Instant.ofEpochMilli(r.at), zone)) else sky,
+            )
+        }
+        v.setContentDescription(R.id.widget_wx, context.getString(R.string.weather_temp, num) + " " + context.getString(Weather.label(r.code)))
     }
 
     /**

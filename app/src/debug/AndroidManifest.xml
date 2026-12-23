@@ -2,7 +2,7 @@
 <!-- Debug builds only: a screen that draws the home screen widget at each size, light and dark, for the UI check, and a
      receiver that shows the prayer counter at once, for the counter check on several Android versions, and free
      recitation on the Mushaf page from a made-up take, for the screen checks, and one that plays a prayer's adhan at once,
-     for the adhan check. -->
+     for the adhan check, and the "Keep the adhan on time" list, for the adhan timing check. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
@@ -14,6 +14,10 @@
             android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
+        <activity
+            android:name=".ui.ReliableGalleryActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <receiver
             android:name=".salah.CounterDemoReceiver"
             android:exported="true" />
