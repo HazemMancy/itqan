@@ -400,7 +400,7 @@ def _codec(x, rng):
     name, args = cs[int(rng.integers(len(cs)))]
     peak = np.max(np.abs(x)) + 1e-9
     raw = (x / peak * 0.9).astype(np.float32).tobytes()
-    base = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin"]
+    base = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-threads", "1", "-filter_threads", "1"]
     try:
         enc = subprocess.run(base + ["-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0"] + args(rng) + ["pipe:1"],
                              input=raw, capture_output=True, timeout=60, check=True).stdout

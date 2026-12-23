@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aio_exp1 as A  # noqa: E402
 import distill as D  # noqa: E402
 
-VERSION = "itqan-aio run 2 (more kinds of mistakes, live learns from careful, Hafs)"
+VERSION = "itqan-aio run 2, version 2 (labels checked by two ears and people's marks, more kinds of mistakes, live learns from careful, Hafs)"
 KINDS = ("vowel", "letter", "left out", "said twice", "shadda")
 LENGTHS = ("shorter", "longer")                            # a held sound: marked by time, see by_time()
 LIMITS = dict(full=0.3, letters=0.3, live=dict(clean=94.0, phone=88.0), kind=dict(clean=90.0, phone=80.0))
@@ -163,6 +163,42 @@ class Cutter:
         return (out, seq, did) if len(out) <= D.MAX_AUDIO else None
 
 
+def labels():
+    """training/real_labels.json: which of real-work-v1's clips may be used, and with which target (see real_labels.py)."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "real_labels.json")
+    return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None
+
+
+def real_items(path, blank):
+    """The clips of one file of real people. Of a prepared shard, only the clips that both ears heard alike."""
+    name = os.path.basename(path)
+    if name.startswith("ikhlas"):                          # built by people_files() with people's own marks as the judge
+        return torch.load(path, weights_only=False)
+    keep = set(labels()["keep"].get(name, []))
+    return [it for k, it in enumerate(A.items_of(path, blank, set())) if k in keep]
+
+
+def stop(why):
+    print(">>> وقفت قبل التدريب: %s. ابعت السجل." % why, flush=True)
+    sys.exit(1)
+
+
+def label_check(info, paths, vocab):
+    """Stops the run when the targets of real people's clips hide known mistakes, or are not the clips that were checked."""
+    import hashlib
+    import aio_real as R
+    for p in paths:
+        if hashlib.sha256(open(p, "rb").read()).hexdigest() != info["sha256"][os.path.basename(p)]:
+            stop("ملف تسجيلات مختلف عن اللي اتراجع (%s)" % os.path.basename(p))
+    against = [c["file"] for c in info["ikhlas"] if R.echoed(c["seq"], vocab) == c["echo_missing"]]
+    missing, h = sum(c["echo_missing"] for c in info["ikhlas"]), info["hidden"]
+    n = sum(len(v) for v in info["keep"].values())
+    D.log("real people's labels: %d clips both ears heard alike; %d with people's marks (%d a missing qalqalah), %d against the marks;"
+          " on people kept for the test %d of %d mistaken clips would pass as right" % (n, len(info["ikhlas"]), missing, len(against), h["passed"], h["mistaken"]))
+    if against or n < 1000 or missing < 50 or h["mistaken"] < 100 or h["passed"] > info["hidden_most"] * h["mistaken"]:
+        stop("علامات تسجيلات الناس بتخفي غلط معروف أو ناقصة")
+
+
 class Clips(A.Clips):
     """Run 1's clips, with [kinds] of mistakes in a share [changed] of them."""
 
@@ -172,10 +208,11 @@ class Clips(A.Clips):
 
     def _real(self, rng):
         """Real people's clips, by the source weights REAL whatever each source's size, as heard (no pieces moved)."""
+        marked = [f for f in self.real if os.path.basename(f).startswith("ikhlas")]
         while True:
-            for f in rng.permutation(self.real):
+            for f in rng.permutation([f for f in self.real if f not in marked]):
                 by = {}
-                for it in A.items_of(f, self.blank, set()):
+                for it in real_items(f, self.blank) + (real_items(marked[0], self.blank) if marked else []):
                     by.setdefault(it["who"].split("-")[0], []).append(it)
                 src = [k for k in REAL if k in by]
                 w = np.array([REAL[k] for k in src]) / sum(REAL[k] for k in src)
@@ -208,7 +245,7 @@ class Clips(A.Clips):
                     m = A.mix(it, who[it["who"]][int(rng.integers(len(who[it["who"]])))], self.blank, rng)
                     if m:
                         x, seq = m
-                elif rng.random() < self.cut:              # the recitation stops here: only the sounds that were heard
+                elif it.get("lp") is not None and it.get("whole") is None and rng.random() < self.cut:              # the recitation stops here: only the sounds that were heard
                     t = int(rng.integers(it["lp"].shape[0] // 4, it["lp"].shape[0]))
                     s = [i for i, u in it["seq"] if u <= t - A.EDGE]
                     if len(s) >= 8:
@@ -407,7 +444,26 @@ def verdict(a, b):
 
 
 # ---------------------------------------------------------------------------------------------------------------- main
-def people_files(get, smoke):
+def ikhlas_files(info, real):
+    """Adds the Ikhlas clips whose target follows people's own marks."""
+    import aio_real as R
+    want = {c["file"]: c for c in info["ikhlas"]}
+    items = []
+    for r in R.rows("ikhlas"):
+        c = want.get(r["file_name"])
+        if c:
+            x = R.sound(r["audio"])
+            n = max(1, len(x) // 640)                      # no teacher frames: the clip is always used whole
+            items.append(dict(x=x, lp=torch.zeros(n, 2), seq=[(i, 0) for i in c["seq"]], who="ikhlas-%d" % c["who"], whole=1))
+    if len(items) != len(want):
+        raise ValueError("%d of %d marked clips found" % (len(items), len(want)))
+    p = os.path.join(os.path.dirname(real[0]), "ikhlas.pt")
+    torch.save(items, p)
+    D.log("marked clips of real people: %d" % len(items))
+    return real + [p]
+
+
+def people_files(get, smoke, vocab):
     """(files of real people's clips to train on, the test people's recordings)."""
     if smoke:
         return [], []
@@ -417,9 +473,12 @@ def people_files(get, smoke):
     try:
         with urllib.request.urlopen("https://api.github.com/repos/%s/releases/tags/%s" % (D.REPO, R.TAG), timeout=60) as r:
             files = json.load(r)["assets"]
-        real = [get(x["browser_download_url"], x["name"]) for x in files if x["name"].startswith("real-")]
-    except Exception as e:  # noqa: BLE001 - the run works without them
-        D.log("no real recordings:", repr(e)[:200])
+        info = labels()
+        real = [get(x["browser_download_url"], x["name"]) for x in files if info["keep"].get(x["name"])]
+        label_check(info, real, vocab)
+        real = ikhlas_files(info, real)
+    except Exception as e:  # noqa: BLE001 - without them this run has no point
+        stop("تسجيلات الناس ما اتحمّلتش (%r)" % e)
     D.log("real people's files: %d" % len(real))
     return real, R.tests()
 
@@ -469,7 +528,7 @@ def main():
         get(A.BASE + "distill-work-v5/" + n, os.path.join("shards", n))
         if k % 10 == 0:
             D.log("recitations: %d of %d files" % (k + 1, len(names) + 1))
-    real, data = people_files(get, a.smoke)
+    real, data = people_files(get, a.smoke, vocab)
 
     def people(m):
         """The marks on real people the model never heard."""
