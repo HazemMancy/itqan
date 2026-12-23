@@ -10,6 +10,13 @@ for r in T.values():
         if not s.endswith(('-v4','-v5')): need[s].add(e)
 rows=[];bad=[]
 os.makedirs('/home/claude/w/repo/src',exist_ok=True)
+def table(fn,rs):
+    with open(OUTD+'/'+fn,'wb') as f:
+        with gzip.GzipFile(filename='',mode='wb',fileobj=f,mtime=0,compresslevel=9) as g: g.write('\n'.join('\t'.join(r) for r in rs).encode()+b'\n')
+RX=pk('rab')[0]; rr=[]
+for e in sorted(need.pop('rabbani',())):
+    P=RX[e]; t=re.sub(r'[\t\\]+',' ','\n'.join(('## ' if p[0] else '')+p[1] for p in P)); assert '\t' not in t and '\\' not in t; rr.append([str(e),P[0][2],P[-1][2],t.replace('\n','\\n')])
+table('rabbani.tsv.gz',rr); print('rabbani',len(rr))
 for s in need:
     f='/home/claude/w/repo/src/'+s
     if not os.path.exists(f): os.symlink(S+SRC.get(s,s),f)

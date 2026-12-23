@@ -87,7 +87,7 @@ class SharhTest {
 
     @Test
     fun everyCommentaryOfTheIndexIsInTheApp() {
-        assertEquals(19, SharhData.ALL.size)
+        assertEquals(20, SharhData.ALL.size)
         // The order is sharh6.py's PACKS: the index names a commentary by its place.
         val order = Regex("^PACKS = \\[(.*?)]", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.MULTILINE))
             .find(File("../.github/scripts/sharh6.py").readText())!!.groupValues[1]
@@ -118,7 +118,7 @@ class SharhTest {
     }
 
     private companion object {
-        const val LINKED = 35_089
-        const val NONE = 10_698
+        const val LINKED = 38_366
+        const val NONE = 7_421
     }
 }

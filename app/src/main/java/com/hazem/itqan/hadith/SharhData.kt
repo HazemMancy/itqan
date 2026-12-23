@@ -118,6 +118,8 @@ object SharhData {
         3_059_712L, "3358e90487bb397016da610d1c683030c9fb1ce939da24881ba37e7b072eae59", 1, 4, v = 6)
     private val NAYL = pack("nayl", 1_015_614L, "e0499e35e60da24db20af52b5b6c025293d3b1ac251d5403cc38fc11ecbc656c",
         4_390_912L, "aaaa4a2de53c6df9fdb5ca6028fecbe3a6ee80b4183e5ba27e9f057e2f785889", 1, 5, v = 6)
+    private val RABBANI = pack("rabbani", 2_492_544L, "b1548de81b986855e69b0031b9880ba4852866667735515afe02f4c43bd5e773",
+        10_854_400L, "fcede9157880ac604d226b1c6c1b938f91bf66da08df002c6dcad3ebd8c7b16a", 2, 11, v = 6)
 
     /** The commentaries for the hadiths that [BOOKS] leave out, in the order of sharh6.py's PACKS (which [SharhIndex] follows). */
     val MORE: List<SharhBook> = listOf(
@@ -132,6 +134,7 @@ object SharhData {
         SharhBook("mirqat", "", "مرقاة المفاتيح", "Mirqat al-Mafatih", "الملا علي القاري", "Mulla 'Ali al-Qari", MIRQAT),
         SharhBook("fayd", "", "فيض القدير", "Fayd al-Qadir", "المناوي", "al-Munawi", FAYD),
         SharhBook("nayl", "", "نيل الأوطار", "Nayl al-Awtar", "الشوكاني", "al-Shawkani", NAYL),
+        SharhBook("rabbani", "ahmad", "الفتح الرباني", "al-Fath al-Rabbani", "أحمد البنا الساعاتي", "Ahmad al-Banna al-Sa'ati", RABBANI),
     )
 
     /** Every commentary, in the index's order: its rows name one by its place here. */
@@ -146,6 +149,7 @@ object SharhData {
         SharhDownload("mirqat", "مرقاة المفاتيح", "Mirqat al-Mafatih", MIRQAT),
         SharhDownload("fayd", "فيض القدير", "Fayd al-Qadir", FAYD),
         SharhDownload("nayl", "نيل الأوطار", "Nayl al-Awtar", NAYL),
+        SharhDownload("rabbani", "الفتح الرباني (مسند أحمد)", "al-Fath al-Rabbani (Musnad Ahmad)", RABBANI),
     )
 
     /** The entry [key] of [book] as [SharhIndex] names it; null while the pack isn't on the phone. Off the main thread. */

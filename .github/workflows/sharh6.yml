@@ -2,7 +2,7 @@ name: Sharh packs v6
 
 # Builds the sharh v6 packs: commentaries for the hadiths that the v4 and v5 packs have none for (Irshad al-Sari, Ibn Raslan,
 # Badhl al-Majhud, al-Zurqani, the rest of Tuhfat al-Ahwadhi, al-Nawawi's chapters, al-Suyuti, al-Sindi, Mirqat al-Mafatih,
-# Fayd al-Qadir, Nayl al-Awtar). Which text goes with which hadith stands in .github/scripts/sharh6/*.tsv.gz (see sharh6.py and
+# Fayd al-Qadir, Nayl al-Awtar, and al-Sa'ati's al-Fath al-Rabbani, whose finished texts are in rabbani.tsv.gz). Which text goes with which hadith stands in .github/scripts/sharh6/*.tsv.gz (see sharh6.py and
 # tools/sharh-links). Sources: the OpenITI corpus (https://github.com/OpenITI), CC BY-NC-SA 4.0, read at pinned commits and
 # checked by SHA-256; copies are kept on the branch "resources" under sources/openiti.
 # On a pull request it only builds and checks. It publishes (a prerelease and the branch "resources") when run by hand or from
@@ -62,6 +62,9 @@ jobs:
             echo "Attribution-NonCommercial-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-nc-sa/4.0/), and shared"
             echo "under the same licence. Sources (file, repository, commit):"
             awk '{n=split($5,a,"/"); print a[n], "OpenITI/" $3, $4}' .github/scripts/sharh6/sources.txt
+            echo
+            echo "sharh-rabbani: al-Fath al-Rabbani with Bulugh al-Amani by Ahmad ibn 'Abd al-Rahman al-Banna al-Sa'ati (d. 1378 AH/1958),"
+            echo "a public-domain work, from the typed copy at https://archive.org/details/2222Htm (cut by tools/sharh-links/rabbani*.py)."
           } > out/SOURCE-LICENSE.txt
           ( cd out && sha256sum *.db.gz *.db > SHA256SUMS.txt && stat -c '%n %s' *.db.gz *.db > SIZES.txt && cat SHA256SUMS.txt SIZES.txt )
 
@@ -102,8 +105,14 @@ jobs:
             t="res/sources/openiti/$(basename "$path").gz"
             [ -f "$t" ] || gzip -9 -n -c "src/$key" > "$t"
           done < .github/scripts/sharh6/sources.txt
+          mkdir -p res/sources/rabbani
+          if [ ! -f res/sources/rabbani/2222Htm.zip ]; then
+            read -r sha url < .github/scripts/sharh6/rabbani-source.txt
+            curl -fsSL --retry 5 -o res/sources/rabbani/2222Htm.zip "$url"
+            echo "$sha  res/sources/rabbani/2222Htm.zip" | sha256sum -c
+          fi
           cd res
-          git add sharh/v6 sources/openiti
+          git add sharh/v6 sources/openiti sources/rabbani
           if git diff --cached --quiet; then echo "resources branch already has this build"; exit 0; fi
           git commit -q -m "Sharh packs v6: commentaries for the hadiths v4 and v5 leave out"
           git push -q origin HEAD:resources

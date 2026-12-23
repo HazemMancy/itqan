@@ -8,6 +8,8 @@ the build and is kept, line by line, in two tables beside this script:
 
   sharh6/entries.tsv.gz  pack, key, number, page range, lead and body as spans "paragraph:from:to" of the source, and the
                          first 12 hex digits of the text's SHA-256 (the build stops if a text differs)
+  sharh6/rabbani.tsv.gz  the entries of al-Sa'ati's al-Fath al-Rabbani (on Musnad Ahmad) in full: key, first page, last page, text.
+                         Its source isn't an OpenITI file; tools/sharh-links/rabbani*.py cut it (see the README there)
   sharh6/links.tsv.gz    hadith, slot, kind, pack, key, via (the hadith of ours the commentary belongs to, 0 if none)
 
 usage: python3 -I sharh6.py packs SOURCES_DIR TABLES_DIR OUT_DIR   (one pack per commentary)
@@ -26,11 +28,11 @@ import unicodedata
 KINDS = {"none": 0, "own": 1, "part": 2, "bab": 3, "same": 4, "ref": 5, "text": 6}
 # The order of the packs in the index: never change it, only add at the end (SharhData.INDEX_PACKS in the app follows it).
 PACKS = ["fath", "nawawi", "awn", "tuhfa", "sindinasai", "sindimajah", "baji", "ibnrajab",
-         "irshad", "raslan", "badhl", "zurqani", "tuhfa6", "nawawi6", "suyuti", "sindimajah6", "mirqat", "fayd", "nayl"]
+         "irshad", "raslan", "badhl", "zurqani", "tuhfa6", "nawawi6", "suyuti", "sindimajah6", "mirqat", "fayd", "nayl", "rabbani"]
 # The file each commentary goes to and where its entries start there: the small ones share one download.
 FILES = {"irshad": ("irshad", 0), "raslan": ("sunan", 0), "badhl": ("sunan", 10_000_000), "tuhfa6": ("sunan", 20_000_000),
          "suyuti": ("sunan", 30_000_000), "sindimajah6": ("sunan", 40_000_000), "zurqani": ("zurqani", 0),
-         "nawawi6": ("minhaj", 0), "mirqat": ("mirqat", 0), "fayd": ("fayd", 0), "nayl": ("nayl", 0)}
+         "nawawi6": ("minhaj", 0), "mirqat": ("mirqat", 0), "fayd": ("fayd", 0), "nayl": ("nayl", 0), "rabbani": ("rabbani", 0)}
 PAGE = r"(PageV\d+P\d+)"
 FOOTNOTE = re.compile(r"\(¬\d+\)|¬\d+")
 CROSS_REFERENCE = re.compile(
@@ -139,6 +141,8 @@ def build_packs(src, tables, out_dir):
     by = collections.OrderedDict()
     for r in read(os.path.join(tables, "entries.tsv.gz")):
         by.setdefault(FILES[r[0]][0], collections.OrderedDict()).setdefault(r[0], []).append(r)
+    by["rabbani"] = {"rabbani": [["rabbani", k, "", a, b, "", t.replace("\\n", "\n"), None]
+                                 for k, a, b, t in read(os.path.join(tables, "rabbani.tsv.gz"))]}
     for name, parts in by.items():
         path = os.path.join(out_dir, "sharh-%s-v6.db" % name)
         if os.path.exists(path):
@@ -150,16 +154,17 @@ def build_packs(src, tables, out_dir):
             CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
         for key, rows in parts.items():
-            paras = paragraphs(key, os.path.join(src, key))
+            paras = paragraphs(key, os.path.join(src, key)) if key != "rabbani" else None
             offset, n = FILES[key][1], 0
             for _, k, num, first, last, lead, body, sha in rows:
-                lead, body = text(paras, lead), text(paras, body)
-                got = hashlib.sha256((lead + "\0" + body).encode()).hexdigest()[:12]
-                if got != sha:
-                    raise SystemExit("%s %s: the text differs from the one that was checked" % (key, k))
+                if paras:
+                    lead, body = text(paras, lead), text(paras, body)
+                    got = hashlib.sha256((lead + "\0" + body).encode()).hexdigest()[:12]
+                    if got != sha:
+                        raise SystemExit("%s %s: the text differs from the one that was checked" % (key, k))
                 db.execute("INSERT INTO entry VALUES (?, ?, ?, ?, ?, ?, ?)", (offset + int(k), key, num, first, last, lead, body))
                 n += len(body)
-            db.execute("INSERT INTO meta VALUES (?, ?)", ("source " + key, os.environ.get("SHARH_" + key.upper(), "")))
+            db.execute("INSERT INTO meta VALUES (?, ?)", ("source " + key, "archive.org/details/2222Htm" if key == "rabbani" else os.environ.get("SHARH_" + key.upper(), "")))
             print("%s: %s, %d entries, %d characters" % (name, key, len(rows), n))
         db.commit()
         db.execute("VACUUM")

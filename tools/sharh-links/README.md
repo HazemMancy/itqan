@@ -28,7 +28,12 @@ a chapter together; the commentaries on the Sunan pass over narrations they have
 5. `links.py`, then `wide.py`: a second look at what is still without a commentary, for the same Companion, comparing the words
    shared whatever their order. Its limits come from reading its links in bands. `nasai_read.py`: al-Nasa'i's last hadiths, read one
    by one.
-6. `links.py` again and `pack6.py`: the tables.
+6. `rabbani.py` to `rabbani4.py`: al-Fath al-Rabbani, Musnad Ahmad's own commentary, from the typed copy in
+   `rabbani-source.txt`. Each note is matched to its hadith by the chain it opens with and the hadith printed above it, up to
+   where al-Sa'ati's own work ends (vol. 22, p. 212). Notes with gaps in the typed copy are left out. `rab_sib.py`: the Musnad's
+   repeats of a hadith he explains.
+7. `nopair.py`: pairs read by eye and refused (about 900 of the weakest pairs were read), with the commentary shown instead.
+8. `links.py` again and `pack6.py`: the tables.
 
 `reviewed_*.txt` and `muslim_ch.py` hold what was read and settled by eye, `sample.py` and `sample2.py` print random links with
 the hadith and the commentary side by side for reading, and `compcheck.py` and `compmus.py` compare the Companions afresh.

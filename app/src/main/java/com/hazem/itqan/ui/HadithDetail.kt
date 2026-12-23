@@ -309,7 +309,13 @@ private fun SharhEntryView(h: Hadith, source: SharhSource) {
     val share = remember(sharh.key, e.hadith, arabic) { e.body.replace("## ", "") + "\n[" + SharhData.citation(sharh, e, true) + "]" }
     var showLead by rememberSaveable(sharh.key, e.hadith) { mutableStateOf(false) }
     var all by rememberSaveable(sharh.key, e.hadith) { mutableStateOf(false) }
-    val note = source.note ?: if (f.variant) stringResource(R.string.sharh_variant) else null
+    var showKey by rememberSaveable(sharh.key) { mutableStateOf(false) }
+    // Al-Sa'ati often gives a plain hadith only its takhrij: that is said, so that nobody looks for more.
+    val takhrijOnly = sharh.key == "rabbani" && e.body.startsWith("## تخريجه")
+    val note = listOfNotNull(
+        source.note ?: if (f.variant) stringResource(R.string.sharh_variant) else null,
+        if (takhrijOnly) stringResource(R.string.sharh_takhrij_only) else null,
+    ).joinToString(" ").ifEmpty { null }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ItqanCard(padding = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -337,6 +343,13 @@ private fun SharhEntryView(h: Hadith, source: SharhSource) {
             // A long commentary (Fath al-Bari can run to many pages on one hadith) opens on its first part.
             val shown = if (all || paragraphs.sumOf { it.length } <= 6000) paragraphs else cut(paragraphs, 6000)
             Paragraphs(shown, Palette.Ink)
+            if (sharh.key == "rabbani") {
+                Spacer(Modifier.height(6.dp))
+                TextButton(onClick = { showKey = !showKey }) {
+                    Text(stringResource(R.string.sharh_symbols), color = Palette.GoldText, style = MaterialTheme.typography.labelLarge)
+                }
+                if (showKey) Text(stringResource(R.string.sharh_symbols_rabbani), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
             if (shown.size < paragraphs.size || shown.lastOrNull() != paragraphs.lastOrNull()) {
                 TextButton(onClick = { all = true }) {
                     Text(stringResource(R.string.sharh_more), color = Palette.GreenText, style = MaterialTheme.typography.labelLarge)

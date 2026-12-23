@@ -1,7 +1,7 @@
 """The final table: for every hadith without a v4 entry, what the app shows and where from.
 rows: hadith -> [(kind, pack, entry key, via)]; kinds: own, part, bab (whole chapter), same (same hadith elsewhere), ref, text (same words, another Companion)"""
 import sys;sys.path.insert(0,'/home/claude/w/scripts')
-from ents import *
+from ents import *; import os; from nopair import NO,REP
 X,L=pk('ents'); D1,D2,D3,_=pk('dec'); FX=pk('fathx'); L2=pk('bab2'); big={('fayd',914679)}
 out,_k=pk('matn'); NAME={h:(o['b'],o['num']) for h,o in out.items()}
 V={}   # v4: hadith -> (pack, entry, kind, length)
@@ -27,6 +27,7 @@ def kd(h,y,o):
     if o: return 'text'
     if out[h]['b']=='darimi' and y<900000 and not PROPH.search(' '.join(out[h]['n']+out[h]['m'])) and agree(h,y) is not True: return 'text'
     return 'same'
+def H9(): return pk('rab')[1]
 def rows():
     T={}
     for h,o in sorted(out.items()):
@@ -57,7 +58,26 @@ def rows():
                 b=best(y)
                 r.append(('ref' if k=='ref' else k2,b[0],b[1],x if k=='ref' else (0 if y>=900000 else y)))
         T[h]=r
+    for h in T: T[h]=[x for x in T[h] if (h,x[3]) not in NO]
+    for h,(k,y) in REP.items():
+        if T.get(h): continue
+        b=best(y) if y in out or y in V else ('fayd',y)
+        if b is None:
+            if os.environ.get('NORAB') or y not in H9(): continue
+            b=('rabbani',H9()[y][0])
+        T[h]=[(k,b[0],b[1],0 if y>=900000 else y)]
+    if os.path.exists(W+'rab.pkl') and not os.environ.get('NORAB'): own_ahmad(T)
     return T
+def own_ahmad(T):
+    "Musnad Ahmad's own commentary, al-Fath al-Rabbani: first where it explains the text, second where it only names who else has the hadith"
+    X2,H2=pk('rab'); SIB=pk('rabsib') if os.path.exists(W+'rabsib.pkl') else {}
+    full={i for i,x in X2.items() if any(p[0] and p[1]!='تخريجه' for p in x) and sum(len(p[1]) for p in x)>=150}
+    for h in out:
+        if out[h]['b']!='ahmad' or h not in T: continue
+        if h in H2: a=('own','rabbani',H2[h][0],0)
+        elif h in SIB: y,k=SIB[h]; a=(k,'rabbani',H2[y][0],y)
+        else: continue
+        r=[x for x in T[h] if x[1]!='rabbani']; T[h]=[a]+r if a[2] in full or not r else r+[a]
 if __name__=='__main__':
     T=rows(); pickle.dump(T,open(W+'links.pkl','wb'))
     st=collections.defaultdict(collections.Counter); use=collections.defaultdict(set)
@@ -65,5 +85,5 @@ if __name__=='__main__':
         b=out[h]['b']; st[b][r[0][0] if r else 'none']+=1
         for k,s,e,v in r: use[s].add(e)
     for b in st: print(b,dict(st[b]))
-    for s,e in use.items(): print(s,len(e),'' if (s,next(iter(e))) not in X else sum(size(s,k) for k in e))
+    for s,e in use.items(): print(s,len(e),'' if (s,next(iter(e))) not in X else sum(size(s,k) for k in e if (s,k) in X))
     print('second',sum(len(r)>1 for r in T.values()))
