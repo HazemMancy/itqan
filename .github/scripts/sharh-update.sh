@@ -8,7 +8,7 @@ get() { [ -s "$P/$2" ] || curl -sfL --retry 4 "https://github.com/HazemMancy/itq
 put() { adb push "$P/$1" /data/local/tmp/p.db >/dev/null; adb shell "run-as $PKG mkdir -p files/$2 && run-as $PKG cp /data/local/tmp/p.db files/$2/$1"; }
 start() { adb shell am force-stop $PKG; sleep 1; adb shell am start -W -f 0x10008000 -n $PKG/$ACT | tr -d '\r' | sed -n 's/^TotalTime: //p'; }
 files() { adb shell "run-as $PKG sh -c 'cd files && stat -c \"%n %i %s %Y\" hadith/*.db hadith-more/*.db sharh-*/*'" | tr -d '\r' | sort; }
-dump() { local i; for i in 1 2 3 4 5; do adb shell rm -f /sdcard/ui.xml; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; [ -s /tmp/ui.xml ] && return; sleep 1; done; echo '<hierarchy/>' > /tmp/ui.xml; }
+dump() { local i xy; for i in 1 2 3 4 5; do adb shell rm -f /sdcard/ui.xml; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; if [ -s /tmp/ui.xml ]; then grep -q "t responding" /tmp/ui.xml || return; grep -o "text=\"[^\"]*t responding\"" /tmp/ui.xml | grep -qi "itqan\|إتقان" && note "WRONG: Itqan is not responding"; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Close app") && adb shell input tap $xy; sleep 2; fi; sleep 1; done; echo '<hierarchy/>' > /tmp/ui.xml; }
 get hadith-v3 hadith-v3.db; get hadith-more-v2 hadith-more-v2.db
 for k in fath nawawi awn tuhfa sindinasai sindimajah baji; do get sharh-v4 sharh-$k-v4.db; done; get sharh-v5 sharh-ibnrajab-v5.db
 adb install -g old.apk; adb shell dumpsys deviceidle whitelist +$PKG >/dev/null; adb shell settings put system accelerometer_rotation 0
