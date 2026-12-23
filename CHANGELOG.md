@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.0
+
+- The Shu'ba, Warsh, Qalun, al-Duri and al-Susi Mushafs now follow the King Fahd Complex's printed Mushafs in the 77 words where the Complex's two files disagree and the print writes the developer data's form: 70 pause marks (ۖ added or removed, 62 of them in Qalun), the wasl sign of وَاَ۬للَّهُ in 33:37 (Qalun and Warsh), the hamza of فَادَّٰرَٰٔتُمۡ in 2:71 (al-Duri), وَمَا لِيَ in 36:22 and أَوَ ءَابَآؤُنَا in 37:17 written as two words (Shu'ba), and مَالَكَ in 15:32 (Qalun) and 12:11 (al-Susi) written as one. Each word was checked on its page in the Complex's printed edition of that riwaya. Every other word stays exactly as before. A reader who has one of these Mushafs on the phone gets the new one by itself the next time it opens.
+
 ## 1.11.0
 
 - Prayer times in Egypt now match the Egyptian General Survey Authority's own timetable: Dhuhr was one minute later than the Authority's, because the calculation library adds a minute of caution to Dhuhr that the Authority's timetable doesn't have. Checked against the Authority's published times for 23 cities on 23 December 2026: Dhuhr now matches in 21 of them (before, in 1), and every other time is within a minute, which is the difference between a city's center and the point the Authority calculates for.
