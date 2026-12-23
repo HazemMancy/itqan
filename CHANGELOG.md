@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.0
+
+- Prayer times in Egypt now match the Egyptian General Survey Authority's own timetable: Dhuhr was one minute later than the Authority's, because the calculation library adds a minute of caution to Dhuhr that the Authority's timetable doesn't have. Checked against the Authority's published times for 23 cities on 23 December 2026: Dhuhr now matches in 21 of them (before, in 1), and every other time is within a minute, which is the difference between a city's center and the point the Authority calculates for.
+- When the prayer place comes from the phone's location, it now follows the phone: each time Itqan opens, if the phone is more than 5 km from the place the times were set for, the place moves there and the reminders are set again. Before, the place was taken once, when "Use my location" was tapped, and stayed there after a move. A city picked from the list stays as it is.
+- The dhikr reminder now shows the dhikr alone, without the line "اضغط لفتح المسبحة" (tap to open the tasbih) under it. Tapping it still opens the tasbih on that dhikr.
+- The adhan can now be stopped in more ways while it plays: tapping its alert stops it and opens the prayer screen, and pressing a volume key or the power button stops it, as with an alarm clock. The Stop button on the alert and swiping the alert away still stop it too.
+- The Hafs Mushaf now follows the King Fahd Complex's own files exactly: every page and every line as in the Complex's Word file of its Hafs Mushaf (UthmanicHafs v22), each ayah starting on the page and line of the Complex's developer data, in the Complex's own Hafs font. Before, the words were the Complex's page fonts but their arrangement on the lines came from another library, and about 480 of the 604 pages broke their lines differently from the Complex (al-Nisa's title, for one, stood at the foot of page 76 instead of the head of page 77).
+- The Mushaf is now inside the app, all 604 pages, with nothing to download: the 200 MB of page fonts that the Mushaf used to download are no longer needed, and are removed from the phone.
+- Every ayah the app writes outside the Mushaf pages (recitation, search, the ayah of the day, tafsir, copy and share, mistakes, du'as) is now the Complex's own Hafs text in its font, with the Mushaf's pause, sakt and sajda signs as the Complex prints them. Before it was Tanzil's text, which matched the Complex letter for letter in only 63 of 6,236 ayahs (it writes the same reading with other Unicode marks). The listener still follows Tanzil's text, whose every word was checked to read as the Complex's.
+- The Warsh and Qunbul Mushafs show the Complex's text exactly as its files have it again: the twelve words that 1.9.3 corrected from the Shatibiyya and al-Nashr (اللاتي in Warsh, 4:135 and 10:16 in Qunbul) are back as the Complex writes them.
+
 ## 1.10.0
 
 - Each prayer's alert now carries one short line that encourages the prayer, changing from day to day: a verse from the King Fahd Complex's Hafs text, or the Prophet's words from Sahih al-Bukhari or Sahih Muslim, quoted exactly, with its sura and verse or its book and number under it when the alert is opened.

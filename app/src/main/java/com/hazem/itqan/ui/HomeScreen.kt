@@ -54,6 +54,7 @@ import com.hazem.itqan.hadith.HadithText
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.salah.Salah
 import com.hazem.itqan.salah.SalahAlarms
+import com.hazem.itqan.ui.theme.Hafs
 import com.hazem.itqan.ui.theme.Mushaf
 import com.hazem.itqan.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
@@ -130,8 +131,6 @@ fun HomeScreen(quran: Quran, store: Store, wird: PortionState?, nav: HomeNav) {
             }
             SettingsGear(nav.settings)
         }
-
-        MushafDownloadCard(store)
 
         // The next prayer and today's wird, side by side.
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -211,7 +210,7 @@ private fun AyahOfTheDay(quran: Quran, epochDay: Long) {
     val ayah = remember(quran, epochDay) { Daily.ayah(quran, epochDay) }
     var share by remember { mutableStateOf(false) }
     DailyCard(stringResource(R.string.home_ayah), ItqanIcons.Quran, onClick = { share = true }) {
-        Text(AyahText.text(ayah, marks ?: emptyMap()) + " " + AyahText.number(ayah.number), style = DailyText)
+        Text(AyahText.text(ayah, marks ?: emptyMap()) + " " + AyahText.number(ayah.number), style = DailyText.copy(fontFamily = Hafs))
         Source(stringResource(R.string.home_ayah_ref, surahLabel(quran.surah(ayah.surah)), num(ayah.number)))
     }
     if (share) AyahShareDialog(quran, AyahRef(ayah.surah, ayah.number), onDismiss = { share = false })
@@ -255,7 +254,7 @@ private fun DuaOfTheDay(quran: Quran, epochDay: Long) {
             val ayah = quran.ayah(d.surah, d.ayah)
             var share by remember { mutableStateOf(false) }
             DailyCard(stringResource(R.string.home_dua), ItqanIcons.Star, onClick = { share = true }) {
-                Text(AyahText.text(ayah, marks ?: emptyMap()) + " " + AyahText.number(ayah.number), style = DailyText)
+                Text(AyahText.text(ayah, marks ?: emptyMap()) + " " + AyahText.number(ayah.number), style = DailyText.copy(fontFamily = Hafs))
                 Source(stringResource(R.string.home_ayah_ref, surahLabel(quran.surah(ayah.surah)), num(ayah.number)))
             }
             if (share) AyahShareDialog(quran, AyahRef(ayah.surah, ayah.number), onDismiss = { share = false })

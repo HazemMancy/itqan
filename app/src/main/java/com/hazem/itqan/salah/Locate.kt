@@ -74,4 +74,35 @@ object Locate {
             }
         }
     }
+
+    private var lastFollow = 0L
+
+    /**
+     * When the place comes from the phone's location: each time Itqan opens (at most every half hour), the phone's
+     * newest place; if it is more than 5 km from the place the times are set for, the place moves there and the
+     * reminders are set again. A place picked from the list of cities is left as it is.
+     */
+    suspend fun followPhone(context: Context) {
+        val now = System.currentTimeMillis()
+        if (now - lastFollow < 30 * 60_000L) return
+        val store = com.hazem.itqan.data.Store.get(context)
+        val s = store.current.settings.salah
+        if (!s.fromGps || s.lat == null || s.lon == null || !allowed(context) || !enabled(context)) return
+        lastFollow = now
+        val loc = lastKnown(context, 30 * 60_000L) ?: fresh(context, 15_000) ?: return
+        val was = Location("itqan").apply { latitude = s.lat; longitude = s.lon }
+        if (loc.distanceTo(was) <= 5_000f) return
+        val city = Cities.nearest(Cities.all(context), loc.latitude, loc.longitude)
+        val arabic = context.resources.configuration.locales[0].language == "ar"
+        store.updateSettings { st ->
+            val c = st.salah
+            if (!c.fromGps) st else st.copy(salah = c.copy(
+                lat = loc.latitude, lon = loc.longitude, cityTz = null, country = city?.country ?: c.country,
+                place = city?.label(arabic) ?: "%.3f, %.3f".format(java.util.Locale.ROOT, loc.latitude, loc.longitude),
+                placeAr = city?.label(true) ?: "", placeEn = city?.label(false) ?: "",
+            ))
+        }
+        android.util.Log.i("ItqanLocate", "place followed the phone (moved ${(loc.distanceTo(was) / 1000).toInt()} km)")
+        SalahAlarms.schedule(context)
+    }
 }

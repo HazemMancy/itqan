@@ -7,14 +7,18 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The line-by-line layout of the 1421 H Madinah Mushaf (King Fahd Glorious Quran Printing Complex, Hafs, 15 lines on
- * each of 604 pages), as in the printed copy. Built from the KFGQPC/QUL layout exported by manaf/KFGQPC-Madinah-Mushaf
- * and kept in `assets/mushaf/layout.txt`, one page after another:
+ * The line-by-line layout of the King Fahd Glorious Quran Printing Complex's Hafs Mushaf (15 lines on each of 604
+ * pages), as in the printed copy, built by .github/scripts/hafs_layout.py from the Complex's own Word file "UthmanicHafs
+ * v22" (every page and line), checked against its developer data (the page and line where every ayah starts), and
+ * kept in `assets/mushaf/layout.txt`, one page after another:
  *
  * - `P<n>` starts page n, then 15 lines follow;
  * - `S <surah>` is a surah title, `B` the basmala, `E` an empty line;
- * - `T` (justified) or `C` (centered) is a line of text: words as `surah:ayah:kind:glyph`, where kind `w` is a word and
- *   `m` an ayah-end marker, and glyph is the word's code in that page's KFGQPC QCF v2 font (`~` stands for a space).
+ * - `T` (justified) or `C` (centered) is a line of text: words as `surah:ayah:kind:text`, where kind `w` is a word and
+ *   `m` an ayah-end marker (its number, which the Complex's Hafs font draws as the ayah-end rosette), and text is the
+ *   Complex's own text of the word (`~` stands for a space, after ۞).
+ *
+ * Riwaya Mushafs ([RiwayatData]) use the same format, with the surah title and basmala written out.
  */
 object MushafLayout {
     const val LINES = 15
@@ -22,9 +26,9 @@ object MushafLayout {
     private const val ASSET = "mushaf/layout.txt"
 
     /**
-     * A word of the page in its page font. [first]..[last] are the words of the app's Quran text (Tanzil Uthmani,
-     * numbered from 1 in the ayah) that it stands for: one word nearly always, two where the Mushaf writes them as one
-     * (37:130). Both are 0 on an ayah-end marker.
+     * A word of the page, in the Complex's text. [first]..[last] are the words of the app's reading text ([com.hazem.itqan
+     * .data.Quran]'s words, numbered from 1 in the ayah) that it stands for: one word nearly always, two where the Mushaf
+     * writes them as one ([JOINED]). Both are 0 on an ayah-end marker.
      */
     class Word(val surah: Int, val ayah: Int, val marker: Boolean, val glyph: String, val first: Int = 0, val last: Int = 0) {
         /** True when this word stands for text word [n] of its ayah. */
@@ -32,10 +36,10 @@ object MushafLayout {
     }
 
     /**
-     * Where one Mushaf word stands for two words of the Tanzil text: 37:130 writes إِلْ يَاسِينَ as one word, the third.
-     * Every other ayah has the same words in both.
+     * Where one word of the Complex's Mushaf stands for two of the reading text, by its place in the ayah: 15:7 لَّوۡمَا
+     * (لَّوْ مَا), 27:20 مَالِيَ (مَا لِىَ), 36:22 وَمَالِيَ (وَمَا لِىَ). Every other ayah has the same words in both.
      */
-    private val MERGED = mapOf((37 to 130) to 3)
+    val JOINED = mapOf((15 to 7) to 1, (27 to 20) to 4, (36 to 22) to 1)
 
     sealed interface Line {
         /** A surah title; [text] is its title as written in a riwaya Mushaf (null in the Hafs pages, drawn by glyph). */
@@ -93,7 +97,7 @@ object MushafLayout {
                             Word(surah, ayah, true, parts[3].replace('~', ' '))
                         } else {
                             inAyah++
-                            val merged = MERGED[surah to ayah]
+                            val merged = JOINED[surah to ayah]
                             val first = if (merged != null && inAyah > merged) inAyah + 1 else inAyah
                             val last = if (merged == inAyah) first + 1 else first
                             Word(surah, ayah, false, parts[3].replace('~', ' '), first, last)

@@ -44,7 +44,7 @@ import com.hazem.itqan.data.Mushaf
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.QuranSearch
 import com.hazem.itqan.recite.AyahRef
-import com.hazem.itqan.ui.theme.Mushaf as MushafFont
+import com.hazem.itqan.ui.theme.Hafs as MushafFont
 import androidx.compose.ui.text.font.FontFamily
 import com.hazem.itqan.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers

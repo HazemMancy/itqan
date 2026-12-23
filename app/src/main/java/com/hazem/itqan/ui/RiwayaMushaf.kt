@@ -71,6 +71,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -239,25 +240,24 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
 
     if (!searching) CompositionLocalProvider(LocalNightPage provides night) {
         Column(Modifier.fillMaxSize().background(if (night && Palette.dark) Color.Black else Palette.Cream)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = if (wide) 4.dp else 8.dp, vertical = if (wide) 0.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = if (wide) 0.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        surah?.let { stringResource(R.string.surah_name, surahLabel(quran.surah(it))) } ?: stringResource(R.string.riwaya_mushaf),
-                        style = if (wide) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                    )
-                    if (!wide) Text(stringResource(R.string.riwaya_of, name), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, maxLines = 1)
+                val title = surah?.let { stringResource(R.string.surah_name, surahLabel(quran.surah(it))) } ?: stringResource(R.string.riwaya_mushaf)
+                if (loaded != null && !wide) {
+                    // On a phone the surah's name opens Go to and listening moves under the page, so the name fits.
+                    GoToTitle(title, stringResource(R.string.riwaya_of, name), Modifier.weight(1f)) { goTo = true }
+                } else {
+                    Text(title, style = if (wide) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }
                 RiwayaButton(riwaya, onPickRiwaya)
                 if (loaded != null) {
-                    IconButton(onClick = { searching = true }) { Icon(ItqanIcons.Search, contentDescription = stringResource(R.string.riwaya_search_hint), tint = Palette.GreenText) }
-                    IconButton(onClick = ::listen) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.riwaya_listen_surah), tint = Palette.GreenText) }
+                    IconButton(onClick = { searching = true }, modifier = BarIcon) { Icon(ItqanIcons.Search, contentDescription = stringResource(R.string.riwaya_search_hint), tint = Palette.GreenText) }
+                    if (wide) IconButton(onClick = ::listen) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.riwaya_listen_surah), tint = Palette.GreenText) }
+                    DiffToggle(diffsOn, BarIcon) { on -> store.updateSettings { it.copy(riwayaDiffs = on) } }
                 }
-                if (loaded != null) DiffToggle(diffsOn) { on -> store.updateSettings { it.copy(riwayaDiffs = on) } }
                 if (wide) FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
-                NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
-                if (loaded != null) TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
+                NightToggle(night, BarIcon) { on -> store.updateSettings { it.copy(mushafNight = on) } }
+                if (loaded != null && wide) TextButton(onClick = { goTo = true }) { Text(stringResource(R.string.mushaf_goto), color = Palette.GreenText) }
             }
             val l = loaded
             if (l == null) {
@@ -277,7 +277,10 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                         }
                     }
                 }
-                ListenBar(quran, store, showSurah = true, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ListenBar(quran, store, showSurah = true)
+                    if (!wide) ActionChip(ItqanIcons.Headphones, stringResource(R.string.riwaya_listen_surah), Modifier.fillMaxWidth(), ::listen)
+                }
             }
         }
     }
@@ -548,8 +551,8 @@ private fun PageGeometry.wordAt(x: Float, y: Float): MushafLayout.Word? {
 
 /** Turns the colouring of the words read differently from Hafs on and off. */
 @Composable
-private fun DiffToggle(on: Boolean, onChange: (Boolean) -> Unit) {
-    IconButton(onClick = { onChange(!on) }) {
+private fun DiffToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    IconButton(onClick = { onChange(!on) }, modifier = modifier) {
         Icon(
             ItqanIcons.Eye,
             contentDescription = stringResource(if (on) R.string.riwaya_diff_off else R.string.riwaya_diff_on),
@@ -570,7 +573,7 @@ private fun DiffLegend() {
         Spacer(Modifier.width(4.dp))
         Text(stringResource(R.string.riwaya_diff_marks), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
         Spacer(Modifier.width(12.dp))
-        Text(stringResource(R.string.riwaya_diff_tap), style = MaterialTheme.typography.labelSmall, color = Palette.Muted, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.riwaya_diff_tap), style = MaterialTheme.typography.labelSmall, color = Palette.Muted, maxLines = 2, modifier = Modifier.weight(1f))
     }
 }
 

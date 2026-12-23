@@ -100,8 +100,11 @@ val Plex = FontFamily(
     Font(R.font.plex_arabic_semibold, FontWeight.Bold),
 )
 
-/** Amiri Quran: the Mushaf text. */
+/** Amiri Quran: Arabic text in a classical hand (hadith, poems, du'as). */
 val Mushaf = FontFamily(Font(R.font.amiri_quran, FontWeight.Normal))
+
+/** The King Fahd Complex's Hafs font (KFGQPC Uthmanic Hafs v22): every ayah of the Hafs text, as its Mushaf writes it. */
+val Hafs = FontFamily(Font(R.font.uthmanic_hafs_v22, FontWeight.Normal))
 
 private val base = Typography()
 
@@ -119,7 +122,7 @@ private val ItqanTypography = Typography(
     labelSmall = base.labelSmall.copy(fontFamily = Plex, fontSize = 12.sp),
 )
 
-val QuranStyle get() = TextStyle(fontFamily = Mushaf, fontSize = 26.sp, lineHeight = 56.sp, color = Palette.Ink)
+val QuranStyle get() = TextStyle(fontFamily = Hafs, fontSize = 26.sp, lineHeight = 56.sp, color = Palette.Ink)
 
 /** [dark] follows the phone, or the choice in Settings, which Android applies to the whole app (see MainActivity). */
 @Composable

@@ -46,6 +46,7 @@ import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
 import com.hazem.itqan.salah.Salah
 import com.hazem.itqan.salah.SalahAlarms
+import com.hazem.itqan.ui.theme.Hafs
 import com.hazem.itqan.ui.theme.Mushaf
 import com.hazem.itqan.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
@@ -140,7 +141,7 @@ fun AdhkarTab(quran: Quran, store: Store, onAdhkar: (String) -> Unit, onTasbih: 
                     if (i > 0) HorizontalDivider(color = Palette.Line)
                     val ayah = quran.ayah(d.surah, d.ayah)
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                        Text(AyahText.text(ayah, marks ?: emptyMap()) + " " + AyahText.number(ayah.number), style = DuaText)
+                        Text(AyahText.text(ayah, marks ?: emptyMap()) + " " + AyahText.number(ayah.number), style = DuaText.copy(fontFamily = Hafs))
                         Text(
                             stringResource(R.string.home_ayah_ref, surahLabel(quran.surah(d.surah)), num(d.ayah)),
                             style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
