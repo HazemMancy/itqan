@@ -2,10 +2,7 @@ package com.hazem.itqan.ui
 
 import android.Manifest
 import android.app.TimePickerDialog
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,7 +63,6 @@ import com.hazem.itqan.salah.City
 import com.hazem.itqan.salah.Locate
 import com.hazem.itqan.salah.PrayerMethod
 import com.hazem.itqan.salah.Salah
-import com.hazem.itqan.salah.MakerBattery
 import com.hazem.itqan.salah.SalahAlarms
 import com.hazem.itqan.ui.theme.Palette
 import com.hazem.itqan.widget.SalahWidget
@@ -145,11 +141,7 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
             notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else set(transform)
     }
-    var exact by remember { mutableStateOf(SalahAlarms.canExact(context)) }
-    var unrestricted by remember { mutableStateOf(SalahAlarms.unrestricted(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        exact = SalahAlarms.canExact(context)
-        unrestricted = SalahAlarms.unrestricted(context)
         scope.launch(Dispatchers.Default) { SalahAlarms.schedule(context) }
     }
     var pickMethod by remember { mutableStateOf(false) }
@@ -280,43 +272,30 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                     if (on) turnOn { it.copy(wird = true) } else set { it.copy(wird = false) }
                 }
                 if (s.wird) Stepper(stringResource(R.string.salah_wird_minutes), s.wirdMinutes, 10, 120, step = 5) { v -> set { it.copy(wirdMinutes = v) } }
-                if (anyReminder && !exact && Build.VERSION.SDK_INT >= 31) {
-                    Spacer(Modifier.height(8.dp))
-                    Box(Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(12.dp)) {
-                        Column {
-                            Text(stringResource(R.string.salah_exact_title), style = MaterialTheme.typography.titleSmall)
-                            Text(stringResource(R.string.salah_exact_text), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                            TextButton(onClick = {
-                                runCatching {
-                                    context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
-                                }
-                            }) { Text(stringResource(R.string.salah_exact_allow), color = Palette.GreenText) }
+                // 1.12.1: one place for everything that keeps the adhan and the counter on time on this phone: Android's
+                // own settings, read and opened in one tap each, and the maker's battery manager, opened on its page.
+                if (anyReminder) {
+                    var showSteps by remember { mutableStateOf(false) }
+                    var missing by remember { mutableStateOf<Int?>(null) }
+                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                        scope.launch(Dispatchers.IO) {
+                            missing = com.hazem.itqan.salah.AdhanReliability.check(context).count { it.state == com.hazem.itqan.salah.AdhanReliability.State.MISSING }
                         }
                     }
-                }
-                // 1.10.0: phones that close apps to save battery can stop the counter and the alerts; Android lets the
-                // reader exempt Itqan in one tap.
-                // A phone whose maker has a battery manager of its own also gets one tap to that maker's screen.
-                val maker = remember { MakerBattery.makerName(context) }
-                if (anyReminder && (!unrestricted || maker != null)) {
                     Spacer(Modifier.height(8.dp))
                     Box(Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(12.dp)) {
                         Column {
-                            Text(stringResource(if (unrestricted) R.string.maker_battery_title else R.string.salah_battery_title), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                if (unrestricted && maker != null) stringResource(R.string.maker_battery_text, maker) else stringResource(R.string.salah_battery_text),
-                                style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (!unrestricted) TextButton(onClick = { SalahAlarms.askUnrestricted(context) }) {
-                                    Text(stringResource(R.string.salah_battery_allow), color = Palette.GreenText)
-                                }
-                                if (maker != null) TextButton(onClick = { MakerBattery.open(context) }) {
-                                    Text(stringResource(R.string.maker_battery_open, maker), color = Palette.GreenText)
-                                }
+                            Text(stringResource(R.string.reliable_title), style = MaterialTheme.typography.titleSmall)
+                            missing?.let { n ->
+                                Text(
+                                    if (n > 0) stringResource(R.string.reliable_row, n) else stringResource(R.string.reliable_row_done),
+                                    style = MaterialTheme.typography.bodySmall, color = if (n > 0) Palette.Red else Palette.Muted,
+                                )
                             }
+                            TextButton(onClick = { showSteps = true }) { Text(stringResource(R.string.reliable_show), color = Palette.GreenText) }
                         }
                     }
+                    if (showSteps) AdhanReliableDialog { showSteps = false }
                 }
                 InlineNote(stringResource(R.string.salah_reminders_note))
             }
@@ -330,6 +309,12 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                 var asked by remember { mutableStateOf(false) }
                 PillButton(stringResource(R.string.widget_add), ItqanIcons.Widgets) { asked = true; if (!SalahWidget.requestPin(context)) asked = false }
                 if (asked) InlineNote(stringResource(R.string.widget_added_note))
+                Spacer(Modifier.height(6.dp))
+                var weatherOn by remember { mutableStateOf(com.hazem.itqan.widget.Weather.enabled(context)) }
+                SwitchRow(stringResource(R.string.weather_setting), stringResource(R.string.weather_setting_note), weatherOn) { on ->
+                    weatherOn = on
+                    com.hazem.itqan.widget.Weather.setEnabled(context, on)
+                }
             }
 
             Spacer(Modifier.height(16.dp))

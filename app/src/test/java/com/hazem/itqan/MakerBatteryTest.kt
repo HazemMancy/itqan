@@ -22,8 +22,16 @@ class MakerBatteryTest {
             assertTrue(m, MakerBattery.of(m)!!.screens.isNotEmpty())
     }
 
+    @Test fun samsungOpensItsNeverSleepingList() {
+        val m = MakerBattery.of("samsung", "samsung")!!
+        assertEquals(R.string.maker_samsung, m.ar)
+        assertTrue(m.neverSleeping)
+        assertEquals(R.string.maker_how_xiaomi, MakerBattery.of("Xiaomi", "Redmi")!!.how)
+        assertEquals(R.string.maker_how_huawei, MakerBattery.of("HUAWEI", "HUAWEI")!!.how)
+        assertEquals(R.string.maker_how_honor, MakerBattery.of("HONOR", "HONOR")!!.how)
+    }
+
     @Test fun androidsOwnSettingIsEnoughElsewhere() {
-        assertNull(MakerBattery.of("samsung", "samsung"))
         assertNull(MakerBattery.of("Google", "google"))
         assertNull(MakerBattery.of("motorola", "motorola"))
         assertNull(MakerBattery.of("HMD Global", "Nokia"))
