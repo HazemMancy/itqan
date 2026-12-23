@@ -934,7 +934,6 @@
     <!-- 1.9.8: notifications -->
     <string name="channel_dhikr">Dhikr reminder</string>
     <string name="channel_dhikr_desc">A short dhikr in a pop-up, with no sound or vibration</string>
-    <string name="notif_dhikr_text">Tap to open the tasbih counter</string>
     <string name="salah_dhikr_every">Every</string>
     <string name="dhikr_every_30">30 min</string>
     <string name="dhikr_every_60">1 hour</string>

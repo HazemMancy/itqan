@@ -24,7 +24,9 @@ import com.hazem.itqan.data.Store
 
 /**
  * Plays the adhan, or the sound the reader chose for a prayer, while its notification shows a Stop button. It runs only
- * for the length of the recording. With the phone on silent or vibrate it stays quiet or vibrates, unless the reader
+ * for the length of the recording. Besides the Stop button, the adhan stops when its notification is swiped away or
+ * tapped (which opens the prayer screen), when a volume key is pressed, and when the power button turns the screen off,
+ * as an alarm clock does. With the phone on silent or vibrate it stays quiet or vibrates, unless the reader
  * asked for the adhan even then. If the sound can't be played (the file was deleted, say), the notification falls back
  * to Android's own notification sound.
  */
@@ -47,6 +49,11 @@ class AdhanService : Service() {
             false
         }
 
+        /** Stops an adhan that is playing, from Itqan's own screen (the alert tapped while it plays). */
+        fun stop(context: Context) {
+            runCatching { context.startService(Intent(context, AdhanService::class.java).setAction(ACTION_STOP)) }
+        }
+
         /** Stops an adhan that is playing (the Stop button, or swiping the notification away). */
         fun stopIntent(context: Context, prayer: Int): PendingIntent = PendingIntent.getService(
             context, 140 + prayer, Intent(context, AdhanService::class.java).setAction(ACTION_STOP),
@@ -58,6 +65,8 @@ class AdhanService : Service() {
     private var focus: AudioFocusRequest? = null
     private var prayer = -1
     private var at = 0L
+    private var volumeWatch: android.database.ContentObserver? = null
+    private var screenOff: android.content.BroadcastReceiver? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -115,12 +124,41 @@ class AdhanService : Service() {
             setDataSource(this@AdhanService, sound)
             setOnCompletionListener { finish(fallback = false) }
             setOnErrorListener { _, _, _ -> finish(fallback = true); true }
-            setOnPreparedListener { it.start() }
+            setOnPreparedListener { it.start(); watchStops() }
             prepareAsync()
         }
         true
     } catch (e: Exception) {
         false
+    }
+
+    /**
+     * While the adhan plays: a volume key (any change of a stream's volume, which Android records in its settings) or the
+     * power button turning the screen off stops it.
+     */
+    private fun watchStops() {
+        if (volumeWatch == null) {
+            // Only a real change of a volume counts, not any other setting that changes meanwhile (at full volume a key
+            // pressed up changes nothing, and then the other ways stop the adhan).
+            val am = getSystemService(AudioManager::class.java)
+            val streams = intArrayOf(AudioManager.STREAM_ALARM, AudioManager.STREAM_RING, AudioManager.STREAM_MUSIC,
+                AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM)
+            val before = streams.map { am.getStreamVolume(it) }
+            val w = object : android.database.ContentObserver(android.os.Handler(mainLooper)) {
+                override fun onChange(selfChange: Boolean) {
+                    if (streams.map { am.getStreamVolume(it) } != before) finish(fallback = false)
+                }
+            }
+            contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, w)
+            volumeWatch = w
+        }
+        if (screenOff == null) {
+            val r = object : android.content.BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) = finish(fallback = false)
+            }
+            ContextCompat.registerReceiver(this, r, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+            screenOff = r
+        }
     }
 
     private fun vibrate() {
@@ -138,6 +176,7 @@ class AdhanService : Service() {
         if (playing) {
             n.addAction(0, getString(R.string.adhan_stop), stopIntent(this, prayer))
                 .setDeleteIntent(stopIntent(this, prayer))
+                .setContentIntent(SalahAlarms.openIntent(this, "salah", SalahAlarms.prayerNotificationId(prayer), stopAdhan = true))
                 .setOngoing(true)
                 .setTimeoutAfter(0)
                 // Shown at once, as a pop-up, not after Android's usual short wait for a service's notification.
@@ -165,6 +204,10 @@ class AdhanService : Service() {
     }
 
     private fun release() {
+        volumeWatch?.let { contentResolver.unregisterContentObserver(it) }
+        volumeWatch = null
+        screenOff?.let { runCatching { unregisterReceiver(it) } }
+        screenOff = null
         player?.runCatching { stop() }
         player?.release()
         player = null

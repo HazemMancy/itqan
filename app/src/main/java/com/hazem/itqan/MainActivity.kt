@@ -163,6 +163,10 @@ class MainActivity : AppCompatActivity() {
 
     /** A notification or the widget names the screen to open; ItqanRoot opens it. */
     private fun takeOpen(intent: Intent?) {
+        if (intent?.getBooleanExtra(SalahAlarms.EXTRA_STOP_ADHAN, false) == true) {
+            intent.removeExtra(SalahAlarms.EXTRA_STOP_ADHAN)
+            com.hazem.itqan.salah.AdhanService.stop(this)
+        }
         val open = intent?.getStringExtra(SalahAlarms.EXTRA_OPEN) ?: return
         intent.removeExtra(SalahAlarms.EXTRA_OPEN)
         PendingOpen.target.value = open

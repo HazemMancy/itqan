@@ -953,7 +953,6 @@
     <!-- 1.9.8: notifications -->
     <string name="channel_dhikr">تذكير بالذكر</string>
     <string name="channel_dhikr_desc">ذكر قصير في نافذة منبثقة، بلا صوت ولا اهتزاز</string>
-    <string name="notif_dhikr_text">اضغط لفتح المسبحة</string>
     <string name="salah_dhikr_every">كل</string>
     <string name="dhikr_every_30">نصف ساعة</string>
     <string name="dhikr_every_60">ساعة</string>
