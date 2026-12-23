@@ -99,18 +99,24 @@ play() { # prayer, longest wait in seconds, then what stops it: wait | stop | vo
   case $3 in
     stop)
       sleep 6; adb shell cmd statusbar expand-notifications; sleep 2; shot "b-playing-$1"
-      tap "Stop" || tap "STOP" || true ;;
-    volume) sleep 6; adb shell input keyevent KEYCODE_VOLUME_DOWN ;;
+      tap "Stop the adhan" || tap "STOP THE ADHAN" || true ;;
+    volume)
+      sleep 6
+      note "B. volumes before the key: $(adb shell settings list system | grep -i '^volume' | tr -d '\r' | tr '\n' ' ')"
+      adb shell input keyevent KEYCODE_VOLUME_DOWN; sleep 3
+      note "B. volumes after the key: $(adb shell settings list system | grep -i '^volume' | tr -d '\r' | tr '\n' ' ')"
+      note "B. audio log: $(adb shell dumpsys audio | grep -i 'adjustStreamVolume\|adj.*Volume' | tail -n 3 | tr -d '\r' | tr '\n' ' ')"
+      note "B. adhan log: $(adb logcat -d -s ItqanAdhan:I | tail -n 4 | tr -d '\r' | tr '\n' ' ')" ;;
   esac
   for i in $(seq 1 $2); do end=$(adb logcat -d -s ItqanAdhan:I | grep -o 'finished: .*' | tail -n 1); [ -n "$end" ] && break; sleep 1; done
   adb shell cmd statusbar collapse >/dev/null 2>&1
   note "B. prayer $1 ($3): ${end:-not finished after $2 s}"
   echo "$end"
 }
-e=$(play 0 360 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 3[12][0-9][0-9][0-9][0-9] ms" || wrong "B. the Fajr adhan did not play to its end (5:22): $e"
-e=$(play 1 300 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 2[56][0-9][0-9][0-9][0-9] ms" || wrong "B. the other adhan did not play to its end (4:20): $e"
 e=$(play 2 30 stop | tail -n 1); echo "$e" | grep -q "finished: stop" || wrong "B. Stop did not stop the adhan: $e"
 e=$(play 3 30 volume | tail -n 1); echo "$e" | grep -q "finished: volume key" || wrong "B. a volume key did not stop the adhan: $e"
+e=$(play 0 360 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 3[12][0-9][0-9][0-9][0-9] ms" || wrong "B. the Fajr adhan did not play to its end (5:22): $e"
+e=$(play 1 300 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 2[56][0-9][0-9][0-9][0-9] ms" || wrong "B. the other adhan did not play to its end (4:20): $e"
 
 # C. An update from 1.11.0 with an adhan of the reader's own.
 fresh_old
@@ -150,7 +156,7 @@ s=$(field sounds); [ "$s" = "$OWN" ] && note "C. second launch keeps the reader'
 install_new; open_app; sleep 3
 s=$(field sounds); [ "$s" = "$OWN" ] && note "C. a later update keeps the reader's adhan" || wrong "C. a later update: $s"
 # The reader's own adhan plays after the restore (Fajr is set to it).
-e=$(play 0 20 volume | tail -n 1); echo "$e" | grep -q "finished: volume key" && note "C. the restored adhan plays" || wrong "C. the restored adhan: $e"
+e=$(play 0 20 stop | tail -n 1); echo "$e" | grep -q "finished: stop" && note "C. the restored adhan plays" || wrong "C. the restored adhan: $e"
 
 # D. An update from 1.11.0 with the prayer alerts off.
 fresh_old

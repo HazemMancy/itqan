@@ -151,9 +151,12 @@ class AdhanService : Service() {
             val streams = intArrayOf(AudioManager.STREAM_ALARM, AudioManager.STREAM_RING, AudioManager.STREAM_MUSIC,
                 AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM)
             val before = streams.map { am.getStreamVolume(it) }
+            android.util.Log.i("ItqanAdhan", "watching volumes $before")
             val w = object : android.database.ContentObserver(android.os.Handler(mainLooper)) {
                 override fun onChange(selfChange: Boolean) {
-                    if (streams.map { am.getStreamVolume(it) } != before) finish(fallback = false, why = "volume key")
+                    val now = streams.map { am.getStreamVolume(it) }
+                    android.util.Log.i("ItqanAdhan", "settings changed: volumes $before -> $now")
+                    if (now != before) finish(fallback = false, why = "volume key")
                 }
             }
             contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, w)
