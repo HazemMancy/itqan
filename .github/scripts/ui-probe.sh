@@ -78,12 +78,27 @@ walk() { # $1 the pictures' ending
   demo remind; adb shell cmd statusbar expand-notifications; sleep 2; shot "notifications-$e"; tap "Expand" && shot "notifications2-$e"; adb shell cmd statusbar collapse
 }
 walk light
+# The delete button beside each task: gone at once, back with Undo, and a goal's line can be put on the list again.
+home; tap "الكل"; dump; n0=$(grep -o 'content-desc="\(حذف\|إزالة من القائمة\): [^"]*"' /tmp/ui.xml | sort | uniq | tee /tmp/rows0.txt | wc -l); note "tasks with a delete button: $n0"
+first=$(grep -m1 -o 'حذف: [^"]*' /tmp/rows0.txt || true); [ -n "$first" ] || note "WRONG: no task of the reader's own to delete"
+tap "$first" && shot tasks-deleted; dump; grep -q "content-desc=\"$first\"" /tmp/ui.xml && note "WRONG: still listed after delete"
+adb shell input tap $(python3 .github/scripts/find_node.py /tmp/ui.xml "تراجع") ; sleep 1; dump; grep -q "content-desc=\"$first\"" /tmp/ui.xml && note "undo brought it back" || note "WRONG: undo did not bring it back"
+tap "إزالة من القائمة: ورد التلاوة"; sleep 7; dump; grep -q 'text="تراجع"' /tmp/ui.xml && note "WRONG: the undo bar stayed"
+for i in 1 2 3 4; do grep -q "أعد إلى القائمة" /tmp/ui.xml && break; swipe 50 75 50 30; sleep 1; dump; done; shot tasks-put-back; tap "+ ورد التلاوة"
+home; tap "الكل"; dump; grep -q "إزالة من القائمة: ورد التلاوة" /tmp/ui.xml && note "the goal's line is back" || note "WRONG: the goal's line did not come back"
 adb shell cmd uimode night yes; sleep 2
 walk dark
+home; tap "الكل"; tap "$first" && shot tasks-deleted-dark; adb shell input tap $(python3 .github/scripts/find_node.py /tmp/ui.xml "تراجع"); sleep 1
 # A page read by itself: after its time the wird moves from 6 pages to 7.
 adb shell cmd uimode night no; sleep 1; home
 tap "التلاوة"; dump; note "before: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"
 sleep 60; dump; note "after a minute on the page: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"; shot mushaf-counted
+# The start of a day: no count begins with an Arabic zero, which looks like the dot between two parts.
+demo start; home; shot start-home; dump; cp /tmp/ui.xml /tmp/z1.xml; tap "الكل"; shot start-tasks; cp /tmp/ui.xml /tmp/z2.xml; dump; cp /tmp/ui.xml /tmp/z3.xml
+home; tap "أورادي"; shot start-awrad; dump; cp /tmp/ui.xml /tmp/z4.xml; home; tap "التلاوة"; sleep 3; shot start-mushaf; dump; cp /tmp/ui.xml /tmp/z5.xml
+zero=$(python3 -c "import re,glob; print(' | '.join(t for f in sorted(glob.glob('/tmp/z?.xml')) for t in re.findall('text=\"([^\"]*)\"', open(f,encoding='utf-8').read()) if re.search('(?<![٠-٩])٠ من', t)))")
+if [ -n "$zero" ]; then note "WRONG: a count that starts with a zero: $zero"; else note "no count starts with a zero"; fi
+demo fill
 # The largest text size: nothing of the tasks page is covered.
 adb shell settings put system font_scale 1.6; sleep 2; home; swipe 50 80 50 60; sleep 1; tap "الكل"; shot tasks-large; swipe 50 80 50 10; swipe 50 80 50 10; sleep 1; shot tasks-large2
 home; tap "أورادي"; tap "تعديل"; shot reading-goal-large

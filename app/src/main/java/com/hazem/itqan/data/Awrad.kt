@@ -331,6 +331,7 @@ object Awrad {
 
     /** [d] with Itqan's own task [id] on the list, at the end, unless it is there. */
     fun withApp(d: AwradData, id: String): AwradData = when {
+        OFF + id in d.dismissed -> withApp(d.copy(dismissed = d.dismissed - id - (OFF + id)), id)
         d.tasks.none { it.id == id } -> d.copy(tasks = d.tasks + Task.app(id))
         // A one-off done before starts again.
         Task.app(id).repeat == Repeat.ONCE -> without(d, id).let { it.copy(tasks = it.tasks + Task.app(id)) }
@@ -339,6 +340,50 @@ object Awrad {
 
     fun without(d: AwradData, id: String): AwradData =
         d.copy(tasks = d.tasks.filter { it.id != id }, done = d.done - id, hidden = d.hidden - id)
+
+    /** A task the reader took off the list, with all that is needed to put it back where it was. */
+    class Removed(val task: Task, val at: Int, val done: Set<Long>?, val hidden: Long?, val dismissed: Set<String>)
+
+    /**
+     * Takes [id] off the list. One of Itqan's own isn't suggested straight back, and is kept in mind so that the page can
+     * offer it again; a wird's goal and its reminder stay as they are.
+     */
+    fun remove(d: AwradData, id: String): Pair<AwradData, Removed>? {
+        val at = d.tasks.indexOfFirst { it.id == id }
+        val t = d.tasks.getOrNull(at) ?: return null
+        val off = when {
+            t.own || isWird(id) -> emptySet()
+            else -> setOf(id, OFF + id)
+        }
+        return without(d, id).copy(dismissed = d.dismissed + off) to Removed(t, at, d.done[id], d.hidden[id], off - d.dismissed)
+    }
+
+    /** Undoes [remove]: the task in its place, with its days. */
+    fun putBack(d: AwradData, r: Removed): AwradData {
+        val id = r.task.id
+        if (d.tasks.any { it.id == id }) return d
+        return d.copy(
+            tasks = d.tasks.toMutableList().apply { add(r.at.coerceIn(0, size), r.task) },
+            done = r.done?.let { d.done + (id to it) } ?: d.done, hidden = r.hidden?.let { d.hidden + (id to it) } ?: d.hidden,
+            dismissed = d.dismissed - r.dismissed,
+        )
+    }
+
+    /** What the reader took off the list and can put on again: a wird that has a goal, and Itqan's own tasks. */
+    fun removed(a: AppData, weak: Boolean): List<String> {
+        val d = a.awrad
+        fun off(id: String) = d.tasks.none { it.id == id }
+        return buildList {
+            if (d.reading != null && off(Task.READING)) add(Task.READING)
+            if (d.revision != null && off(Task.REVISION)) add(Task.REVISION)
+            if (a.settings.goal != null && off(Task.HIFZ)) add(Task.HIFZ)
+            for (id in listOf(Task.MORNING, Task.EVENING, Task.SLEEP, Task.HADITH, Task.WEAK)) {
+                if (OFF + id in d.dismissed && off(id) && (id != Task.WEAK || weak)) add(id)
+            }
+        }
+    }
+
+    private const val OFF = "off:"
 
     /** Puts the tasks [ids] in that order, in the places those tasks have on the list; the others stay where they are. */
     fun reorder(d: AwradData, ids: List<String>): AwradData {

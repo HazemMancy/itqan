@@ -37,6 +37,16 @@ class AwradDemoReceiver : BroadcastReceiver() {
             try {
                 when (intent.getStringExtra("do")) {
                     "remind" -> remind(app)
+                    // The same reader at the start of a day: nothing read, revised or ticked yet.
+                    "start" -> Store.get(app).let { store ->
+                        val today = Store.today()
+                        store.update { d ->
+                            d.copy(
+                                portions = d.portions.mapValues { (_, p) -> if (p.lastDay == today) p.copy(lastDay = today - 7) else p },
+                                awrad = d.awrad.copy(pages = d.awrad.pages - today, done = d.awrad.done.mapValues { (_, days) -> days - today }),
+                            )
+                        }
+                    }
                     "clash" -> clash(app)
                     else -> fill(app)
                 }

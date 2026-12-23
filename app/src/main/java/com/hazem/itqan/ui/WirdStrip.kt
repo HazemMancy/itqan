@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -85,7 +84,7 @@ internal fun WirdStrip(store: Store, pages: List<Int>, modifier: Modifier = Modi
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
             Text(
                 stringResource(R.string.wird_reading_short) + ": " +
-                    if (t.done) stringResource(R.string.wird_done_today) else pluralStringResource(R.plurals.pages_of, t.target, num(t.read), num(t.target)),
+                    if (t.done) stringResource(R.string.wird_done_today) else pagesOf(t.read, t.target),
                 style = MaterialTheme.typography.labelMedium, color = if (t.done) Palette.GreenText else Palette.Ink, maxLines = 1,
             )
             Spacer(Modifier.height(6.dp))
