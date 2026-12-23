@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/ui-probe.yml'
       - '.github/scripts/ui-probe.sh'
+      - 'app/src/main/assets/mushaf/riwayat_colours.tsv'
   workflow_dispatch:
 
 permissions:
@@ -23,6 +24,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -37,13 +40,18 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build
+      - name: Build this branch and v1.12.0
         run: |
           set -o pipefail
           ./gradlew --stacktrace -Pitqan.x86=true assembleDebug 2>&1 | tee /tmp/gradle.log || {
             grep -E '^e: |error:|FAILED' /tmp/gradle.log | head -n 40 | while IFS= read -r l; do echo "::error title=Build::${l}"; done
             exit 1
           }
+          cp "$(ls app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls app/build/outputs/apk/debug/*.apk | head -n 1)" new.apk
+          git worktree add /tmp/old v1.12.0
+          (cd /tmp/old && ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40)
+          cp "$(ls /tmp/old/app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls /tmp/old/app/build/outputs/apk/debug/*.apk | head -n 1)" old.apk
+          ls -l new.apk old.apk
 
       - name: Walk through the screens on an emulator
         uses: reactivecircus/android-emulator-runner@v2

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.1
+
+- The words of the riwayat Mushafs read differently from Hafs are now coloured by the key of Shaykh Ahmad Isa al-Ma'sarawi's al-Kamil al-Mufassal fi al-Qira'at al-Arba'at 'Ashar (the colour-coded teaching Mushaf of the qira'at): red for usul and farsh, blue for naql and sakt, green for taqlil and imala, pink for ibdal and violet for idgham, on the letter of the rule with its vowel, as the book does. Before, a whole word was red when its letters differed and blue when only its vowels or signs did, a key of Itqan's own. Words that differ from Hafs only in silat al-mim or madd, which the book leaves uncoloured, are a quiet grey. Each of the 51,436 words was sorted from the marks of the Complex's Mushaf of the riwaya, as the Complex explains them at the end of its Mushafs; 36 words whose only difference is in how they are written, with the same reading (يستأذن in Qalun, وألو / وأن لو in 72:16, among them), are no longer coloured. A Colour key button above the page shows the whole key and its source, and a tapped word shows its kinds.
+
 ## 1.12.0
 
 - One press of a volume key now stops the adhan. Before, the first press only showed Android's volume panel, because the keys went to the ring volume while the adhan plays on the alarm stream, so it took a second press, which also lowered the ring volume. Now the keys go to the alarm volume while the adhan plays, and the volume goes back to where it was once the adhan stops.

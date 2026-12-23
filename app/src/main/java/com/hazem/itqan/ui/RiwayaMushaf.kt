@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,6 +73,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +97,7 @@ import com.hazem.itqan.mutun.Mutun
 import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.mushaf.Riwaya
 import com.hazem.itqan.mushaf.RiwayaDiff
+import com.hazem.itqan.mushaf.RiwayaKind
 import com.hazem.itqan.mushaf.RiwayatData
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.ui.theme.LocalNightPage
@@ -271,7 +277,7 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
             if (l == null) {
                 RiwayaDownload(riwaya, packState, Modifier.weight(1f).fillMaxWidth())
             } else {
-                if (diffsOn) DiffLegend()
+                if (diffsOn) DiffLegend(l.kinds)
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -458,11 +464,15 @@ private fun RiwayaPage(
                                     ink.textSize = geo.textSize
                                     for (p in row.words) {
                                         val d = if (diffs) loaded.diffOf(p.word) else null
+                                        val spans = d?.spansFor(p.word.glyph)
+                                        if (spans != null) {
+                                            drawColouredWord(canvas, p.word.glyph, p.left, row.baseline, ink, spans, Palette.Ink.toArgb())
+                                            continue
+                                        }
                                         ink.color = when {
                                             p.word.marker -> Palette.Marker
                                             d == null -> Palette.Ink
-                                            d.kind == 'L' -> Palette.DiffLetters
-                                            else -> Palette.DiffMarks
+                                            else -> Palette.riwayaKind(RiwayaKind.USUL.ordinal)
                                         }.toArgb()
                                         canvas.drawText(p.word.glyph, p.left, row.baseline, ink)
                                     }
@@ -570,6 +580,65 @@ private fun PageGeometry.wordAt(x: Float, y: Float): MushafLayout.Word? {
     return row.words.firstOrNull { x >= it.left - slack && x <= it.left + it.width + slack && !it.word.marker }?.word
 }
 
+/**
+ * Draws [text] (a right-to-left word) with its left edge at [left]: each run of letters in the colour of its kind by
+ * [spans] (triples of kind, start and end), the rest in [ink]. Each run is drawn with the whole word as its context, so
+ * the letters join and the marks sit as in the plain word.
+ */
+internal fun drawColouredWord(canvas: android.graphics.Canvas, text: String, left: Float, y: Float, paint: Paint, spans: IntArray, ink: Int) {
+    val n = text.length
+    val col = IntArray(n) { -1 }
+    var i = 0
+    while (i + 2 < spans.size) {
+        for (k in spans[i + 1].coerceAtLeast(0) until spans[i + 2].coerceAtMost(n)) col[k] = spans[i]
+        i += 3
+    }
+    val total = paint.getRunAdvance(text, 0, n, 0, n, true, n)
+    var s = 0
+    while (s < n) {
+        var e = s + 1
+        while (e < n && col[e] == col[s]) e++
+        val end = paint.getRunAdvance(text, 0, n, 0, n, true, e)
+        paint.color = if (col[s] < 0) ink else Palette.riwayaKind(col[s]).toArgb()
+        canvas.drawTextRun(text, s, e, 0, n, left + total - end, y, true, paint)
+        s = e
+    }
+}
+
+/** The word [glyph] with its parts in the colours of their kinds, for showing it in Compose text. */
+internal fun colouredWord(glyph: String, spans: IntArray?): AnnotatedString = buildAnnotatedString {
+    append(glyph)
+    if (spans == null) {
+        addStyle(SpanStyle(color = Palette.riwayaKind(RiwayaKind.USUL.ordinal)), 0, glyph.length)
+        return@buildAnnotatedString
+    }
+    var i = 0
+    while (i + 2 < spans.size) {
+        val st = spans[i + 1].coerceIn(0, glyph.length)
+        val en = spans[i + 2].coerceIn(st, glyph.length)
+        addStyle(SpanStyle(color = Palette.riwayaKind(spans[i])), st, en)
+        i += 3
+    }
+}
+
+/** The book's words for each kind of its key (and our own for the grey), as the legend and the word's card show them. */
+@Composable
+internal fun kindLabel(k: RiwayaKind): String = stringResource(
+    when (k) {
+        RiwayaKind.USUL -> R.string.riwaya_kind_usul
+        RiwayaKind.NAQL -> R.string.riwaya_kind_naql
+        RiwayaKind.IMALA -> R.string.riwaya_kind_imala
+        RiwayaKind.IBDAL -> R.string.riwaya_kind_ibdal
+        RiwayaKind.IDGHAM -> R.string.riwaya_kind_idgham
+        RiwayaKind.GREY -> R.string.riwaya_kind_grey
+    },
+)
+
+@Composable
+private fun KindSwatch(k: RiwayaKind) {
+    Box(Modifier.size(10.dp).background(Palette.riwayaKind(k.ordinal), RoundedCornerShape(3.dp)))
+}
+
 /** Turns the colouring of the words read differently from Hafs on and off. */
 @Composable
 private fun DiffToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
@@ -582,20 +651,57 @@ private fun DiffToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Bo
     }
 }
 
-/** What the two colours mean, above the page while the colouring is on. */
+/**
+ * What the colours mean, above the page while the colouring is on: the kinds of al-Ma'sarawi's key that this riwaya
+ * has, in the book's words, and a button that opens the whole key with its source.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DiffLegend() {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).background(Palette.DiffLetters, RoundedCornerShape(3.dp)))
-        Spacer(Modifier.width(4.dp))
-        Text(stringResource(R.string.riwaya_diff_letters), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
-        Spacer(Modifier.width(12.dp))
-        Box(Modifier.size(10.dp).background(Palette.DiffMarks, RoundedCornerShape(3.dp)))
-        Spacer(Modifier.width(4.dp))
-        Text(stringResource(R.string.riwaya_diff_marks), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
-        Spacer(Modifier.width(12.dp))
-        Text(stringResource(R.string.riwaya_diff_tap), style = MaterialTheme.typography.labelSmall, color = Palette.Muted, maxLines = 2, modifier = Modifier.weight(1f))
+private fun DiffLegend(kinds: List<RiwayaKind>) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (k in kinds) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 1.dp)) {
+                    KindSwatch(k)
+                    Spacer(Modifier.width(4.dp))
+                    Text(kindLabel(k), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
+                }
+            }
+        }
+        TextButton(onClick = { open = true }) { Text(stringResource(R.string.riwaya_key_open), style = MaterialTheme.typography.labelMedium, color = Palette.GreenText) }
     }
+    if (open) DiffKeyDialog(kinds) { open = false }
+}
+
+/** The whole colour key: each kind in the book's words, what is coloured, the grey's own line and the book it follows. */
+@Composable
+private fun DiffKeyDialog(kinds: List<RiwayaKind>, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.riwaya_key_title)) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                for (k in kinds) {
+                    Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 4.dp)) {
+                        Box(Modifier.padding(top = 5.dp)) { KindSwatch(k) }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (k == RiwayaKind.GREY) stringResource(R.string.riwaya_key_grey) else kindLabel(k),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.riwaya_key_how), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.riwaya_key_source), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.riwaya_diff_tap), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Palette.GreenText) } },
+    )
 }
 
 /**
@@ -619,7 +725,7 @@ private fun RiwayaDiffDialog(
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.riwaya_diff_in, name), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                Text(word.glyph, style = big.copy(fontFamily = family), color = if (diff.kind == 'L') Palette.DiffLetters else Palette.DiffMarks, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(colouredWord(word.glyph, diff.spansFor(word.glyph)), style = big.copy(fontFamily = family, color = Palette.Ink), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Text(
                     stringResource(R.string.riwaya_diff_place, surahLabel(quran.surah(word.surah)), num(word.ayah)),
                     style = MaterialTheme.typography.bodySmall, color = Palette.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
@@ -638,11 +744,18 @@ private fun RiwayaDiffDialog(
                     )
                 }
                 Spacer(Modifier.height(10.dp))
+                for (k in diff.kinds) {
+                    Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 2.dp)) {
+                        Box(Modifier.padding(top = 5.dp)) { KindSwatch(k) }
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (k == RiwayaKind.GREY) stringResource(R.string.riwaya_key_grey) else kindLabel(k), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
                 val note = if (isArabic()) diff.noteAr else diff.noteEn
-                Text(
-                    note ?: stringResource(if (diff.kind == 'L') R.string.riwaya_diff_kind_letters else R.string.riwaya_diff_kind_marks),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (note != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(note, style = MaterialTheme.typography.bodyMedium)
+                }
                 if (note != null) Text(stringResource(R.string.riwaya_diff_unwritten), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 if (bayts != null && bayts.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
