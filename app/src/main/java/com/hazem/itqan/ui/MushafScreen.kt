@@ -124,7 +124,7 @@ import kotlinx.coroutines.launch
  * facing pages, the odd page on the right as in a printed Mushaf.
  */
 @Composable
-fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit, search: String? = null, onPickRiwaya: () -> Unit = {}) {
+fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit, search: String? = null, onPickRiwaya: () -> Unit = {}, notice: String? = null) {
     val context = LocalContext.current
     val config = LocalConfiguration.current
     val data by store.data.collectAsStateWithLifecycle()
@@ -236,6 +236,11 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
             TafsirToggle(tafsirMode, BarIcon) { tafsirMode = it }
             NightToggle(night, BarIcon) { on -> store.updateSettings { it.copy(mushafNight = on) } }
         }
+        if (notice != null) Text(
+            notice,
+            style = MaterialTheme.typography.bodySmall, color = Palette.GoldText,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).background(Palette.NextBg, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+        )
         if (tafsirMode) {
             TafsirBookChips(tafsirBook, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) { id ->
                 store.updateSettings { it.copy(tafsirBook = id) }

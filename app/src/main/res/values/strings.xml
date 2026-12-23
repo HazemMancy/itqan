@@ -284,7 +284,8 @@
     <string name="listen_whole_now">سورة %1$s كاملة</string>
     <string name="listen_whole_loading">تنزيل سورة %1$s… %2$s٪</string>
     <string name="listen_settings">إعدادات الاستماع</string>
-    <string name="listen_whole_limits">هذه التلاوة مسجلة للسورة كاملة، فلا يتاح معها تكرار الآية ولا اختيار الآيات. اختر تلاوة آيةً آية لهما.</string>
+    <string name="listen_whole_limits">هذه التلاوة مسجلة للسورة كاملة، فلا يتاح معها تكرار الآية ولا اختيار الآيات.</string>
+    <string name="listen_whole_choose">اختر تلاوة آيةً آية لهما.</string>
     <string name="listen_range">آيات من سورة %1$s</string>
     <string name="listen_play_range">استمع من الآية %1$s إلى الآية %2$s</string>
     <string name="listen_stop">إيقاف</string>
@@ -832,6 +833,8 @@
     <string name="riwaya_mushaf">المصحف</string>
     <string name="riwaya_of">برواية %1$s</string>
     <string name="riwaya_listen_surah">استمع للسورة</string>
+    <string name="riwaya_under_review">تحت المراجعة</string>
+    <string name="riwaya_on_hold_notice">مصحف %1$s تحت المراجعة الآن، فيُفتح مصحف حفص حتى تنتهي. تنزيلك وتقدّمك محفوظان.</string>
     <string name="riwaya_no_audio_title">لا توجد تلاوة لهذه الرواية بعد</string>
     <string name="riwaya_no_audio">ليس في إتقان بعد تلاوة مسجلة برواية %1$s. لن نشغّل تلاوة برواية أخرى على هذا المصحف.</string>
     <string name="riwaya_search_hint">ابحث في هذا المصحف</string>

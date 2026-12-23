@@ -370,7 +370,9 @@ fun ListenPanel(quran: Quran, store: Store, reciters: List<String>?, range: List
         val id = if (reciters == null) chosenReciter(next) else current ?: return
         AyahPlayer.retune(context, quran, id, next.ayahRepeat, next.rangeRepeat)
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.Cream) {
+    // Open in full at once: every setting in view with no drag first.
+    val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Palette.Cream) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -396,7 +398,11 @@ fun ListenPanel(quran: Quran, store: Store, reciters: List<String>?, range: List
                 if (choose) Icon(ItqanIcons.Expand, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(20.dp))
             }
             val whole = SurahAudio.isWhole(current)
-            if (whole) Text(stringResource(R.string.listen_whole_limits), style = MaterialTheme.typography.bodySmall, color = Palette.GoldText)
+            // On the Hafs Mushaf an ayah-by-ayah recitation can be chosen instead; a riwaya Mushaf has only its own.
+            if (whole) Text(
+                stringResource(R.string.listen_whole_limits) + if (reciters == null) " " + stringResource(R.string.listen_whole_choose) else "",
+                style = MaterialTheme.typography.bodySmall, color = Palette.GoldText,
+            )
             Label(stringResource(R.string.listen_ayah_repeat))
             Choices(listOf(1, 3, 5, 10), s.ayahRepeat, enabled = !whole) { v -> change { it.copy(ayahRepeat = v) } }
             Label(stringResource(if (whole) R.string.listen_surah_repeat else R.string.listen_range_repeat))

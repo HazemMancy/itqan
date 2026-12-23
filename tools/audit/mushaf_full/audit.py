@@ -24,8 +24,8 @@ RIW = {  # id: (pack file, Word file, data file, ayahs)
     'qalun': ('riwayat-qalun-v4.db', 'UthmanicQaloun V21.docx', 'QaloonData_v10.json'),
     'bazzi': ('riwayat-bazzi-v2.db', 'UthmanicBazzi V20.docx', 'BazziData_v07.json'),
     'qunbul': ('riwayat-qunbul-v2.db', 'UthmanicQunbul V20.docx', 'QumbulData_v07.json'),
-    'duri': ('riwayat-duri-v4.db', 'UthmanicDouri V20.docx', 'DooriData_v09.json'),
-    'susi': ('riwayat-susi-v4.db', 'UthmanicSousi V20.docx', 'SoosiData09.json'),
+    'duri': ('riwayat-duri-v5.db', 'UthmanicDouri V20.docx', 'DooriData_v09.json'),
+    'susi': ('riwayat-susi-v5.db', 'UthmanicSousi V20.docx', 'SoosiData09.json'),
 }
 
 def layout_pages(text_by_page):
