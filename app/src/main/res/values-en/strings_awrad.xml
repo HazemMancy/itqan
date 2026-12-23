@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The awrad (reading, revision, memorizing), their reminders and the to-do list. -->
+<resources>
+    <string name="channel_awrad">Awrad and tasks</string>
+    <string name="channel_awrad_desc">Gentle reminders of your awrad and tasks, at the times you choose</string>
+    <string name="awrad_today">Today\'s awrad</string>
+    <string name="awrad_mine">My awrad</string>
+    <string name="wird_reading">Reading wird</string>
+    <string name="wird_revision">Revision wird</string>
+    <string name="wird_hifz">Memorizing wird</string>
+    <string name="wird_reading_short">Reading</string>
+    <string name="wird_revision_short">Revision</string>
+    <string name="wird_hifz_short">Memorizing</string>
+    <string name="wird_set_goal">Set a goal</string>
+    <string name="wird_done_today">Done for today</string>
+    <string name="wird_from_page">%1$s, page %2$s</string>
+    <string name="wird_revision_ready">Today\'s revision is ready</string>
+    <string name="wird_left_today">Left of today\'s awrad</string>
+    <string name="wird_line">%1$s: %2$s</string>
+    <string name="wird_later">Later</string>
+    <string name="wird_read_it">I read it</string>
+    <string name="wird_read_page">I read this page</string>
+    <string name="wird_unread_page">I haven\'t read this page yet</string>
+    <string name="wird_read_elsewhere">I read today\'s wird in another Mushaf</string>
+    <string name="wird_go_on">Go on reading</string>
+    <string name="wird_read_more">Read more</string>
+    <string name="wird_revise">Revise</string>
+    <string name="wird_revise_now">Revise now</string>
+    <string name="wird_recite">Recite</string>
+    <string name="wird_one_more">One more</string>
+    <string name="wird_begin">Begin</string>
+    <string name="reading_goal">Reading goal</string>
+    <string name="reading_goal_sub">A khatma by a day you choose, or a set amount every day</string>
+    <string name="reading_khatma">A khatma</string>
+    <string name="reading_daily">An amount every day</string>
+    <string name="reading_how_much">How much every day?</string>
+    <string name="reading_from">Where to begin?</string>
+    <string name="reading_from_start">From Al-Fatihah</string>
+    <string name="reading_goes_on">You go on from %1$s</string>
+    <string name="reading_begins">You begin at %1$s</string>
+    <string name="reading_elsewhere">Start elsewhere</string>
+    <string name="reading_page_number">Or a page number</string>
+    <string name="tasks_awrad_left">Only the awrad are left</string>
+    <string name="reading_plan">Your share</string>
+    <string name="reading_every_day">%1$s a day</string>
+    <string name="khatma_when">When to finish?</string>
+    <string name="khatma_before_ramadan">Before Ramadan</string>
+    <string name="khatma_pick_day">Pick a day</string>
+    <string name="khatma_until">A khatma until %1$s</string>
+    <string name="khatma_from_to">From %1$s to %2$s</string>
+    <string name="khatma_later">At a comfortable pace the khatma ends on %1$s</string>
+    <string name="khatma_progress">%1$s of %2$s pages read in this khatma</string>
+    <string name="khatma_done">The khatma is complete, may Allah accept it from you</string>
+    <string name="khatma_done_short">Khatma complete</string>
+    <string name="khatma_new">Begin a new khatma</string>
+    <string name="unit_pages">Pages</string>
+    <string name="unit_quarters">Quarters</string>
+    <string name="unit_hizbs">Hizbs</string>
+    <string name="unit_juzs">Juz</string>
+    <string name="revision_goal">Revision goal</string>
+    <string name="revision_goal_sub">Everything you memorized comes round in a cycle you choose</string>
+    <string name="revision_memorized">What you memorized</string>
+    <string name="revision_nothing">Add what you memorized before Itqan, or begin memorizing here</string>
+    <string name="revision_add">Add mine</string>
+    <string name="revision_add_title">What have you memorized?</string>
+    <string name="revision_every">Go through all of it every</string>
+    <string name="revision_fixed">A set amount a day</string>
+    <string name="revision_grows">It grows by itself as you memorize more</string>
+    <string name="revision_today">Today\'s revision</string>
+    <string name="revision_none_today">Nothing to revise today</string>
+    <string name="revision_due">Due</string>
+    <string name="revision_turn">Its turn today</string>
+    <string name="revision_elsewhere">I revised them</string>
+    <string name="cycle_week">A week</string>
+    <string name="cycle_2weeks">2 weeks</string>
+    <string name="cycle_3weeks">3 weeks</string>
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_settings_sub">Choose which awrad to be reminded of, and when</string>
+    <string name="reminders_none">None yet. Choose what suits you</string>
+    <string name="reminders_note">A wird you finished never reminds you, and awrad close in time come in one reminder.</string>
+    <string name="reminders_on_time">So the reminders come on time</string>
+    <string name="reminders_on_time_sub">Your phone limits Itqan in the background. Tap to fix it</string>
+    <string name="reminder_wird">Remind me gently</string>
+    <string name="reminder_off">Off</string>
+    <string name="reminder_change_time">Change the time</string>
+    <string name="reminder_when">When?</string>
+    <string name="reminder_after">After %1$s</string>
+    <string name="reminder_clock">A set time</string>
+    <string name="reminder_minutes">Minutes after the prayer</string>
+    <string name="reminder_needs_place">To be reminded after a prayer, first choose your city on the Prayer page.</string>
+    <string name="tasks_title">My tasks</string>
+    <string name="tasks_all">All</string>
+    <string name="tasks_all_done">All done for today</string>
+    <string name="tasks_done_of">%1$s of %2$s done</string>
+    <string name="tasks_empty">Add what you want to keep up, or pick from the suggestions.</string>
+    <string name="count_of">%1$s of %2$s</string>
+    <string name="slot_fajr">Fajr and the morning</string>
+    <string name="slot_dhuhr">After Dhuhr</string>
+    <string name="slot_asr">After Asr</string>
+    <string name="slot_maghrib">Maghrib and Isha</string>
+    <string name="slot_any">Any time</string>
+    <string name="slot_now">Now</string>
+    <string name="suggest_title">Suggestions for you</string>
+    <string name="suggest_stop">Turn off</string>
+    <string name="suggest_show">Show suggestions</string>
+    <string name="suggest_close">Close this suggestion</string>
+    <string name="suggest_weak_sub">Mistakes keep coming back here</string>
+    <string name="suggest_reading">A goal for reading</string>
+    <string name="suggest_reading_sub">A khatma by a day, or pages every day</string>
+    <string name="suggest_revision">A goal for revision</string>
+    <string name="suggest_revision_sub">To keep what you memorized firm</string>
+    <string name="suggest_hadith_sub">A hadith every day with its source</string>
+    <string name="suggest_hisn_sub">From Hisn al-Muslim</string>
+    <string name="task_new">New task</string>
+    <string name="task_new_short">Task</string>
+    <string name="task_add">Add the task</string>
+    <string name="task_add_it">Add</string>
+    <string name="task_name_hint">What do you want to do?</string>
+    <string name="task_repeat">Repeat</string>
+    <string name="task_time">Time</string>
+    <string name="task_remind">A gentle reminder</string>
+    <string name="task_link">Opens a place in the app</string>
+    <string name="task_note">Note</string>
+    <string name="task_done">Done</string>
+    <string name="task_edit">Edit</string>
+    <string name="task_up">Move up</string>
+    <string name="task_down">Move down</string>
+    <string name="task_hide_today">Hide for today</string>
+    <string name="task_delete">Delete</string>
+    <string name="task_remove">Take off the list</string>
+    <string name="task_morning">Morning adhkar</string>
+    <string name="task_evening">Evening adhkar</string>
+    <string name="task_sleep">Bedtime adhkar</string>
+    <string name="task_weak">Practise your mistakes</string>
+    <string name="link_none">Nothing</string>
+    <string name="repeat_once">Once</string>
+    <string name="repeat_daily">Every day</string>
+    <string name="repeat_days">Some days</string>
+    <string name="time_none">No time</string>
+    <string name="time_prayer">After a prayer</string>
+    <string name="time_clock">A set time</string>
+    <plurals name="pages">
+        <item quantity="one">%1$s page</item>
+        <item quantity="other">%1$s pages</item>
+    </plurals>
+    <plurals name="quarters">
+        <item quantity="one">%1$s quarter</item>
+        <item quantity="other">%1$s quarters</item>
+    </plurals>
+    <plurals name="hizbs">
+        <item quantity="one">%1$s hizb</item>
+        <item quantity="other">%1$s hizbs</item>
+    </plurals>
+    <plurals name="juzs">
+        <item quantity="one">%1$s juz</item>
+        <item quantity="other">%1$s juz</item>
+    </plurals>
+    <plurals name="about_pages">
+        <item quantity="one">About %1$s page</item>
+        <item quantity="other">About %1$s pages</item>
+    </plurals>
+    <plurals name="pages_left">
+        <item quantity="one">%1$s page left</item>
+        <item quantity="other">%1$s pages left</item>
+    </plurals>
+    <plurals name="portions_left">
+        <item quantity="one">%1$s portion left</item>
+        <item quantity="other">%1$s portions left</item>
+    </plurals>
+    <plurals name="pages_of">
+        <item quantity="one">%1$s of %2$s page</item>
+        <item quantity="other">%1$s of %2$s pages</item>
+    </plurals>
+    <plurals name="portions_of">
+        <item quantity="one">%1$s of %2$s portion</item>
+        <item quantity="other">%1$s of %2$s portions</item>
+    </plurals>
+    <plurals name="after_prayer">
+        <item quantity="one">%2$s minute after %1$s</item>
+        <item quantity="other">%2$s minutes after %1$s</item>
+    </plurals>
+    <plurals name="revision_cycle">
+        <item quantity="one">All of it every day</item>
+        <item quantity="other">All of it every %1$s days</item>
+    </plurals>
+    <plurals name="khatma_every">
+        <item quantity="one">A khatma every day</item>
+        <item quantity="other">A khatma about every %1$s days</item>
+    </plurals>
+    <plurals name="weak_ayahs">
+        <item quantity="one">%1$s ayah to firm up</item>
+        <item quantity="other">%1$s ayahs to firm up</item>
+    </plurals>
+    <plurals name="suggest_weak">
+        <item quantity="one">Firm up an ayah in %2$s</item>
+        <item quantity="other">Firm up %1$s ayahs in %2$s</item>
+    </plurals>
+    <plurals name="about_pages_a_day">
+        <item quantity="one">About %1$s page a day</item>
+        <item quantity="other">About %1$s pages a day</item>
+    </plurals>
+    <string name="undo">Undo</string>
+    <string name="task_delete_it">Delete: %1$s</string>
+    <string name="task_remove_it">Remove from the list: %1$s</string>
+    <string name="task_deleted">Deleted “%1$s”</string>
+    <string name="task_removed">Off the list: %1$s</string>
+    <string name="tasks_put_back">Put back on the list</string>
+    <string name="khatma_total">%1$s in this khatma</string>
+    <plurals name="tasks_today">
+        <item quantity="one">%1$s task today</item>
+        <item quantity="other">%1$s tasks today</item>
+    </plurals>
+    <plurals name="pages_today">
+        <item quantity="one">%1$s page today</item>
+        <item quantity="other">%1$s pages today</item>
+    </plurals>
+    <plurals name="portions_today">
+        <item quantity="one">%1$s portion today</item>
+        <item quantity="other">%1$s portions today</item>
+    </plurals>
+    <plurals name="goal_portions">
+        <item quantity="one">%1$s portion in this goal</item>
+        <item quantity="other">%1$s portions in this goal</item>
+    </plurals>
+    <plurals name="ayahs_in">
+        <item quantity="one">%1$s ayah</item>
+        <item quantity="other">%1$s ayahs</item>
+    </plurals>
+    <plurals name="adhkar_in">
+        <item quantity="one">%1$s dhikr</item>
+        <item quantity="other">%1$s adhkar</item>
+    </plurals>
+</resources>

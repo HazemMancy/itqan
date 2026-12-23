@@ -245,6 +245,8 @@ data class AppData(
     /** The goal's portions for [goalDay] (passage ids), chosen once at the start of that day so the list stays put. */
     val goalDay: Long = 0,
     val goalToday: List<String> = emptyList(),
+    /** The reading and revision goals, their reminders and the to-do list. */
+    val awrad: AwradData = AwradData(),
 )
 
 /** Everything Itqan remembers, kept on the phone in SharedPreferences as JSON. */
@@ -262,6 +264,8 @@ class Store private constructor(private val prefs: SharedPreferences) {
     }
 
     fun updateSettings(transform: (Settings) -> Settings) = update { it.copy(settings = transform(it.settings)) }
+
+    fun updateAwrad(transform: (AwradData) -> AwradData) = update { d -> transform(d.awrad).let { if (it == d.awrad) d else d.copy(awrad = it) } }
 
     fun portion(p: Passage): PortionState = current.portions[p.id] ?: PortionState(p)
 
@@ -355,6 +359,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
             )
         }.getOrNull()
 
+        private const val AWRAD = "awrad"
         private const val HARAKAT_DEFAULT_ON = "harakatDefaultOn108"
 
         fun encodeSalah(s: SalahSettings): JSONObject = JSONObject().apply {
@@ -523,6 +528,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
             })
             put("goalDay", d.goalDay)
             put("goalToday", JSONArray(d.goalToday))
+            put(AWRAD, Awrad.encode(d.awrad))
         }
 
         fun decode(o: JSONObject, switchAdhans: Boolean = true): AppData {
@@ -597,7 +603,9 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 }
             }
             val goalToday = o.optJSONArray("goalToday")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
-            return AppData(settings, portions, days, recent, stats, o.optLong("goalDay", 0), goalToday)
+            val data = AppData(settings, portions, days, recent, stats, o.optLong("goalDay", 0), goalToday)
+            // Data from before the awrad has no such part: the goal and the reminders the reader had carry over once.
+            return o.optJSONObject(AWRAD)?.let { data.copy(awrad = Awrad.decode(it)) } ?: Awrad.migrate(data)
         }
     }
 }

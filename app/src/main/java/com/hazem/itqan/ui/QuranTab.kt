@@ -70,6 +70,8 @@ fun QuranTab(
     onMistakes: () -> Unit,
     onMutun: (Mutun.Book) -> Unit,
     onSettings: () -> Unit,
+    onReminders: () -> Unit,
+    onAwrad: () -> Unit,
 ) {
     val data by store.data.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().background(Palette.Cream)) {
@@ -93,8 +95,9 @@ fun QuranTab(
                     onMushaf = onOpenMushaf,
                     onMistakes = onMistakes,
                     showHeader = false,
+                    onReminders = onReminders,
                 )
-                QuranPane.REVIEW -> ReviewScreen(quran, store, progress, onRecite = onReviewRecite)
+                QuranPane.REVIEW -> ReviewScreen(quran, store, progress, onRecite = onReviewRecite, onGoal = onAwrad)
                 QuranPane.PROGRESS -> ProgressScreen(quran, progress, data.recitedDays.size, onOpen = onRecite)
             }
         }

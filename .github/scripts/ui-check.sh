@@ -229,7 +229,7 @@ if tap "Set place"; then
     else note "WRONG: not on from the start (${st:-no switch}): $label"; salah_bad=1; fi
   done
   swipe 50 30 50 85; sleep 1; swipe 50 30 50 85; sleep 1
-  for label in "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep" "Wird reminder after Fajr"; do
+  for label in "Adhkar after the prayer" "Morning and evening adhkar" "Adhkar before sleep"; do
     ok=0
     for i in 1 2 3 4 5 6 7 8; do
       dump

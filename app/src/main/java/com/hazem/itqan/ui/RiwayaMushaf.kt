@@ -244,6 +244,9 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
         }
     }
     fun unitOfPage(p: Int) = if (twoPages) (p - 1) / 2 else p - 1
+    // The reading wird counts here as in the Hafs Mushaf: both have the same 604 pages.
+    val inView = remember(page, twoPages) { if (twoPages) ((page - 1) / 2 * 2 + 1).let { listOf(it, it + 1) } else listOf(page) }
+    ReadingTimer(quran, store, inView, active = loaded != null && !searching && shown == null && !goTo)
     val name = if (isArabic()) riwaya.nameAr else riwaya.nameEn
     val surah = loaded?.surahOn(page)
     fun listen() {
@@ -306,6 +309,7 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ListenBar(quran, store, showSurah = true)
+                    if (config.screenHeightDp >= 500) WirdStrip(store, inView)
                     if (!wide) ActionChip(ItqanIcons.Headphones, stringResource(R.string.riwaya_listen_surah), Modifier.fillMaxWidth(), ::listen)
                 }
             }
