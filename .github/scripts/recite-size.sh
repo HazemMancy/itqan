@@ -46,7 +46,11 @@ clear_dialogs() {
 open_app() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 5; clear_dialogs; }
 ENGINE_DL="$(sed -n 's/.*name="engine_download">\(.*\)<\/string>.*/\1/p' app/src/main/res/values-en/strings.xml)"
 to_recite() {
-  open_app; tap Home; tap Recite; sleep 2
+  open_app; tap Home
+  # On a small screen the Recite button can be below the fold.
+  local k
+  for k in 1 2 3 4 5; do tap Recite 2>/dev/null && break; adb shell input swipe 300 900 300 300 400; sleep 2; done
+  sleep 2
   if tap "$ENGINE_DL" 2>/dev/null; then
     local i
     for i in $(seq 1 60); do sleep 5; dump; python3 .github/scripts/find_node.py /tmp/ui.xml "Start listening" >/dev/null && break; done
@@ -67,8 +71,12 @@ cases() { # $1 build
   both $1 small
   adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.3; sleep 4
   both $1 largetext
-  adb shell settings put system font_scale 1.0; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
+  adb shell settings put system font_scale 1.0; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1
+  adb shell cmd window user-rotation lock 1 >/dev/null 2>&1 || adb shell wm user-rotation lock 1 >/dev/null 2>&1 || true
+  sleep 5
+  note "landscape: $(adb shell dumpsys window | grep -m1 -o 'mRotation=[0-9A-Z_]*\|mCurrentRotation=[0-9A-Z_]*')"
   both $1 landscape
+  adb shell cmd window user-rotation lock 0 >/dev/null 2>&1 || true
   adb shell settings put system user_rotation 0; sleep 4
 }
 
