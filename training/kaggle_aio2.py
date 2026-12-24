@@ -16,6 +16,8 @@ def main():
     tok = os.environ.get("GITHUB_TOKEN", "").strip()
     if not tok:
         sys.exit(">>> لم أجد GITHUB_TOKEN. من Add-ons ثم Secrets علّم عليه لهذا الدفتر وشغّل من جديد.")
+    if there("aio-run2", "aio-run2-report.txt"):
+        sys.exit(">>> التدريب الثاني خلص ونتيجته في الريبو. وقفت عشان ما تتمسحش. استخدم خلية التدريب الثالث.")
     shutil.rmtree(CODE, ignore_errors=True)
     subprocess.run(["git", "clone", "-q", "--depth", "1", "-b", BRANCH, "https://github.com/HazemMancy/itqan", CODE], check=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers>=4.46", "safetensors", "onnx", "onnxruntime",
