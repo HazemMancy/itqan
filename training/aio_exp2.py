@@ -1,4 +1,4 @@
-"""itqan-aio, run 2: more kinds of mistakes, and a live reading that learns from the model's own careful reading.
+"""itqan-aio, runs 2 and 3: more kinds of mistakes, and a live reading that learns from the model's own careful reading.
 
 Goes on from run 1 (training/aio_exp1.py). What is new, each switchable so that small runs can test it alone:
 
@@ -33,7 +33,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aio_exp1 as A  # noqa: E402
 import distill as D  # noqa: E402
 
-VERSION = "itqan-aio run 2, version 2 (labels checked by two ears and people's marks, more kinds of mistakes, live learns from careful, Hafs)"
+VERSION = "itqan-aio run 3 (goes on from run 2's best, more exchanged letters and every pair of them, clips made faster, Hafs)"
+KIND_WEIGHT = {"letter": 2.0}                              # run 2's one failing kind is asked for twice as often as the others
 KINDS = ("vowel", "letter", "left out", "said twice", "shadda")
 LENGTHS = ("shorter", "longer")                            # a held sound: marked by time, see by_time()
 LIMITS = dict(full=0.3, letters=0.3, live=dict(clean=94.0, phone=88.0), kind=dict(clean=90.0, phone=80.0))
@@ -49,10 +50,11 @@ LONG, NASAL, SHORT = set("اۦۥ"), set("نمں۾"), set(A.SHORT)
 class Cutter:
     """Makes mistakes in the clips of one shard with pieces of the same reciter."""
 
-    def __init__(self, items, vocab):
-        self.v = vocab
+    def __init__(self, items, vocab, even=False):
+        self.v, self.even = vocab, even                    # even: exchanged letters by pair (training); the marks keep run 2's draw
         self.items = [it for it in items if len(it["seq"]) >= 8]
         self.vowels = A.vowels(self.items, vocab)
+        self.pairs = {}                                    # exchanged letters so far: (written, said) -> times
         self.near = {}                                     # letters each reciter says between two short vowels
         for it in self.items:
             for k in self._letters(it):
@@ -101,8 +103,15 @@ class Cutter:
                     c.append((k, t, o))
             if not c:
                 return None
-            k, t, o = one(c)
-            d, j = one(t[one(o)])
+            if kind == "vowel" or not self.even:
+                k, t, o = one(c)
+                w = one(o)
+            else:                                          # the pairs met less often first: hamza and ayn alone were a quarter
+                c = [(k, t, w) for k, t, o in c for w in o]
+                p = np.array([1.0 / (1 + self.pairs.get((v[ids[k]], w), 0)) for k, _, w in c])
+                k, t, w = c[int(rng.choice(len(c), p=p / p.sum()))]
+                self.pairs[v[ids[k]], w] = self.pairs.get((v[ids[k]], w), 0) + 1
+            d, j = one(t[w])
             a, b, piece = self._mid(it, k - 1), self._mid(it, k + 1), d["x"][self._mid(d, j - 1): self._mid(d, j + 1)]
             piece = piece * (D._rms(it["x"][a:b]) / max(1e-4, D._rms(piece)))
             return k, k + 1, [d["seq"][j][0]], a, b, [piece]
@@ -137,10 +146,11 @@ class Cutter:
     def make(self, it, rng, kinds, most):
         """The clip with up to [most] mistakes: (audio, symbols, [(kind, place in the symbols, new, usual)]) or None."""
         got, want = [], int(rng.integers(1, most + 1))
+        p = np.array([KIND_WEIGHT.get(k, 1.0) for k in kinds])
         for _ in range(want * 3):
             if len(got) >= want:
                 break
-            kind = kinds[int(rng.integers(len(kinds)))]
+            kind = kinds[int(rng.choice(len(kinds), p=p / p.sum()) if self.even else rng.integers(len(kinds)))]
             o = self.options(it, kind, rng)
             if o and all(o[0] > g[2] + 4 or o[1] < g[1] - 4 for g in got):
                 got.append((kind,) + o)
@@ -225,7 +235,7 @@ class Clips(A.Clips):
         while True:
             for f in rng.permutation(files):
                 items = A.items_of(f, self.blank, self.skip)
-                yield items, A.mates(items), Cutter(items, self.vocab)
+                yield items, A.mates(items), Cutter(items, self.vocab, even=True)
 
     def __iter__(self):
         info = torch.utils.data.get_worker_info()
@@ -497,9 +507,9 @@ def main():
     ap.add_argument("--kd", type=float, default=0.3)
     ap.add_argument("--real", type=float, default=0.15, help="share of real people's clips")
     ap.add_argument("--ema", type=float, default=0.999)
-    ap.add_argument("--start", default="aio-exp1", help="the release with run 1's aio-exp1.pt")
-    ap.add_argument("--start-share", type=float, default=1.0, help="run 1's share in the first weights; the rest is its own start")
-    ap.add_argument("--tag", default="aio-run2")
+    ap.add_argument("--start", default="aio-run2/aio-run2-best.pt", help="release/file of the weights the training goes on from")
+    ap.add_argument("--start-share", type=float, default=1.0, help="their share in the first weights; the rest is run 1's own start")
+    ap.add_argument("--tag", default="aio-run3")
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
     D.log(VERSION)
@@ -516,13 +526,15 @@ def main():
         return p
 
     def weights(p):
-        d = torch.load(p, map_location="cpu", weights_only=True)
+        # run 2 saved its marks as numpy numbers, which the safe reader refuses unless they are named
+        with torch.serialization.safe_globals([np.dtype, type(np.dtype("float64")), np.float64(0).__reduce__()[0]]):
+            d = torch.load(p, map_location="cpu", weights_only=True)
         return {k: v.float() for k, v in d.get("model", d).items()}
     voc = json.load(open(get(A.BASE + "distill-work-v8/teacher-vocab.json", "vocab.json"), encoding="utf-8"))
     vocab, blank = voc["vocab"], voc["blank"]
     r5b, hisn = weights(get(A.BASE + "distill-work-v8/ckpt-best.pt", "init.pt")), weights(get(A.BASE + "hisn-src-v1/hisn-init.pt", "hisn-init.pt"))
     first = {k: (1 - A.INIT_5B) * hisn[k] + A.INIT_5B * v for k, v in r5b.items()}
-    run1 = weights(get(A.BASE + a.start + "/aio-exp1.pt", "run1.pt"))
+    go_on = weights(get(A.BASE + a.start, "go-on.pt"))
     names = ["shard-%05d.pt" % i for i in ([0] if a.smoke else np.linspace(0, 198, a.shards).astype(int))]
     for k, n in enumerate(names + ["shard-00199.pt"]):     # 199 was never trained on: the held-out check
         get(A.BASE + "distill-work-v5/" + n, os.path.join("shards", n))
@@ -546,10 +558,10 @@ def main():
     before = marks(model, fe, hold, vocab, blank, device, lim, each)
     D.log("before run 1:", json.dumps(before))
     seen = {"before run 1": people(model)}
-    model.load_state_dict({k: (1 - a.start_share) * first[k] + a.start_share * run1[k] for k in first})
-    now = marks(model, fe, hold, vocab, blank, device, lim, each)
-    D.log("start of run 2:", json.dumps(now))
-    seen["start of run 2"] = people(model)
+    model.load_state_dict({k: (1 - a.start_share) * first[k] + a.start_share * go_on[k] for k in first})
+    now = json.loads(json.dumps(marks(model, fe, hold, vocab, blank, device, lim, each), default=float))
+    D.log("start of this run:", json.dumps(now))
+    seen["start of this run"] = people(model)
     D.log("real people:", json.dumps(seen, ensure_ascii=False))
     begin, look = now, time.time() - start
     avg, best = Average(model, a.ema), (score(now), 0, now, {k: v.cpu().clone() for k, v in model.state_dict().items()})
@@ -585,26 +597,27 @@ def main():
             looks = looks[1:]
             now = marks(avg.m, fe, hold, vocab, blank, device, lim, each)
             D.log("step %d (score %.2f):" % (step, score(now)), json.dumps(now))
+            now = json.loads(json.dumps(now, default=float))   # plain numbers, so the saved file opens in the safe reader
             state = {k: v.cpu().clone() for k, v in avg.m.state_dict().items()}
             if score(now) > best[0]:
                 best = (score(now), step, now, state)
-            torch.save({"model": state, "step": step, "held_out": now}, os.path.join(w, "aio-run2-last.pt"))
-            torch.save({"model": best[3], "step": best[1], "held_out": best[2]}, os.path.join(w, "aio-run2-best.pt"))
+            torch.save({"model": state, "step": step, "held_out": now}, os.path.join(w, a.tag + "-last.pt"))
+            torch.save({"model": best[3], "step": best[1], "held_out": best[2]}, os.path.join(w, a.tag + "-best.pt"))
         if over:
             break
         t1 = time.time()
     model.load_state_dict(best[3])
     seen["best"] = people(model)
-    lines = [VERSION + ", %d steps, best at step %d" % (step, best[1]), "before run 1 " + json.dumps(before), "start of run 2 " + json.dumps(begin),
+    lines = [VERSION + ", %d steps, best at step %d" % (step, best[1]), "before run 1 " + json.dumps(before), "start of this run " + json.dumps(begin),
              "best " + json.dumps(best[2]), "last " + json.dumps(now),
              "real people " + json.dumps(seen, ensure_ascii=False)] + verdict(before, best[2]) + people_verdict(seen["before run 1"], seen["best"])
-    rep = os.path.join(w, "aio-run2-report.txt")
+    rep = os.path.join(w, a.tag + "-report.txt")
     open(rep, "w").write("\n".join(lines) + "\n")
     print("\n" + "\n".join(lines) + "\n", flush=True)
     model.cpu().eval()
-    out = [rep, os.path.join(w, "aio-run2-best.pt"), os.path.join(w, "aio-run2-last.pt")]
+    out = [rep, os.path.join(w, a.tag + "-best.pt"), os.path.join(w, a.tag + "-last.pt")]
     for b in (16, A.FULL):
-        p = os.path.join(w, "aio-run2-%s.onnx" % ("live" if b else "full"))
+        p = os.path.join(w, "%s-%s.onnx" % (a.tag, "live" if b else "full"))
         torch.onnx.export(A.Net(model, b), (torch.zeros(1, 80, 800),), p, input_names=["mel"], output_names=["logp"],
                           dynamic_axes={"mel": {2: "frames"}, "logp": {1: "steps"}}, opset_version=17, dynamo=False)
         out.append(p)
