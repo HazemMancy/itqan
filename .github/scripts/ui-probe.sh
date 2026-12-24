@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # A short look at chosen screens on the emulator, for one question at a time (the full walk is ui-check.sh).
-# Now (1.14.1): every riwaya Mushaf held back until its review. A reader of Warsh in 1.14.0 and a reader of al-Susi in
-# 1.13.0 update in place (online, and offline for the second): each must see Hafs with one line saying why, the lists
-# must say "coming soon, under review", nothing may open or download, and the pack on the phone, the choice and the
-# page must stay. Light and dark, English and Arabic. The debug builds share a signing key, so each installs over the last.
+# Now (after 1.14.1): the riwayat Mushafs out of the app. A Warsh reader of 1.14.0 updates to 1.14.1 and then to this
+# build: Hafs must open on their page with no riwaya button or line, the Quran tab and Downloads must list no riwaya,
+# the riwaya downloads must leave the phone and nothing else (settings, progress, other downloads). Light and dark,
+# English and Arabic. The debug builds share a signing key, so each installs over the last.
 set -u
 PKG=com.hazem.itqan.debug
 ACT=com.hazem.itqan.MainActivity
@@ -73,102 +73,72 @@ chosen() { prefs | grep -o '"mushafRiwaya":"[^"]*"' | head -n 1; }
 page() { prefs | grep -o '"lastMushafPage":[0-9]*' | head -n 1; }
 net() { adb shell svc wifi $1; adb shell svc data $1; sleep 3; }
 bad=0
-check_reader() { # $1 picture prefix, $2 the riwaya's short name in the line
-  open_app; tap Home; tap Mushaf; sleep 6; dump; shot $1-reader
-  if grep -q "coming soon" /tmp/ui.xml && grep -q "$2" /tmp/ui.xml; then note "$1: Hafs opens with the line about $2"
-  else note "WRONG: $1: no coming-soon line naming $2"; bad=1; fi
-  grep -o 'text="[^"]*coming soon[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done
-  if grep -q 'text="Hafs"' /tmp/ui.xml; then note "$1: the Mushaf shown is Hafs"; else note "WRONG: $1: the Mushaf shown is not Hafs"; bad=1; fi
-  note "$1: page shown: $(grep -o 'text="Surah [^"]*"' /tmp/ui.xml | head -n 1)"
+held_files() { adb shell "run-as $PKG sh -c 'ls -R files/riwayat files/riwayat-fonts 2>/dev/null'" | tr -d '\r' | tr '\n' ' '; }
+others() { adb shell "run-as $PKG sh -c 'ls files'" | tr -d '\r' | grep -v '^riwayat' | sort | tr '\n' ' '; }
+look_mushaf() { # $1 picture
+  open_app; tap Home; tap Mushaf; sleep 6; dump; shot $1
+  if grep -q 'text="Hafs"\|text="حفص"' /tmp/ui.xml; then note "WRONG: $1: a riwaya button is still there"; bad=1; else note "$1: no riwaya button"; fi
+  if grep -qi 'coming soon\|قريبًا\|riwaya' /tmp/ui.xml; then note "WRONG: $1: a line about the riwayat"; bad=1; else note "$1: no line about the riwayat"; fi
+  note "$1: page shown: $(grep -o 'text="Surah [^"]*"\|text="سورة [^"]*"' /tmp/ui.xml | head -n 1)"
 }
-check_lists() { # $1 picture prefix
-  local i n
-  open_app; tap Home; tap Mushaf; sleep 4
-  if tap Hafs; then sleep 2; dump; shot $1-picker
-    n=$(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l)
-    note "$1: riwaya choice shows $n rows marked Coming soon, under review"
-    swipe 50 75 50 40; sleep 1; dump; shot $1-picker-end
-    note "$1: after scrolling, $(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l) rows marked"
-    if grep -q 'MB to download\|text="On the phone"' /tmp/ui.xml; then note "WRONG: $1: a held row offers a download"; bad=1; fi
-    swipe 50 40 50 75; sleep 1
-    tap "Warsh from Nafi'" || true; sleep 3; dump
-    if grep -q "text=\"Hafs from 'Asim\"" /tmp/ui.xml; then note "$1: the Warsh row opens nothing"; else note "WRONG: $1: the Warsh row did something"; bad=1; fi
-    adb shell input keyevent KEYCODE_BACK; sleep 2
-  else note "WRONG: $1: no Hafs button"; bad=1; fi
+look_quran() { # $1 picture
+  local i
   open_app; tap Home; tap Quran; sleep 2
-  for i in 1 2 3 4 5 6; do dump; grep -q 'text="Choose a Mushaf"' /tmp/ui.xml && break; swipe 50 80 50 35; sleep 1; done
-  swipe 50 70 50 40; sleep 1; shot $1-quran-list; dump
-  n=$(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l)
-  note "$1: Quran tab list shows $n rows marked Coming soon, under review"
-  if grep -q 'MB to download\|text="On the phone"' /tmp/ui.xml; then note "WRONG: $1: a held row in the Quran tab offers a download"; bad=1; fi
-  if tap "al-Susi from Abu 'Amr"; then sleep 3; dump
-    if grep -q 'text="Choose a Mushaf"\|Coming soon, under review' /tmp/ui.xml; then note "$1: the al-Susi row in the Quran tab opens nothing"
-    else note "WRONG: $1: the al-Susi row in the Quran tab opened something"; shot $1-quran-row-tap; bad=1; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
-  fi
+  for i in 1 2 3 4 5; do dump; grep -q 'text="Shatibiyya"\|text="الشاطبية"' /tmp/ui.xml && break; swipe 50 80 50 35; sleep 1; done
+  shot $1
+  if grep -q "Choose a Mushaf\|from Nafi'\|اختر المصحف\|عن نافع" /tmp/ui.xml; then note "WRONG: $1: the Quran tab lists the riwayat"; bad=1; else note "$1: the Quran tab lists no riwaya Mushaf"; fi
 }
-check_downloads() { # $1 picture prefix
+look_downloads() { # $1 picture
   local i
   open_app; tap Home
   if tap Settings; then
     for i in 1 2 3 4 5 6 7 8; do has_text 'text="Open downloads"' && break; swipe 50 80 50 25; sleep 1; done
-    if tap "Open downloads"; then sleep 3; dump; shot $1-downloads
+    if tap "Open downloads"; then sleep 3; dump; shot $1
       for i in 1 2; do grep -q 'text="Mushaf: ' /tmp/ui.xml && break; swipe 50 75 50 35; sleep 1; dump; done
-      if grep -q 'text="Mushaf: ' /tmp/ui.xml; then note "WRONG: $1: Downloads still offers a riwaya Mushaf"; bad=1; else note "$1: Downloads offers no riwaya Mushaf"; fi
-      adb shell input keyevent KEYCODE_BACK; sleep 1
-    else note "WRONG: $1: no Open downloads"; bad=1; fi
-    adb shell input keyevent KEYCODE_BACK; sleep 1
+      if grep -q 'text="Mushaf: ' /tmp/ui.xml; then note "WRONG: $1: Downloads offers a riwaya Mushaf"; bad=1; else note "$1: Downloads offers no riwaya Mushaf"; fi
+    fi
   fi
 }
 open_first() { open_app; sleep 20; adb shell cmd locale set-app-locales $PKG --locales en || true; open_app; size; }
 
-# 1) A Warsh reader of 1.14.0, online.
+# A Warsh reader of 1.14.0 (Warsh downloaded and chosen, on page 2), who updated to 1.14.1, then to this build.
 adb install -r -g old14.apk
 open_first
 tap Home; tap Mushaf; sleep 3
-pick "Warsh from Nafi'"; shot before14-warsh
-note "1.14.0 before: Warsh files: $(files warsh); $(chosen); $(page)"
+pick "Warsh from Nafi'"; shot before-warsh
+note "1.14.0: riwaya files: $(held_files); $(chosen); $(page)"
+adb install -r -g old141.apk
+open_app; size; sleep 3
+note "1.14.1: riwaya files: $(held_files); $(chosen); $(page)"
+before_others=$(others)
+note "1.14.1: other files: $before_others"
 adb install -r -g new.apk
-open_app; size
-note "1.14.1 after: Warsh files: $(files warsh); $(chosen); $(page)"
-check_reader after14 Warsh
-adb shell cmd uimode night yes; sleep 3; check_reader after14-dark Warsh; adb shell cmd uimode night no; sleep 3
-check_lists after14
-adb shell cmd uimode night yes; sleep 3; check_lists after14-dark; adb shell cmd uimode night no; sleep 3
-check_downloads after14
-note "1.14.1 after the walk: Warsh files: $(files warsh); $(chosen); $(page)"
-
-adb shell cmd locale set-app-locales $PKG --locales ar || true; open_app; size
-tap "الرئيسية"; tap "المصحف"; sleep 6; dump; shot after14-ar-reader
-if grep -q "قريبًا" /tmp/ui.xml && grep -q "ورش" /tmp/ui.xml; then note "Arabic: the line names ورش and says قريبًا"; else note "WRONG: Arabic: no coming-soon line"; bad=1; fi
-grep -o 'text="[^"]*قريبًا[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done
-if tap "حفص"; then sleep 2; dump; shot after14-ar-picker
-  if grep -q 'text="قريبًا، تحت المراجعة"' /tmp/ui.xml; then note "Arabic: rows say قريبًا، تحت المراجعة"; else note "WRONG: Arabic rows not marked"; bad=1; fi
-  adb shell input keyevent KEYCODE_BACK; sleep 1
-fi
-adb shell cmd uimode night yes; sleep 3; open_app
-tap "الرئيسية"; tap "المصحف"; sleep 6; shot after14-ar-dark-reader
-if tap "حفص"; then sleep 2; shot after14-ar-dark-picker; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+open_app; size; sleep 8
+note "new: riwaya files: [$(held_files)]; $(chosen); $(page)"
+after_others=$(others)
+note "new: other files: $after_others"
+[ -z "$(held_files)" ] && note "the riwaya downloads left the phone" || { note "WRONG: riwaya files still on the phone"; bad=1; }
+missing=""; for f in $before_others; do case " $after_others " in *" $f "*) ;; *) missing="$missing $f";; esac; done
+[ -z "$missing" ] && note "every other file of the app is still there" || { note "WRONG: files gone besides the riwayat:$missing"; bad=1; }
+[ "$(chosen)" = '"mushafRiwaya":"warsh"' ] && note "the reader's choice is kept" || { note "WRONG: the choice changed: $(chosen)"; bad=1; }
+[ "$(page)" = '"lastMushafPage":2' ] && note "the reader's page is kept" || { note "WRONG: the page changed: $(page)"; bad=1; }
+look_mushaf after-mushaf
+look_quran after-quran
+look_downloads after-downloads
+adb shell cmd uimode night yes; sleep 3
+look_mushaf after-dark-mushaf
+look_quran after-dark-quran
 adb shell cmd uimode night no; sleep 3
-
-# 2) An al-Susi reader of 1.13.0 (pack version 4), updated with no network, then online again.
-adb uninstall $PKG >/dev/null 2>&1
-adb install -r -g old13.apk
-open_first
-tap Home; tap Mushaf; sleep 3
-pick "al-Susi from Abu 'Amr"; shot before13-susi
-note "1.13.0 before: al-Susi files: $(files susi); $(chosen); $(page)"
-net disable
-adb install -r -g new.apk
+adb shell cmd locale set-app-locales $PKG --locales ar || true
 open_app; size
-note "1.14.1 offline: al-Susi files: $(files susi); $(chosen); $(page)"
-check_reader after13-offline al-Susi
-check_lists after13-offline
-net enable
-open_app; sleep 10
-note "1.14.1 online again: al-Susi files: $(files susi); $(chosen); $(page)"
-check_reader after13-online al-Susi
-sleep 30
-note "1.14.1 after 30 s more online: al-Susi files: $(files susi)"
+tap "الرئيسية"; tap "المصحف"; sleep 6; dump; shot after-ar-mushaf
+if grep -q 'text="حفص"\|قريبًا' /tmp/ui.xml; then note "WRONG: Arabic: a riwaya button or line"; bad=1; else note "Arabic: no riwaya button or line"; fi
+open_app; tap "الرئيسية"; tap "القرآن"; sleep 2; swipe 50 80 50 35; sleep 1; dump; shot after-ar-quran
+grep -q 'text="الشاطبية"' /tmp/ui.xml || { note "WRONG: Arabic: the Quran tab did not open"; bad=1; }
+if grep -q 'اختر المصحف\|عن نافع' /tmp/ui.xml; then note "WRONG: Arabic: the Quran tab lists the riwayat"; bad=1; else note "Arabic: the Quran tab lists no riwaya Mushaf"; fi
+# Opening again does nothing more.
+open_app; sleep 5
+note "after a second start: riwaya files: [$(held_files)]; other files: $(others)"
 
 if adb logcat -d -b crash | grep -q "$PKG"; then note "CRASH:"; adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done; bad=1; fi
 note "bad=$bad"

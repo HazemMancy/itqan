@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/ui-probe.yml'
       - '.github/scripts/ui-probe.sh'
+      - '.github/scripts/recite-size.sh'
   workflow_dispatch:
 
 permissions:
@@ -39,7 +40,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build this branch, v1.14.0 and v1.13.0
+      - name: Build this branch, v1.14.1 and v1.14.0
         run: |
           set -o pipefail
           ./gradlew --stacktrace -Pitqan.x86=true assembleDebug 2>&1 | tee /tmp/gradle.log || {
@@ -47,12 +48,16 @@ jobs:
             exit 1
           }
           cp "$(ls app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls app/build/outputs/apk/debug/*.apk | head -n 1)" new.apk
-          for v in 14 13; do
-            git worktree add /tmp/old$v v1.$v.0
+          for v in 141 14; do
+            t=v1.14.0; [ $v = 141 ] && t=v1.14.1
+            git worktree add /tmp/old$v $t
             (cd /tmp/old$v && ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40)
             cp "$(ls /tmp/old$v/app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls /tmp/old$v/app/build/outputs/apk/debug/*.apk | head -n 1)" old$v.apk
           done
-          ls -l new.apk old14.apk old13.apk
+          ls -l new.apk old141.apk old14.apk
+          # The riwayat's assets stay in the repository but must not be in this build (RiwayatData.IN_APP is off).
+          if unzip -l new.apk | grep -E 'riwayat_colours|riwayat_unwritten|shatibiyya_links'; then echo "::error::riwaya assets are in the APK"; exit 1; fi
+          unzip -l new.apk | grep -E 'assets/(mushaf|mutun)/' 
 
       - name: Walk through the screens on an emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -65,7 +70,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/scripts/ui-probe.sh
+          script: bash .github/scripts/ui-probe.sh; bash .github/scripts/recite-size.sh
 
       - name: Publish the screenshots
         if: always()

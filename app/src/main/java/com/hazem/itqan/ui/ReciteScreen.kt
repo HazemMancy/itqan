@@ -233,8 +233,8 @@ fun ReciteScreen(
     val header: @Composable () -> Unit = {
         // Header: title, mode switch, surah picker and portions.
         Column(
-            Modifier.padding(horizontal = if (side) 12.dp else 20.dp, vertical = if (side) 6.dp else 12.dp),
-            verticalArrangement = Arrangement.spacedBy(if (side) 8.dp else 10.dp),
+            Modifier.padding(horizontal = if (side) 12.dp else 16.dp, vertical = if (side) 6.dp else 4.dp),
+            verticalArrangement = Arrangement.spacedBy(if (side) 8.dp else 6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
@@ -278,7 +278,10 @@ fun ReciteScreen(
             }
             // The narrow column beside the pages has no room for the switch in the title row.
             if (side || narrow) ModeSwitch(mode, enabled = !busy, onChange = onMode)
-            if (onReviewNext != null && onReviewEnd != null && !free) {
+            // While the reader recites, the surah choice, the pages and the review row can't be used, so on a phone they fold
+            // away and give their room to the page; they come back when the reader stops.
+            val folded = busy && !side
+            if (onReviewNext != null && onReviewEnd != null && !free && !folded) {
                 Row(
                     Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(start = 14.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -288,7 +291,7 @@ fun ReciteScreen(
                     TextButton(onClick = onReviewEnd, enabled = !busy) { Text(stringResource(R.string.review_end), color = Palette.Muted) }
                 }
             }
-            if (!free) {
+            if (!free && !folded) {
                 Row(
                     Modifier
                         .background(Palette.Card, RoundedCornerShape(14.dp))
@@ -325,7 +328,7 @@ fun ReciteScreen(
                         }
                     }
                 }
-            } else {
+            } else if (free && !folded) {
                 Text(stringResource(R.string.free_intro), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
             }
         }
@@ -363,7 +366,7 @@ fun ReciteScreen(
             CompositionLocalProvider(LocalNightPage provides data.settings.mushafNight) {
                 RecitePages(
                     Passage(freeAt.surah, freeAt.ayah, freeAt.ayah), marks, twoPages, freeAt.ayah,
-                    bodyModifier.padding(horizontal = if (twoPages) 8.dp else 12.dp),
+                    bodyModifier.padding(horizontal = if (side) (if (twoPages) 8.dp else 12.dp) else 4.dp),
                     fitWidth = fit,
                     onSwipe = null,
                 )
@@ -397,7 +400,7 @@ fun ReciteScreen(
             CompositionLocalProvider(LocalNightPage provides data.settings.mushafNight) {
                 RecitePages(
                     passage, marks, twoPages, focusAyah,
-                    bodyModifier.padding(horizontal = if (twoPages) 8.dp else 12.dp),
+                    bodyModifier.padding(horizontal = if (side) (if (twoPages) 8.dp else 12.dp) else 4.dp),
                     fitWidth = fit,
                     onSwipe = if (onReviewNext == null) { pages -> if (!busy) portionOn(quran, pages)?.let(onPassage) } else null,
                 )
@@ -492,9 +495,9 @@ fun ReciteScreen(
     val feedback: @Composable () -> Unit = {
         // Feedback, status and controls.
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = if (side) 20.dp else 16.dp, vertical = if (side) 12.dp else 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (side) 10.dp else 6.dp),
         ) {
             when (val e = engine) {
                 EngineState.Ready -> {
@@ -525,7 +528,7 @@ fun ReciteScreen(
                             onRetry = { withMic { vm.retryFrom(if (free) null else mistake.at.ayah) } }, onClose = { closedNote = mistake.id },
                         )
                     }
-                    ReadyControls(quran, ui, vm, mode, ayahs.size, onStart = { withMic { vm.start() } })
+                    ReadyControls(quran, ui, vm, mode, ayahs.size, compact = !side, onStart = { withMic { vm.start() } })
                 }
                 EngineState.Idle -> EngineIntro(onDownload = { ReciteEngine.load(context) })
                 is EngineState.Loading -> EngineLoading(e.fraction)
@@ -991,7 +994,7 @@ private fun errorText(code: String): String = when (code) {
 }
 
 @Composable
-private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode: ReciteMode, ayahCount: Int, onStart: () -> Unit) {
+private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode: ReciteMode, ayahCount: Int, compact: Boolean = false, onStart: () -> Unit) {
     val summary = ui.summary
     val free = mode == ReciteMode.FREE
     if (summary != null && !ui.listening) {
@@ -1041,26 +1044,27 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
         free -> stringResource(R.string.free_listening)
         else -> stringResource(R.string.status_begin, num(next ?: ui.passage?.fromAyah ?: 1))
     }
-    if (mode == ReciteMode.HIDE) {
+    val info: @Composable () -> Unit = {
+        if (mode == ReciteMode.HIDE) {
+            Text(
+                stringResource(R.string.hide_count, num(reachedDue), num(due)),
+                style = MaterialTheme.typography.labelMedium,
+                color = Palette.Muted,
+            )
+        }
         Text(
-            stringResource(R.string.hide_count, num(reachedDue), num(due)),
-            style = MaterialTheme.typography.labelMedium,
-            color = Palette.Muted,
+            status,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (ui.listening && ui.silent) MistakeRed else Palette.Ink,
+            textAlign = if (compact) TextAlign.Start else TextAlign.Center,
         )
+        if (ui.listening) LevelMeter(vm, active = ui.phase == Phase.LISTENING)
+        if (ui.phase == Phase.STARTING || ui.phase == Phase.FINISHING) {
+            LinearProgressIndicator(Modifier.fillMaxWidth(0.5f), color = Palette.GreenText, trackColor = Palette.Line)
+        }
+        ui.error?.let { Text(errorText(it), style = MaterialTheme.typography.bodySmall, color = MistakeRed, textAlign = if (compact) TextAlign.Start else TextAlign.Center) }
     }
-    Text(
-        status,
-        style = MaterialTheme.typography.bodyMedium,
-        color = if (ui.listening && ui.silent) MistakeRed else Palette.Ink,
-        textAlign = TextAlign.Center,
-    )
-    if (ui.listening) LevelMeter(vm, active = ui.phase == Phase.LISTENING)
-    if (ui.phase == Phase.STARTING || ui.phase == Phase.FINISHING) {
-        LinearProgressIndicator(Modifier.fillMaxWidth(0.5f), color = Palette.GreenText, trackColor = Palette.Line)
-    }
-    ui.error?.let { Text(errorText(it), style = MaterialTheme.typography.bodySmall, color = MistakeRed, textAlign = TextAlign.Center) }
-
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+    val buttons: @Composable () -> Unit = {
         if (mode == ReciteMode.HIDE) {
             OutlinedButton(onClick = { vm.toggleHint() }, enabled = ui.listening) {
                 Icon(if (ui.hint) ItqanIcons.Eye else ItqanIcons.Bulb, contentDescription = null, modifier = Modifier.size(18.dp), tint = Palette.GoldText)
@@ -1071,13 +1075,23 @@ private fun ReadyControls(quran: Quran, ui: ReciteUi, vm: ReciteViewModel, mode:
         val label = stringResource(if (ui.listening) R.string.stop_listening else R.string.start_listening)
         Box(
             Modifier
-                .size(72.dp)
+                .size(if (compact) 60.dp else 72.dp)
                 .background(if (ui.listening) Palette.Gold else Palette.Green, CircleShape)
                 .clickable(enabled = ui.phase != Phase.FINISHING, onClickLabel = label) { if (ui.listening) vm.stop() else onStart() },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (ui.listening) ItqanIcons.Stop else ItqanIcons.Mic, contentDescription = label, tint = Color.White, modifier = Modifier.size(34.dp))
+            Icon(if (ui.listening) ItqanIcons.Stop else ItqanIcons.Mic, contentDescription = label, tint = Color.White, modifier = Modifier.size(if (compact) 30.dp else 34.dp))
         }
+    }
+    if (compact) {
+        // On a phone the status sits beside the microphone, in one row, so the page keeps the height.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { info() }
+            buttons()
+        }
+    } else {
+        info()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) { buttons() }
     }
 }
 

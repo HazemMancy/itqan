@@ -155,14 +155,40 @@ object RiwayatData {
      */
     val ON_HOLD: Set<String> = setOf("shuba", "warsh", "qalun", "bazzi", "qunbul", "duri", "susi")
 
+    /**
+     * Whether the riwayat Mushafs are part of the app at all. Off from the update after 1.14.1 (Hazem, 24 Dec 2026: take
+     * them out of the app entirely and keep them in the repository until each is reviewed and final). While off, the app
+     * shows only Hafs, with no row, button, download or line about them, and the riwaya downloads already on a phone are
+     * removed ([removeFromPhone]); the reader's choice stays in the settings for when they come back. Everything else is
+     * kept as it was (this code, the packs on the resources branch, their assets in src/main/assets, which the build
+     * leaves out of the app while this is off: see androidResources in app/build.gradle.kts). Turning it on again brings
+     * back the riwayat not in [ON_HOLD], and the assets must then be put back into the build.
+     */
+    const val IN_APP = false
+
+    /** The riwayat the app offers: none while [IN_APP] is off. */
+    val shown: List<Riwaya> get() = if (IN_APP) RIWAYAT else emptyList()
+
+    /**
+     * Removes the riwaya Mushafs downloaded before they left the app: the folders riwayat/ (the packs) and riwayat-fonts/
+     * (their fonts and the Complex's Hafs font used for the colour key) in the app's own files, and nothing else. Does
+     * nothing while [IN_APP] is on.
+     */
+    fun removeFromPhone(context: Context) {
+        if (IN_APP) return
+        synchronized(cache) { cache.clear() }
+        val files = context.applicationContext.filesDir
+        for (name in listOf("riwayat", "riwayat-fonts")) File(files, name).takeIf { it.isDirectory }?.deleteRecursively()
+    }
+
     /** True while every riwaya Mushaf is on hold, so the lists say so in place of what a riwaya offers. */
     val allHeld: Boolean get() = RIWAYAT.all { it.onHold }
 
     /** The riwaya Mushaf to show for [id]; null for Hafs, an unknown id or a Mushaf on hold. */
-    fun of(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id && !it.onHold }
+    fun of(id: String): Riwaya? = shown.firstOrNull { it.id == id && !it.onHold }
 
     /** The held Mushaf [id] names, if it names one. */
-    fun held(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id && it.onHold }
+    fun held(id: String): Riwaya? = shown.firstOrNull { it.id == id && it.onHold }
 
     /** A riwaya's pages and font, read from its pack. */
     class Loaded(

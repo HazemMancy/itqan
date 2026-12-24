@@ -151,7 +151,11 @@ fun ItqanRoot() {
         MushafFonts.removeOldDownload(context)
         // A riwaya Mushaf on the phone whose text has a newer version in this one: fetched now (about 1 MB each), not when
         // the reader next opens it, perhaps with no network.
-        withContext(Dispatchers.IO) { com.hazem.itqan.mushaf.RiwayatData.RIWAYAT.filterNot { it.onHold }.forEach { it.pack.ensureIfReplaced(context) } }
+        // While the riwayat are out of the app, their downloads leave the phone; the reader's choice and progress stay.
+        withContext(Dispatchers.IO) {
+            com.hazem.itqan.mushaf.RiwayatData.removeFromPhone(context)
+            com.hazem.itqan.mushaf.RiwayatData.shown.filterNot { it.onHold }.forEach { it.pack.ensureIfReplaced(context) }
+        }
     }
 
     UpdateDialog(store)

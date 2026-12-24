@@ -103,6 +103,10 @@ android {
     androidResources {
         // The Quran text is read as a stream; keep it uncompressed-friendly but allow compression of everything else.
         noCompress += listOf("onnx")
+        // The riwayat Mushafs are out of the app for now (RiwayatData.IN_APP): their assets stay in the repository but not
+        // in the APK. The first part is aapt's own default list; take the last three out when the riwayat come back.
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~" +
+            ":!riwayat_colours.tsv:!riwayat_unwritten.tsv:!shatibiyya_links.tsv"
     }
 
     lint {

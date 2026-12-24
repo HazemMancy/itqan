@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The riwayat Mushafs are out of the app until each has had its full review; only the Hafs Mushaf is in it. The Mushaf has no riwaya button any more, and the Quran tab, the Downloads page and the sources page no longer list them.
+- A riwaya Mushaf downloaded before is removed from the phone, and nothing else is: the reader's choice, reading progress, marks, goals, reminders and backups stay as they were. The recitations in the riwayat are still there to listen to.
+
 ## 1.14.1
 
 - Only the Hafs Mushaf is open for now. The seven riwayat Mushafs (Shu'ba, Qalun, Warsh, al-Duri, al-Susi, al-Bazzi and Qunbul) are held back until each has had its full review. They stay in the list as "Coming soon, under review" and can't be opened or downloaded, and they are no longer offered on the Downloads page.

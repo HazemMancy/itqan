@@ -641,27 +641,21 @@ if tap Mushaf; then
   adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 
-# Riwayat Mushafs: all held back from 1.14.1 until their review; the choice lists them as coming soon and opens only Hafs.
+# Riwayat Mushafs: out of the app after 1.14.1. The Mushaf has no riwaya button and the Quran tab no choice of Mushaf.
 tap Home
 if tap Mushaf; then
-  sleep 3
-  if tap Hafs; then
-    sleep 1; shot en-riwaya-picker
-    # 1.14.1: every riwaya Mushaf is held back until its review; the list says so and only Hafs opens.
-    dump
-    n=$(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l)
-    # The list may not show all seven at once; every riwaya row shown must say it, and none may offer a download.
-    if [ "$n" -ge 3 ] && ! grep -q 'MB to download\|text="On the phone"' /tmp/ui.xml; then note "riwayat: the $n rows shown say Coming soon, under review"
-    else note "WRONG: $n riwayat rows say Coming soon, under review, or a row offers a download"; hijri_bad=1; fi
-    tap "Warsh from Nafi'" || true; sleep 3; dump; shot en-riwaya-held
-    if python3 .github/scripts/find_node.py /tmp/ui.xml "Hafs from 'Asim" >/dev/null; then note "the Warsh row opens nothing (the list stays)"
-    else note "WRONG: tapping the held Warsh row left the list"; hijri_bad=1; fi
-    tap "Hafs from 'Asim"; sleep 2; shot en-riwaya-back-hafs
-  fi
-  # The qira'at poems, from the bottom of the riwaya choice: Shatibiyya with its colours, Durra, Tayyiba with a footnote.
-  if tap Hafs; then
-    sleep 1; swipe 50 70 50 30; sleep 1; swipe 50 70 50 30; sleep 1
-    if tap "The qira'at poems: Shatibiyya, Durra, Tayyiba"; then
+  sleep 3; dump; shot en-mushaf-hafs-only
+  if grep -q 'text="Hafs"' /tmp/ui.xml; then note "WRONG: the Mushaf still has a riwaya button"; hijri_bad=1; else note "riwayat: the Mushaf has no riwaya button"; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+tap Home; tap Quran; sleep 2
+for i in 1 2 3 4 5; do dump; grep -q 'text="Shatibiyya"' /tmp/ui.xml && break; swipe 50 80 50 35; sleep 1; done
+shot en-quran-tab-poems
+if grep -q "text=\"Choose a Mushaf\"\|from Nafi'\|Coming soon" /tmp/ui.xml; then note "WRONG: the Quran tab still lists the riwayat"; hijri_bad=1; else note "riwayat: the Quran tab lists no riwaya Mushaf"; fi
+if true; then
+  # The qira'at poems, from the Quran tab: Shatibiyya with its colours, Durra, Tayyiba with a footnote.
+  if true; then
+    if tap "Shatibiyya"; then
       sleep 2; shot en-mutun-shatibiyya; dump
       if python3 .github/scripts/find_node.py /tmp/ui.xml "Red: code letters and readers' names" >/dev/null && python3 .github/scripts/find_node.py /tmp/ui.xml Chapters >/dev/null; then
         note "Shatibiyya open with its colour legend and chapters"
@@ -680,7 +674,7 @@ if tap Mushaf; then
       fi
       adb shell input keyevent KEYCODE_BACK; sleep 1
     else
-      note "WRONG: no row for the qira'at poems in the riwaya choice"; shot en-mutun-missing; hijri_bad=1
+      note "WRONG: no Shatibiyya row in the Quran tab"; shot en-mutun-missing; hijri_bad=1
       adb shell input keyevent KEYCODE_BACK; sleep 1
     fi
   fi
