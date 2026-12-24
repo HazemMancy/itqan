@@ -1,0 +1,55 @@
+name: Test build for a phone
+
+# A debug build of this branch for trying on a real phone (package com.hazem.itqan.debug, "Itqan (preview)", signed with
+# the public test key, so it installs beside the released app and never over it). It goes to the "test-builds" branch
+# as itqan-test.apk, to download on the phone from
+# https://github.com/HazemMancy/itqan/raw/test-builds/itqan-test.apk
+# Its Settings has a row that measures the new tashkeel model's speed, with Copy and Share for the result.
+
+on:
+  push:
+    branches: ['claude/test-build-*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build for phones
+        run: |
+          set -o pipefail
+          ./gradlew -q assembleDebug 2>&1 | tail -n 40
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/itqan-test.apk
+          ls -l /tmp/itqan-test.apk
+          sha256sum /tmp/itqan-test.apk | cut -d' ' -f1 > /tmp/itqan-test.apk.sha256
+
+      - name: Put it on the test-builds branch
+        env:
+          SRC: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          cd /tmp && rm -rf tb && mkdir tb && cd tb
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp /tmp/itqan-test.apk /tmp/itqan-test.apk.sha256 .
+          printf 'A test build of Itqan for a phone, from commit %s (branch %s). Not a release.\nIt installs beside the released app as "Itqan (preview)".\n' "$SRC" "${{ github.ref_name }}" > README.md
+          git add -A
+          git commit -q -m "Test build from $SRC"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:test-builds
+          echo "::notice title=Test build::https://github.com/${{ github.repository }}/raw/test-builds/itqan-test.apk ($(cat /tmp/itqan-test.apk.sha256))"
