@@ -58,8 +58,14 @@ class AioJudgeTest {
         assertTrue(flips.joinToString("\n"), flips.isEmpty())
     }
 
-    /** The app feeds the judge the Complex's own words (quran-kfgqpc.txt), as the reference did. */
+    /**
+     * The app feeds the judge the Complex's own words (quran-kfgqpc.txt). The reference's words differ from them only in
+     * the open tanween, which it wrote as plain tanween and the judge reads as plain tanween anyway; the scores from the
+     * app's own words are the reference's.
+     */
     @Test fun theAppsWordsAreTheReferenceWords() {
+        val open = mapOf('\u0657' to '\u064b', '\u065e' to '\u064c', '\u0656' to '\u064d')
+        fun plain(w: List<String>) = w.map { x -> x.map { open[it] ?: it }.joinToString("") }
         val q = HashMap<Pair<Int, Int>, List<String>>()
         File("src/main/assets/quran/quran-kfgqpc.txt").forEachLine(Charsets.UTF_8) { l ->
             val p = l.split('|')
@@ -67,7 +73,18 @@ class AioJudgeTest {
         }
         for (i in 0 until ref.length()) {
             val c = ref.getJSONObject(i)
-            assertEquals(c.getString("clip"), words(c), q[c.getInt("surah") to c.getInt("ayah")])
+            val clip = c.getString("clip")
+            val mine = q[c.getInt("surah") to c.getInt("ayah")]!!
+            assertEquals(clip, plain(words(c)), plain(mine))
+            val frames = c.getJSONObject("frames")
+            val full = lp("$clip.full", frames.getInt("full"))
+            val live = lp("$clip.live", frames.getInt("live"))
+            val a = AioJudge.verdict(full, live, mine)
+            val b = AioJudge.verdict(full, live, words(c))
+            for (k in mine.indices) {
+                assertEquals("$clip $k", b[k].first.mistake, a[k].first.mistake, 0.0)
+                assertEquals("$clip $k", b[k].first.sure, a[k].first.sure, 0.0)
+            }
         }
     }
 
