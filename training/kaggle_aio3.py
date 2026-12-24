@@ -35,7 +35,7 @@ def there(tag, name):
     import urllib.request
     try:
         with urllib.request.urlopen(urllib.request.Request(
-                "https://github.com/HazemMancy/itqan/releases/download/%s/%s" % (tag, name), method="HEAD"), timeout=60) as r:
+                "https://github.com/HazemMancy/itqan/releases/download/%s/%s" % (tag, name), method="GET"), timeout=60) as r:
             return r.status == 200
     except Exception:  # noqa: BLE001 - not there
         return False
