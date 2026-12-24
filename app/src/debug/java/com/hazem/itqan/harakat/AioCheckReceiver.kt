@@ -111,7 +111,7 @@ class AioCheckReceiver : BroadcastReceiver() {
                 }
             }
             // Live scores at the package's seconds, on the audio up to then.
-            val live = c.getJSONArray("live")
+            val live = c.optJSONArray("live") ?: JSONArray()
             var clipLive = 0.0
             for (j in 0 until live.length()) {
                 val l = live.getJSONObject(j)

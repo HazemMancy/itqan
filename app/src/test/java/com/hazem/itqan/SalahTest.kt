@@ -263,8 +263,17 @@ class SalahTest {
         assertEquals("hisn", back.harakatModel)
         assertTrue(back.harakatNoticeSeen)
         val fresh = Store.decode(Store.encode(AppData())).settings
-        assertEquals("itqan", fresh.harakatModel)
+        assertEquals("aio", fresh.harakatModel)
         assertTrue(!fresh.harakatNoticeSeen)
+        // From 1.15.0 the new model is the default: "itqan" saved by an earlier version (the old default) moves to it once,
+        // "itqan" chosen from 1.15.0 on stays, and "hisn" always stays.
+        val older = Store.encode(AppData(settings = Settings(harakatModel = "itqan")))
+        older.getJSONObject("settings").remove("harakatAio115")
+        assertEquals("aio", Store.decode(older).settings.harakatModel)
+        assertEquals("itqan", Store.decode(Store.encode(AppData(settings = Settings(harakatModel = "itqan")))).settings.harakatModel)
+        val olderHisn = Store.encode(AppData(settings = Settings(harakatModel = "hisn")))
+        olderHisn.getJSONObject("settings").remove("harakatAio115")
+        assertEquals("hisn", Store.decode(olderHisn).settings.harakatModel)
     }
 
     @Test fun adhansPerPrayer() {
