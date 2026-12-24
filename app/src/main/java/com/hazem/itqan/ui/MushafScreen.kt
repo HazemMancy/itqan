@@ -124,7 +124,7 @@ import kotlinx.coroutines.launch
  * facing pages, the odd page on the right as in a printed Mushaf.
  */
 @Composable
-fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit, search: String? = null, onPickRiwaya: () -> Unit = {}, notice: String? = null) {
+fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passage) -> Unit, search: String? = null, onPickRiwaya: (() -> Unit)? = {}, notice: String? = null) {
     val context = LocalContext.current
     val config = LocalConfiguration.current
     val data by store.data.collectAsStateWithLifecycle()
@@ -221,7 +221,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
                 IconButton(onClick = { listenSettings = true }) { Icon(ItqanIcons.Tune, contentDescription = stringResource(R.string.listen_settings), tint = Palette.GreenText) }
                 IconButton(onClick = ::recitePage) { Icon(ItqanIcons.Mic, contentDescription = stringResource(R.string.mushaf_recite_page), tint = Palette.GreenText) }
                 if (!tafsirMode) FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
-                RiwayaButton(null, onPickRiwaya)
+                onPickRiwaya?.let { RiwayaButton(null, it) }
                 SearchButton { searching = true }
                 TafsirToggle(tafsirMode) { tafsirMode = it }
                 NightToggle(night) { on -> store.updateSettings { it.copy(mushafNight = on) } }
@@ -231,7 +231,7 @@ fun MushafScreen(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Pass
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
             // The surah's name opens Go to, so the row keeps room for the whole name on a phone.
             GoToTitle(stringResource(R.string.surah_name, surahLabel(quran.surah(first.surah))), place, Modifier.weight(1f)) { goTo = true }
-            RiwayaButton(null, onPickRiwaya)
+            onPickRiwaya?.let { RiwayaButton(null, it) }
             SearchButton(BarIcon) { searching = true }
             TafsirToggle(tafsirMode, BarIcon) { tafsirMode = it }
             NightToggle(night, BarIcon) { on -> store.updateSettings { it.copy(mushafNight = on) } }

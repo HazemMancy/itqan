@@ -120,7 +120,7 @@ object Downloads {
     fun quran(context: Context, store: Store): List<DlEntry> {
     val app = context.applicationContext
     // A Mushaf on hold isn't offered for download; a copy already on the phone stays there for when it comes back.
-    return RiwayatData.RIWAYAT.filter { !it.onHold }.map { r ->
+    return RiwayatData.shown.filter { !it.onHold }.map { r ->
         r.pack.entry("riwaya-${r.id}", onDelete = { c -> RiwayatData.delete(c, r) }) {
             stringResource(R.string.dl_riwaya, if (isArabic()) r.nameAr else r.nameEn)
         }

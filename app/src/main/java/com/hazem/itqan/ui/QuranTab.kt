@@ -148,7 +148,7 @@ private fun MushafPane(
     onMutun: (Mutun.Book) -> Unit,
 ) {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { RiwayatData.RIWAYAT.forEach { it.pack.refresh(context) } }
+    LaunchedEffect(Unit) { RiwayatData.shown.forEach { it.pack.refresh(context) } }
     val arabic = isArabic()
     val riwaya = RiwayatData.of(current)
     Column(
@@ -177,25 +177,28 @@ private fun MushafPane(
             HubTile(stringResource(R.string.mistakes_title), ItqanIcons.History, Modifier.weight(1f), onMistakes)
         }
 
-        // Every Mushaf: Hafs, on the phone, and the seven riwayat, each a small download the first time.
-        SectionTitle(stringResource(R.string.quran_choose_mushaf), stringResource(if (RiwayatData.allHeld) R.string.quran_choose_mushaf_sub_held else R.string.quran_choose_mushaf_sub))
-        ItqanCard(padding = 0.dp) {
-            ChoiceRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), riwaya == null) {
-                store.updateSettings { it.copy(mushafRiwaya = RiwayatData.HAFS) }
-                onOpenMushaf()
-            }
-            RiwayatData.RIWAYAT.forEach { r ->
-                HorizontalDivider(color = Palette.Line, modifier = Modifier.padding(horizontal = 16.dp))
-                val state by r.pack.state.collectAsStateWithLifecycle()
-                val note = if (r.onHold) stringResource(R.string.riwaya_under_review) else when (val s = state) {
-                    SinglePack.State.Ready -> stringResource(R.string.riwaya_ready)
-                    is SinglePack.State.Downloading -> stringResource(R.string.dl_state_running, num((s.fraction * 100).toInt().coerceIn(0, 100)))
-                    else -> stringResource(R.string.riwaya_download_size, num(r.pack.downloadMb))
-                }
-                ChoiceRow(if (arabic) r.nameAr else r.nameEn, note, current == r.id && !r.onHold, enabled = !r.onHold) {
-                    r.pack.ensure(context)
-                    store.updateSettings { it.copy(mushafRiwaya = r.id) }
+        // Every Mushaf: Hafs, on the phone, and the riwayat, each a small download the first time. While the riwayat are out of
+        // the app ([RiwayatData.IN_APP]) Hafs is the only Mushaf, so there is nothing to choose.
+        if (RiwayatData.shown.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.quran_choose_mushaf), stringResource(if (RiwayatData.allHeld) R.string.quran_choose_mushaf_sub_held else R.string.quran_choose_mushaf_sub))
+            ItqanCard(padding = 0.dp) {
+                ChoiceRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), riwaya == null) {
+                    store.updateSettings { it.copy(mushafRiwaya = RiwayatData.HAFS) }
                     onOpenMushaf()
+                }
+                RiwayatData.shown.forEach { r ->
+                    HorizontalDivider(color = Palette.Line, modifier = Modifier.padding(horizontal = 16.dp))
+                    val state by r.pack.state.collectAsStateWithLifecycle()
+                    val note = if (r.onHold) stringResource(R.string.riwaya_under_review) else when (val s = state) {
+                        SinglePack.State.Ready -> stringResource(R.string.riwaya_ready)
+                        is SinglePack.State.Downloading -> stringResource(R.string.dl_state_running, num((s.fraction * 100).toInt().coerceIn(0, 100)))
+                        else -> stringResource(R.string.riwaya_download_size, num(r.pack.downloadMb))
+                    }
+                    ChoiceRow(if (arabic) r.nameAr else r.nameEn, note, current == r.id && !r.onHold, enabled = !r.onHold) {
+                        r.pack.ensure(context)
+                        store.updateSettings { it.copy(mushafRiwaya = r.id) }
+                        onOpenMushaf()
+                    }
                 }
             }
         }
