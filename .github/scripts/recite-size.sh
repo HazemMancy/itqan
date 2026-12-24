@@ -73,9 +73,13 @@ cases() { # $1 build
   both $1 largetext
   adb shell settings put system font_scale 1.0; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1
   adb shell cmd window user-rotation lock 1 >/dev/null 2>&1 || adb shell wm user-rotation lock 1 >/dev/null 2>&1 || true
+  sleep 3
+  # Some emulator images keep portrait whatever the settings say: turn the emulator itself.
+  adb shell dumpsys window | grep -q 'mRotation=ROTATION_0\|mCurrentRotation=ROTATION_0' && { adb emu rotate >/dev/null 2>&1; ROTATED=1; }
   sleep 5
   note "landscape: $(adb shell dumpsys window | grep -m1 -o 'mRotation=[0-9A-Z_]*\|mCurrentRotation=[0-9A-Z_]*')"
   both $1 landscape
+  [ "${ROTATED:-0}" = 1 ] && { adb emu rotate; adb emu rotate; adb emu rotate; } >/dev/null 2>&1; ROTATED=0
   adb shell cmd window user-rotation lock 0 >/dev/null 2>&1 || true
   adb shell settings put system user_rotation 0; sleep 4
 }

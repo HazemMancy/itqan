@@ -104,24 +104,13 @@ esac
 # The checks below read English, so switch before the notice is read.
 adb shell cmd locale set-app-locales $PKG --locales en || true
 sleep 4
-# Itqan's tashkeel model needs the Quranic Teacher notice read before it is first used (its licence asks for that):
-# the notice shows on the first launch, and "I understand" starts the model's download.
+# From 1.15.0 the default tashkeel model is itqan-aio, which needs no notice: the Quranic Teacher notice (for the Itqan
+# model only) must not show on a first launch.
 dump
 if grep -q 'Quranic Teacher' /tmp/ui.xml; then
-  shot en-harakat-notice
-  if tap "I understand"; then note "tashkeel model notice shown before first use, accepted"; fi
-  # Once read, the notice stays read: it must not come back after the app is closed and opened again.
-  adb shell am force-stop $PKG; sleep 1
-  adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 4
-  dump
-  if grep -q 'Quranic Teacher' /tmp/ui.xml; then
-    note "WRONG: the tashkeel model notice came back after a restart"; hijri_bad=1; shot en-harakat-notice-again
-    grep -o 'text="[^"]*Quranic Teacher[^"]*"' /tmp/ui.xml | head -n 3 | while IFS= read -r l; do note "  on screen: $l"; done
-    tap "I understand" || true
-  else note "the tashkeel model notice stays read after a restart"; fi
-else
-  note "WRONG: the tashkeel model notice did not show on the first launch"; hijri_bad=1
-fi
+  note "WRONG: the Quranic Teacher notice showed on a first launch, with the new model the default"; hijri_bad=1; shot en-harakat-notice
+  tap "I understand" || true
+else note "no Quranic Teacher notice on a first launch (the new model needs none)"; fi
 # The first launch downloads the Mushaf and the tashkeel model in the background.
 sleep 40
 
@@ -1181,11 +1170,12 @@ sleep 2
 # Memory and frames after the walk.
 pss=$(adb shell dumpsys meminfo $PKG | sed -n 's/^ *TOTAL PSS: *\([0-9]*\).*/\1/p; s/^ *TOTAL *\([0-9]*\) .*/\1/p' | head -n 1 | tr -d '\r')
 note "memory after the walk: ${pss} KB PSS"
-# 1.9.9: both tashkeel models are kept on the phone (the chosen one, then the other), so switching needs no download.
+# The chosen model first (from 1.15.0 the new one, two files), then the previous one, so switching needs no download;
+# the Itqan model waits for its notice, which a new install hasn't read.
 models=$(adb shell run-as $PKG ls files/harakat 2>/dev/null | tr -d '\r' | tr '\n' ' ')
-if echo "$models" | grep -q 'itqan-student-v3-int8.onnx' && echo "$models" | grep -q 'tajweed-v2-int8.onnx'; then
-  note "both tashkeel models are on the phone: $models"
-else note "WRONG: both tashkeel models should be on the phone (files: ${models:-none})"; hijri_bad=1; fi
+if echo "$models" | grep -q 'aio-run3-full-int8.onnx' && echo "$models" | grep -q 'aio-run3-live-int8.onnx' && echo "$models" | grep -q 'tajweed-v2-int8.onnx' && ! echo "$models" | grep -q 'itqan-student-v3-int8.onnx'; then
+  note "the new tashkeel model and the previous one are on the phone, the Itqan model waits for its notice: $models"
+else note "WRONG: tashkeel model files: ${models:-none} (want the new model's two and tajweed-v2, not the Itqan model before its notice)"; hijri_bad=1; fi
 adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|99th percentile" | tr -d '\r' | while IFS= read -r l; do note "frames: $l"; done
 
 if crashed; then

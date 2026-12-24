@@ -15,6 +15,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import com.hazem.itqan.mushaf.MushafLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -228,8 +229,9 @@ fun ReciteScreen(
     // Beside two large pages the full column leaves them little room, so it folds while the reader recites and opens
     // again when they stop, with the session's result. They can still open or fold it themselves.
     LaunchedEffect(ui.listening, fit) { if (fit) panelHidden = ui.listening }
-    // On a narrow phone the mode switch leaves the title too little room ("Recite" broke over two lines), so it gets its own row.
-    val narrow = !side && LocalConfiguration.current.screenWidthDp < 360
+    // On a narrow phone, or with large system text, the mode switch leaves the title too little room ("Recite" broke over
+    // two lines on a 360 dp phone and with text at 130%), so it gets its own row.
+    val narrow = !side && LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 400f
     val header: @Composable () -> Unit = {
         // Header: title, mode switch, surah picker and portions.
         Column(
