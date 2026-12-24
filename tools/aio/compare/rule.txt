@@ -1,0 +1,13 @@
+threshold for J from set 1 (0.7% on clean and noise): 0.905
+clean right flagged   n=9815 | J run3 0.3| hisn .7 1.8 [-1.8,-1.2]| v3 .7 0.6 [-0.5,-0.2]| app hisn 0.1 [0.1,0.3]| app v3 0.1 [0.1,0.3]
+clean right confirmed n=9815 | J run3 98.4| hisn .7 97.3 [0.8,1.4]| v3 .7 98.7 [-0.5,0.0]| app hisn 96.7 [1.3,2.2]| app v3 96.4 [1.6,2.5]
+clean mistakes caught n=230 | J run3 95.7| hisn .7 97.0 [-3.9,1.3]| v3 .7 97.8 [-5.2,0.9]| app hisn 94.8 [-2.6,4.3]| app v3 94.8 [-2.6,4.3]
+noise right flagged   n=9815 | J run3 0.3| hisn .7 2.3 [-2.3,-1.7]| v3 .7 1.2 [-1.1,-0.7]| app hisn 0.1 [0.1,0.3]| app v3 0.2 [0.0,0.3]
+noise right confirmed n=9815 | J run3 97.7| hisn .7 96.5 [0.8,1.6]| v3 .7 97.8 [-0.4,0.3]| app hisn 94.4 [2.8,3.8]| app v3 93.7 [3.5,4.6]
+noise mistakes caught n=230 | J run3 92.2| hisn .7 97.0 [-8.3,-1.3]| v3 .7 97.0 [-8.3,-1.7]| app hisn 90.4 [-2.6,6.1]| app v3 91.3 [-3.5,5.2]
+phone right flagged   n=9815 | J run3 0.6| hisn .7 9.6 [-9.5,-8.4]| v3 .7 2.1 [-1.7,-1.2]| app hisn 0.7 [-0.3,0.2]| app v3 0.5 [-0.0,0.4]
+phone right confirmed n=9815 | J run3 93.9| hisn .7 85.7 [7.5,8.9]| v3 .7 94.0 [-0.6,0.5]| app hisn 77.3 [15.8,17.5]| app v3 83.0 [10.1,11.7]
+phone mistakes caught n=230 | J run3 86.5| hisn .7 94.8 [-13.0,-3.9]| v3 .7 92.2 [-10.0,-1.7]| app hisn 73.9 [7.0,18.3]| app v3 82.6 [-1.7,9.1]
+people right flagged   n=3897 | J run3 1.3| hisn .7 14.4 [-14.5,-11.7]| v3 .7 13.3 [-13.3,-10.7]| app hisn 0.6 [0.3,1.2]| app v3 1.2 [-0.4,0.6]
+people right confirmed n=3897 | J run3 91.4| hisn .7 80.3 [9.7,12.4]| v3 .7 65.7 [23.7,27.7]| app hisn 83.9 [6.1,8.9]| app v3 57.7 [31.1,36.2]
+people mistakes caught n=233 | J run3 35.6| hisn .7 61.4 [-33.0,-18.9]| v3 .7 47.2 [-19.0,-4.0]| app hisn 6.9 [22.6,35.0]| app v3 5.6 [24.1,36.3]
