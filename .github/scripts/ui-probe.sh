@@ -35,6 +35,7 @@ clear_dialogs() {
     grep -q "t responding" /tmp/ui.xml && { tap "Close app" || adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
     grep -q 'text="I understand"' /tmp/ui.xml && { tap "I understand"; continue; }
     grep -q 'text="فهمت"' /tmp/ui.xml && { tap "فهمت"; continue; }
+    grep -q 'text="Updated to \|text="تم التحديث' /tmp/ui.xml && { tap "Later" || tap "لاحقًا"; continue; }
     grep -q 'package="com.android.settings"\|permissioncontroller"' /tmp/ui.xml && { adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
     break
   done
@@ -73,7 +74,7 @@ page() { prefs | grep -o '"lastMushafPage":[0-9]*' | head -n 1; }
 net() { adb shell svc wifi $1; adb shell svc data $1; sleep 3; }
 bad=0
 check_reader() { # $1 picture prefix, $2 the riwaya's short name in the line
-  tap Home; tap Mushaf; sleep 6; dump; shot $1-reader
+  open_app; tap Home; tap Mushaf; sleep 6; dump; shot $1-reader
   if grep -q "coming soon" /tmp/ui.xml && grep -q "$2" /tmp/ui.xml; then note "$1: Hafs opens with the line about $2"
   else note "WRONG: $1: no coming-soon line naming $2"; bad=1; fi
   grep -o 'text="[^"]*coming soon[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done
@@ -82,6 +83,7 @@ check_reader() { # $1 picture prefix, $2 the riwaya's short name in the line
 }
 check_lists() { # $1 picture prefix
   local i n
+  open_app; tap Home; tap Mushaf; sleep 4
   if tap Hafs; then sleep 2; dump; shot $1-picker
     n=$(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l)
     note "$1: riwaya choice shows $n rows marked Coming soon, under review"
@@ -93,7 +95,7 @@ check_lists() { # $1 picture prefix
     if grep -q "text=\"Hafs from 'Asim\"" /tmp/ui.xml; then note "$1: the Warsh row opens nothing"; else note "WRONG: $1: the Warsh row did something"; bad=1; fi
     adb shell input keyevent KEYCODE_BACK; sleep 2
   else note "WRONG: $1: no Hafs button"; bad=1; fi
-  tap Home; tap Quran; sleep 2
+  open_app; tap Home; tap Quran; sleep 2
   for i in 1 2 3 4 5 6; do dump; grep -q 'text="Choose a Mushaf"' /tmp/ui.xml && break; swipe 50 80 50 35; sleep 1; done
   swipe 50 70 50 40; sleep 1; shot $1-quran-list; dump
   n=$(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l)
@@ -106,7 +108,7 @@ check_lists() { # $1 picture prefix
 }
 check_downloads() { # $1 picture prefix
   local i
-  tap Home
+  open_app; tap Home
   if tap Settings; then
     for i in 1 2 3 4 5 6 7 8; do has_text 'text="Open downloads"' && break; swipe 50 80 50 25; sleep 1; done
     if tap "Open downloads"; then sleep 3; dump; shot $1-downloads
