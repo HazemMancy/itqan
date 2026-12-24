@@ -95,6 +95,11 @@ if start_adhan 2; then
   still "2. power button (screen off)"
   adb shell input keyevent KEYCODE_WAKEUP; sleep 3
   dump; shot "lock-$SDK"
+  # The lock screen may still be drawing: look twice more before pulling the notification open.
+  for k in 1 2; do grep -q "$STOP_RE" /tmp/ui.xml && break
+    note "3. look $k: texts $(grep -o 'text="[^"]*"' /tmp/ui.xml | grep -v 'text=""' | head -n 15 | tr '\n' ' ')"
+    sleep 3; dump; shot "lock-$SDK-$k"; done
+  grep -q "$STOP_RE" /tmp/ui.xml || note "3. lock-screen record: $(adb shell dumpsys notification --noredact 2>/dev/null | grep -A30 'pkg=com.hazem.itqan' | grep -m6 -o 'vis=[A-Z]*\|importance=[0-9]*\|style=[A-Za-z.$]*\|isLocked=[a-z]*' | tr '\n' ' ')"
   if grep -q "$STOP_RE" /tmp/ui.xml; then note "3. the lock screen shows the Stop button as it is, without opening the notification"
   else
     swipe 50 30 50 70; sleep 2; dump; shot "lock-$SDK-pulled"
