@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The published files themselves: 1.13.0 offers 1.14.0 in the app, takes it, and 1.14.0 opens with the reader's data and its Drive page.
+# The release builds of both versions, with the emulator's x86 code and a throwaway key (the published files hold ARM code only, which this emulator can't run): 1.13.0 offers 1.14.0 in the app, takes it, and 1.14.0 opens with the reader's data and its Drive page.
 set -u
 PKG=com.hazem.itqan; ACT=com.hazem.itqan.MainActivity; D=/tmp/upd; mkdir -p $D; : > $D/log.txt
 note() { echo "$*"; echo "$*" >> $D/log.txt; }
@@ -7,7 +7,6 @@ shot() { adb exec-out screencap -p > $D/smoke-$1.png; }
 texts() { grep -oh '\(text\|content-desc\)="[^"]\{2,120\}' /tmp/ui.xml | cut -d'"' -f2 | sort -u | head -n 40 | tr '\n' '|'; }
 dump() { local i xy; for i in 1 2 3 4 5; do adb shell rm -f /sdcard/ui.xml; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; if [ -s /tmp/ui.xml ]; then grep -q "t responding" /tmp/ui.xml || return; grep -o "text=\"[^\"]*t responding\"" /tmp/ui.xml | grep -qi "itqan\|إتقان" && note "WRONG: Itqan is not responding"; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Close app") && adb shell input tap $xy; sleep 2; fi; sleep 1; done; echo '<hierarchy/>' > /tmp/ui.xml; }
 tap() { dump; local xy; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || return 1; adb shell input tap $xy; sleep 2; }
-for v in 1.13.0 1.14.0; do curl -sfL --retry 4 -o /tmp/$v.apk https://github.com/HazemMancy/itqan/releases/download/v$v/itqan-$v.apk; done
 adb install -g /tmp/1.13.0.apk || note "WRONG: 1.13.0 did not install"
 adb shell dumpsys deviceidle whitelist +$PKG >/dev/null; adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
 adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 12

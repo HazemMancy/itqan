@@ -41,6 +41,17 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Build the release variant of both versions
+        run: |
+          set -o pipefail
+          export ITQAN_KEYSTORE_PASSWORD=throwaway ITQAN_KEY_ALIAS=t ITQAN_KEY_PASSWORD=throwaway ITQAN_KEYSTORE_FILE=/tmp/t.jks
+          keytool -genkeypair -keystore /tmp/t.jks -storepass throwaway -keypass throwaway -alias t -keyalg RSA -keysize 2048 -validity 30 -dname CN=t
+          for v in 1.13.0 1.14.0; do
+            git worktree add /tmp/w$v v$v
+            (cd /tmp/w$v && ./gradlew -q -Pitqan.x86=true assembleRelease 2>&1 | tail -n 30)
+            cp "$(ls /tmp/w$v/app/build/outputs/apk/release/*x86_64*.apk 2>/dev/null || ls /tmp/w$v/app/build/outputs/apk/release/*.apk | head -n 1)" /tmp/$v.apk
+          done
+
       - name: Check the adhans on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
