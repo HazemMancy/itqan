@@ -20,9 +20,11 @@ concurrency:
 jobs:
   ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -37,13 +39,20 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build
+      - name: Build this branch, v1.14.0 and v1.13.0
         run: |
           set -o pipefail
           ./gradlew --stacktrace -Pitqan.x86=true assembleDebug 2>&1 | tee /tmp/gradle.log || {
             grep -E '^e: |error:|FAILED' /tmp/gradle.log | head -n 40 | while IFS= read -r l; do echo "::error title=Build::${l}"; done
             exit 1
           }
+          cp "$(ls app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls app/build/outputs/apk/debug/*.apk | head -n 1)" new.apk
+          for v in 14 13; do
+            git worktree add /tmp/old$v v1.$v.0
+            (cd /tmp/old$v && ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40)
+            cp "$(ls /tmp/old$v/app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls /tmp/old$v/app/build/outputs/apk/debug/*.apk | head -n 1)" old$v.apk
+          done
+          ls -l new.apk old14.apk old13.apk
 
       - name: Walk through the screens on an emulator
         uses: reactivecircus/android-emulator-runner@v2

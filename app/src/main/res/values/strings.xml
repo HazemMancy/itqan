@@ -833,8 +833,8 @@
     <string name="riwaya_mushaf">المصحف</string>
     <string name="riwaya_of">برواية %1$s</string>
     <string name="riwaya_listen_surah">استمع للسورة</string>
-    <string name="riwaya_under_review">تحت المراجعة</string>
-    <string name="riwaya_on_hold_notice">مصحف %1$s تحت المراجعة الآن، فيُفتح مصحف حفص حتى تنتهي. تنزيلك وتقدّمك محفوظان.</string>
+    <string name="riwaya_under_review">قريبًا، تحت المراجعة</string>
+    <string name="riwaya_on_hold_notice">مصاحف الروايات قريبًا، فهي تحت المراجعة الآن، ويُفتح مصحف حفص حتى تنتهي. اختيارك لمصحف %1$s وتقدّمك محفوظان.</string>
     <string name="riwaya_no_audio_title">لا توجد تلاوة لهذه الرواية بعد</string>
     <string name="riwaya_no_audio">ليس في إتقان بعد تلاوة مسجلة برواية %1$s. لن نشغّل تلاوة برواية أخرى على هذا المصحف.</string>
     <string name="riwaya_search_hint">ابحث في هذا المصحف</string>

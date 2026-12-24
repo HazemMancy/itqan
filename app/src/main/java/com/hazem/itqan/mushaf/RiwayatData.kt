@@ -146,12 +146,14 @@ object RiwayatData {
     )
 
     /**
-     * Mushafs held back from readers while a correction waits for the reader's decision. Qunbul (Hazem, 23 Dec 2026):
-     * the Complex's own Qunbul files have two wrong words (4:135 and 10:16), so 1.14.0 holds it back. A held Mushaf stays
-     * in the list as under review and can't be opened or downloaded; a reader who had it chosen sees the Hafs Mushaf with
-     * one line saying why, and their download, choice and progress are kept. Take the id out of this set to bring it back.
+     * Mushafs held back from readers until their full review is done. Qunbul from 1.14.0 (Hazem, 23 Dec 2026: the
+     * Complex's own Qunbul files have wrong words, 4:135 and 10:16 among them); all seven from 1.14.1 (Hazem, 24 Dec
+     * 2026: only the Hafs Mushaf stays open until every riwaya has had its full review). A held Mushaf stays in the list
+     * as "coming soon, under review" and can't be opened or downloaded; a reader who had it chosen sees the Hafs Mushaf
+     * with one line saying why, and their download, choice and progress are kept. Take an id out of this set to bring
+     * that Mushaf back.
      */
-    val ON_HOLD: Set<String> = setOf("qunbul")
+    val ON_HOLD: Set<String> = setOf("shuba", "warsh", "qalun", "bazzi", "qunbul", "duri", "susi")
 
     /** The riwaya Mushaf to show for [id]; null for Hafs, an unknown id or a Mushaf on hold. */
     fun of(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id && !it.onHold }

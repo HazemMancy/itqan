@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.1
+
+- Only the Hafs Mushaf is open for now. The seven riwayat Mushafs (Shu'ba, Qalun, Warsh, al-Duri, al-Susi, al-Bazzi and Qunbul) are held back until each has had its full review. They stay in the list as "Coming soon, under review" and can't be opened or downloaded, and they are no longer offered on the Downloads page.
+- A reader who had a riwaya chosen sees the Hafs Mushaf with one line saying why. The riwaya already on the phone, the choice, the reading progress, marks, goals, reminders and backups are all kept, so each riwaya comes back as it was once its review is done.
+
 ## 1.14.0
 
 - Backups in the reader's own Google Drive: connect an account once, and a backup is saved every day by itself when something changed, or at once with "Back up now". Itqan asks only for its own hidden folder in the account and sees no other file. Each phone keeps its last seven days and three months, and a new backup is checked on Drive before an older one goes.
