@@ -41,15 +41,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build this branch and ${{ matrix.old }}
-        run: |
-          set -o pipefail
-          ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40
-          cp "$(ls app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls app/build/outputs/apk/debug/*.apk | head -n 1)" new.apk
-          git worktree add /tmp/old ${{ matrix.old }}
-          (cd /tmp/old && ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40)
-          cp "$(ls /tmp/old/app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls /tmp/old/app/build/outputs/apk/debug/*.apk | head -n 1)" old.apk
-
       - name: Check the adhans on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -61,7 +52,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
-          script: OLD=${{ matrix.old }} bash .github/scripts/qunbul-update.sh
+          script: OLD=${{ matrix.old }} bash .github/scripts/release-smoke.sh
 
       - name: Fail when a check failed
         run: grep -q "ALL GOOD" /tmp/upd/log.txt
