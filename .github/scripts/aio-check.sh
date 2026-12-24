@@ -30,6 +30,9 @@ run() {
   cat "$OUT/aio-$what.txt"
 }
 run port 1500
+# The speed check in a fresh start of the app, so its memory before the models open is the app's own.
+adb shell am force-stop $PKG; sleep 2
+adb shell am start -n $PKG/$ACT > /dev/null; sleep 10
 run bench 600
 adb logcat -d | grep -E "AioCheck|AndroidRuntime|FATAL" | tail -n 80 > "$OUT/log.txt"
 echo "== memory during the speed check"; cat "$OUT/meminfo.txt" 2>/dev/null

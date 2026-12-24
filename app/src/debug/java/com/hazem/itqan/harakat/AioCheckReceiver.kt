@@ -122,11 +122,16 @@ class AioCheckReceiver : BroadcastReceiver() {
                     val d = Math.abs(got[k] - e.getDouble(k))
                     clipLive = maxOf(clipLive, d)
                     liveN++
-                    if (d > 0.05) liveOver++
+                    if (d > 0.05) {
+                        liveOver++
+                        diffs += "live at ${l.getDouble("seconds")} s, word ${k + 1}: package ${"%.3f".format(Locale.ROOT, e.getDouble(k))}, app ${"%.3f".format(Locale.ROOT, got[k])}"
+                    }
+                    // Whether the two sides of the alert's 0.97 differ.
+                    if ((got[k] >= 0.97) != (e.getDouble(k) >= 0.97)) diffs += "live at ${l.getDouble("seconds")} s, word ${k + 1}: on different sides of 0.97 (package ${"%.3f".format(Locale.ROOT, e.getDouble(k))}, app ${"%.3f".format(Locale.ROOT, got[k])})"
                 }
             }
             worstLive = maxOf(worstLive, clipLive)
-            line("$clip ${c.getInt("surah")}:${c.getInt("ayah")} ${"%.1f".format(Locale.ROOT, audio.size / 16_000f)} s: verdicts in $ms ms, flips ${diffs.size}, live worst ${"%.3f".format(Locale.ROOT, clipLive)}")
+            line("$clip ${c.getInt("surah")}:${c.getInt("ayah")} ${"%.1f".format(Locale.ROOT, audio.size / 16_000f)} s: verdicts in $ms ms, notes ${diffs.size}, live worst ${"%.3f".format(Locale.ROOT, clipLive)}")
             diffs.forEach { line("  $it") }
         }
         line("SUMMARY words $words, verdicts that differ $flips, worst mean-score difference ${"%.4f".format(Locale.ROOT, worstMean)}, live worst ${"%.4f".format(Locale.ROOT, worstLive)}, live scores over 0.05: $liveOver of $liveN")

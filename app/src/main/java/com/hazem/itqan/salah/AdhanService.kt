@@ -212,6 +212,26 @@ class AdhanService : Service() {
             prayer, java.time.Instant.ofEpochMilli(at),
         )
         if (playing) {
+            // Android shows a closed notification without its buttons (on the lock screen, often in the shade too), so the
+            // closed view carries the Stop button itself; opened, Stop is the action under it.
+            val title = getString(R.string.notif_prayer_title, getString(Salah.NAMES[Salah.PRAYERS[prayer]]))
+            val extras = n.build().extras
+            val big = extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT) ?: extras.getCharSequence(NotificationCompat.EXTRA_TEXT)
+            val first = big?.toString()?.lineSequence()?.firstOrNull().orEmpty()
+            val closed = android.widget.RemoteViews(packageName, R.layout.notif_adhan).apply {
+                setTextViewText(R.id.adhan_title, title)
+                setTextViewText(R.id.adhan_line, first)
+                setTextViewText(R.id.adhan_stop, getString(R.string.adhan_stop))
+                setOnClickPendingIntent(R.id.adhan_stop, stopIntent(this@AdhanService, prayer))
+            }
+            val open = android.widget.RemoteViews(packageName, R.layout.notif_adhan_big).apply {
+                setTextViewText(R.id.adhan_title, title)
+                setTextViewText(R.id.adhan_line, big ?: "")
+            }
+            n.setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(closed)
+                .setCustomHeadsUpContentView(closed)
+                .setCustomBigContentView(open)
             n.addAction(0, getString(R.string.adhan_stop), stopIntent(this, prayer))
                 .setDeleteIntent(showIntent(this, prayer))
                 .setContentIntent(SalahAlarms.openIntent(this, "salah", SalahAlarms.prayerNotificationId(prayer)))

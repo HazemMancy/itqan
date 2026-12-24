@@ -95,10 +95,10 @@ if start_adhan 2; then
   still "2. power button (screen off)"
   adb shell input keyevent KEYCODE_WAKEUP; sleep 3
   dump; shot "lock-$SDK"
-  if grep -q "$STOP_RE" /tmp/ui.xml; then note "3. the lock screen shows the Stop button"
+  if grep -q "$STOP_RE" /tmp/ui.xml; then note "3. the lock screen shows the Stop button as it is, without opening the notification"
   else
     swipe 50 30 50 70; sleep 2; dump; shot "lock-$SDK-pulled"
-    grep -q "$STOP_RE" /tmp/ui.xml && note "3. the lock screen shows the Stop button once the notification is opened" || {
+    grep -q "$STOP_RE" /tmp/ui.xml && wrong "3. the lock screen shows the Stop button only once the notification is opened" || {
       wrong "3. no Stop button on the lock screen"
       note "3. texts on the lock screen: $(grep -o 'text="[^"]*"' /tmp/ui.xml | grep -v 'text=""' | head -n 25 | tr '\n' ' ')"
       note "3. keyguard: $(adb shell dumpsys window | grep -m1 -o 'mKeyguardShowing=[a-z]*\|isKeyguardShowing=[a-z]*')"
