@@ -235,7 +235,7 @@ private fun RecitePage(page: Int, marks: PageMarks, modifier: Modifier, fitWidth
     val face: Typeface? = remember { MushafFonts.hafs(context) }
     Column(
         modifier.background(Palette.page(night) { Palette.Card }, RoundedCornerShape(16.dp))
-            .border(1.dp, if (night) NightBorder else Palette.Line, RoundedCornerShape(16.dp)).padding(8.dp),
+            .border(1.dp, if (night) NightBorder else Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val pageLayout = layout?.getOrNull(page - 1)

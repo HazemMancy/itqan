@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/ui-probe.yml'
       - '.github/scripts/ui-probe.sh'
+      - '.github/scripts/recite-size.sh'
   workflow_dispatch:
 
 permissions:
@@ -69,7 +70,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/scripts/ui-probe.sh
+          script: bash .github/scripts/ui-probe.sh; bash .github/scripts/recite-size.sh
 
       - name: Publish the screenshots
         if: always()

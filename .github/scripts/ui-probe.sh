@@ -133,7 +133,8 @@ adb shell cmd locale set-app-locales $PKG --locales ar || true
 open_app; size
 tap "الرئيسية"; tap "المصحف"; sleep 6; dump; shot after-ar-mushaf
 if grep -q 'text="حفص"\|قريبًا' /tmp/ui.xml; then note "WRONG: Arabic: a riwaya button or line"; bad=1; else note "Arabic: no riwaya button or line"; fi
-tap "الرئيسية"; tap "القرآن"; sleep 2; swipe 50 80 50 35; sleep 1; dump; shot after-ar-quran
+open_app; tap "الرئيسية"; tap "القرآن"; sleep 2; swipe 50 80 50 35; sleep 1; dump; shot after-ar-quran
+grep -q 'text="الشاطبية"' /tmp/ui.xml || { note "WRONG: Arabic: the Quran tab did not open"; bad=1; }
 if grep -q 'اختر المصحف\|عن نافع' /tmp/ui.xml; then note "WRONG: Arabic: the Quran tab lists the riwayat"; bad=1; else note "Arabic: the Quran tab lists no riwaya Mushaf"; fi
 # Opening again does nothing more.
 open_app; sleep 5

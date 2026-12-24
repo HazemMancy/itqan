@@ -3,7 +3,7 @@
 # reader's own adhan stays on the phone, one tap from coming back. On an emulator, with debug builds of 1.11.0 (old.apk)
 # and of this branch (new.apk), which share one signing key:
 #   A. a new install starts on the new adhans, and they download from our repository;
-#   B. both adhans play to the end (the Fajr adhan 5:22), and Stop and a volume key stop them;
+#   B. both adhans play to the end (the Fajr adhan 5:22), and Stop stops them;
 #   C. an update from 1.11.0 with an adhan of the reader's own: the new adhans replace it, a prayer on vibrate keeps it,
 #      the own file stays, Restore brings it back, and that choice survives a second launch and a later update;
 #   D. an update from 1.11.0 with the prayer alerts off: they stay off, and only the sound changes.
@@ -119,11 +119,7 @@ play() { # prayer, longest wait in seconds, then what stops it: wait | stop | vo
   echo "$end"
 }
 e=$(play 2 30 stop | tail -n 1); echo "$e" | grep -q "finished: stop" || wrong "B. Stop did not stop the adhan: $e"
-e=$(play 3 30 volume | tail -n 1); echo "$e" | grep -q "finished: volume key" || wrong "B. a volume key did not stop the adhan: $e"
-grep -q "B. a second press" /tmp/ui.txt && wrong "B. the first press of a volume key did not stop the adhan"
-sleep 2; v=$(adb shell settings list system | grep -i '^volume_alarm_speaker' | tr -d '\r'); note "B. after the volume key stop: $v"
-[ "$v" = "volume_alarm_speaker=6" ] || wrong "B. the alarm volume did not go back to 6: $v"
-e=$(play 4 30 screen | tail -n 1); echo "$e" | grep -q "finished: screen off" || wrong "B. turning the screen off did not stop the adhan: $e"
+# Since 1.15.0 only the Stop button stops the adhan; volume keys and the power button are checked in adhan-stop.sh.
 e=$(play 0 360 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 3[12][0-9][0-9][0-9][0-9] ms" || wrong "B. the Fajr adhan did not play to its end (5:22): $e"
 e=$(play 1 300 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 2[56][0-9][0-9][0-9][0-9] ms" || wrong "B. the other adhan did not play to its end (4:20): $e"
 

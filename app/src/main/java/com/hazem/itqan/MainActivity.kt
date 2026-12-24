@@ -103,6 +103,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // The Stop button is the only way to stop the adhan; where Android can't show its notification (notifications
+        // turned off for Itqan), opening Itqan stops it instead.
+        if (com.hazem.itqan.salah.AdhanService.playing && !com.hazem.itqan.salah.AdhanService.canShowStop(this)) {
+            com.hazem.itqan.salah.AdhanService.stop(this)
+        }
         // The Arabic set on a new install can be lost when another screen comes up before Itqan's own has started (the
         // battery question did, in a check run). On a new install, until Android has kept the language, set Arabic again;
         // after that a choice made in Android's own settings, "System default" included, is left alone.
