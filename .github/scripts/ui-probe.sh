@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # A short look at chosen screens on the emulator, for one question at a time (the full walk is ui-check.sh).
-# Now: the awrad (reading, revision, memorizing), their goals and reminders, and the to-do list, light and dark, with a
-# made-up reader's data (AwradDemoReceiver, debug builds only) on a Wednesday afternoon in Cairo.
+# Now (1.14.1): every riwaya Mushaf held back until its review. A reader of Warsh in 1.14.0 and a reader of al-Susi in
+# 1.13.0 update in place (online, and offline for the second): each must see Hafs with one line saying why, the lists
+# must say "coming soon, under review", nothing may open or download, and the pack on the phone, the choice and the
+# page must stay. Light and dark, English and Arabic. The debug builds share a signing key, so each installs over the last.
 set -u
 PKG=com.hazem.itqan.debug
 ACT=com.hazem.itqan.MainActivity
@@ -10,7 +12,6 @@ mkdir -p "$OUT"
 : > /tmp/ui.txt
 note() { echo "$*"; echo "$*" >> /tmp/ui.txt; }
 adb logcat -c || true
-adb install -r -g app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || adb install -r -g "$(ls app/build/outputs/apk/debug/*.apk | head -n 1)"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell pm grant $PKG android.permission.RECORD_AUDIO || true
 adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
@@ -34,108 +35,142 @@ clear_dialogs() {
     grep -q "t responding" /tmp/ui.xml && { tap "Close app" || adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
     grep -q 'text="I understand"' /tmp/ui.xml && { tap "I understand"; continue; }
     grep -q 'text="فهمت"' /tmp/ui.xml && { tap "فهمت"; continue; }
+    grep -q 'text="Updated to \|text="تم التحديث' /tmp/ui.xml && { tap "Later" || tap "لاحقًا"; continue; }
     grep -q 'package="com.android.settings"\|permissioncontroller"' /tmp/ui.xml && { adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
     break
   done
 }
 open_app() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 5; clear_dialogs; }
 
-adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
-adb shell settings put global auto_time 0
-adb shell settings put global auto_time_zone 0
-adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Africa/Cairo
-adb shell date 122316102026.00 >/dev/null 2>&1
-note "clock: $(adb shell date | tr -d '\r')"
-demo() { adb shell am broadcast -n $PKG/com.hazem.itqan.salah.AwradDemoReceiver --es do "$1" >/dev/null; sleep 4; }
-home() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 5; clear_dialogs; }
 
-open_app
-sleep 15
-open_app
-# A reader who never set anything: Home as it is after the update.
-tap "الرئيسية"; shot new-home; swipe 50 80 50 30; sleep 1; shot new-home2
-adb shell am force-stop $PKG
-demo fill
-home
-walk() { # $1 the pictures' ending
-  local e=$1
-  home
-  shot "home-$e"
-  tap "أورادي" && shot "awrad-$e"; swipe 50 80 50 30; sleep 1; shot "awrad2-$e"
-  home
-  tap "الكل" && shot "tasks-$e"; swipe 50 80 50 30; sleep 1; shot "tasks2-$e"
-  if tap "مهمة جديدة"; then
-    tap "اكتب المهمة"; adb shell input keyevent KEYCODE_ESCAPE; sleep 1; tap "أيام محددة"; tap "بعد صلاة"; tap "المغرب"; shot "task-new-$e"
-  fi
-  home
-  tap "أورادي"; tap "تعديل" && shot "reading-goal-$e"; swipe 50 80 50 30; sleep 1; shot "reading-goal2-$e"
-  home
-  tap "المراجعة" && shot "revision-$e"; swipe 50 80 50 30; sleep 1; shot "revision2-$e"
-  home
-  tap "التلاوة" && sleep 3 && shot "mushaf-$e"
-  home
-  tap "أورادي"; swipe 50 80 50 20; sleep 1; tap "التذكيرات" && shot "reminders-$e"; swipe 50 80 50 30; sleep 1; shot "reminders2-$e"
-  demo remind; adb shell cmd statusbar expand-notifications; sleep 2; shot "notifications-$e"; tap "Expand" && shot "notifications2-$e"; adb shell cmd statusbar collapse
+SHORTS=(Hafs Warsh Qalun "al-Duri" "al-Susi" "Shu'ba" "al-Bazzi" "Qunbul" حفص ورش قالون الدوري السوسي شعبة البزي قنبل)
+current() { dump; local b; for b in "${SHORTS[@]}"; do grep -q "text=\"$b\"" /tmp/ui.xml && { echo "$b"; return 0; }; done; return 1; }
+surah_title() {
+  python3 - <<'EOF'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    t = n.get('text') or ''
+    if t.startswith('Surah ') or t == 'Go to':
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get('bounds', ''))
+        if m:
+            a, b, c, d = map(int, m.groups()); print((a + c) // 2, (b + d) // 2); break
+EOF
 }
-walk light
-# The delete button beside each task: gone at once, back with Undo, and a goal's line can be put on the list again.
-home; tap "الكل"; dump; n0=$(grep -o 'content-desc="\(حذف\|إزالة من القائمة\): [^"]*"' /tmp/ui.xml | sort | uniq | tee /tmp/rows0.txt | wc -l); note "tasks with a delete button: $n0"
-first=$(grep -m1 -o 'حذف: [^"]*' /tmp/rows0.txt || true); [ -n "$first" ] || note "WRONG: no task of the reader's own to delete"
-tap "$first" && shot tasks-deleted; dump; grep -q "content-desc=\"$first\"" /tmp/ui.xml && note "WRONG: still listed after delete"
-adb shell input tap $(python3 .github/scripts/find_node.py /tmp/ui.xml "تراجع") ; sleep 1; dump; grep -q "content-desc=\"$first\"" /tmp/ui.xml && note "undo brought it back" || note "WRONG: undo did not bring it back"
-tap "إزالة من القائمة: ورد التلاوة"; sleep 7; dump; grep -q 'text="تراجع"' /tmp/ui.xml && note "WRONG: the undo bar stayed"
-for i in 1 2 3 4; do grep -q "أعد إلى القائمة" /tmp/ui.xml && break; swipe 50 75 50 30; sleep 1; dump; done; shot tasks-put-back; tap "+ ورد التلاوة"
-home; tap "الكل"; dump; grep -q "إزالة من القائمة: ورد التلاوة" /tmp/ui.xml && note "the goal's line is back" || note "WRONG: the goal's line did not come back"
-adb shell cmd uimode night yes; sleep 2
-walk dark
-home; tap "الكل"; tap "$first" && shot tasks-deleted-dark; adb shell input tap $(python3 .github/scripts/find_node.py /tmp/ui.xml "تراجع"); sleep 1
-# A page read by itself: after its time the wird moves from 6 pages to 7.
-adb shell cmd uimode night no; sleep 1; home
-tap "التلاوة"; dump; note "before: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"
-sleep 60; dump; note "after a minute on the page: $(grep -o 'text="[^"]*التلاوة: [^"]*"' /tmp/ui.xml | head -n 1)"; shot mushaf-counted
-# The start of a day: no count begins with an Arabic zero, which looks like the dot between two parts.
-demo start; home; shot start-home; dump; cp /tmp/ui.xml /tmp/z1.xml; tap "الكل"; shot start-tasks; cp /tmp/ui.xml /tmp/z2.xml; dump; cp /tmp/ui.xml /tmp/z3.xml
-home; tap "أورادي"; shot start-awrad; dump; cp /tmp/ui.xml /tmp/z4.xml; home; tap "التلاوة"; sleep 3; shot start-mushaf; dump; cp /tmp/ui.xml /tmp/z5.xml
-zero=$(python3 -c "import re,glob; print(' | '.join(t for f in sorted(glob.glob('/tmp/z?.xml')) for t in re.findall('text=\"([^\"]*)\"', open(f,encoding='utf-8').read()) if re.search('(?<![٠-٩])٠ من', t)))")
-if [ -n "$zero" ]; then note "WRONG: a count that starts with a zero: $zero"; else note "no count starts with a zero"; fi
-demo fill
-# The largest text size: nothing of the tasks page is covered.
-adb shell settings put system font_scale 1.6; sleep 2; home; swipe 50 80 50 60; sleep 1; tap "الكل"; shot tasks-large; swipe 50 80 50 10; swipe 50 80 50 10; sleep 1; shot tasks-large2
-home; tap "أورادي"; tap "تعديل"; shot reading-goal-large
-adb shell settings put system font_scale 1.0; sleep 2
-# A wird's reminder at a prayer's very minute: both come, on time.
-home; adb logcat -c; demo clash
-at=$(adb logcat -d -s ItqanClash | grep -o 'at [0-9]*' | tail -n 1 | cut -d' ' -f2)
-if [ -n "$at" ]; then
-  note "alarm kind: $(adb shell dumpsys alarm | grep -c "$PKG" ) lines; next alarm clock: $(adb shell dumpsys alarm | tr -d '\r' | grep -m1 -i 'next alarm clock information' )"
-  adb shell date "$(TZ=Africa/Cairo date -d @$((at - 25)) +%m%d%H%M%Y.%S)" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null 2>&1
-  sleep 45
-  shown=$(adb shell dumpsys notification --noredact | tr -d '\r' | grep "NotificationRecord" | grep "$PKG" | grep -o 'channel=[a-z_]*' | sort | uniq -c | tr '\n' ' ')
-  note "at the prayer's minute: $shown"
-  echo "$shown" | grep -q "channel=awrad" && echo "$shown" | grep -q "channel=prayer" && note "both came: the prayer and the wird" || note "WRONG: one of the two is missing"
-  adb logcat -d -s ItqanAlarm | tail -n 6 | while IFS= read -r l; do note "$l"; done
-else note "WRONG: no clash time"; fi
-adb shell cmd locale set-app-locales $PKG --locales en || true; sleep 1
-home; shot home-en; tap "My awrad" && shot awrad-en; home; tap "All" && shot tasks-en
+pick() { # $1 the row in the riwaya choice; then al-Baqarah (page 2)
+  local cur i xy
+  cur=$(current) || { note "no riwaya button"; return 1; }
+  tap "$cur" || return 1
+  for i in 1 2 3 4; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && break; swipe 50 75 50 40; sleep 1; done
+  tap "$1" || { adb shell input keyevent KEYCODE_BACK; return 1; }
+  for i in $(seq 1 45); do sleep 2; dump; grep -q 'text="Surah \|text="Go to"' /tmp/ui.xml && break; done
+  xy=$(surah_title)
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 2; tap "2. Al-Baqarah" || adb shell input keyevent KEYCODE_BACK; fi
+  sleep 3
+}
+files() { adb shell "run-as $PKG sh -c 'ls files/riwayat/$1 2>/dev/null'" | tr -d '\r' | tr '\n' ' '; }
+prefs() { adb shell "run-as $PKG cat shared_prefs/itqan.xml" 2>/dev/null | sed 's/&quot;/"/g'; }
+chosen() { prefs | grep -o '"mushafRiwaya":"[^"]*"' | head -n 1; }
+page() { prefs | grep -o '"lastMushafPage":[0-9]*' | head -n 1; }
+net() { adb shell svc wifi $1; adb shell svc data $1; sleep 3; }
+bad=0
+check_reader() { # $1 picture prefix, $2 the riwaya's short name in the line
+  open_app; tap Home; tap Mushaf; sleep 6; dump; shot $1-reader
+  if grep -q "coming soon" /tmp/ui.xml && grep -q "$2" /tmp/ui.xml; then note "$1: Hafs opens with the line about $2"
+  else note "WRONG: $1: no coming-soon line naming $2"; bad=1; fi
+  grep -o 'text="[^"]*coming soon[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done
+  if grep -q 'text="Hafs"' /tmp/ui.xml; then note "$1: the Mushaf shown is Hafs"; else note "WRONG: $1: the Mushaf shown is not Hafs"; bad=1; fi
+  note "$1: page shown: $(grep -o 'text="Surah [^"]*"' /tmp/ui.xml | head -n 1)"
+}
+check_lists() { # $1 picture prefix
+  local i n
+  open_app; tap Home; tap Mushaf; sleep 4
+  if tap Hafs; then sleep 2; dump; shot $1-picker
+    n=$(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l)
+    note "$1: riwaya choice shows $n rows marked Coming soon, under review"
+    swipe 50 75 50 40; sleep 1; dump; shot $1-picker-end
+    note "$1: after scrolling, $(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l) rows marked"
+    if grep -q 'MB to download\|text="On the phone"' /tmp/ui.xml; then note "WRONG: $1: a held row offers a download"; bad=1; fi
+    swipe 50 40 50 75; sleep 1
+    tap "Warsh from Nafi'" || true; sleep 3; dump
+    if grep -q "text=\"Hafs from 'Asim\"" /tmp/ui.xml; then note "$1: the Warsh row opens nothing"; else note "WRONG: $1: the Warsh row did something"; bad=1; fi
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  else note "WRONG: $1: no Hafs button"; bad=1; fi
+  open_app; tap Home; tap Quran; sleep 2
+  for i in 1 2 3 4 5 6; do dump; grep -q 'text="Choose a Mushaf"' /tmp/ui.xml && break; swipe 50 80 50 35; sleep 1; done
+  swipe 50 70 50 40; sleep 1; shot $1-quran-list; dump
+  n=$(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l)
+  note "$1: Quran tab list shows $n rows marked Coming soon, under review"
+  if grep -q 'MB to download\|text="On the phone"' /tmp/ui.xml; then note "WRONG: $1: a held row in the Quran tab offers a download"; bad=1; fi
+  if tap "al-Susi from Abu 'Amr"; then sleep 3; dump
+    if grep -q 'text="Choose a Mushaf"\|Coming soon, under review' /tmp/ui.xml; then note "$1: the al-Susi row in the Quran tab opens nothing"
+    else note "WRONG: $1: the al-Susi row in the Quran tab opened something"; shot $1-quran-row-tap; bad=1; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+  fi
+}
+check_downloads() { # $1 picture prefix
+  local i
+  open_app; tap Home
+  if tap Settings; then
+    for i in 1 2 3 4 5 6 7 8; do has_text 'text="Open downloads"' && break; swipe 50 80 50 25; sleep 1; done
+    if tap "Open downloads"; then sleep 3; dump; shot $1-downloads
+      for i in 1 2; do grep -q 'text="Mushaf: ' /tmp/ui.xml && break; swipe 50 75 50 35; sleep 1; dump; done
+      if grep -q 'text="Mushaf: ' /tmp/ui.xml; then note "WRONG: $1: Downloads still offers a riwaya Mushaf"; bad=1; else note "$1: Downloads offers no riwaya Mushaf"; fi
+      adb shell input keyevent KEYCODE_BACK; sleep 1
+    else note "WRONG: $1: no Open downloads"; bad=1; fi
+    adb shell input keyevent KEYCODE_BACK; sleep 1
+  fi
+}
+open_first() { open_app; sleep 20; adb shell cmd locale set-app-locales $PKG --locales en || true; open_app; size; }
 
-# The backup page: Google Drive (this emulator has Google's services but no account) and the backup file.
-adb shell cmd locale set-app-locales $PKG --locales ar || true; adb shell am force-stop $PKG; demo fill
-back() { adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open backup >/dev/null; sleep 4; clear_dialogs; }
-for m in no yes; do
-  adb shell cmd uimode night $m; sleep 1; home; back; shot "backup-$m"
-done
-adb shell cmd uimode night no; sleep 1; home; back
-# Connecting without an account: Google's own screen opens, and coming back says in words that nothing was connected.
-if tap "اربط حسابك"; then sleep 8; shot backup-google; note "after Connect: $(adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -i 'topResumedActivity' | sed 's/.*u0 //')"
-  for i in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 3; dump; grep -q 'text="اربط حسابك"' /tmp/ui.xml && break; done
-  shot backup-after; said=$(grep -o 'text="لم يكتمل الربط[^"]*"' /tmp/ui.xml | head -n 1)
-  if [ -n "$said" ] && grep -q 'text="حفظ نسخة"' /tmp/ui.xml; then note "closed Google's screen: $said, and the backup file is there"; else note "WRONG: no words after Google's screen was closed"; fi
+# 1) A Warsh reader of 1.14.0, online.
+adb install -r -g old14.apk
+open_first
+tap Home; tap Mushaf; sleep 3
+pick "Warsh from Nafi'"; shot before14-warsh
+note "1.14.0 before: Warsh files: $(files warsh); $(chosen); $(page)"
+adb install -r -g new.apk
+open_app; size
+note "1.14.1 after: Warsh files: $(files warsh); $(chosen); $(page)"
+check_reader after14 Warsh
+adb shell cmd uimode night yes; sleep 3; check_reader after14-dark Warsh; adb shell cmd uimode night no; sleep 3
+check_lists after14
+adb shell cmd uimode night yes; sleep 3; check_lists after14-dark; adb shell cmd uimode night no; sleep 3
+check_downloads after14
+note "1.14.1 after the walk: Warsh files: $(files warsh); $(chosen); $(page)"
+
+adb shell cmd locale set-app-locales $PKG --locales ar || true; open_app; size
+tap "الرئيسية"; tap "المصحف"; sleep 6; dump; shot after14-ar-reader
+if grep -q "قريبًا" /tmp/ui.xml && grep -q "ورش" /tmp/ui.xml; then note "Arabic: the line names ورش and says قريبًا"; else note "WRONG: Arabic: no coming-soon line"; bad=1; fi
+grep -o 'text="[^"]*قريبًا[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done
+if tap "حفص"; then sleep 2; dump; shot after14-ar-picker
+  if grep -q 'text="قريبًا، تحت المراجعة"' /tmp/ui.xml; then note "Arabic: rows say قريبًا، تحت المراجعة"; else note "WRONG: Arabic rows not marked"; bad=1; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
-# With no Google services on the phone, only the backup file shows.
-adb shell pm disable-user --user 0 com.google.android.gms >/dev/null 2>&1; sleep 4; home; back; shot backup-no-google
-dump; if ! grep -q 'text="النسخ الاحتياطي"' /tmp/ui.xml; then note "WRONG: not on the backup page"; elif grep -q 'text="اربط حسابك"' /tmp/ui.xml; then note "WRONG: Drive shows without Google's services"; else note "Drive hidden without Google's services"; fi
-adb shell pm enable com.google.android.gms >/dev/null 2>&1
+adb shell cmd uimode night yes; sleep 3; open_app
+tap "الرئيسية"; tap "المصحف"; sleep 6; shot after14-ar-dark-reader
+if tap "حفص"; then sleep 2; shot after14-ar-dark-picker; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+adb shell cmd uimode night no; sleep 3
 
-if adb logcat -d -b crash | grep -q "$PKG"; then note "CRASH:"; adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done; fi
+# 2) An al-Susi reader of 1.13.0 (pack version 4), updated with no network, then online again.
+adb uninstall $PKG >/dev/null 2>&1
+adb install -r -g old13.apk
+open_first
+tap Home; tap Mushaf; sleep 3
+pick "al-Susi from Abu 'Amr"; shot before13-susi
+note "1.13.0 before: al-Susi files: $(files susi); $(chosen); $(page)"
+net disable
+adb install -r -g new.apk
+open_app; size
+note "1.14.1 offline: al-Susi files: $(files susi); $(chosen); $(page)"
+check_reader after13-offline al-Susi
+check_lists after13-offline
+net enable
+open_app; sleep 10
+note "1.14.1 online again: al-Susi files: $(files susi); $(chosen); $(page)"
+check_reader after13-online al-Susi
+sleep 30
+note "1.14.1 after 30 s more online: al-Susi files: $(files susi)"
+
+if adb logcat -d -b crash | grep -q "$PKG"; then note "CRASH:"; adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done; bad=1; fi
+note "bad=$bad"
 ls "$OUT" | wc -l | xargs -I{} echo "{} screenshots"
 exit 0

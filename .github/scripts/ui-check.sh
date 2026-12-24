@@ -641,98 +641,22 @@ if tap Mushaf; then
   adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 
-# Riwayat Mushafs: choose Warsh, let its pack download from our repository, read a page, hold an ayah, then back to Hafs.
+# Riwayat Mushafs: all held back from 1.14.1 until their review; the choice lists them as coming soon and opens only Hafs.
 tap Home
 if tap Mushaf; then
   sleep 3
   if tap Hafs; then
     sleep 1; shot en-riwaya-picker
-    if tap "Warsh from Nafi'"; then
-      ok=0
-      for i in $(seq 1 45); do
-        sleep 2; dump
-        if python3 .github/scripts/find_node.py /tmp/ui.xml "Go to" >/dev/null; then ok=1; break; fi
-      done
-      if [ $ok = 1 ]; then
-        note "Warsh Mushaf downloaded and open after about $((i * 2)) s"
-        sleep 2; shot en-riwaya-warsh
-        swipe 15 50 85 50; sleep 2; shot en-riwaya-warsh-next
-        read -r W H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1 | tr -d '\r')
-        adb shell input swipe $((W / 2)) $((H / 2)) $((W / 2)) $((H / 2)) 1000
-        sleep 2; shot en-riwaya-hold; dump
-        if python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null; then note "holding a Warsh ayah: copy and share offered"
-        else note "WRONG: holding a Warsh ayah didn't offer copy"; hijri_bad=1; fi
-        adb shell input keyevent KEYCODE_BACK; sleep 1
-        if tap "Go to" && tap "2. Al-Baqarah"; then
-          sleep 2; shot en-riwaya-warsh-baqarah; dump
-          if python3 .github/scripts/find_node.py /tmp/ui.xml "Colour key" >/dev/null; then note "Warsh: words read differently from Hafs are coloured (legend and Colour key shown)"
-          else note "WRONG: no colour legend on the Warsh Mushaf"; hijri_bad=1; fi
-          # Tap across the page until a coloured word opens its Hafs reading (an ayah tap opens the ayah instead).
-          found=0
-          for y in 30 36 42 48 54 60 66; do
-            for x in 80 68 56 44 32 20; do
-              adb shell input tap $((W * x / 100)) $((H * y / 100)); sleep 1; dump
-              if python3 .github/scripts/find_node.py /tmp/ui.xml "Read differently from Hafs" >/dev/null; then found=1; break 2; fi
-              python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null && { adb shell input keyevent KEYCODE_BACK; sleep 1; }
-            done
-          done
-          if [ $found = 1 ]; then
-            shot en-riwaya-diff; note "Warsh: tapping a coloured word shows the Hafs reading"
-            grep -o 'text="[^"]*"' /tmp/ui.xml | head -n 12 | while IFS= read -r l; do note "  $l"; done
-            ob=$(grep -o 'text="Open bayt [0-9]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
-            if [ -n "$ob" ] && tap "$ob"; then
-              sleep 2; shot en-riwaya-bayt; dump
-              if python3 .github/scripts/find_node.py /tmp/ui.xml Chapters >/dev/null; then note "Warsh: '$ob' opened the Shatibiyya at that bayt"
-              else note "WRONG: '$ob' didn't open the Shatibiyya"; hijri_bad=1; fi
-            else note "(this word has no Shatibiyya bayt link)"; fi
-            adb shell input keyevent KEYCODE_BACK; sleep 1
-          else note "WRONG: no tap on the Warsh page opened a word's Hafs reading"; hijri_bad=1; fi
-        fi
-        tap Warsh && tap "Qalun from Nafi'" && sleep 20 && shot en-riwaya-qalun
-        # A word linked to the Shatibiyya, at a known place: Qalun page 592 (al-Ghashiyah), "لاغية" opens the
-        # line after "لا تسمع"; Siraj al-Qari puts both at bayts 1108-1109.
-        if tap "Go to"; then
-          g=0
-          for i in $(seq 1 40); do
-            dump
-            if xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "88. Al-Ghashiyah"); then adb shell input tap $xy; g=1; break; fi
-            swipe 50 70 50 30; sleep 1
-          done
-          if [ $g = 1 ]; then
-            sleep 2; shot en-riwaya-qalun-592
-            ob=""
-            for y in 58 60 62 64 66 68 70 72 74 76 78 80; do
-              for x in 86 14; do
-                adb shell input tap $((W * x / 100)) $((H * y / 100)); sleep 1; dump
-                ob=$(grep -o 'text="Open bayt [0-9]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
-                [ -n "$ob" ] && break 2
-                if python3 .github/scripts/find_node.py /tmp/ui.xml "Read differently from Hafs" >/dev/null; then
-                  sleep 2; dump; ob=$(grep -o 'text="Open bayt [0-9]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
-                  [ -n "$ob" ] && break 2
-                fi
-                if python3 .github/scripts/find_node.py /tmp/ui.xml Close >/dev/null || python3 .github/scripts/find_node.py /tmp/ui.xml Copy >/dev/null; then
-                  adb shell input keyevent KEYCODE_BACK; sleep 1
-                fi
-              done
-            done
-            if [ -n "$ob" ]; then
-              shot en-riwaya-bayt-dialog; note "Qalun 88: a linked word offers '$ob'"
-              grep -o 'text="Imam ash-Shatibi[^"]*"' /tmp/ui.xml | head -n 1 | while IFS= read -r l; do note "  $l"; done
-              n=${ob##* }
-              tap "$ob"; sleep 2; shot en-riwaya-bayt; dump
-              if python3 .github/scripts/find_node.py /tmp/ui.xml Chapters >/dev/null && grep -q "text=\"$n\"" /tmp/ui.xml; then note "Qalun: '$ob' opened the Shatibiyya with bayt $n on screen"
-              else note "WRONG: '$ob' didn't open the Shatibiyya at bayt $n"; hijri_bad=1; fi
-              adb shell input keyevent KEYCODE_BACK; sleep 1
-            else note "WRONG: no word on Qalun page 592 offered a Shatibiyya bayt"; hijri_bad=1; fi
-          else note "WRONG: al-Ghashiyah not found in the Go to list"; shot en-riwaya-goto-list; hijri_bad=1; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
-        fi
-      else
-        note "WRONG: the Warsh Mushaf didn't open within 90 s"; shot en-riwaya-not-ready; hijri_bad=1
-      fi
-      dump
-      for b in Warsh Qalun; do python3 .github/scripts/find_node.py /tmp/ui.xml $b >/dev/null && tap $b && break; done
-      tap "Hafs from 'Asim"; sleep 2; shot en-riwaya-back-hafs
-    fi
+    # 1.14.1: every riwaya Mushaf is held back until its review; the list says so and only Hafs opens.
+    dump
+    n=$(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l)
+    # The list may not show all seven at once; every riwaya row shown must say it, and none may offer a download.
+    if [ "$n" -ge 3 ] && ! grep -q 'MB to download\|text="On the phone"' /tmp/ui.xml; then note "riwayat: the $n rows shown say Coming soon, under review"
+    else note "WRONG: $n riwayat rows say Coming soon, under review, or a row offers a download"; hijri_bad=1; fi
+    tap "Warsh from Nafi'" || true; sleep 3; dump; shot en-riwaya-held
+    if python3 .github/scripts/find_node.py /tmp/ui.xml "Hafs from 'Asim" >/dev/null; then note "the Warsh row opens nothing (the list stays)"
+    else note "WRONG: tapping the held Warsh row left the list"; hijri_bad=1; fi
+    tap "Hafs from 'Asim"; sleep 2; shot en-riwaya-back-hafs
   fi
   # The qira'at poems, from the bottom of the riwaya choice: Shatibiyya with its colours, Durra, Tayyiba with a footnote.
   if tap Hafs; then

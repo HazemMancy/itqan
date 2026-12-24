@@ -824,6 +824,7 @@
     <string name="dl_delete_confirm">يُحذف من الهاتف، ويمكنك تنزيله هنا مرة أخرى في أي وقت.</string>
     <string name="dl_delete_model_confirm">يُحذف من الهاتف ويُطفأ الفحص الذي يستخدمه، ويمكنك تنزيله هنا مرة أخرى في أي وقت.</string>
     <string name="riwaya_title">الرواية</string>
+    <string name="riwaya_note_held">مصاحف الروايات من مجمع الملك فهد قريبًا، فهي تحت المراجعة الآن، ويُفتح كل مصحف منها هنا بعد مراجعته. وحتى ذلك يُفتح مصحف حفص.</string>
     <string name="riwaya_note">مصاحف الروايات من مجمع الملك فهد، كما يطبعها المجمع. كل مصحف تنزيل صغير مرة واحدة، ثم يُقرأ دون إنترنت. تُلوَّن فيه الكلمات التي تُقرأ بخلاف حفص، ويمكنك البحث فيه والاستماع إلى تلاوة الرواية حيث توجد. فحص التلاوة والتفسير في مصحف حفص.</string>
     <string name="riwaya_hafs">حفص عن عاصم</string>
     <string name="riwaya_hafs_short">حفص</string>
@@ -833,8 +834,8 @@
     <string name="riwaya_mushaf">المصحف</string>
     <string name="riwaya_of">برواية %1$s</string>
     <string name="riwaya_listen_surah">استمع للسورة</string>
-    <string name="riwaya_under_review">تحت المراجعة</string>
-    <string name="riwaya_on_hold_notice">مصحف %1$s تحت المراجعة الآن، فيُفتح مصحف حفص حتى تنتهي. تنزيلك وتقدّمك محفوظان.</string>
+    <string name="riwaya_under_review">قريبًا، تحت المراجعة</string>
+    <string name="riwaya_on_hold_notice">مصاحف الروايات قريبًا، فهي تحت المراجعة الآن، ويُفتح مصحف حفص حتى تنتهي. اختيارك لمصحف %1$s وتقدّمك محفوظان.</string>
     <string name="riwaya_no_audio_title">لا توجد تلاوة لهذه الرواية بعد</string>
     <string name="riwaya_no_audio">ليس في إتقان بعد تلاوة مسجلة برواية %1$s. لن نشغّل تلاوة برواية أخرى على هذا المصحف.</string>
     <string name="riwaya_search_hint">ابحث في هذا المصحف</string>
@@ -1039,6 +1040,7 @@
     <string name="quran_pane_memorize">الحفظ</string>
     <string name="quran_open_mushaf">افتح المصحف</string>
     <string name="quran_choose_mushaf">اختر المصحف</string>
+    <string name="quran_choose_mushaf_sub_held">رواية حفص، والروايات السبع من مجمع الملك فهد قريبًا بعد المراجعة</string>
     <string name="quran_choose_mushaf_sub">رواية حفص أو إحدى الروايات السبع من مجمع الملك فهد</string>
     <string name="home_prayer_in">بعد %1$s</string>
     <string name="home_wird_done">أتممت ورد اليوم</string>

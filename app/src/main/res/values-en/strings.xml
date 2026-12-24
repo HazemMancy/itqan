@@ -801,6 +801,7 @@
     <string name="dl_delete_confirm">It is removed from the phone. You can download it again here at any time.</string>
     <string name="dl_delete_model_confirm">It is removed from the phone, and the check that uses it is turned off. You can download it again here at any time.</string>
     <string name="riwaya_title">Riwaya</string>
+    <string name="riwaya_note_held">The riwayat Mushafs of the King Fahd Complex are coming soon: they are under review for now, and each will open here once its review is done. Until then the Hafs Mushaf opens.</string>
     <string name="riwaya_note">The riwayat Mushafs of the King Fahd Complex, as the Complex prints them. Each is a small download once, then reads offline. Words read differently from Hafs are coloured, and you can search it and listen to the riwaya\'s recitation where Itqan has one. Reciting for checking and tafsir use the Hafs Mushaf.</string>
     <string name="riwaya_hafs">Hafs from \'Asim</string>
     <string name="riwaya_hafs_short">Hafs</string>
@@ -810,8 +811,8 @@
     <string name="riwaya_mushaf">Mushaf</string>
     <string name="riwaya_of">Riwaya of %1$s</string>
     <string name="riwaya_listen_surah">Listen to the surah</string>
-    <string name="riwaya_under_review">Under review</string>
-    <string name="riwaya_on_hold_notice">The %1$s Mushaf is under review for now, so the Hafs Mushaf opens until it\'s done. Your download and progress are kept.</string>
+    <string name="riwaya_under_review">Coming soon, under review</string>
+    <string name="riwaya_on_hold_notice">The riwayat Mushafs are coming soon: they are under review for now, so the Hafs Mushaf opens until then. Your choice of %1$s and your progress are kept.</string>
     <string name="riwaya_no_audio_title">No recitation of this riwaya yet</string>
     <string name="riwaya_no_audio">Itqan has no recorded recitation in the riwaya of %1$s yet. A recitation in another riwaya is never played over this Mushaf.</string>
     <string name="riwaya_search_hint">Search this Mushaf</string>
@@ -1016,6 +1017,7 @@
     <string name="quran_pane_memorize">Memorize</string>
     <string name="quran_open_mushaf">Open the Mushaf</string>
     <string name="quran_choose_mushaf">Choose a Mushaf</string>
+    <string name="quran_choose_mushaf_sub_held">Hafs; the seven riwayat of the King Fahd Complex are coming soon, after their review</string>
     <string name="quran_choose_mushaf_sub">Hafs, or one of the seven riwayat of the King Fahd Complex</string>
     <string name="home_prayer_in">in %1$s</string>
     <string name="home_wird_done">Today\'s wird is done</string>
