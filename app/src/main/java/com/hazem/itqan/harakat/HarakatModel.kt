@@ -103,6 +103,9 @@ object HarakatModel {
         }
     }
 
+    /** The model the check uses now: the chosen one, or one already on the phone while it downloads ([effective]). */
+    fun inUse(context: Context): Choice = current ?: effective(context)
+
     /** The chosen model is itqan-aio, judged by [AioJudge] (its words are the Complex's own). */
     val isAio: Boolean get() = current == Choice.AIO
 
@@ -114,7 +117,20 @@ object HarakatModel {
      * ([com.hazem.itqan.ui.HarakatNoticeDialog]). Until then it is neither downloaded nor used.
      */
     private fun allowed(context: Context): Boolean =
-        choice(context) != Choice.ITQAN || Store.get(context).current.settings.harakatNoticeSeen
+        (current ?: choice(context)) != Choice.ITQAN || Store.get(context).current.settings.harakatNoticeSeen
+
+    /**
+     * The model in use: the chosen one once it is on the phone, and until then one already there (Itqan's, once its
+     * notice was read, then the previous one), so the check goes on while the chosen one downloads (1.15.0: the new model
+     * became the default for those who hadn't picked one, and arrives after the update).
+     */
+    private fun effective(context: Context): Choice {
+        val chosen = choice(context)
+        if (onPhone(context, chosen)) return chosen
+        val seen = Store.get(context).current.settings.harakatNoticeSeen
+        return listOf(Choice.ITQAN, Choice.HISN, Choice.AIO)
+            .firstOrNull { it != chosen && (it != Choice.ITQAN || seen) && onPhone(context, it) } ?: chosen
+    }
 
     /** The end of audio still being recited isn't judged yet: the last letter may be cut in half. */
     private const val CUT_MS = 220f
@@ -155,7 +171,7 @@ object HarakatModel {
     @Volatile private var current: Choice? = null
 
     private fun fileOf(context: Context, p: Part) = File(File(context.applicationContext.filesDir, "harakat"), p.file)
-    private fun files(context: Context) = choice(context).parts.map { fileOf(context, it) }
+    private fun files(context: Context) = (current ?: choice(context)).parts.map { fileOf(context, it) }
     private fun isOnPhone(f: File) = f.isFile && f.length() in MIN_BYTES..MAX_BYTES
     private fun onPhone(context: Context, c: Choice) = c.parts.all { isOnPhone(fileOf(context, it)) }
 
@@ -167,9 +183,9 @@ object HarakatModel {
 
     /** Looks for the model on the phone (call when the app starts or the screen opens). */
     fun refresh(context: Context) {
-        val want = choice(context)
+        val want = effective(context)
         if (current != want) {
-            // The reader chose the other model: drop the one in use (its download, its session, its file below).
+            // Another model is in use now: drop the open one and any download for the one before.
             job?.cancel()
             job = null
             scope.launch(worker) { closeAll() }
@@ -194,6 +210,26 @@ object HarakatModel {
         refresh(context)
         if (job?.isActive == true) return
         val model = choice(context)
+        // The chosen model while another one is in use until it arrives: downloaded quietly, then put in use.
+        if (current != model && _state.value == State.Ready && !onPhone(context, model) && (model != Choice.ITQAN || Store.get(context).current.settings.harakatNoticeSeen)) {
+            job = scope.launch {
+                for (part in model.parts) {
+                    val target = fileOf(context, part)
+                    if (isOnPhone(target)) continue
+                    try {
+                        fetch(part, target, null)
+                    } catch (e: Throwable) {
+                        target.delete()  // it downloads again the next time
+                        return@launch
+                    }
+                }
+                job = null
+                // In use from the next check on; the open model's files close.
+                refresh(context)
+                ensure(context)
+            }
+            return
+        }
         val chosenNeeded = _state.value != State.Ready && allowed(context)
         val noticeSeen = Store.get(context).current.settings.harakatNoticeSeen
         val others = Choice.entries.filter { it != model && (it != Choice.ITQAN || noticeSeen) && !onPhone(context, it) }
