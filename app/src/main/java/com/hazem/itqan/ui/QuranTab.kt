@@ -178,7 +178,7 @@ private fun MushafPane(
         }
 
         // Every Mushaf: Hafs, on the phone, and the seven riwayat, each a small download the first time.
-        SectionTitle(stringResource(R.string.quran_choose_mushaf), stringResource(R.string.quran_choose_mushaf_sub))
+        SectionTitle(stringResource(R.string.quran_choose_mushaf), stringResource(if (RiwayatData.allHeld) R.string.quran_choose_mushaf_sub_held else R.string.quran_choose_mushaf_sub))
         ItqanCard(padding = 0.dp) {
             ChoiceRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), riwaya == null) {
                 store.updateSettings { it.copy(mushafRiwaya = RiwayatData.HAFS) }

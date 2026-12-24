@@ -155,6 +155,9 @@ object RiwayatData {
      */
     val ON_HOLD: Set<String> = setOf("shuba", "warsh", "qalun", "bazzi", "qunbul", "duri", "susi")
 
+    /** True while every riwaya Mushaf is on hold, so the lists say so in place of what a riwaya offers. */
+    val allHeld: Boolean get() = RIWAYAT.all { it.onHold }
+
     /** The riwaya Mushaf to show for [id]; null for Hafs, an unknown id or a Mushaf on hold. */
     fun of(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id && !it.onHold }
 

@@ -16,6 +16,8 @@ class RiwayaHoldTest {
         assertTrue(RiwayatData.RIWAYAT.all { it.onHold })
     }
 
+    @Test fun theListsSaySo() = assertTrue(RiwayatData.allHeld)
+
     @Test fun aReaderWhoChoseOneGetsHafsWithTheReason() {
         for (id in seven) {
             assertNull("$id must not open", RiwayatData.of(id))

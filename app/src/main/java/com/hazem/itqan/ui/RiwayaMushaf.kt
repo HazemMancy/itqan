@@ -162,7 +162,7 @@ private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onMutun: () -> 
         text = {
             LazyColumn(Modifier.heightIn(max = 480.dp)) {
                 item {
-                    Text(stringResource(R.string.riwaya_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(stringResource(if (RiwayatData.allHeld) R.string.riwaya_note_held else R.string.riwaya_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(bottom = 6.dp))
                     PickerRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), RiwayatData.of(current) == null) { onPick(RiwayatData.HAFS) }
                 }
                 items(RiwayatData.RIWAYAT) { r ->
