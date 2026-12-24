@@ -3,7 +3,8 @@
      receiver that shows the prayer counter at once, for the counter check on several Android versions, and free
      recitation on the Mushaf page from a made-up take, for the screen checks, and one that plays a prayer's adhan at once,
      for the adhan check, and the "Keep the adhan on time" list, for the adhan timing check,
-     and one that fills a made-up reader's goals and tasks, for pictures of the awrad pages. -->
+     and one that fills a made-up reader's goals and tasks, for pictures of the awrad pages, and one that runs the new
+     tashkeel model on its reference clips and measures its speed, for the itqan-aio check. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
@@ -33,6 +34,9 @@
             android:exported="true" />
         <receiver
             android:name=".salah.AwradDemoReceiver"
+            android:exported="true" />
+        <receiver
+            android:name=".harakat.AioCheckReceiver"
             android:exported="true" />
     </application>
 </manifest>

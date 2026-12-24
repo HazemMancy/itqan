@@ -295,11 +295,15 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 Spacer(Modifier.height(6.dp))
                 HarakatRow(s.harakatCheck, s.harakatModel, onModel = { key ->
                     store.updateSettings { it.copy(harakatModel = key) }
-                    // The chosen model is downloaded and the other one removed.
+                    // The chosen model is downloaded first, then the others (all stay on the phone).
                     HarakatModel.ensure(context)
                 }) { on ->
                     store.updateSettings { it.copy(harakatCheck = on) }
                     if (on) HarakatModel.ensure(context)
+                }
+                // Test builds only: the speed check of the new model, to send back from a real phone.
+                if (com.hazem.itqan.BuildConfig.DEBUG && s.harakatCheck) {
+                    TextButton(onClick = onLatency) { Text(stringResource(R.string.settings_aio_bench), color = Palette.GreenText) }
                 }
                 if (s.harakatCheck) {
                     // A tashkeel mistake is announced more lightly than a word mistake (1.10.0).
@@ -756,8 +760,8 @@ private fun HarakatRow(on: Boolean, modelKey: String, onModel: (String) -> Unit,
     if (!on) return
     Text(stringResource(R.string.harakat_model_title), style = MaterialTheme.typography.bodyLarge)
     Spacer(Modifier.height(4.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((choice, label) in listOf(HarakatModel.Choice.ITQAN to R.string.harakat_model_itqan, HarakatModel.Choice.HISN to R.string.harakat_model_previous)) {
+    WrapChips {
+        for ((choice, label) in listOf(HarakatModel.Choice.AIO to R.string.harakat_model_aio, HarakatModel.Choice.ITQAN to R.string.harakat_model_itqan, HarakatModel.Choice.HISN to R.string.harakat_model_previous)) {
             FilterChip(
                 selected = HarakatModel.Choice.of(modelKey) == choice,
                 onClick = { if (HarakatModel.Choice.of(modelKey) != choice) onModel(choice.key) },

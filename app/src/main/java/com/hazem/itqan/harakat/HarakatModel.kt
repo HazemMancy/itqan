@@ -29,24 +29,56 @@ import kotlinx.coroutines.withContext
 
 /**
  * The fast harakat check: a Whisper-base encoder with a CTC head over the Quranic phonetic script, run on the phone with
- * ONNX Runtime. Two interchangeable models (the same input, output and 43 symbols, fed the same way), chosen in Settings:
+ * ONNX Runtime. Three models (the same input, output and 43 symbols, fed the same way), chosen in Settings:
  *
- * - [Choice.ITQAN], the default since 1.9.8: Itqan's own model, distilled from Quran Muaalem (training/distill.py, round
- *   3, step 48,000). On the 144-clip test it was right 96.1 / 94.7 / 77.8% (clean / noise / phone audio).
+ * - [Choice.AIO], the default from 1.15.0: itqan-aio run 3, two files (a full model and a live one, which hears 0.32 s
+ *   ahead at most), judged against the ayah's known text by [AioJudge]. On fresh reciters it confirmed 98.4 / 97.7 /
+ *   93.9% of right words (clean / noise / phone audio) and flagged 0.3 / 0.3 / 0.6%; it caught 35.6% of people's real
+ *   mistakes in al-Ikhlas, against 5.6 to 6.9% for the two below (aio-run3-app/HANDOFF.md).
+ * - [Choice.ITQAN], the default from 1.9.8 to 1.14: Itqan's own model, distilled from Quran Muaalem (training/distill.py,
+ *   round 3, step 48,000). On the 144-clip test it was right 96.1 / 94.7 / 77.8%.
  * - [Choice.HISN]: HisnLabs Tajweed v2 (Apache-2.0), the check from 1.9.0 to 1.9.7: 95.6 / 93.9 / 78.7%.
  *
- * Both models' int8 files are downloaded once, from this repository only, and kept in the app's files, so switching
+ * Every model's int8 files are downloaded once, from this repository only, and kept in the app's files, so switching
  * between them is instant (Itqan's only after its notice was seen). The chosen one downloads first.
  */
 object HarakatModel {
-    enum class Choice(val key: String, val url: String, val sha256: String, val file: String, val sizeMb: Int) {
+    /** One file of a model: where it downloads from (this repository only), its SHA-256 and its name on the phone. */
+    class Part(val url: String, val sha256: String, val file: String, val sizeMb: Int)
+
+    enum class Choice(val key: String, val parts: List<Part>) {
+        /**
+         * itqan-aio run 3: the full model first, the live one second. Copies in this repository's "resources" branch
+         * (harakat/aio-run3, with its SHA256SUMS), from the package on branch claude/aio-run3-app.
+         */
+        AIO(
+            "aio",
+            listOf(
+                Part(
+                    "https://raw.githubusercontent.com/HazemMancy/itqan/resources/harakat/aio-run3/aio-run3-full-int8.onnx",
+                    "16ffe6e8fecdfc2ff3212e738d2818138b6adf58f29bed2006c0fb36cb3c9b91",
+                    "aio-run3-full-int8.onnx",
+                    26,
+                ),
+                Part(
+                    "https://raw.githubusercontent.com/HazemMancy/itqan/resources/harakat/aio-run3/aio-run3-live-int8.onnx",
+                    "8f871201c8e8fc064a5e497b69b69d870d3c1081bd33c109ae989efb526b8b18",
+                    "aio-run3-live-int8.onnx",
+                    26,
+                ),
+            ),
+        ),
         /** Our "student-v3" prerelease (student-model.yml), checked against the SHA-256 in its SHA256SUMS.txt. */
         ITQAN(
             "itqan",
-            "https://github.com/HazemMancy/itqan/releases/download/student-v3/student-int8.onnx",
-            "f84861d39c0515d2ff0fcc5c32db4151c1cdfe46ab33194435452e63731ef873",
-            "itqan-student-v3-int8.onnx",
-            26,
+            listOf(
+                Part(
+                    "https://github.com/HazemMancy/itqan/releases/download/student-v3/student-int8.onnx",
+                    "f84861d39c0515d2ff0fcc5c32db4151c1cdfe46ab33194435452e63731ef873",
+                    "itqan-student-v3-int8.onnx",
+                    26,
+                ),
+            ),
         ),
         /**
          * Our unchanged copy of HisnLabs' int8 file (huggingface.co/HisnLabs/tajweed-v2, onnx/model-int8.onnx), in this
@@ -54,16 +86,25 @@ object HarakatModel {
          */
         HISN(
             "hisn",
-            "https://github.com/HazemMancy/itqan/releases/download/resources-v1/tajweed-v2-int8.onnx",
-            "79cca1a2fc7ef81e325a3071a5f26cfec69203ef2c63177549065cdc1022c373",
-            "tajweed-v2-int8.onnx",
-            23,
+            listOf(
+                Part(
+                    "https://github.com/HazemMancy/itqan/releases/download/resources-v1/tajweed-v2-int8.onnx",
+                    "79cca1a2fc7ef81e325a3071a5f26cfec69203ef2c63177549065cdc1022c373",
+                    "tajweed-v2-int8.onnx",
+                    23,
+                ),
+            ),
         );
 
+        val sizeMb: Int get() = parts.sumOf { it.sizeMb }
+
         companion object {
-            fun of(key: String): Choice = entries.firstOrNull { it.key == key } ?: ITQAN
+            fun of(key: String): Choice = entries.firstOrNull { it.key == key } ?: AIO
         }
     }
+
+    /** The chosen model is itqan-aio, judged by [AioJudge] (its words are the Complex's own). */
+    val isAio: Boolean get() = current == Choice.AIO
 
     /** The model the settings call for now. */
     fun choice(context: Context): Choice = Choice.of(Store.get(context).current.settings.harakatModel)
@@ -78,10 +119,10 @@ object HarakatModel {
     /** The end of audio still being recited isn't judged yet: the last letter may be cut in half. */
     private const val CUT_MS = 220f
 
-    /** What still has to download, in megabytes (both models when neither is on the phone), for the texts that say so. */
+    /** What still has to download, in megabytes (every model not on the phone yet), for the texts that say so. */
     fun sizeMb(context: Context): Int =
-        Choice.entries.filter { !isOnPhone(fileOf(context, it)) }.sumOf { it.sizeMb }.takeIf { it > 0 } ?: choice(context).sizeMb
-    /** Both int8 files are 23 to 26 MB; anything far from that is not the model. */
+        Choice.entries.filter { !onPhone(context, it) }.sumOf { it.sizeMb }.takeIf { it > 0 } ?: choice(context).sizeMb
+    /** Every int8 file is 23 to 26 MB; anything far from that is not the model. */
     private const val MIN_BYTES = 10L * 1024 * 1024
     private const val MAX_BYTES = 60L * 1024 * 1024
     /** The model pads 0.4 s of silence on each side (as its own inference does). */
@@ -106,16 +147,23 @@ object HarakatModel {
     /** One check at a time, beside the recognition engine. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val worker = Dispatchers.Default.limitedParallelism(1)
-    private var session: OrtSession? = null
-    private var melInput = ""
-    private var riwayaInput: String? = null
-    private var riwayaInt32 = false
+    /** An open model file, with the names of its inputs. */
+    private class Loaded(val session: OrtSession, val mel: String, val riwaya: String?, val int32: Boolean)
+    /** The open files of the chosen model, by file name. */
+    private val sessions = LinkedHashMap<String, Loaded>()
     /** The model the state and the open session are for. */
     @Volatile private var current: Choice? = null
 
-    private fun fileOf(context: Context, c: Choice) = File(File(context.applicationContext.filesDir, "harakat"), c.file)
-    private fun file(context: Context) = fileOf(context, choice(context))
+    private fun fileOf(context: Context, p: Part) = File(File(context.applicationContext.filesDir, "harakat"), p.file)
+    private fun files(context: Context) = choice(context).parts.map { fileOf(context, it) }
     private fun isOnPhone(f: File) = f.isFile && f.length() in MIN_BYTES..MAX_BYTES
+    private fun onPhone(context: Context, c: Choice) = c.parts.all { isOnPhone(fileOf(context, it)) }
+
+    /** Closes the open files (on the worker). */
+    private fun closeAll() {
+        sessions.values.forEach { runCatching { it.session.close() } }
+        sessions.clear()
+    }
 
     /** Looks for the model on the phone (call when the app starts or the screen opens). */
     fun refresh(context: Context) {
@@ -124,56 +172,63 @@ object HarakatModel {
             // The reader chose the other model: drop the one in use (its download, its session, its file below).
             job?.cancel()
             job = null
-            val old = session
-            session = null
-            scope.launch(worker) { old?.close() }
+            scope.launch(worker) { closeAll() }
             current = want
             _state.value = State.Missing
         }
         if (job?.isActive == true || _state.value == State.Ready) return
-        val f = file(context)
-        // Both models stay on the phone; only what is neither of them (an older model's file, a download that stopped
+        // Every model stays on the phone; only what is none of them (an older model's file, a download that stopped
         // half way) is removed.
-        val keep = Choice.entries.map { it.file }.toSet()
-        if (job?.isActive != true) f.parentFile?.listFiles()?.forEach { if (it.name !in keep) it.delete() }
-        _state.value = if (isOnPhone(f)) State.Ready else State.Missing
+        val keep = Choice.entries.flatMap { c -> c.parts.map { it.file } }.toSet()
+        if (job?.isActive != true) files(context).first().parentFile?.listFiles()?.forEach { if (it.name !in keep) it.delete() }
+        _state.value = if (onPhone(context, want)) State.Ready else State.Missing
     }
 
     val ready: Boolean get() = _state.value == State.Ready
 
     /**
-     * Downloads the models that aren't on the phone yet: the chosen one first (its progress is [state]), then the other
-     * one quietly, so that switching models later needs no download. Itqan's model waits for its notice.
+     * Downloads the models that aren't on the phone yet: the chosen one first (its progress is [state]), then the others
+     * quietly, so that switching models later needs no download. Itqan's model waits for its notice.
      */
     fun ensure(context: Context) {
         refresh(context)
         if (job?.isActive == true) return
         val model = choice(context)
         val chosenNeeded = _state.value != State.Ready && allowed(context)
-        val other = Choice.entries.first { it != model }
-        val otherAllowed = other != Choice.ITQAN || Store.get(context).current.settings.harakatNoticeSeen
-        val otherNeeded = otherAllowed && !isOnPhone(fileOf(context, other))
-        if (!chosenNeeded && !otherNeeded) return
+        val noticeSeen = Store.get(context).current.settings.harakatNoticeSeen
+        val others = Choice.entries.filter { it != model && (it != Choice.ITQAN || noticeSeen) && !onPhone(context, it) }
+        if (!chosenNeeded && others.isEmpty()) return
         if (chosenNeeded) _state.value = State.Downloading(0f)
         job = scope.launch {
             if (chosenNeeded) {
-                val target = fileOf(context, model)
+                val missing = model.parts.filter { !isOnPhone(fileOf(context, it)) }
+                val total = missing.sumOf { it.sizeMb }.coerceAtLeast(1).toFloat()
+                var before = 0
                 try {
-                    fetch(model, target) { if (current == model) _state.value = State.Downloading(it) }
-                    // Make sure the file really is the model before calling it ready.
-                    withContext(worker) { load(target) }
+                    for (part in missing) {
+                        val target = fileOf(context, part)
+                        try {
+                            fetch(part, target) { f -> if (current == model) _state.value = State.Downloading((before + f * part.sizeMb) / total) }
+                        } catch (e: Throwable) {
+                            target.delete()
+                            throw e
+                        }
+                        before += part.sizeMb
+                    }
+                    // Make sure each file really is the model before calling it ready.
+                    withContext(worker) { model.parts.forEach { load(fileOf(context, it)) } }
                     if (current == model) _state.value = State.Ready
                 } catch (e: Throwable) {
-                    target.delete()
-                    // A download stopped because the reader chose the other model is not a failure.
+                    // A download stopped because the reader chose another model is not a failure.
                     if (current == model && e !is kotlinx.coroutines.CancellationException) _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
                     return@launch
                 }
             }
-            if (otherNeeded) {
-                val target = fileOf(context, other)
+            for (other in others) for (part in other.parts) {
+                val target = fileOf(context, part)
+                if (isOnPhone(target)) continue
                 try {
-                    fetch(other, target, null)
+                    fetch(part, target, null)
                 } catch (e: Throwable) {
                     target.delete()  // it downloads again the next time
                 }
@@ -181,8 +236,8 @@ object HarakatModel {
         }
     }
 
-    /** One model's file into [target], checked by size and SHA-256 before it is kept. */
-    private fun fetch(model: Choice, target: File, progress: ((Float) -> Unit)?) {
+    /** One model file into [target], checked by size and SHA-256 before it is kept. */
+    private fun fetch(model: Part, target: File, progress: ((Float) -> Unit)?) {
         target.parentFile?.mkdirs()
         val part = File(target.path + ".part")
         part.delete()
@@ -225,13 +280,12 @@ object HarakatModel {
         if (!part.renameTo(target)) throw IOException("could not save the model")
     }
 
-    /** Removes both downloaded models. */
+    /** Removes every downloaded model. */
     fun delete(context: Context) {
         job?.cancel()
         scope.launch(worker) {
-            session?.close()
-            session = null
-            Choice.entries.forEach { fileOf(context, it).delete() }
+            closeAll()
+            Choice.entries.forEach { c -> c.parts.forEach { fileOf(context, it).delete() } }
             _state.value = State.Missing
         }
     }
@@ -242,8 +296,11 @@ object HarakatModel {
      */
     fun threads(): Int = (Runtime.getRuntime().availableProcessors() - 5).coerceIn(2, 3)
 
-    private fun load(f: File): OrtSession {
-        session?.let { return it }
+    private fun load(f: File): Loaded {
+        sessions[f.name]?.let { return it }
+        // Only the chosen model's files stay open.
+        val wanted = current?.parts?.map { it.file }.orEmpty()
+        sessions.keys.filter { it !in wanted }.forEach { sessions.remove(it)?.session?.runCatching { close() } }
         val env = OrtEnvironment.getEnvironment()
         val opts = OrtSession.SessionOptions().apply {
             setIntraOpNumThreads(threads())
@@ -269,22 +326,71 @@ object HarakatModel {
             s.close()
             throw IOException("not the harakat model")
         }
-        melInput = mel
-        riwayaInput = riwaya
-        riwayaInt32 = int32
-        session = s
-        return s
+        return Loaded(s, mel, riwaya, int32).also { sessions[f.name] = it }
     }
 
     /**
-     * Checks the harakat of [audio] (16 kHz, one ayah with a little before and after) against the ayah's Uthmani [words].
-     * Returns the words read with another haraka; empty when nothing clear was found or the model isn't ready.
+     * Checks the harakat of [audio] (16 kHz, one ayah with a little before and after) against the ayah's Uthmani [words]
+     * (for itqan-aio, against [kfgqpc], the same words as the Complex writes them, one for each of [words]; a word the
+     * Complex joins to the one before it is empty). Returns the words read with another haraka (for itqan-aio, also
+     * those with a haraka or a letter not heard as written); empty when nothing clear was found or the model isn't ready.
      */
-    suspend fun check(context: Context, audio: FloatArray, words: List<String>): List<Harakat.Wrong> = withContext(worker) {
+    suspend fun check(context: Context, audio: FloatArray, words: List<String>, kfgqpc: List<String> = words): List<Harakat.Wrong> = withContext(worker) {
         if (!ready || !allowed(context)) return@withContext emptyList()
-        val s = load(file(context))
-        val d = decode(s, audio.takeLast(MAX_SAMPLES))
+        val clip = audio.takeLast(MAX_SAMPLES)
+        if (current == Choice.AIO) {
+            val (full, live) = files(context).map { logp(load(it), clip) }
+            return@withContext AioJudge.verdict(full, live, kfgqpc).mapIndexedNotNull { w, (score, v) ->
+                if (v == AioJudge.Verdict.WRONG) aioWrong(w, score) else null
+            }
+        }
+        val d = decode(load(files(context).first()), clip)
         Harakat.compare(words, Harakat.heard(d.symbols, d.probs, d.frames, d.vowels))
+    }
+
+    /** What itqan-aio found in word [w], said as the other models' findings are: the haraka heard, or what is missing. */
+    private fun aioWrong(w: Int, s: AioJudge.WordScore): Harakat.Wrong {
+        val exp = s.expected ?: Harakat.FATHA
+        val heard = s.heard ?: exp
+        return Harakat.Wrong(w, exp, heard).also {
+            it.detail = when {
+                s.letter || s.expected == null -> Harakat.DETAIL_LETTER
+                s.heard == null -> "${s.expected}${Harakat.DETAIL_MISSING}"
+                else -> null
+            }
+        }
+    }
+
+    /** itqan-aio's verdict on each of [kfgqpc] for [audio], for the speed and port checks; null when it isn't ready. */
+    suspend fun aioVerdicts(context: Context, audio: FloatArray, kfgqpc: List<String>): List<Pair<AioJudge.WordScore, AioJudge.Verdict>>? = withContext(worker) {
+        if (current != Choice.AIO || !ready) return@withContext null
+        val clip = audio.takeLast(MAX_SAMPLES)
+        val (full, live) = files(context).map { logp(load(it), clip) }
+        AioJudge.verdict(full, live, kfgqpc)
+    }
+
+    /**
+     * Times one run of each of itqan-aio's two models on [audio] (milliseconds: full, live), for the speed check. Null
+     * when it isn't the chosen model or isn't ready.
+     */
+    suspend fun aioTimes(context: Context, audio: FloatArray): LongArray? = withContext(worker) {
+        if (current != Choice.AIO || !ready) return@withContext null
+        val clip = audio.takeLast(MAX_SAMPLES)
+        LongArray(2) { i ->
+            val m = load(files(context)[i])
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            logp(m, clip, dropTail = i == 1)
+            android.os.SystemClock.elapsedRealtime() - t0
+        }
+    }
+
+    /** Word scores of itqan-aio's live model while the reader recites; null when it isn't the chosen model or isn't ready. */
+    suspend fun liveScores(context: Context, audio: FloatArray, kfgqpc: List<String>): DoubleArray? = withContext(worker) {
+        if (current != Choice.AIO || !ready) return@withContext null
+        val clip = audio.takeLast(MAX_SAMPLES)
+        // The live model's frames past the audio's end (the silence padded after it) aren't heard yet.
+        val lp = logp(load(files(context)[1]), clip, dropTail = true)
+        AioJudge.liveScores(lp, kfgqpc)
     }
 
     /**
@@ -292,8 +398,8 @@ object HarakatModel {
      * [CUT_MS] aren't judged yet. Null when the model isn't ready.
      */
     suspend fun checkOpen(context: Context, audio: FloatArray, words: List<String>, lastIsAyahEnd: Boolean, skipFirst: Boolean): Harakat.Open? = withContext(worker) {
-        if (!ready || !allowed(context)) return@withContext null
-        val s = load(file(context))
+        if (!ready || !allowed(context) || current == Choice.AIO) return@withContext null
+        val s = load(files(context).first())
         val clip = audio.takeLast(MAX_SAMPLES)
         val d = decode(s, clip)
         if (d.frameMs <= 0f) return@withContext Harakat.Open(emptyList(), -1)
@@ -304,8 +410,8 @@ object HarakatModel {
 
     /** Loads the model and runs it once on a second of silence, so the first real check isn't slowed by either. */
     suspend fun warmUp(context: Context) = withContext(worker) {
-        if (!ready || !allowed(context) || session != null) return@withContext
-        runCatching { decode(load(file(context)), FloatArray(16_000)) }
+        if (!ready || !allowed(context) || sessions.isNotEmpty()) return@withContext
+        runCatching { files(context).forEach { logp(load(it), FloatArray(16_000)) } }
         Unit
     }
 
@@ -314,28 +420,47 @@ object HarakatModel {
     /** The model's best reading of some audio: symbols with their probability, model frame and (vowels) vowel probabilities. */
     class Decoded(val symbols: List<Char>, val probs: List<Float>, val frames: List<Int>, val vowels: List<FloatArray?>, val frameMs: Float)
 
-    private fun decode(s: OrtSession, audio: FloatArray): Decoded {
+    private fun decode(m: Loaded, audio: FloatArray): Decoded {
+        val t = melFrames(audio.size)
+        if (t < 2) return Decoded(emptyList(), emptyList(), emptyList(), emptyList(), 0f)
+        val lp = logp(m, audio)
+        val c = ctcFull(lp)
+        return Decoded(c.symbols, c.probs, c.frames, c.vowels, if (lp.isEmpty()) 0f else t * LogMel.HOP * 1000f / 16_000 / lp.size)
+    }
+
+    /** The mel frames the model is fed for [samples] of audio, with the silence padded on each side. */
+    private fun melFrames(samples: Int): Int = minOf(MAX_FRAMES, LogMel.frames(samples + 2 * LEAD) / 2 * 2)
+
+    /**
+     * The model's log-probabilities for [audio], [frames][43], fed as its own inference does: 0.4 s of silence on each
+     * side. With [dropTail], the frames that heard only the silence after the audio are left out, and those of the
+     * silence before it too (for itqan-aio's live judge, as its package measured it).
+     */
+    private fun logp(m: Loaded, audio: FloatArray, dropTail: Boolean = false): Array<FloatArray> {
         val padded = FloatArray(audio.size + 2 * LEAD)
         audio.copyInto(padded, LEAD)
         val full = LogMel.compute(padded)
         val n = LogMel.frames(padded.size)
         val t = minOf(MAX_FRAMES, n / 2 * 2)
-        if (t < 2) return Decoded(emptyList(), emptyList(), emptyList(), emptyList(), 0f)
+        if (t < 2) return emptyArray()
         val mel = if (t == n) full else FloatArray(LogMel.N_MELS * t) { k -> full[(k / t) * n + k % t] }
         val env = OrtEnvironment.getEnvironment()
         val inputs = HashMap<String, OnnxTensor>()
         try {
-            inputs[melInput] = OnnxTensor.createTensor(env, FloatBuffer.wrap(mel), longArrayOf(1, LogMel.N_MELS.toLong(), t.toLong()))
+            inputs[m.mel] = OnnxTensor.createTensor(env, FloatBuffer.wrap(mel), longArrayOf(1, LogMel.N_MELS.toLong(), t.toLong()))
             // Riwaya 0 is Hafs.
-            riwayaInput?.let {
-                inputs[it] = if (riwayaInt32) OnnxTensor.createTensor(env, IntBuffer.wrap(intArrayOf(0)), longArrayOf(1))
+            m.riwaya?.let {
+                inputs[it] = if (m.int32) OnnxTensor.createTensor(env, IntBuffer.wrap(intArrayOf(0)), longArrayOf(1))
                 else OnnxTensor.createTensor(env, LongBuffer.wrap(longArrayOf(0L)), longArrayOf(1))
             }
-            s.run(inputs).use { result ->
+            m.session.run(inputs).use { result ->
                 @Suppress("UNCHECKED_CAST")
                 val lp = (result.get(0).value as Array<Array<FloatArray>>)[0]
-                val c = ctcFull(lp)
-                return Decoded(c.symbols, c.probs, c.frames, c.vowels, if (lp.isEmpty()) 0f else t * LogMel.HOP * 1000f / 16_000 / lp.size)
+                if (!dropTail) return lp
+                // One output frame is two mel frames (20 ms); the lead silence is 0.4 s.
+                val lead = LEAD / LogMel.HOP / 2
+                val end = minOf(lp.size, (LEAD + audio.size) / LogMel.HOP / 2)
+                return if (end <= lead) emptyArray() else lp.copyOfRange(lead, end)
             }
         } finally {
             inputs.values.forEach { it.close() }

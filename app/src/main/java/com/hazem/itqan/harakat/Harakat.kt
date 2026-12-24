@@ -61,7 +61,18 @@ object Harakat {
     data class Wrong(val word: Int, val expected: Char, val heard: Char) {
         /** The letter itself, as pronounced (a hamza for any hamza seat), for telling the reader which one. */
         var letter: Char? = null
+        /**
+         * For itqan-aio's findings that aren't another haraka: [DETAIL_LETTER] (a letter not heard as written) or the
+         * written haraka followed by [DETAIL_MISSING] (that haraka not heard). Null otherwise.
+         */
+        var detail: String? = null
     }
+
+    /** See [Wrong.detail]. */
+    const val DETAIL_LETTER = "L"
+    /** Flagged by itqan-aio while reciting: another haraka or another letter, not told which until the ayah's end. */
+    const val DETAIL_LIVE = "V"
+    const val DETAIL_MISSING = '-'
 
     private fun isMark(ch: Char) = ch in '\u064B'..'\u065F' || ch == '\u0670' || ch in '\u06D6'..'\u06ED' ||
         ch in '\u0610'..'\u061A' || ch in '\u08F0'..'\u08FF'

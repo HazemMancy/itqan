@@ -153,7 +153,7 @@
     <string name="harakat_model_title">نموذج فحص التشكيل</string>
     <string name="harakat_model_itqan">Itqan</string>
     <string name="harakat_model_previous">النموذج السابق</string>
-    <string name="harakat_model_note">نموذج Itqan أدق في التلاوة الواضحة ومع الضجيج، والسابق أدق قليلًا في الصوت الضعيف كصوت الهاتف. يُنزَّل النموذجان مرة واحدة ويبقيان على الهاتف، فالتبديل بينهما فوري.</string>
+    <string name="harakat_model_note">النموذج الجديد يقارن ما يسمعه بنص الآية كما يكتبه مجمع الملك فهد: يؤكد من الكلمات الصحيحة أكثر من النموذجين الآخرين في التلاوة الواضحة ومع الضجيج وفي صوت الهاتف، ويلتقط من أخطاء الناس أكثر منهما بكثير، وقد يعلّم كلمة صحيحة أكثر منهما بقليل. ونموذج Itqan أدق من السابق في التلاوة الواضحة ومع الضجيج، والسابق أدق قليلًا في صوت الهاتف. يُنزَّل كل نموذج مرة واحدة ويبقى على الهاتف، فالتبديل بينها فوري.</string>
     <string name="harakat_ready">نموذج التشكيل جاهز على الهاتف.</string>
     <string name="harakat_missing">سيُنزَّل نموذج التشكيل عند الاتصال بالإنترنت.</string>
     <string name="settings_privacy">التعرّف على تلاوتك يتم على هاتفك، ولا يُرسل صوتك إلى أي مكان.</string>
@@ -1101,4 +1101,16 @@
     <string name="stats_most">الأكثر ذكرًا</string>
     <string name="stats_kept">تُحفظ الأعداد على هاتفك وحده، من المسبحة ومن صفحات الأذكار، وتدخل في النسخة الاحتياطية.</string>
     <string name="backup_dhikr_failed">استُرجعت الإعدادات والتقدّم، ولم تُسترجع أعداد الأذكار.</string>
+    <string name="aio_bench_title">سرعة نموذج التشكيل الجديد على هذا الهاتف</string>
+    <string name="aio_bench_sub">يقيس نحو نصف دقيقة كم يأخذ النموذج الجديد، ثم تنسخ النتيجة أو تشاركها لترسلها. لا يحفظ التطبيق شيئًا ولا يرسل شيئًا بنفسه.</string>
+    <string name="aio_bench_run">قِس السرعة</string>
+    <string name="aio_bench_running">جارٍ القياس…</string>
+    <string name="aio_bench_copy">نسخ النتيجة</string>
+    <string name="aio_bench_share">مشاركة</string>
+    <string name="settings_aio_bench">قياس سرعة نموذج التشكيل الجديد</string>
+    <string name="harakat_model_aio">الجديد</string>
+    <string name="mistake_haraka_missing">في كلمة «%1$s» لم تُسمع %2$s على حرف.</string>
+    <string name="mistake_letter">في كلمة «%1$s» حرف لم يُسمع كما كُتب.</string>
+    <string name="mistake_haraka_or_letter">في كلمة «%1$s» حركة أو حرف لم يُسمع كما كُتب.</string>
+    <string name="dl_harakat_aio">نموذج التشكيل الجديد (الفحص السريع)</string>
 </resources>

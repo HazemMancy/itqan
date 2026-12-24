@@ -190,6 +190,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      * went on nearer the reader), or 0: the check at the ayah's end goes back to it.
      */
     private var partialSkipped = 0
+    /**
+     * itqan-aio's alerts while reciting: the words its last look found at [AIO_FLAG] or above, with how many looks running
+     * did, and the words it flagged in the ayah in progress (the check after the ayah confirms or clears them).
+     */
+    private var aioStreak: Map<WordPos, Int> = emptyMap()
+    private val aioLive = HashSet<WordPos>()
     /** Ayahs whose harakat were checked in this take, and the checks still running. */
     private val harakatChecked = HashSet<AyahRef>()
     private val harakatJobs = ArrayList<Job>()
@@ -349,6 +355,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         partialJob = null
         partialDone = 0
         partialSkipped = 0
+        aioStreak = emptyMap()
+        aioLive.clear()
         harakatChecked.clear()
         harakatJobs.clear()
         autoFinishing = false
@@ -922,6 +930,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         partialJob = null
         partialDone = 0
         partialSkipped = 0
+        aioStreak = emptyMap()
+        aioLive.clear()
         openAt = -1L
         accurateLive = null
         accurateDone = 0
@@ -1003,6 +1013,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         ayahStartMs = timeMs
         partialDone = 0
         partialSkipped = 0
+        aioStreak = emptyMap()
         accurateDone = 0
         accurateAt = -1L
     }
@@ -1067,14 +1078,20 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val skip = if (lead > 1) 1 else 0
         val id = takeId
         val app = getApplication<Application>()
+        val aio = HarakatModel.isAio
+        val kfgqpc = kfgqpcWords(q, ref, words).subList(lead - 1, words.size)
+        val live = if (aio) aioLive.filter { it.ayahRef == ref }.toSet() else emptySet()
         harakatJobs += viewModelScope.launch {
             val t0 = SystemClock.elapsedRealtime()
-            val wrong = runCatching { HarakatModel.check(app, audio, words.subList(lead - 1, words.size)) }.getOrDefault(emptyList())
+            val wrong = runCatching { HarakatModel.check(app, audio, words.subList(lead - 1, words.size), kfgqpc) }.getOrDefault(emptyList())
             val ms = SystemClock.elapsedRealtime() - t0
             LatencyLog.harakat(ms)
+            if (aio) LatencyLog.aio(ms, (to - from) * 1000 / MicReader.RATE, after = true)
             if (id == takeId) {
                 _ui.update { it.copy(harakatRuns = it.harakatRuns + 1, harakatLastMs = ms) }
-                fastFound(ref, shift(wrong, lead - 1, skip))
+                val found = shift(wrong, lead - 1, skip)
+                if (aio) settleAioLive(ref, live, found, lead - 1 + skip)
+                fastFound(ref, found.filter { WordPos(ref.surah, ref.ayah, it.word + 1) !in live })
             }
         }
     }
@@ -1319,6 +1336,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (u.mode != ReciteMode.FREE && p != null && !p.contains(ref.surah, ref.ayah)) return
         val words = expectedWords(q, ref)
         val cur = u.current?.takeIf { it.ayahRef == ref }?.word ?: 1
+        if (HarakatModel.isAio) return checkAioOpen(q, ref, words, cur, nowMs)
         var lead = maxOf(1, partialDone)
         if (lead >= words.size) return
         // Never more than a few seconds of audio: if the words judged lag far behind, start nearer the reader (the words
@@ -1351,6 +1369,71 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * itqan-aio's look while the reader recites (one at a time, every [OPEN_STEP_MS] of new audio at most): its live model
+     * on the ayah's audio so far, at most [AIO_OPEN_MAX_MS] of it, judged against all the ayah's words still to come with
+     * an open end. A word is flagged once two looks running score it at [AIO_FLAG] or more, never the first word heard
+     * (its audio may be cut), and only another haraka or another letter: a sound left out is judged after the ayah, and
+     * that check confirms or clears what was flagged ([settleAioLive]).
+     */
+    private fun checkAioOpen(q: Quran, ref: AyahRef, words: List<String>, cur: Int, nowMs: Long) {
+        var lead = 1
+        // Past the window, start a little before the word the engine places the reader on (that word is the lead-in).
+        if (nowMs - windowStartMs(ref, 1) > AIO_OPEN_MAX_MS) lead = minOf(words.size, maxOf(1, cur - 1))
+        if (lead >= words.size) return
+        // The judge takes the audio to start at the lead-in word: a look that couldn't would misplace every word.
+        val from = windowStartMs(ref, lead)
+        if (nowMs - from > AIO_OPEN_MAX_MS) return
+        val rate = MicReader.RATE / 1000L
+        val audio = ring.slice(from * rate, ring.total) ?: return
+        if (audio.size < MicReader.RATE / 2) return
+        openAt = nowMs
+        val kfgqpc = kfgqpcWords(q, ref, words).subList(lead - 1, words.size)
+        val id = takeId
+        val app = getApplication<Application>()
+        val audioMs = audio.size * 1000L / MicReader.RATE
+        partialJob = viewModelScope.launch {
+            val t0 = SystemClock.elapsedRealtime()
+            val scores = runCatching { HarakatModel.liveScores(app, audio, kfgqpc) }.getOrNull()
+            val ms = SystemClock.elapsedRealtime() - t0
+            LatencyLog.harakat(ms)
+            LatencyLog.aio(ms, audioMs, after = false)
+            if (id != takeId || scores == null) return@launch
+            _ui.update { it.copy(harakatRuns = it.harakatRuns + 1, harakatLastMs = ms) }
+            if (ref != lastAyah || _ui.value.phase != Phase.LISTENING || ref in harakatChecked) return@launch
+            val next = HashMap<WordPos, Int>()
+            val flag = ArrayList<Harakat.Wrong>()
+            for (k in 1 until scores.size) {
+                if (scores[k] < AIO_FLAG) continue
+                val pos = WordPos(ref.surah, ref.ayah, lead + k)
+                val n = (aioStreak[pos] ?: 0) + 1
+                next[pos] = n
+                if (n >= AIO_LOOKS && aioLive.add(pos)) {
+                    flag += Harakat.Wrong(lead - 1 + k, Harakat.FATHA, Harakat.FATHA).also { it.detail = Harakat.DETAIL_LIVE }
+                }
+            }
+            aioStreak = next
+            if (flag.isNotEmpty()) fastFound(ref, flag)
+        }
+    }
+
+    /**
+     * The check after the ayah has the last word on what itqan-aio flagged while the reader recited ([live]): a flagged
+     * word it didn't find wrong is cleared, and one it found wrong takes its finding (no second alert). Only words it
+     * judged ([judgedFrom], 0-based, onwards) are settled.
+     */
+    private fun settleAioLive(ref: AyahRef, live: Set<WordPos>, found: List<Harakat.Wrong>, judgedFrom: Int) {
+        if (live.isEmpty()) return
+        val byPos = found.associateBy { WordPos(ref.surah, ref.ayah, it.word + 1) }
+        for (pos in live) {
+            if (pos.word - 1 < judgedFrom) continue
+            aioLive.remove(pos)
+            val w = byPos[pos]
+            if (w == null) clearHaraka(pos)
+            else _ui.update { s -> s.copy(mistakes = s.mistakes.map { m -> if (m.at == pos && m.errorClass == HARAKA) m.copy(detail = harakaDetail(w)) else m }) }
+        }
+    }
+
+    /**
      * Audio time to start a harakat check of [ref] from, when its word [lead] (1-based) is the first word checked: a
      * little before the engine placed the reader on the word before it, or the ayah's start for its first word.
      */
@@ -1363,12 +1446,29 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Moves results of a check that started at word [offset] (0-based) back to the ayah's numbering, dropping the first [skip]. */
     private fun shift(wrong: List<Harakat.Wrong>, offset: Int, skip: Int): List<Harakat.Wrong> =
-        wrong.filter { it.word >= skip }.map { w -> Harakat.Wrong(w.word + offset, w.expected, w.heard).also { it.letter = w.letter } }
+        wrong.filter { it.word >= skip }.map { w -> Harakat.Wrong(w.word + offset, w.expected, w.heard).also { it.letter = w.letter; it.detail = w.detail } }
 
     private fun expectedWords(q: Quran, ref: AyahRef): List<String> {
         val words = q.ayah(ref.surah, ref.ayah).words
         return testWords?.invoke(ref, words) ?: words
     }
+
+    /**
+     * The ayah's words as the King Fahd Complex writes them (its sukoon and stop signs, which itqan-aio's judge needs),
+     * one for each reading word in [words]: where the Complex writes two reading words as one, the second is empty.
+     */
+    private fun kfgqpcWords(q: Quran, ref: AyahRef, words: List<String>): List<String> {
+        val a = q.ayah(ref.surah, ref.ayah)
+        if (a.shown === a.words) return words
+        val aligned = a.words.indices.map { r ->
+            val k = a.shownOf(r + 1)
+            if (r > 0 && a.shownOf(r) == k) "" else a.shown.getOrElse(k - 1) { "" }
+        }
+        // A test's changed words (a haraka changed on purpose) are changed the same way here.
+        return testWords?.invoke(ref, aligned) ?: aligned
+    }
+
+    private fun harakaDetail(w: Harakat.Wrong) = w.detail ?: "${w.expected}${w.heard}${w.letter ?: ""}"
 
     /** Shows and announces the haraka mistakes [wrong] found in [ref] (each word once). */
     /** Takes a tashkeel mistake at [pos] off the screen (the ayah counts as clean again if nothing else is marked in it). */
@@ -1387,7 +1487,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.mode != ReciteMode.FREE && p != null && !p.contains(ref.surah, ref.ayah)) return
         val found = wrong.map {
             val at = WordPos(ref.surah, ref.ayah, it.word + 1)
-            Mistake("$HARAKA_ID${at.surah}:${at.ayah}:${at.word}", at, HARAKA, "${it.expected}${it.heard}${it.letter ?: ""}")
+            Mistake("$HARAKA_ID${at.surah}:${at.ayah}:${at.word}", at, HARAKA, harakaDetail(it))
         }
         _ui.update { s ->
             val add = found.filter { m -> s.mistakes.none { it.id == m.id } }
@@ -1506,6 +1606,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val OPEN_STEP_MS = 200L
         /** The longest audio one of those checks hears. */
         private const val OPEN_MAX_MS = 6_000L
+        /** itqan-aio's looks while reciting: the longest audio one hears, the score that flags, and the looks running needed. */
+        private const val AIO_OPEN_MAX_MS = 8_000L
+        private const val AIO_FLAG = 0.97
+        private const val AIO_LOOKS = 2
         /** Words past the one the engine places the reader on that a check may judge (the engine lags behind the voice). */
         private const val OPEN_AHEAD_WORDS = 3
         /** After a page's last ayah, how long to wait for a late mistake there before moving on to the next page. */

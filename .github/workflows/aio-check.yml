@@ -1,0 +1,63 @@
+name: itqan-aio check
+
+# The new tashkeel model (itqan-aio run 3) on an Android emulator: its 28 reference clips through the real models and
+# the app's judge, and its speed and memory (see .github/scripts/aio-check.sh). The results are the run's artifact.
+# An emulator runs on the CI machine's processor, so a phone's figures differ.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/aio-check.yml'
+      - '.github/scripts/aio-check.sh'
+      - 'app/src/main/java/com/hazem/itqan/harakat/**'
+      - 'app/src/debug/java/com/hazem/itqan/harakat/**'
+  workflow_dispatch:
+
+concurrency:
+  group: aio-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build this branch
+        run: |
+          set -o pipefail
+          ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40
+          cp "$(ls app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls app/build/outputs/apk/debug/*.apk | head -n 1)" new.apk
+
+      - name: Check the model on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/aio-check.sh
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aio-check
+          path: /tmp/aio

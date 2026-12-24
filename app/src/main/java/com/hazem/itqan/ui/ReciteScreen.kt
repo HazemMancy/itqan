@@ -861,6 +861,9 @@ private fun mistakeText(m: Mistake, word: String): String = when (m.errorClass) 
     HARAKA -> {
         val d = m.detail.orEmpty()
         when {
+            d == Harakat.DETAIL_LETTER -> stringResource(R.string.mistake_letter, word)
+            d == Harakat.DETAIL_LIVE -> stringResource(R.string.mistake_haraka_or_letter, word)
+            d.length == 2 && d[1] == Harakat.DETAIL_MISSING -> stringResource(R.string.mistake_haraka_missing, word, harakaName(d[0]))
             d.length >= 3 -> stringResource(R.string.mistake_haraka_letter, word, d[2].toString(), harakaName(d[1]), harakaName(d[0]))
             d.length == 2 -> stringResource(R.string.mistake_haraka, word, harakaName(d[1]), harakaName(d[0]))
             else -> stringResource(R.string.mistake_haraka_short, word)

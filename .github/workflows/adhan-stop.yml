@@ -2,7 +2,7 @@ name: Adhan stop
 
 # The adhan stops only from the Stop button in its notification (Hazem, Dec 24): a volume key, the power button, tapping
 # or swiping the notification don't stop it, the lock screen shows the button, and with Itqan's notifications off opening
-# Itqan stops it. Run on several Android versions; the screenshots and logs go to the "ci-adhan-stop" prerelease.
+# Itqan stops it. Run on several Android versions; the screenshots and logs are the run's artifacts.
 
 on:
   pull_request:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: adhan-stop-${{ github.ref }}
@@ -64,19 +64,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
           script: bash .github/scripts/adhan-stop.sh
 
-      - name: Publish the screenshots and the log
+      - name: Keep the screenshots and the log
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ci-adhan-stop
-        run: |
-          ls /tmp/shots/* >/dev/null 2>&1 || exit 0
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Adhan stop check" \
-              --notes "Screenshots and the log from the adhan stop workflow, replaced on each run. This is not an app release."
-          fi
-          cd /tmp/shots && gh release upload "$TAG" * --clobber
+        uses: actions/upload-artifact@v4
+        with:
+          name: adhan-stop-${{ matrix.api }}
+          path: /tmp/shots
 
       - name: Fail when a check failed
         run: grep -q "ALL GOOD" /tmp/shots/adhan-stop-*.txt

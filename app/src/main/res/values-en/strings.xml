@@ -146,7 +146,7 @@
     <string name="harakat_model_title">Tashkeel check model</string>
     <string name="harakat_model_itqan">Itqan</string>
     <string name="harakat_model_previous">The previous model</string>
-    <string name="harakat_model_note">The Itqan model is more accurate on clear recitation and with noise; the previous one is slightly more accurate on weak, phone-like audio. Both models download once and stay on the phone, so switching between them is instant.</string>
+    <string name="harakat_model_note">The new model compares what it hears with the ayah\'s text as the King Fahd Complex writes it: it confirms more right words than the other two in clear recitation, with noise and on phone-like audio, catches far more of people\'s mistakes, and may mark a right word slightly more often. The Itqan model is more accurate than the previous one on clear recitation and with noise; the previous one is slightly more accurate on phone-like audio. Each model downloads once and stays on the phone, so switching between them is instant.</string>
     <string name="harakat_retry">Try again</string>
     <string name="harakat_ready">The harakat model is ready on the phone.</string>
     <string name="harakat_missing">The harakat model will download when you\'re online.</string>
@@ -1078,4 +1078,16 @@
     <string name="stats_most">Said most</string>
     <string name="stats_kept">The counts are kept on your phone only, from the tasbih and the adhkar pages, and go into its backup.</string>
     <string name="backup_dhikr_failed">Your settings and progress are back; the dhikr counts could not be restored.</string>
+    <string name="aio_bench_title">Speed of the new tashkeel model on this phone</string>
+    <string name="aio_bench_sub">It measures for about half a minute how long the new model takes; then copy or share the result to send it. The app saves and sends nothing by itself.</string>
+    <string name="aio_bench_run">Measure</string>
+    <string name="aio_bench_running">Measuring…</string>
+    <string name="aio_bench_copy">Copy result</string>
+    <string name="aio_bench_share">Share</string>
+    <string name="settings_aio_bench">Measure the new tashkeel model\'s speed</string>
+    <string name="harakat_model_aio">New</string>
+    <string name="mistake_haraka_missing">In «%1$s» a %2$s on a letter wasn\'t heard.</string>
+    <string name="mistake_letter">In «%1$s» a letter wasn\'t heard as written.</string>
+    <string name="mistake_haraka_or_letter">In «%1$s» a haraka or a letter wasn\'t heard as written.</string>
+    <string name="dl_harakat_aio">The new tashkeel model (fast check)</string>
 </resources>

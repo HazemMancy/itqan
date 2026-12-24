@@ -138,7 +138,7 @@ object Downloads {
             refresh = {}, start = { ReciteEngine.load(it) },
         ),
         DlEntry(
-            "harakat", { stringResource(if (HarakatModel.choice(app) == HarakatModel.Choice.ITQAN) R.string.dl_harakat_itqan else R.string.dl_harakat) }, HarakatModel.sizeMb(app),
+            "harakat", { stringResource(when (HarakatModel.choice(app)) { HarakatModel.Choice.AIO -> R.string.dl_harakat_aio; HarakatModel.Choice.ITQAN -> R.string.dl_harakat_itqan; else -> R.string.dl_harakat }) }, HarakatModel.sizeMb(app),
             HarakatModel.state.map {
                 when (it) {
                     HarakatModel.State.Missing -> Dl.Missing

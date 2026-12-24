@@ -13,6 +13,10 @@ mkdir -p "$OUT"
 : > /tmp/ui.txt
 note() { echo "$*"; echo "$*" >> /tmp/ui.txt; }
 bad=0
+# The Stop button in English or Arabic (the app's language follows the phone's on older Android versions).
+STOP_RE='Stop the adhan\|STOP THE ADHAN\|إيقاف الأذان'
+# A swipe lock screen, as on most phones (some emulator images start without one).
+adb shell locksettings set-disabled false >/dev/null 2>&1 || true
 wrong() { note "WRONG: $*"; bad=1; }
 W=1080; H=2400
 swipe() { adb shell input swipe $((W*$1/100)) $((H*$2/100)) $((W*$3/100)) $((H*$4/100)) 300; }
@@ -91,16 +95,16 @@ if start_adhan 2; then
   still "2. power button (screen off)"
   adb shell input keyevent KEYCODE_WAKEUP; sleep 3
   dump; shot "lock-$SDK"
-  if grep -q 'Stop the adhan\|STOP THE ADHAN' /tmp/ui.xml; then note "3. the lock screen shows the Stop button"
+  if grep -q "$STOP_RE" /tmp/ui.xml; then note "3. the lock screen shows the Stop button"
   else
     swipe 50 30 50 70; sleep 2; dump; shot "lock-$SDK-pulled"
-    grep -q 'Stop the adhan\|STOP THE ADHAN' /tmp/ui.xml && note "3. the lock screen shows the Stop button once the notification is opened" || wrong "3. no Stop button on the lock screen"
+    grep -q "$STOP_RE" /tmp/ui.xml && note "3. the lock screen shows the Stop button once the notification is opened" || wrong "3. no Stop button on the lock screen"
   fi
   still "3. lock screen"
   adb shell wm dismiss-keyguard; sleep 2; adb shell input keyevent KEYCODE_MENU; sleep 1
   # 4. Tapping the notification.
   adb shell cmd statusbar expand-notifications; sleep 2; shot "shade-$SDK"
-  t=$(grep -o 'text="Time for [^"]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//'); dump
+  dump; t=$(grep -o 'text="\(Time for\|حان وقت\) [^"]*"' /tmp/ui.xml | head -n 1 | sed 's/^text="//; s/"$//')
   [ -n "$t" ] && tap "$t" || note "4. no notification title to tap"
   sleep 3; dump; shot "tapped-$SDK"
   still "4. notification tapped"
@@ -109,15 +113,15 @@ if start_adhan 2; then
   adb shell input keyevent KEYCODE_HOME; sleep 1
   n0=$(ours)
   adb shell cmd statusbar expand-notifications; sleep 2; dump
-  xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Stop the adhan" 2>/dev/null || python3 .github/scripts/find_node.py /tmp/ui.xml "STOP THE ADHAN" 2>/dev/null)
+  xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Stop the adhan" 2>/dev/null || python3 .github/scripts/find_node.py /tmp/ui.xml "STOP THE ADHAN" 2>/dev/null || python3 .github/scripts/find_node.py /tmp/ui.xml "إيقاف الأذان" 2>/dev/null)
   if [ -n "$xy" ]; then set -- $xy; adb shell input swipe 150 $(( $2 - 120 )) 1000 $(( $2 - 120 )) 250; sleep 3; fi
   dump; shot "swiped-$SDK"
   n1=$(ours)
   note "5. our notifications before the swipe $n0, after $n1"
-  grep -q 'Stop the adhan\|STOP THE ADHAN' /tmp/ui.xml && note "5. the Stop button is still in the shade" || wrong "5. the Stop button is gone after the swipe"
+  grep -q "$STOP_RE" /tmp/ui.xml && note "5. the Stop button is still in the shade" || wrong "5. the Stop button is gone after the swipe"
   still "5. swiped"
   # 6. The Stop button.
-  dump; tap "Stop the adhan" || tap "STOP THE ADHAN" || true
+  dump; tap "Stop the adhan" || tap "STOP THE ADHAN" || tap "إيقاف الأذان" || true
   for i in $(seq 1 10); do e=$(ended); [ -n "$e" ] && break; sleep 1; done
   echo "$e" | grep -q "finished: stop" && note "6. the Stop button stopped it ($e)" || wrong "6. the Stop button did not stop it: ${e:-still playing}"
   adb shell cmd statusbar collapse >/dev/null 2>&1
@@ -127,7 +131,26 @@ else
 fi
 
 # 7. Itqan's notifications turned off: opening Itqan stops the adhan.
-if [ "$SDK" -ge 33 ]; then adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null; else adb shell cmd notification set_importance $PKG none 2>/dev/null || adb shell appops set $PKG POST_NOTIFICATION ignore; fi
+if [ "$SDK" -ge 33 ]; then adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
+else
+  # Before Android 13 there is no permission to take back: the app's own switch in its notification settings is turned off.
+  adb shell am start -a android.settings.APP_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE $PKG >/dev/null; sleep 3; dump
+  xy=$(python3 - <<'PY'
+import re
+x = open('/tmp/ui.xml', encoding='utf-8').read()
+for m in re.finditer(r'<node [^>]*class="android.widget.Switch"[^>]*>', x):
+    n = m.group(0)
+    if 'checked="true"' in n:
+        b = list(map(int, re.findall(r'\d+', re.search(r'bounds="([^"]+)"', n).group(1))))
+        print((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+        break
+PY
+)
+  [ -n "$xy" ] && adb shell input tap $xy && sleep 2
+  dump; shot "notifications-off-$SDK"
+  grep -q 'class="android.widget.Switch"[^>]*checked="true"' /tmp/ui.xml && note "7. the first switch in Itqan's notification settings is still on (see notifications-off-$SDK)"
+  adb shell input keyevent KEYCODE_HOME; sleep 1
+fi
 adb shell input keyevent KEYCODE_HOME; sleep 2
 if start_adhan 3; then
   still "7. notifications off, before opening Itqan"
