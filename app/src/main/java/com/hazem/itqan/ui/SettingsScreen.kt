@@ -786,7 +786,11 @@ private fun HarakatRow(on: Boolean, modelKey: String, onModel: (String) -> Unit,
             Text(stringResource(R.string.harakat_failed), style = MaterialTheme.typography.bodySmall, color = Palette.Red)
             TextButton(onClick = { HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.GreenText) }
         }
-        HarakatModel.State.Ready -> Text(stringResource(R.string.harakat_ready), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        HarakatModel.State.Ready -> Text(
+            stringResource(if (HarakatModel.inUse(context) == HarakatModel.Choice.of(modelKey)) R.string.harakat_ready else R.string.harakat_fallback),
+            style = MaterialTheme.typography.bodySmall,
+            color = Palette.Muted,
+        )
         HarakatModel.State.Missing -> Text(stringResource(R.string.harakat_missing), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
     }
 }

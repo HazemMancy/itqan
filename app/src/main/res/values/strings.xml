@@ -1113,4 +1113,5 @@
     <string name="mistake_letter">في كلمة «%1$s» حرف لم يُسمع كما كُتب.</string>
     <string name="mistake_haraka_or_letter">في كلمة «%1$s» حركة أو حرف لم يُسمع كما كُتب.</string>
     <string name="dl_harakat_aio">نموذج التشكيل الجديد (الفحص السريع)</string>
+    <string name="harakat_fallback">يُنزَّل النموذج المختار، وإلى أن يكتمل يعمل الفحص بالنموذج الموجود على الهاتف.</string>
 </resources>
