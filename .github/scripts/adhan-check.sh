@@ -61,7 +61,7 @@ wait_files() {
   local i got=""
   for i in $(seq 1 60); do
     got=$(files)
-    echo "$got" | grep -q "3974421 .*fajr-v2.mp3" && echo "$got" | grep -q "3694046 .*salawat-v2.mp3" && { echo "$got"; return 0; }
+    echo "$got" | grep -q "4046637 .*fajr-v1.mp3" && echo "$got" | grep -q "3694046 .*salawat-v2.mp3" && { echo "$got"; return 0; }
     sleep 3
   done
   echo "$got"; return 1
@@ -73,7 +73,9 @@ to_prayer_settings() {
   for i in 1 2 3 4 5; do has_text 'text="Prayer settings"' && break; swipe 50 80 50 35; sleep 1; done
   tap "Prayer settings"; sleep 2
 }
-V2='["adhan:fajr-v2","adhan:salawat-v2","adhan:salawat-v2","adhan:salawat-v2","adhan:salawat-v2"]'
+# The defaults from 1.15.0: the earlier Fajr adhan again, and v2's adhan for the other prayers.
+V2='["adhan:fajr-v1","adhan:salawat-v2","adhan:salawat-v2","adhan:salawat-v2","adhan:salawat-v2"]'
+V214='["adhan:fajr-v2","adhan:salawat-v2","adhan:salawat-v2","adhan:salawat-v2","adhan:salawat-v2"]'
 V1='["adhan:fajr-v1","adhan:salawat-v1","adhan:salawat-v1","adhan:salawat-v1","adhan:salawat-v1"]'
 
 # A. A new install.
@@ -82,7 +84,7 @@ install_new
 open_app; sleep 15
 adb shell cmd locale set-app-locales $PKG --locales en || true
 open_app; sleep 5
-if f=$(wait_files); then note "A. new install: both new adhans downloaded whole ($(echo $f | tr '\n' ' '))"; else wrong "A. the new adhans did not download: $f"; fi
+if f=$(wait_files); then note "A. new install: both default adhans downloaded whole ($(echo $f | tr '\n' ' '))"; else wrong "A. the new adhans did not download: $f"; fi
 s=$(field sounds)
 [ "$s" = "$V2" ] && note "A. new install sounds: $s" || wrong "A. new install sounds: $s"
 [ "$(field adhanOn1120)" = "true" ] && note "A. the 1.12.0 mark is saved" || wrong "A. no 1.12.0 mark: $(field adhanOn1120)"
@@ -120,7 +122,7 @@ play() { # prayer, longest wait in seconds, then what stops it: wait | stop | vo
 }
 e=$(play 2 30 stop | tail -n 1); echo "$e" | grep -q "finished: stop" || wrong "B. Stop did not stop the adhan: $e"
 # Since 1.15.0 only the Stop button stops the adhan; volume keys and the power button are checked in adhan-stop.sh.
-e=$(play 0 360 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 3[12][0-9][0-9][0-9][0-9] ms" || wrong "B. the Fajr adhan did not play to its end (5:22): $e"
+e=$(play 0 360 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 2[45][0-9][0-9][0-9][0-9] ms" || wrong "B. the Fajr adhan did not play to its end (4:13): $e"
 e=$(play 1 300 wait | tail -n 1); echo "$e" | grep -q "finished: complete after 2[56][0-9][0-9][0-9][0-9] ms" || wrong "B. the other adhan did not play to its end (4:20): $e"
 
 # C. An update from 1.11.0 with an adhan of the reader's own.
@@ -143,7 +145,7 @@ adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 20; clear_dialogs
 adb shell cmd locale set-app-locales $PKG --locales en || true
 open_app; sleep 3
 s=$(field sounds)
-WANT='["adhan:fajr-v2","adhan:salawat-v2","vibrate","adhan:salawat-v2","default"]'
+WANT='["adhan:fajr-v1","adhan:salawat-v2","vibrate","adhan:salawat-v2","default"]'
 [ "$s" = "$WANT" ] && note "C. after the update: $s" || wrong "C. after the update: $s (want $WANT)"
 b=$(field soundsBefore); [ "$b" = "$OWN" ] && note "C. kept to restore: $b" || wrong "C. kept to restore: $b"
 files | grep -q "my-adhan.mp3" && note "C. the reader's own adhan file is still on the phone" || wrong "C. the reader's own adhan file is gone"
@@ -173,6 +175,40 @@ adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 20; clear_dialogs; sleep 3
 a=$(field alertPrayers); { [ "$a" = "[0,4]" ] || [ "$a" = "[4,0]" ]; } && note "D. the chosen prayers stay [0, 4]" || wrong "D. alertPrayers: $(field alertPrayers)"
 s=$(field sounds); [ "$s" = "$V2" ] && note "D. sounds: $s" || wrong "D. sounds: $s"
 [ "$(field soundsBefore)" = "null" ] && note "D. nothing to restore (Itqan's earlier adhans)" || wrong "D. soundsBefore: $(field soundsBefore)"
+
+# E. An update from 1.14.1 (Fajr on fajr-v2, the default then): Fajr moves to fajr-v1 once; the others stay; until
+#    fajr-v1 is on the phone, Fajr plays fajr-v2.
+fresh141() { adb uninstall $PKG >/dev/null 2>&1; adb install -g old141.apk >/dev/null && grants; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 25; clear_dialogs; sleep 5; }
+fresh141
+note "E. 1.14.1 installed: $(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' \r')"
+s=$(field sounds); [ "$s" = "$V214" ] && note "E. 1.14.1 sounds: $s" || wrong "E. 1.14.1 sounds: $s (want $V214)"
+set_prefs "prayerAlerts=false" 'alertPrayers=[0,2]'
+# fajr-v1 is not on the phone yet, so the fallback can be seen.
+adb shell run-as $PKG rm -f files/adhan/fajr-v1.mp3
+install_new
+# The prayer alert before the app's screen opens (no download has started): Fajr must play fajr-v2 (5:22).
+adb logcat -c
+adb shell am broadcast -n $PKG/com.hazem.itqan.salah.AdhanDemoReceiver --ei prayer 0 >/dev/null
+for i in $(seq 1 20); do dur=$(adb logcat -d -s ItqanAdhan:I | grep -o 'playing: [0-9]*' | tail -n 1); [ -n "$dur" ] && break; sleep 1; done
+echo "$dur" | grep -q "playing: 3[12][0-9][0-9][0-9][0-9]" && note "E. before fajr-v1 is on the phone, Fajr plays fajr-v2 ($dur ms)" || wrong "E. before fajr-v1 is on the phone, Fajr played: ${dur:-nothing}"
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 20; clear_dialogs; sleep 3
+s=$(field sounds); [ "$s" = "$V2" ] && note "E. after the update: $s" || wrong "E. after the update: $s (want $V2)"
+[ "$(field prayerAlerts)" = "false" ] && note "E. the prayer alerts stay off" || wrong "E. the prayer alerts: $(field prayerAlerts)"
+a=$(field alertPrayers); { [ "$a" = "[0,2]" ] || [ "$a" = "[2,0]" ]; } && note "E. the chosen prayers stay [0, 2]" || wrong "E. alertPrayers: $a"
+[ "$(field fajrV1_1150)" = "true" ] && note "E. the 1.15.0 mark is saved" || wrong "E. no 1.15.0 mark: $(field fajrV1_1150)"
+f=$(wait_files) && note "E. fajr-v1 downloaded by itself" || wrong "E. fajr-v1 did not download: $f"
+# Chosen again after the move: fajr-v2 stays.
+set_prefs "sounds=$V214"
+install_new; open_app; sleep 3
+s=$(field sounds); [ "$s" = "$V214" ] && note "E. fajr-v2 chosen after the move stays" || wrong "E. fajr-v2 chosen after the move: $s"
+# The reader's other Fajr sounds stay as they were in 1.14.1.
+for other in '"vibrate"' '"silent"' '"default"'; do
+  fresh141
+  set_prefs "sounds=[$other,\"adhan:salawat-v2\",\"adhan:salawat-v2\",\"adhan:salawat-v2\",\"adhan:salawat-v2\"]"
+  install_new; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 15; clear_dialogs
+  s=$(field sounds); echo "$s" | grep -q "^\[$other," && note "E. Fajr on $other stays" || wrong "E. Fajr on $other: $s"
+done
 
 [ $bad = 0 ] && note "ALL GOOD" || note "SOME CHECKS FAILED"
 cp /tmp/ui.txt "$OUT/adhan.txt"

@@ -1066,7 +1066,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             if (lead < words.size) checkAccurate(ref, words, lead, from, to)
         }
         if (!harakatOn) return
-        if (HarakatModel.isAio) return checkAioClosed(q, ref, words, whole, to)
+        if (HarakatModel.isAio) return checkAioClosed(q, ref, words, startMs, to)
         var lead = if (ref == lastAyah && partialDone >= 1) partialDone else 1
         // Words the checks during the ayah skipped are checked now too, when the audio from them still fits the model.
         if (ref == lastAyah && partialSkipped in 1 until lead) {
@@ -1092,17 +1092,19 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * itqan-aio's check of [ref] once it has ended, on samples [whole] to [to]: the whole ayah, as the model was measured;
+     * itqan-aio's check of [ref] once it has ended, placed at [startMs], to sample [to]: the whole ayah, as the model was measured;
      * for an ayah longer than the model can hear, its last part, from about a word the engine placed, with the audio's
      * start open over its first words ([aioWindow]), which aren't judged then. It confirms or clears what was flagged
      * while the reader recited, and shows what else it finds.
      */
-    private fun checkAioClosed(q: Quran, ref: AyahRef, words: List<String>, whole: Long, to: Long) {
+    private fun checkAioClosed(q: Quran, ref: AyahRef, words: List<String>, startMs: Long, to: Long) {
         val rate = MicReader.RATE / 1000L
-        var first = 0
-        var open = 0
-        var from = whole
-        if (to - whole > HarakatModel.MAX_SAMPLES) {
+        val prefix = aioPrefix(q, ref)
+        // The whole ayah, from a little earlier than the other models hear it, after the previous ayah's last words.
+        var first = -prefix.size
+        var open = prefix.size
+        var from = maxOf(0L, startMs - AIO_PRE_MS) * rate
+        if (to - from > HarakatModel.MAX_SAMPLES) {
             // The first word whose start leaves the rest within the model's reach.
             val anchor = (2 until words.size).firstOrNull { a ->
                 firstSeen[WordPos(ref.surah, ref.ayah, a - 1)] != null && to - windowStartMs(ref, a) * rate <= HarakatModel.MAX_SAMPLES
@@ -1114,20 +1116,21 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (first + open >= words.size) return
         val audio = ring.slice(from, to) ?: return
-        val kfgqpc = kfgqpcWords(q, ref, words).subList(first, words.size)
+        val all = kfgqpcWords(q, ref, words)
+        val kfgqpc = if (first < 0) prefix + all else all.subList(first, words.size)
         val live = aioLive.filter { it.ayahRef == ref }.toSet()
         val id = takeId
         val app = getApplication<Application>()
         harakatJobs += viewModelScope.launch {
             val t0 = SystemClock.elapsedRealtime()
-            val wrong = runCatching { HarakatModel.check(app, audio, words.subList(first, words.size), kfgqpc, open) }.getOrDefault(emptyList())
+            val wrong = runCatching { HarakatModel.check(app, audio, kfgqpc, kfgqpc, open) }.getOrDefault(emptyList())
             val ms = SystemClock.elapsedRealtime() - t0
             LatencyLog.harakat(ms)
             LatencyLog.aio(ms, (to - from) / rate, after = true)
             if (id == takeId) {
                 _ui.update { it.copy(harakatRuns = it.harakatRuns + 1, harakatLastMs = ms) }
                 val found = shift(wrong, first, open)
-                settleAioLive(ref, live, found, first + open)
+                settleAioLive(ref, live, found, maxOf(0, first + open))
                 fastFound(ref, found.filter { WordPos(ref.surah, ref.ayah, it.word + 1) !in live })
             }
         }
@@ -1415,9 +1418,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private fun checkAioOpen(q: Quran, ref: AyahRef, words: List<String>, cur: Int, nowMs: Long) {
         // From the ayah's start while that is short, as the model was measured; then a few words behind the reader,
         // where the audio may start anywhere in the first words, which aren't judged ([aioWindow]).
-        val ayahFrom = windowStartMs(ref, 1)
-        var first = 0
-        var open = 0
+        val ayahFrom = maxOf(0L, ayahStartMs - AIO_PRE_MS)
+        val prefix = aioPrefix(q, ref)
+        // From the ayah's start: its words after the previous ayah's last words, which are open ([aioPrefix]).
+        var first = -prefix.size
+        var open = prefix.size
         var from = ayahFrom
         if (nowMs - ayahFrom > AIO_FROM_START_MS) {
             val w = aioWindow(ref, maxOf(1, cur - 2))
@@ -1431,7 +1436,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val audio = ring.slice(from * rate, ring.total) ?: return
         if (audio.size < MicReader.RATE / 2) return
         openAt = nowMs
-        val kfgqpc = kfgqpcWords(q, ref, words).subList(first, words.size)
+        val all = kfgqpcWords(q, ref, words)
+        val kfgqpc = if (first < 0) prefix + all else all.subList(first, words.size)
         val id = takeId
         val app = getApplication<Application>()
         val audioMs = audio.size * 1000L / MicReader.RATE
@@ -1446,7 +1452,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             if (ref != lastAyah || _ui.value.phase != Phase.LISTENING || ref in harakatChecked) return@launch
             val next = HashMap<WordPos, Int>()
             val flag = ArrayList<Harakat.Wrong>()
-            for (k in maxOf(1, open) until scores.size) {
+            // Never the ayah's first word (its start may be cut), nor the open words.
+            for (k in maxOf(1 - first, open) until scores.size) {
                 if (scores[k] < AIO_FLAG) continue
                 val pos = WordPos(ref.surah, ref.ayah, first + k + 1)
                 val n = (aioStreak[pos] ?: 0) + 1
@@ -1458,6 +1465,23 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             aioStreak = next
             if (flag.isNotEmpty()) fastFound(ref, flag)
         }
+    }
+
+    /**
+     * The words heard just before [ref] for itqan-aio, open at the start of its checks from the ayah's start: the
+     * previous ayah's last two words (or, before an ayah 1 other than al-Fatihah's and at-Tawbah's, the basmala's last
+     * two), as the Complex writes them. A check starts [AIO_PRE_MS] before the engine placed the ayah, so the ayah's
+     * first word is heard whole even from a slow reader; its audio may start in those words, in silence, or at the
+     * ayah's start. Starting [HARAKAT_LEAD_MS] before it, Husary's 67:3 began inside its first word and its second
+     * word was flagged in three takes.
+     */
+    private fun aioPrefix(q: Quran, ref: AyahRef): List<String> {
+        val before = when {
+            ref.ayah > 1 -> q.ayah(ref.surah, ref.ayah - 1).shown
+            ref.surah != 1 && ref.surah != 9 -> q.ayah(1, 1).shown
+            else -> emptyList()
+        }
+        return before.takeLast(2)
     }
 
     /**
@@ -1672,7 +1696,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
          * 11 s from the ayah's start), then on at most [AIO_OPEN_MAX_MS] from a few words behind the reader; the score
          * that flags, and the looks running needed.
          */
-        private const val AIO_FROM_START_MS = 11_000L
+        private const val AIO_FROM_START_MS = 12_500L
+        /** How long before the engine placed an ayah itqan-aio's checks from its start begin (see [aioPrefix]). */
+        private const val AIO_PRE_MS = 3_000L
         private const val AIO_OPEN_MAX_MS = 8_000L
         private const val AIO_FLAG = 0.97
         private const val AIO_LOOKS = 2

@@ -47,7 +47,7 @@ wait_files() {
   local i got=""
   for i in $(seq 1 60); do
     got=$(files)
-    echo "$got" | grep -q "3974421 .*fajr-v2.mp3" && echo "$got" | grep -q "3694046 .*salawat-v2.mp3" && { echo "$got"; return 0; }
+    echo "$got" | grep -q "4046637 .*fajr-v1.mp3" && echo "$got" | grep -q "3694046 .*salawat-v2.mp3" && { echo "$got"; return 0; }
     sleep 3
   done
   echo "$got"; return 1
