@@ -118,6 +118,24 @@ else note "WRONG: no clash time"; fi
 adb shell cmd locale set-app-locales $PKG --locales en || true; sleep 1
 home; shot home-en; tap "My awrad" && shot awrad-en; home; tap "All" && shot tasks-en
 
+# The backup page: Google Drive (this emulator has Google's services but no account) and the backup file.
+adb shell cmd locale set-app-locales $PKG --locales ar || true; adb shell am force-stop $PKG; demo fill
+back() { adb shell am start --activity-single-top -n $PKG/$ACT --es itqan.open backup >/dev/null; sleep 4; clear_dialogs; }
+for m in no yes; do
+  adb shell cmd uimode night $m; sleep 1; home; back; shot "backup-$m"
+done
+adb shell cmd uimode night no; sleep 1; home; back
+# Connecting without an account: Google's own screen opens, and coming back says in words that nothing was connected.
+if tap "اربط حسابك"; then sleep 8; shot backup-google; note "after Connect: $(adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -i 'topResumedActivity' | sed 's/.*u0 //')"
+  for i in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 3; dump; grep -q 'text="اربط حسابك"' /tmp/ui.xml && break; done
+  shot backup-after; said=$(grep -o 'text="لم يكتمل الربط[^"]*"' /tmp/ui.xml | head -n 1)
+  if [ -n "$said" ] && grep -q 'text="حفظ نسخة"' /tmp/ui.xml; then note "closed Google's screen: $said, and the backup file is there"; else note "WRONG: no words after Google's screen was closed"; fi
+fi
+# With no Google services on the phone, only the backup file shows.
+adb shell pm disable-user --user 0 com.google.android.gms >/dev/null 2>&1; sleep 4; home; back; shot backup-no-google
+dump; if ! grep -q 'text="النسخ الاحتياطي"' /tmp/ui.xml; then note "WRONG: not on the backup page"; elif grep -q 'text="اربط حسابك"' /tmp/ui.xml; then note "WRONG: Drive shows without Google's services"; else note "Drive hidden without Google's services"; fi
+adb shell pm enable com.google.android.gms >/dev/null 2>&1
+
 if adb logcat -d -b crash | grep -q "$PKG"; then note "CRASH:"; adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done; fi
 ls "$OUT" | wc -l | xargs -I{} echo "{} screenshots"
 exit 0

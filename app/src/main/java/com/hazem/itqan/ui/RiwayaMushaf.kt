@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,6 +73,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +97,7 @@ import com.hazem.itqan.mutun.Mutun
 import com.hazem.itqan.mushaf.MushafLayout
 import com.hazem.itqan.mushaf.Riwaya
 import com.hazem.itqan.mushaf.RiwayaDiff
+import com.hazem.itqan.mushaf.RiwayaKind
 import com.hazem.itqan.mushaf.RiwayatData
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.ui.theme.LocalNightPage
@@ -118,8 +124,11 @@ fun MushafHost(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passag
         MutunScreen(onBack = { mutun = false; mutunBayt = 0 }, startBayt = mutunBayt)
         return
     }
+    // A Mushaf on hold opens as Hafs, with one line saying why; the reader's choice stays for when it comes back.
+    val held = if (search == null) RiwayatData.held(data.settings.mushafRiwaya) else null
+    val heldNote = held?.let { stringResource(R.string.riwaya_on_hold_notice, if (isArabic()) it.shortAr else it.shortEn) }
     if (riwaya == null) {
-        MushafScreen(quran, store, onBack, onRecite, search, onPickRiwaya = { picking = true })
+        MushafScreen(quran, store, onBack, onRecite, search, onPickRiwaya = { picking = true }, notice = heldNote)
     } else {
         androidx.compose.runtime.key(riwaya.id) {
             RiwayaMushafScreen(quran, store, riwaya, onBack, onPickRiwaya = { picking = true }, onBayt = { n -> mutunBayt = n; mutun = true })
@@ -154,21 +163,21 @@ private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onMutun: () -> 
             LazyColumn(Modifier.heightIn(max = 480.dp)) {
                 item {
                     Text(stringResource(R.string.riwaya_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(bottom = 6.dp))
-                    PickerRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), current == RiwayatData.HAFS) { onPick(RiwayatData.HAFS) }
+                    PickerRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), RiwayatData.of(current) == null) { onPick(RiwayatData.HAFS) }
                 }
                 items(RiwayatData.RIWAYAT) { r ->
                     val state by r.pack.state.collectAsStateWithLifecycle()
-                    val note = when (val s = state) {
+                    val note = if (r.onHold) stringResource(R.string.riwaya_under_review) else when (val s = state) {
                         SinglePack.State.Ready -> stringResource(R.string.riwaya_ready)
                         is SinglePack.State.Downloading -> stringResource(R.string.dl_state_running, num((s.fraction * 100).toInt().coerceIn(0, 100)))
                         else -> stringResource(R.string.riwaya_download_size, num(r.pack.downloadMb))
                     }
-                    PickerRow(if (isArabic()) r.nameAr else r.nameEn, note, current == r.id) {
+                    PickerRow(if (isArabic()) r.nameAr else r.nameEn, note, current == r.id && !r.onHold, enabled = !r.onHold) {
                         r.pack.ensure(context)
                         onPick(r.id)
                     }
                 }
-                item { PickerRow(stringResource(R.string.mutun_row), stringResource(R.string.mutun_row_note), false, onMutun) }
+                item { PickerRow(stringResource(R.string.mutun_row), stringResource(R.string.mutun_row_note), false, onClick = onMutun) }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Palette.Muted) } },
@@ -176,12 +185,12 @@ private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onMutun: () -> 
 }
 
 @Composable
-private fun PickerRow(title: String, note: String, on: Boolean, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+private fun PickerRow(title: String, note: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick)) {
         Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, color = if (on) Palette.GreenText else Palette.Ink)
-                Text(note, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = if (on) Palette.GreenText else if (enabled) Palette.Ink else Palette.Muted)
+                Text(note, style = MaterialTheme.typography.bodySmall, color = if (enabled) Palette.Muted else Palette.GoldText)
             }
             if (on) Icon(ItqanIcons.Check, contentDescription = null, tint = Palette.GreenText)
         }
@@ -243,10 +252,15 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
     ReadingTimer(quran, store, inView, active = loaded != null && !searching && shown == null && !goTo)
     val name = if (isArabic()) riwaya.nameAr else riwaya.nameEn
     val surah = loaded?.surahOn(page)
+    var listenSettings by remember { mutableStateOf(false) }
     fun listen() {
         val r = audio
         if (r == null) noAudio = true
-        else AyahPlayer.playSurahs(context, r.id, listOf(surah ?: 1), 1)
+        else {
+            val s = store.current.settings
+            AyahPlayer.setSpeed(s.listenSpeed)
+            AyahPlayer.playSurahs(context, r.id, listOf(surah ?: 1), s.rangeRepeat)
+        }
     }
 
     if (!searching) CompositionLocalProvider(LocalNightPage provides night) {
@@ -264,6 +278,7 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                 if (loaded != null) {
                     IconButton(onClick = { searching = true }, modifier = BarIcon) { Icon(ItqanIcons.Search, contentDescription = stringResource(R.string.riwaya_search_hint), tint = Palette.GreenText) }
                     if (wide) IconButton(onClick = ::listen) { Icon(ItqanIcons.Headphones, contentDescription = stringResource(R.string.riwaya_listen_surah), tint = Palette.GreenText) }
+                    if (wide) IconButton(onClick = { listenSettings = true }) { Icon(ItqanIcons.Tune, contentDescription = stringResource(R.string.listen_settings), tint = Palette.GreenText) }
                     DiffToggle(diffsOn, BarIcon) { on -> store.updateSettings { it.copy(riwayaDiffs = on) } }
                 }
                 if (wide) FitToggle(fit) { on -> store.updateSettings { it.copy(mushafFitWidth = on) } }
@@ -274,7 +289,7 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
             if (l == null) {
                 RiwayaDownload(riwaya, packState, Modifier.weight(1f).fillMaxWidth())
             } else {
-                if (diffsOn) DiffLegend()
+                if (diffsOn) DiffLegend(l.kinds)
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     HorizontalPager(pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -302,14 +317,18 @@ private fun RiwayaMushafScreen(quran: Quran, store: Store, riwaya: Riwaya, onBac
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ListenBar(quran, store, showSurah = true)
+                    ListenBar(quran, store, showSurah = true, onSettings = { listenSettings = true })
                     if (config.screenHeightDp >= 500) WirdStrip(store, inView)
-                    if (!wide) ActionChip(ItqanIcons.Headphones, stringResource(R.string.riwaya_listen_surah), Modifier.fillMaxWidth(), ::listen)
+                    if (!wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ActionChip(ItqanIcons.Headphones, stringResource(R.string.riwaya_listen_surah), Modifier.weight(1f), ::listen)
+                        ListenSettingsButton { listenSettings = true }
+                    }
                 }
             }
         }
     }
 
+    if (listenSettings) ListenPanel(quran, store, reciters = listOfNotNull(audio?.id), range = null, riwayaName = name) { listenSettings = false }
     val l = loaded
     if (searching && l != null) {
         val family = remember(l) { FontFamily(androidx.compose.ui.text.font.Typeface(l.face)) }
@@ -462,11 +481,15 @@ private fun RiwayaPage(
                                     ink.textSize = geo.textSize
                                     for (p in row.words) {
                                         val d = if (diffs) loaded.diffOf(p.word) else null
+                                        val spans = d?.spansFor(p.word.glyph)
+                                        if (spans != null) {
+                                            drawColouredWord(canvas, p.word.glyph, p.left, row.baseline, ink, spans, Palette.Ink.toArgb())
+                                            continue
+                                        }
                                         ink.color = when {
                                             p.word.marker -> Palette.Marker
                                             d == null -> Palette.Ink
-                                            d.kind == 'L' -> Palette.DiffLetters
-                                            else -> Palette.DiffMarks
+                                            else -> Palette.riwayaKind(RiwayaKind.USUL.ordinal)
                                         }.toArgb()
                                         canvas.drawText(p.word.glyph, p.left, row.baseline, ink)
                                     }
@@ -574,6 +597,70 @@ private fun PageGeometry.wordAt(x: Float, y: Float): MushafLayout.Word? {
     return row.words.firstOrNull { x >= it.left - slack && x <= it.left + it.width + slack && !it.word.marker }?.word
 }
 
+/**
+ * Draws [text] (a right-to-left word) with its left edge at [left]: each run of letters in the colour of its kind by
+ * [spans] (triples of kind, start and end), the rest in [ink]. Each run is drawn with the whole word as its context, so
+ * the letters join and the marks sit as in the plain word.
+ */
+internal fun drawColouredWord(canvas: android.graphics.Canvas, text: String, left: Float, y: Float, paint: Paint, spans: IntArray, ink: Int) {
+    val n = text.length
+    val total = paint.getRunAdvance(text, 0, n, 0, n, true, n)
+    val runs = com.hazem.itqan.mushaf.colourRuns(n, spans)
+    var i = 0
+    while (i < runs.size) {
+        val s = runs[i]; val e = runs[i + 1]; val kind = runs[i + 2]
+        val end = paint.getRunAdvance(text, 0, n, 0, n, true, e)
+        paint.color = if (kind < 0) ink else Palette.riwayaKind(kind).toArgb()
+        canvas.drawTextRun(text, s, e, 0, n, left + total - end, y, true, paint)
+        i += 3
+    }
+}
+
+
+/** The word [glyph] with its parts in the colours of their kinds, for showing it in Compose text. */
+internal fun colouredWord(glyph: String, spans: IntArray?): AnnotatedString = buildAnnotatedString {
+    append(glyph)
+    if (spans == null) {
+        addStyle(SpanStyle(color = Palette.riwayaKind(RiwayaKind.USUL.ordinal)), 0, glyph.length)
+        return@buildAnnotatedString
+    }
+    var i = 0
+    while (i + 2 < spans.size) {
+        val st = spans[i + 1].coerceIn(0, glyph.length)
+        val en = spans[i + 2].coerceIn(st, glyph.length)
+        addStyle(SpanStyle(color = Palette.riwayaKind(spans[i])), st, en)
+        i += 3
+    }
+}
+
+/**
+ * The book's words for each kind of its key (and our own for the grey), as the key and the word's card show them;
+ * [short] gives the short names of the legend above the page.
+ */
+@Composable
+internal fun kindLabel(k: RiwayaKind, short: Boolean = false): String = stringResource(
+    if (short) when (k) {
+        RiwayaKind.USUL -> R.string.riwaya_kind_usul_short
+        RiwayaKind.NAQL -> R.string.riwaya_kind_naql_short
+        RiwayaKind.IMALA -> R.string.riwaya_kind_imala_short
+        RiwayaKind.IBDAL -> R.string.riwaya_kind_ibdal_short
+        RiwayaKind.IDGHAM -> R.string.riwaya_kind_idgham_short
+        RiwayaKind.GREY -> R.string.riwaya_kind_grey_short
+    } else when (k) {
+        RiwayaKind.USUL -> R.string.riwaya_kind_usul
+        RiwayaKind.NAQL -> R.string.riwaya_kind_naql
+        RiwayaKind.IMALA -> R.string.riwaya_kind_imala
+        RiwayaKind.IBDAL -> R.string.riwaya_kind_ibdal
+        RiwayaKind.IDGHAM -> R.string.riwaya_kind_idgham
+        RiwayaKind.GREY -> R.string.riwaya_kind_grey
+    },
+)
+
+@Composable
+private fun KindSwatch(k: RiwayaKind) {
+    Box(Modifier.size(10.dp).background(Palette.riwayaKind(k.ordinal), RoundedCornerShape(3.dp)))
+}
+
 /** Turns the colouring of the words read differently from Hafs on and off. */
 @Composable
 private fun DiffToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
@@ -586,20 +673,57 @@ private fun DiffToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Bo
     }
 }
 
-/** What the two colours mean, above the page while the colouring is on. */
+/**
+ * What the colours mean, above the page while the colouring is on: the kinds of al-Ma'sarawi's key that this riwaya
+ * has, in the book's words, and a button that opens the whole key with its source.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DiffLegend() {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).background(Palette.DiffLetters, RoundedCornerShape(3.dp)))
-        Spacer(Modifier.width(4.dp))
-        Text(stringResource(R.string.riwaya_diff_letters), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
-        Spacer(Modifier.width(12.dp))
-        Box(Modifier.size(10.dp).background(Palette.DiffMarks, RoundedCornerShape(3.dp)))
-        Spacer(Modifier.width(4.dp))
-        Text(stringResource(R.string.riwaya_diff_marks), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
-        Spacer(Modifier.width(12.dp))
-        Text(stringResource(R.string.riwaya_diff_tap), style = MaterialTheme.typography.labelSmall, color = Palette.Muted, maxLines = 2, modifier = Modifier.weight(1f))
+private fun DiffLegend(kinds: List<RiwayaKind>) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (k in kinds) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 1.dp)) {
+                    KindSwatch(k)
+                    Spacer(Modifier.width(4.dp))
+                    Text(kindLabel(k, short = true), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
+                }
+            }
+        }
+        TextButton(onClick = { open = true }) { Text(stringResource(R.string.riwaya_key_open), style = MaterialTheme.typography.labelMedium, color = Palette.GreenText) }
     }
+    if (open) DiffKeyDialog(kinds) { open = false }
+}
+
+/** The whole colour key: each kind in the book's words, what is coloured, the grey's own line and the book it follows. */
+@Composable
+private fun DiffKeyDialog(kinds: List<RiwayaKind>, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.riwaya_key_title)) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                for (k in kinds) {
+                    Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 4.dp)) {
+                        Box(Modifier.padding(top = 5.dp)) { KindSwatch(k) }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (k == RiwayaKind.GREY) stringResource(R.string.riwaya_key_grey) else kindLabel(k),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.riwaya_key_how), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.riwaya_key_source), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.riwaya_diff_tap), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Palette.GreenText) } },
+    )
 }
 
 /**
@@ -623,7 +747,7 @@ private fun RiwayaDiffDialog(
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.riwaya_diff_in, name), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                Text(word.glyph, style = big.copy(fontFamily = family), color = if (diff.kind == 'L') Palette.DiffLetters else Palette.DiffMarks, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(colouredWord(word.glyph, diff.spansFor(word.glyph)), style = big.copy(fontFamily = family, color = Palette.Ink), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Text(
                     stringResource(R.string.riwaya_diff_place, surahLabel(quran.surah(word.surah)), num(word.ayah)),
                     style = MaterialTheme.typography.bodySmall, color = Palette.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
@@ -642,11 +766,18 @@ private fun RiwayaDiffDialog(
                     )
                 }
                 Spacer(Modifier.height(10.dp))
+                for (k in diff.kinds) {
+                    Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 2.dp)) {
+                        Box(Modifier.padding(top = 5.dp)) { KindSwatch(k) }
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (k == RiwayaKind.GREY) stringResource(R.string.riwaya_key_grey) else kindLabel(k), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
                 val note = if (isArabic()) diff.noteAr else diff.noteEn
-                Text(
-                    note ?: stringResource(if (diff.kind == 'L') R.string.riwaya_diff_kind_letters else R.string.riwaya_diff_kind_marks),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (note != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(note, style = MaterialTheme.typography.bodyMedium)
+                }
                 if (note != null) Text(stringResource(R.string.riwaya_diff_unwritten), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 if (bayts != null && bayts.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))

@@ -141,6 +141,9 @@ dependencies {
     // Prayer times (MIT, Batoul Apps): worked out on the phone, offline.
     implementation("com.batoulapps.adhan:adhan:1.2.1")
 
+    // The permission for the reader's own Itqan folder in Google Drive (Google's Identity services); the calls to Drive are ours.
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
+
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 

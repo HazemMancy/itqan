@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backups: the reader's own Google Drive, and the backup file. -->
+<resources>
+    <string name="backup_page">Backup</string>
+    <string name="backup_page_sub">Keep your progress in Google Drive or in a file</string>
+    <string name="drive_sub">A backup in your account every day, by itself</string>
+    <string name="drive_connect">Connect your account</string>
+    <string name="drive_reconnect">Connect again</string>
+    <string name="drive_connected">Connected</string>
+    <string name="drive_last">Last backup</string>
+    <string name="drive_none_yet">None yet</string>
+    <string name="drive_daily">Saved every day by itself when something changed</string>
+    <string name="drive_now">Back up now</string>
+    <string name="drive_busy">One moment…</string>
+    <string name="drive_private">Itqan sees only its own folder in your account, none of your other files.</string>
+    <string name="drive_kept">Kept backups</string>
+    <string name="drive_disconnect">Disconnect</string>
+    <string name="drive_delete">Delete from Drive</string>
+    <string name="drive_delete_ask">All of Itqan\'s backups leave your account for good, and the daily ones stop. What is on this phone stays as it is.</string>
+    <string name="drive_delete_yes">Delete for good</string>
+    <string name="drive_failed">Could not reach Drive. Check the connection and try again.</string>
+    <string name="drive_refused">Google did not accept the connection for now. Save a backup in a file meanwhile; none of your data has changed. (Google code: %1$s)</string>
+    <string name="drive_not_allowed">Not connected. To keep backups, allow Itqan\'s own folder on Google\'s screen.</string>
+    <string name="drive_stopped">Backups to Drive have stopped</string>
+    <string name="drive_stopped_sub">Google asks for your permission again. Tap to connect</string>
+    <string name="choose_found">A backup is in your account</string>
+    <string name="choose_title">Which one to go on with?</string>
+    <string name="choose_drive">The Drive backup</string>
+    <string name="choose_kept">What is on the phone is kept before restoring, and you can go back to it.</string>
+    <string name="choose_use_drive">Use the Drive one</string>
+    <string name="choose_keep_phone">Keep the phone\'s</string>
+    <string name="this_phone">This phone</string>
+    <string name="other_phone">Another phone</string>
+    <string name="undo_restore">Go back to before the restore</string>
+    <string name="undo_restore_sub">What was on the phone %1$s</string>
+    <string name="undo_restore_ask">What was on the phone before the last restore comes back, in place of what is on it now.</string>
+    <string name="undo_restore_yes">Go back</string>
+    <string name="sum_empty">No progress in it</string>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+    <plurals name="sum_memorized">
+        <item quantity="one">%1$s portion memorized</item>
+        <item quantity="other">%1$s portions memorized</item>
+    </plurals>
+    <plurals name="sum_khatma">
+        <item quantity="one">%1$s page of the khatma</item>
+        <item quantity="other">%1$s pages of the khatma</item>
+    </plurals>
+    <plurals name="sum_tasks">
+        <item quantity="one">%1$s task</item>
+        <item quantity="other">%1$s tasks</item>
+    </plurals>
+</resources>

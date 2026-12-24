@@ -28,7 +28,60 @@ class RiwayaDiff(
     val noteAr: String? = null,
     val noteEn: String? = null,
     val bayts: IntArray? = null,
-)
+    /**
+     * The colour of each part of the word by al-Ma'sarawi's key (assets mushaf/riwayat_colours.tsv): triples of kind
+     * ([RiwayaKind] ordinal), start and end (end excluded) in the word as the pack writes it, whose length is [length].
+     * Null when the file has no row for the word; then the whole word takes the colour of usul and farsh.
+     */
+    val spans: IntArray? = null,
+    val length: Int = -1,
+) {
+    fun withSpans(length: Int, spans: IntArray) = RiwayaDiff(kind, hafs, hafsSurah, hafsAyah, noteAr, noteEn, bayts, spans, length)
+
+    /** The spans that fit [glyph], the word as drawn; null when they were made for another writing of it. */
+    fun spansFor(glyph: String): IntArray? = spans?.takeIf { length == glyph.length }
+
+    /** The kinds this word is coloured with, strongest first. */
+    val kinds: List<RiwayaKind>
+        get() = spans?.let { s -> (s.indices step 3).map { RiwayaKind.entries[s[it]] }.distinct().sortedBy { it.ordinal } }
+            ?: listOf(RiwayaKind.USUL)
+}
+
+/**
+ * The runs a word of [n] characters is drawn in: triples of start, end (excluded) and kind (-1 for the plain ink), one
+ * after another from 0 to [n], so every character of the word is drawn once and only the colour comes from [spans].
+ */
+fun colourRuns(n: Int, spans: IntArray): IntArray {
+    val col = IntArray(n) { -1 }
+    var i = 0
+    while (i + 2 < spans.size) {
+        for (k in spans[i + 1].coerceAtLeast(0) until spans[i + 2].coerceAtMost(n)) col[k] = spans[i]
+        i += 3
+    }
+    val out = ArrayList<Int>()
+    var s = 0
+    while (s < n) {
+        var e = s + 1
+        while (e < n && col[e] == col[s]) e++
+        out += s; out += e; out += col[s]
+        s = e
+    }
+    return out.toIntArray()
+}
+
+/**
+ * The kinds of al-Ma'sarawi's colour key (al-Kamil al-Mufassal fi al-Qira'at al-Arba'at 'Ashar, p. 4), in the order of
+ * the codes in assets mushaf/riwayat_colours.tsv, and [GREY] for words that differ only in silat al-mim or madd, which
+ * the book leaves uncoloured. The two kinds of idgham at the waw and ya and in the lam and ra (gold and pistachio in the
+ * book) never come up in these seven riwayat.
+ */
+enum class RiwayaKind(val code: Char) {
+    USUL('R'), NAQL('B'), IMALA('G'), IBDAL('P'), IDGHAM('V'), GREY('N');
+
+    companion object {
+        fun of(code: Char) = entries.firstOrNull { it.code == code }
+    }
+}
 
 /**
  * A riwaya Mushaf of the King Fahd Glorious Quran Printing Complex: its 604 pages of 15 lines as printed, in the
@@ -42,7 +95,10 @@ class Riwaya(
     val nameAr: String,
     val nameEn: String,
     val pack: SinglePack,
-)
+) {
+    /** Held back from readers for now ([RiwayatData.ON_HOLD]): listed as under review, never opened or downloaded. */
+    val onHold: Boolean get() = id in RiwayatData.ON_HOLD
+}
 
 /**
  * The seven riwayat Mushafs of the King Fahd Complex beside the default Hafs Mushaf: Shu'ba from 'Asim, Warsh and
@@ -59,9 +115,11 @@ object RiwayatData {
     private const val BASE = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/riwayat/"
 
     /**
-     * Shu'ba, Warsh, Qalun, al-Duri and al-Susi read pack version 4: the Complex's files with the 77 words where its
-     * printed Mushaf of the riwaya writes the developer data's form instead of the Word file's, written as printed, on
-     * the reader's decision of 23 Dec 2026 (riwayat/v4/RIWAYAT-PRINT.md). Al-Bazzi and Qunbul read version 2, exactly as
+     * Shu'ba, Warsh and Qalun read pack version 4: the Complex's files with the 77 words where its printed Mushaf of
+     * the riwaya writes the developer data's form instead of the Word file's, written as printed, on the reader's
+     * decision of 23 Dec 2026 (riwayat/v4/RIWAYAT-PRINT.md). Al-Susi and al-Duri read version 5 (1.14.0): version 4 and
+     * one more word each as its print has it, where both Complex files differ from it: al-Susi 32:27 «اَ۬لۡأَرۡضِ» (the
+     * wasl alif's sign) and al-Duri 43:78 «لَقَد» (no sukun on the dal); riwayat/v5. Al-Bazzi and Qunbul read version 2, exactly as
      * the Complex's files have them (no printed Mushaf of theirs could be compared). Version 3 of Warsh and Qunbul
      * (1.9.3 to 1.10.x) is no longer used.
      */
@@ -83,12 +141,23 @@ object RiwayatData {
         Riwaya("qalun", "قالون", "Qalun", "قالون عن نافع", "Qalun from Nafi'", pack("qalun", 875933L, "11e4bef868d799905eb2a14408b673db8ba3ab0193866ad8a901c9f52dc1a5da", 3325952L, "0c841068d7855db94228dd10c4e1d8e7c1fc0be2b2a5e81f2cf7d7667f0673db", version = 4)),
         Riwaya("bazzi", "البزي", "al-Bazzi", "البزي عن ابن كثير", "al-Bazzi from Ibn Kathir", pack("bazzi", 1_026_858L, "b1b32f7f91b31098cd0b2d88d68874a310b38e1a31bd2f19764058cb4ac460bf", 3_710_976L, "9bfca16951cd3bd85ead545329ff0540e51efedde4d9c88f4f24b43d121397a2")),
         Riwaya("qunbul", "قنبل", "Qunbul", "قنبل عن ابن كثير", "Qunbul from Ibn Kathir", pack("qunbul", 1_026_235L, "328ee2d68364fe1dc469b39f6e91fce67c55b99da5f9c2796ed7e3c88e2703fb", 3_710_976L, "a5a0a2ec53f4efe340c1da4638babbc01c21d373ec2849e349e327875d4eff8d")),
-        Riwaya("duri", "الدوري", "al-Duri", "الدوري عن أبي عمرو", "al-Duri from Abu 'Amr", pack("duri", 855829L, "f19c7f04e65b148ce64a3485ba7d9f6eb95e977672e53cf77ceed3243f1f8f22", 3239936L, "8efdb579fcb2a79fa013d267a80e754635611a9ed4ccaa07555da1cbf59cc06c", version = 4)),
-        Riwaya("susi", "السوسي", "al-Susi", "السوسي عن أبي عمرو", "al-Susi from Abu 'Amr", pack("susi", 978744L, "9b933ca6645ffb9e895af996e656c13220a658e0a8e2741d70ba589ffd6b2155", 3547136L, "384033d0c1116c6188ef840e0a1d6315918460f9ce9c02cbdb375ed746a30c2d", version = 4)),
+        Riwaya("duri", "الدوري", "al-Duri", "الدوري عن أبي عمرو", "al-Duri from Abu 'Amr", pack("duri", 855837L, "165a893cba3b4d61a73de733f6e4a393fc7a2fd185483ebc7906e745300048e2", 3239936L, "5f6f5261cf507139d2b00f76c27b25d0ecbbb40a01208ec65d47c0b7cf993861", version = 5)),
+        Riwaya("susi", "السوسي", "al-Susi", "السوسي عن أبي عمرو", "al-Susi from Abu 'Amr", pack("susi", 978760L, "8c081d984ac20172ee5fcf6c991ad16358cb2cc3b2fe40599319fd1aae4b3960", 3547136L, "50d35744b0accd9f1cc4ffcb3dd9422479048455e753c7c74bb268f9e63cf9c2", version = 5)),
     )
 
-    /** The riwaya of [id], or null for Hafs (or an id this version doesn't know). */
-    fun of(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id }
+    /**
+     * Mushafs held back from readers while a correction waits for the reader's decision. Qunbul (Hazem, 23 Dec 2026):
+     * the Complex's own Qunbul files have two wrong words (4:135 and 10:16), so 1.14.0 holds it back. A held Mushaf stays
+     * in the list as under review and can't be opened or downloaded; a reader who had it chosen sees the Hafs Mushaf with
+     * one line saying why, and their download, choice and progress are kept. Take the id out of this set to bring it back.
+     */
+    val ON_HOLD: Set<String> = setOf("qunbul")
+
+    /** The riwaya Mushaf to show for [id]; null for Hafs, an unknown id or a Mushaf on hold. */
+    fun of(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id && !it.onHold }
+
+    /** The held Mushaf [id] names, if it names one. */
+    fun held(id: String): Riwaya? = RIWAYAT.firstOrNull { it.id == id && it.onHold }
 
     /** A riwaya's pages and font, read from its pack. */
     class Loaded(
@@ -101,6 +170,9 @@ object RiwayatData {
         /** The Complex's Hafs font, for showing a Hafs word. */
         val hafsFace: Typeface?,
     ) {
+        /** The kinds of the colour key that this Mushaf's words are coloured with, in the key's order. */
+        val kinds: List<RiwayaKind> by lazy { diffs.values.flatMap { it.kinds }.distinct().sortedBy { it.ordinal } }
+
         /** The difference from Hafs of [word] of this Mushaf's pages, if any. */
         fun diffOf(word: MushafLayout.Word): RiwayaDiff? = if (word.marker) null else diffs[diffKey(word)]
 
@@ -237,6 +309,7 @@ object RiwayatData {
             }
         }
         for ((k, d) in unwritten(context, riwaya.id)) diffs[k] = d
+        colours(context, riwaya.id, diffs)
         val text = StringBuilder(1 shl 20)
         db.rawQuery("SELECT layout FROM page ORDER BY n", null).use { c ->
             while (c.moveToNext()) text.append(c.getString(0)).append('\n')
@@ -265,6 +338,40 @@ object RiwayatData {
             }
         }
         return out
+    }
+
+    /**
+     * Gives each difference its colours from assets mushaf/riwayat_colours.tsv, and takes out the words that differ from
+     * Hafs only in how they are written (the same reading), which the file marks with "-".
+     */
+    private fun colours(context: Context, riwaya: String, diffs: HashMap<Long, RiwayaDiff>) {
+        context.assets.open("mushaf/riwayat_colours.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            for (line in lines) {
+                if (line.startsWith("#") || !line.startsWith(riwaya) || line.getOrNull(riwaya.length) != '\t') continue
+                val f = line.split('\t')
+                if (f.size < 4) continue
+                val k = f[1].split(':').map { it.toInt() }
+                val key = diffKey(k[0], k[1], k[2])
+                if (f[3] == "-") {
+                    diffs.remove(key)
+                    continue
+                }
+                val d = diffs[key] ?: continue
+                val parts = f[3].split(' ')
+                val spans = IntArray(parts.size * 3)
+                var ok = true
+                parts.forEachIndexed { i, p ->
+                    val kind = RiwayaKind.of(p[0])
+                    val se = p.substring(1).split('-')
+                    if (kind == null || se.size != 2) ok = false else {
+                        spans[3 * i] = kind.ordinal
+                        spans[3 * i + 1] = se[0].toInt()
+                        spans[3 * i + 2] = se[1].toInt()
+                    }
+                }
+                if (ok) diffs[key] = d.withSpans(f[2].toInt(), spans)
+            }
+        }
     }
 
     /** Deletes the riwaya's pack and its font from the phone. */

@@ -1,0 +1,14 @@
+# name|hadith id|words that must be on the page|a second commentary to open
+bukhari|3109|إرشاد الساري|فتح الباري
+bukhari-2|5062|إرشاد الساري|فتح الباري
+muslim|10744|شرح الباب|المنهاج شرح صحيح مسلم: باب آخر
+nasai|25956|فتح الباري|
+nasai-fixed|25403|عون المعبود|
+other-companion|122723|المنهاج|
+ahmad-own|117916|الفتح الرباني|
+ahmad|108786|المنهاج|
+ahmad-ref|102784|تحيل|
+darimi|128280|حاشية السندي|
+qudsi|36040|جامع العلوم|
+malik|35173|الزرقاني|
+none|112236|لم أجد لهذا الحديث|

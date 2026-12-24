@@ -92,7 +92,7 @@ private const val FACEBOOK = "https://www.facebook.com/share/1d8VQej3cJ/"
 private const val REPO_URL = "https://github.com/HazemMancy/itqan"
 
 @Composable
-fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit, onLatency: () -> Unit = {}, onDownloads: () -> Unit = {}, onReminders: () -> Unit = {}) {
+fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit, onAbout: () -> Unit, onLatency: () -> Unit = {}, onDownloads: () -> Unit = {}, onReminders: () -> Unit = {}, onBackup: () -> Unit = {}) {
     val context = LocalContext.current
     val s = data.settings
     val arabic = isArabic()
@@ -378,7 +378,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
             }
 
             // Backup
-            BackupCard(store)
+            LinkCard(ItqanIcons.Cloud, stringResource(R.string.backup_page), stringResource(R.string.backup_page_sub), onClick = onBackup)
 
             // Developer
             ItqanCard(padding = 16.dp) {
@@ -516,6 +516,10 @@ Al-Mizzi's Tahdhib al-Kamal fi Asma' al-Rijal (ed. Bashar 'Awwad Ma'ruf) is from
 
 Sharh, Tahdhib al-Tahdhib and al-Kashif
 The commentaries Fath al-Bari (Ibn Hajar, on al-Bukhari), al-Minhaj (al-Nawawi, on Muslim), 'Awn al-Ma'bud (al-'Azimabadi, on Abu Dawud), Tuhfat al-Ahwadhi (al-Mubarakfuri, on al-Tirmidhi), al-Sindi's notes on al-Nasa'i and on Ibn Majah, and al-Muntaqa (al-Baji, on the Muwatta), with Ibn Hajar's Tahdhib al-Tahdhib and al-Dhahabi's al-Kashif, are from the OpenITI corpus (github.com/OpenITI), licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Itqan changed the format only, by .github/scripts/sharh.py and rijal_more.py in the source code: page marks removed, the text cut at each hadith or narrator and and kept only where its link is confirmed: the edition's own number and the wording agree (al-Baji: the hadith quoted word for word), or a narrator's name, order and book symbols agree with the Taqrib; the wording is not changed. The packs are shared under the same licence, and copies are kept in this app's own GitHub repository. The takhrij tab lists texts with the same wording, split by the companion where al-Mizzi's book settles who he is; it is not a scholar's takhrij.
+
+More commentaries
+For the hadiths these leave out: al-Qastallani's Irshad al-Sari, al-Nawawi's al-Minhaj by whole chapters, Ibn Raslan's Sharh Sunan Abi Dawud, al-Saharanpuri's Badhl al-Majhud, al-Mubarakfuri's Tuhfat al-Ahwadhi, al-Zurqani on the Muwatta, al-Suyuti on al-Nasa'i, al-Sindi on Ibn Majah, 'Ali al-Qari's Mirqat al-Mafatih, al-Munawi's Fayd al-Qadir and al-Shawkani's Nayl al-Awtar, from the OpenITI corpus (github.com/OpenITI), licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Changes made by Itqan, by .github/scripts/sharh6.py in the source code: each text cut into the parts that explain a hadith; page marks, the hadith book printed beside the commentary, footnote marks and the publisher's cross-references removed. The commentators' words are not changed. The packs are shared under the same licence, and copies of them and of their sources are kept in this app's own GitHub repository.
+Al-Fath al-Rabbani with Bulugh al-Amani, Ahmad ibn 'Abd al-Rahman al-Banna al-Sa'ati's (d. 1958) commentary on Musnad Ahmad, is in the public domain in Egypt; the text is a typed copy on the Internet Archive (archive.org, item 2222Htm), not compared with the print. Itqan put each footnote under its hadith, with the words its number stands at in «», and left out what others wrote after his death and the notes where the typed copy has gaps.
 
 Tafsir and i'rab
 Al-Tafsir al-Muyassar, al-Mukhtasar fi Tafsir al-Quran, al-Sa'di, Ibn Kathir, al-Baghawi, al-Tabari and the i'rab of the Quran are from the database of the Tafsir Center for Quranic Studies (https://tafsir.net), dataset tafsircenter/tafsir-mcp-data, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Itqan changed the format only: each book is one file, the HTML is turned into plain text and the editors' footnotes are kept apart, by .github/scripts/tafsir.py in the source code; copies are kept in this app's own GitHub repository.
@@ -840,12 +844,10 @@ private fun AccurateRow(on: Boolean, agreed: Boolean, onAgree: () -> Unit, onCha
 
 /** Saves the progress to a file the reader picks, and brings it back from one (for a new phone or a reinstall). */
 @Composable
-private fun BackupCard(store: Store) {
+internal fun BackupCard(store: Store) {
     val context = LocalContext.current
     var note by remember { mutableStateOf<Int?>(null) }
-    var pending by remember { mutableStateOf<com.hazem.itqan.data.AppData?>(null) }
-    var pendingHadith by remember { mutableStateOf<org.json.JSONObject?>(null) }
-    var pendingDhikr by remember { mutableStateOf<com.hazem.itqan.adhkar.DhikrStats.Snapshot?>(null) }
+    var pending by remember { mutableStateOf<String?>(null) }
     // The note under the buttons can sit below the screen's edge after the file picker closes, so it is also shown
     // as a short toast.
     LaunchedEffect(note) { note?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() } }
@@ -853,8 +855,7 @@ private fun BackupCard(store: Store) {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val dhikr = com.hazem.itqan.adhkar.DhikrStats.toJson(com.hazem.itqan.adhkar.DhikrLog.snapshot(context))
-            val text = Store.backup(store.current, com.hazem.itqan.BuildConfig.VERSION_NAME, com.hazem.itqan.hadith.HadithPrefs.export(context), dhikr)
+            val text = com.hazem.itqan.drive.Backups.text(context)
             note = withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
@@ -872,11 +873,7 @@ private fun BackupCard(store: Store) {
             }
         }.getOrNull()
         val d = text?.let { Store.restore(it, store.current) }
-        if (d == null) note = R.string.backup_not_valid else {
-            pending = d
-            pendingHadith = text?.let { Store.hadithPart(it) }
-            pendingDhikr = text?.let { com.hazem.itqan.adhkar.DhikrStats.fromJson(Store.dhikrPart(it)) }
-        }
+        if (d == null) note = R.string.backup_not_valid else pending = text
     }
     ItqanCard(padding = 16.dp) {
         Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleSmall)
@@ -893,7 +890,7 @@ private fun BackupCard(store: Store) {
         }
         note?.let { InlineNote(stringResource(it)) }
     }
-    pending?.let { d ->
+    pending?.let { text ->
         AlertDialog(
             onDismissRequest = { pending = null },
             containerColor = Palette.Card,
@@ -901,17 +898,9 @@ private fun BackupCard(store: Store) {
             text = { Text(stringResource(R.string.backup_confirm)) },
             confirmButton = {
                 TextButton(onClick = {
-                    store.replaceAll(d)
-                    // The reminders follow the settings and goals just brought back.
-                    changeAwrad(context, store) { it }
-                    com.hazem.itqan.hadith.HadithPrefs.import(context, pendingHadith)
-                    // A file from before 1.9.8 has no dhikr part: the counts on this phone then stay as they are.
-                    val dhikr = pendingDhikr
                     pending = null
-                    pendingDhikr = null
                     scope.launch {
-                        note = if (dhikr == null || runCatching { com.hazem.itqan.adhkar.DhikrLog.replaceAll(context, dhikr) }.isSuccess) R.string.backup_restored
-                        else R.string.backup_dhikr_failed
+                        note = runCatching { com.hazem.itqan.drive.Backups.restore(context, text) }.fold({ if (it) R.string.backup_restored else R.string.backup_not_valid }, { R.string.backup_dhikr_failed })
                     }
                 }) { Text(stringResource(R.string.backup_replace), color = Palette.GreenText) }
             },

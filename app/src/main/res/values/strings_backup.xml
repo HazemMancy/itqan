@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backups: the reader's own Google Drive, and the backup file. -->
+<resources>
+    <string name="backup_page">النسخ الاحتياطي</string>
+    <string name="backup_page_sub">احفظ تقدّمك في Google Drive أو في ملف</string>
+    <string name="drive_sub">نسخة تلقائية في حسابك كل يوم</string>
+    <string name="drive_connect">اربط حسابك</string>
+    <string name="drive_reconnect">أعد الربط</string>
+    <string name="drive_connected">متصل</string>
+    <string name="drive_last">آخر نسخة</string>
+    <string name="drive_none_yet">لا نسخة بعد</string>
+    <string name="drive_daily">تُحفظ نسخة كل يوم تلقائيًا إن تغيّر شيء</string>
+    <string name="drive_now">انسخ الآن</string>
+    <string name="drive_busy">لحظات…</string>
+    <string name="drive_private">لا يرى إتقان في حسابك إلا مجلده الخاص، ولا يرى بقية ملفاتك.</string>
+    <string name="drive_kept">النسخ المحفوظة</string>
+    <string name="drive_disconnect">فصل الحساب</string>
+    <string name="drive_delete">حذف النسخ من Drive</string>
+    <string name="drive_delete_ask">تُحذف كل نسخ إتقان من حسابك نهائيًا، وتتوقف النسخ اليومية. ما على هذا الهاتف يبقى كما هو.</string>
+    <string name="drive_delete_yes">احذفها نهائيًا</string>
+    <string name="drive_failed">تعذّر الوصول إلى Drive. تأكد من الاتصال وحاول مرة أخرى.</string>
+    <string name="drive_refused">لم تقبل Google الربط الآن. احفظ نسخة في ملف مؤقتًا، ولم يتغير شيء من بياناتك. (رمز Google: %1$s)</string>
+    <string name="drive_not_allowed">لم يكتمل الربط. لحفظ النسخ، وافق على إذن مجلد إتقان في شاشة Google.</string>
+    <string name="drive_stopped">توقفت النسخ إلى Drive</string>
+    <string name="drive_stopped_sub">يطلب Google موافقتك مرة أخرى. اضغط لإعادة الربط</string>
+    <string name="choose_found">وجدنا نسخة في حسابك</string>
+    <string name="choose_title">أيهما تُكمل به؟</string>
+    <string name="choose_drive">نسخة Drive</string>
+    <string name="choose_kept">نحفظ ما على الهاتف قبل الاسترجاع، ويمكنك الرجوع إليه.</string>
+    <string name="choose_use_drive">استرجع نسخة Drive</string>
+    <string name="choose_keep_phone">أبقِ ما على الهاتف</string>
+    <string name="this_phone">هذا الهاتف</string>
+    <string name="other_phone">هاتف آخر</string>
+    <string name="undo_restore">ارجع إلى ما قبل الاسترجاع</string>
+    <string name="undo_restore_sub">ما كان على الهاتف %1$s</string>
+    <string name="undo_restore_ask">يعود ما كان على الهاتف قبل آخر استرجاع، ويحلّ محلّ ما عليه الآن.</string>
+    <string name="undo_restore_yes">ارجع إليه</string>
+    <string name="sum_empty">لا تقدّم محفوظًا فيها</string>
+    <string name="day_today">اليوم</string>
+    <string name="day_yesterday">أمس</string>
+    <plurals name="sum_memorized">
+        <item quantity="zero">لا مقاطع محفوظة</item>
+        <item quantity="one">مقطع محفوظ</item>
+        <item quantity="two">مقطعان محفوظان</item>
+        <item quantity="few">%1$s مقاطع محفوظة</item>
+        <item quantity="many">%1$s مقطعًا محفوظًا</item>
+        <item quantity="other">%1$s مقطع محفوظ</item>
+    </plurals>
+    <plurals name="sum_khatma">
+        <item quantity="zero">لم تبدأ الختمة</item>
+        <item quantity="one">صفحة من الختمة</item>
+        <item quantity="two">صفحتان من الختمة</item>
+        <item quantity="few">%1$s صفحات من الختمة</item>
+        <item quantity="many">%1$s صفحة من الختمة</item>
+        <item quantity="other">%1$s صفحة من الختمة</item>
+    </plurals>
+    <plurals name="sum_tasks">
+        <item quantity="zero">لا مهام</item>
+        <item quantity="one">مهمة واحدة</item>
+        <item quantity="two">مهمتان</item>
+        <item quantity="few">%1$s مهام</item>
+        <item quantity="many">%1$s مهمة</item>
+        <item quantity="other">%1$s مهمة</item>
+    </plurals>
+</resources>

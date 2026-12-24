@@ -119,7 +119,8 @@ object Downloads {
 
     fun quran(context: Context, store: Store): List<DlEntry> {
     val app = context.applicationContext
-    return RiwayatData.RIWAYAT.map { r ->
+    // A Mushaf on hold isn't offered for download; a copy already on the phone stays there for when it comes back.
+    return RiwayatData.RIWAYAT.filter { !it.onHold }.map { r ->
         r.pack.entry("riwaya-${r.id}", onDelete = { c -> RiwayatData.delete(c, r) }) {
             stringResource(R.string.dl_riwaya, if (isArabic()) r.nameAr else r.nameEn)
         }
@@ -182,7 +183,7 @@ object Downloads {
             refresh = { HadithData.refresh(it) }, start = { HadithData.ensure(it) }, delete = { HadithData.delete(it) },
         ),
         HadithData.MORE.entry("hadith-more") { stringResource(R.string.hadith_more_title) },
-    ) + SharhData.BOOKS.map { b -> b.pack.entry("sharh-${b.nameEn}") { if (isArabic()) b.nameAr else b.nameEn } }
+    ) + SharhData.DOWNLOADS.map { b -> b.pack.entry("sharh-${b.nameEn}") { if (isArabic()) b.nameAr else b.nameEn } }
 
     fun narrators(): List<DlEntry> = listOf(
         RijalData.PACK.entry("rijal") { stringResource(R.string.rijal_title) },

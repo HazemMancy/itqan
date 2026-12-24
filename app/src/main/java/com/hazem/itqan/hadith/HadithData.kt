@@ -244,10 +244,13 @@ object HadithData {
     fun section(context: Context, book: Int, num: Int): HadithSection? = sections(context, book).firstOrNull { it.num == num }
 
     private const val COLUMNS = "id, book, section, num, arabic_num, text, grades"
+    private val BR = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
 
     private fun read(c: android.database.Cursor): Hadith = Hadith(
         id = c.getInt(0), book = c.getInt(1), section = c.getInt(2), num = c.getString(3), arabicNum = c.getString(4) ?: "",
-        text = c.getString(5),
+        // The Hadith API's forties (al-Nawawi's and the Qudsi) break a line with "<br>" before "رواه ..." (42 times in 31 hadiths, in
+        // the pack as the source gives it); shown and copied as the line break it stands for (1.12.2).
+        text = c.getString(5).replace(BR, "\n"),
         grades = c.getString(6)?.let { g ->
             runCatching { JSONArray(g).let { a -> List(a.length()) { a.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } } } }.getOrNull()
         } ?: emptyList(),

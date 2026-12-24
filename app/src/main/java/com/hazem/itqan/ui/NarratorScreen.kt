@@ -715,7 +715,7 @@ internal fun ExtraPacksCard() {
     PackSettingsRow(RijalData.PACK, stringResource(R.string.rijal_title))
     PackSettingsRow(RijalMore.PACK, stringResource(R.string.rijal_more_title))
     PackSettingsRow(IsnadData.PACK, stringResource(R.string.isnad_pack_title))
-    com.hazem.itqan.hadith.SharhData.BOOKS.forEach { b -> PackSettingsRow(b.pack, if (arabic) b.nameAr else b.nameEn) }
+    com.hazem.itqan.hadith.SharhData.DOWNLOADS.forEach { b -> PackSettingsRow(b.pack, if (arabic) b.nameAr else b.nameEn) }
 }
 
 @Composable
