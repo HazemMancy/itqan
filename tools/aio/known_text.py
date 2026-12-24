@@ -11,8 +11,10 @@ def text(path=os.path.join(ROOT,'app/src/main/assets/quran/quran-kfgqpc.txt')):
         p=l.rstrip('\n').split('|')
         if len(p)==3: Q[int(p[0]),int(p[1])]=''.join(OPEN.get(c,c) for c in p[2]).split(' ')
     return Q
-def slots(words):
-    """[(kind,{sym:prior},eps prior,word,expected)] kind v scored vowel, c consonant, x unscored."""
+SUKOON='ۡ'                                          # written only on a letter that is said clearly (the Complex's print)
+def slots(words,sukoon=False):
+    """[(kind,{sym:prior},eps prior,word,expected)] kind v scored vowel, c consonant, x unscored.
+    With [sukoon], a letter with a sukoon sign is scored too: s the letter, a a vowel added after it, h a meem or noon held."""
     S=[]
     for w,word in enumerate(words):
         i=0;L=len(word)
@@ -36,11 +38,15 @@ def slots(words):
                 else: S.append(("v",{x:.3 for x in(E.FATHA,E.DAMMA,E.KASRA)},.1,w,v))
                 if any(t in m for t in "ًࣰٌࣱٍࣲ"): S.append(("x",{"ن":.4},.4,w,None))
             else:
+                if sukoon and SUKOON in m and c not in "وي" and c in CONS:
+                    S.append(("s",{c:.9},.03,w,c));S.append(("a",{x:.03 for x in(E.FATHA,E.DAMMA,E.KASRA)},.91,w,None))
+                    if c in "من": S.append(("h",{c:.05},.95,w,None));S.append(("h",{c:.5},.5,w,None))
+                    continue
                 S.append(("x",{c:.6},.3,w,None))
                 if E.SHADDA in m: pass
     return S
-def score(lp,words,chars,T=1.0):
-    S=slots(words);P=np.exp(lp*T);P/=P.sum(1,keepdims=True);P=(1-SMOOTH)*P+SMOOTH/P.shape[1]
+def score(lp,words,chars,T=1.0,sukoon=False):
+    S=slots(words,sukoon);P=np.exp(lp*T);P/=P.sum(1,keepdims=True);P=(1-SMOOTH)*P+SMOOTH/P.shape[1]
     id={c:k for k,c in enumerate(chars) if c}
     ci=np.array([id[c] for c in CONS]);vi=[id[E.FATHA],id[E.DAMMA],id[E.KASRA]]
     fill=[0]+[k for k in range(1,len(chars)) if k not in set(ci) and k not in vi]
@@ -91,6 +97,9 @@ def score(lp,words,chars,T=1.0):
             no=max(0,1-post[s].sum());q=post[s,:3].copy()
             if k=="w": no=-no-1e-9     # a stop here is allowed (marked by the minus): no vowel is no mistake
             out.append((w,E.VI[x],q,no))
+        elif k=="s":                                  # [said, another letter, a vowel added, held too long], left out
+            h=min(1.0,post[s+2:s+4,0].sum()) if s+2<n and S[s+2][0]=="h" else 0.0
+            out.append((w,-2,np.array([post[s,0],post[s,3],post[s+1,:3].sum(),h]),max(0,1-post[s].sum())))
         elif k=="c": out.append((w,-1,post[s,[0,3]],max(0,1-post[s].sum())))
 
     return out,np.log(c).sum()/nt
