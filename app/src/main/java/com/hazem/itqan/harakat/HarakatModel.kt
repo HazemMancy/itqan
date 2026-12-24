@@ -335,12 +335,12 @@ object HarakatModel {
      * Complex joins to the one before it is empty). Returns the words read with another haraka (for itqan-aio, also
      * those with a haraka or a letter not heard as written); empty when nothing clear was found or the model isn't ready.
      */
-    suspend fun check(context: Context, audio: FloatArray, words: List<String>, kfgqpc: List<String> = words): List<Harakat.Wrong> = withContext(worker) {
+    suspend fun check(context: Context, audio: FloatArray, words: List<String>, kfgqpc: List<String> = words, openWords: Int = 0): List<Harakat.Wrong> = withContext(worker) {
         if (!ready || !allowed(context)) return@withContext emptyList()
         val clip = audio.takeLast(MAX_SAMPLES)
         if (current == Choice.AIO) {
             val (full, live) = files(context).map { logp(load(it), clip) }
-            return@withContext AioJudge.verdict(full, live, kfgqpc).mapIndexedNotNull { w, (score, v) ->
+            return@withContext AioJudge.verdict(full, live, kfgqpc, openWords).mapIndexedNotNull { w, (score, v) ->
                 if (v == AioJudge.Verdict.WRONG) aioWrong(w, score) else null
             }
         }
@@ -385,12 +385,12 @@ object HarakatModel {
     }
 
     /** Word scores of itqan-aio's live model while the reader recites; null when it isn't the chosen model or isn't ready. */
-    suspend fun liveScores(context: Context, audio: FloatArray, kfgqpc: List<String>): DoubleArray? = withContext(worker) {
+    suspend fun liveScores(context: Context, audio: FloatArray, kfgqpc: List<String>, openWords: Int = 0): DoubleArray? = withContext(worker) {
         if (current != Choice.AIO || !ready) return@withContext null
         val clip = audio.takeLast(MAX_SAMPLES)
         // The live model's frames past the audio's end (the silence padded after it) aren't heard yet.
         val lp = logp(load(files(context)[1]), clip, dropTail = true)
-        AioJudge.liveScores(lp, kfgqpc)
+        AioJudge.liveScores(lp, kfgqpc, openWords)
     }
 
     /**

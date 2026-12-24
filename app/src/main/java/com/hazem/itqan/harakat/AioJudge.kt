@@ -122,9 +122,11 @@ object AioJudge {
 
     /**
      * post[slot][option]: how likely each thing was said, given all the audio (forward-backward). With [openEnd] the
-     * recitation may stop anywhere in the text. [lp] is [frames][43] log-probabilities.
+     * recitation may stop anywhere in the text. [lp] is [frames][43] log-probabilities. With [startUpTo] above 0 (an
+     * addition for the app, not in judge.py) the audio may also start at any of the first [startUpTo] slots, alike: for
+     * audio cut from the middle of an ayah, whose first sound is known only roughly.
      */
-    fun posterior(lp: Array<FloatArray>, S: List<Slot>, openEnd: Boolean = false): Array<DoubleArray> {
+    fun posterior(lp: Array<FloatArray>, S: List<Slot>, openEnd: Boolean = false, startUpTo: Int = 0): Array<DoubleArray> {
         val nt = lp.size
         val n = S.size
         val post = Array(n) { DoubleArray(4) }
@@ -160,8 +162,10 @@ object AioJudge {
         val c = DoubleArray(nt)
         for (t in 0 until nt) {
             val ready = DoubleArray(n + 1)
-            if (t == 0) ready[0] = 1.0
-            else {
+            if (t == 0) {
+                val m = startUpTo.coerceIn(0, n)
+                for (s in 0..m) ready[s] = 1.0 / (m + 1)
+            } else {
                 for (s in 0..n) ready[s] = g[s]
                 for (s in 0 until n) ready[s + 1] += a[s].sum()
             }
@@ -221,10 +225,16 @@ object AioJudge {
      */
     class WordScore(val mistake: Double, val sure: Double, val expected: Char? = null, val heard: Char? = null, val letter: Boolean = false)
 
-    /** [words] scores of a finished stretch, from one model. */
-    fun wordScores(lp: Array<FloatArray>, words: List<String>): List<WordScore> {
+    /** The first slot of word [w] (or the end): the audio may start anywhere before it, for [openWords]. */
+    private fun firstSlotOf(S: List<Slot>, w: Int): Int = S.indexOfFirst { it.word >= w }.let { if (it < 0) S.size else it }
+
+    /**
+     * [words] scores of a finished stretch, from one model. With [openWords] above 0 the audio may start anywhere in the
+     * first [openWords] words, which aren't judged (their scores are none: 0 and 1).
+     */
+    fun wordScores(lp: Array<FloatArray>, words: List<String>, openWords: Int = 0): List<WordScore> {
         val S = slots(words)
-        val post = posterior(lp, S)
+        val post = posterior(lp, S, startUpTo = if (openWords > 0) firstSlotOf(S, openWords) else 0)
         val bad = DoubleArray(words.size)
         val good = DoubleArray(words.size) { 1.0 }
         val exp = arrayOfNulls<Char>(words.size)
@@ -233,6 +243,7 @@ object AioJudge {
         for ((s, slot) in S.withIndex()) {
             val none = maxOf(0.0, 1 - post[s].sum())
             val w = slot.word
+            if (w < openWords) continue
             var b: Double
             val gd: Double
             var h: Char? = null
@@ -261,9 +272,9 @@ object AioJudge {
     enum class Verdict { WRONG, OK, UNSURE }
 
     /** The check after an ayah: the mean of the two models' scores, and each word's verdict. */
-    fun verdict(full: Array<FloatArray>, live: Array<FloatArray>, words: List<String>): List<Pair<WordScore, Verdict>> {
-        val a = wordScores(full, words)
-        val b = wordScores(live, words)
+    fun verdict(full: Array<FloatArray>, live: Array<FloatArray>, words: List<String>, openWords: Int = 0): List<Pair<WordScore, Verdict>> {
+        val a = wordScores(full, words, openWords)
+        val b = wordScores(live, words, openWords)
         return words.indices.map { i ->
             val m = (a[i].mistake + b[i].mistake) / 2
             val s = (a[i].sure + b[i].sure) / 2
@@ -282,12 +293,13 @@ object AioJudge {
      * [words] mistake scores while still reciting, from the live model alone. Only another haraka or another letter
      * counts: a sound that isn't there yet can't be told from one left out.
      */
-    fun liveScores(lp: Array<FloatArray>, words: List<String>): DoubleArray {
+    fun liveScores(lp: Array<FloatArray>, words: List<String>, openWords: Int = 0): DoubleArray {
         val S = slots(words)
-        val post = posterior(lp, S, openEnd = true)
+        val post = posterior(lp, S, openEnd = true, startUpTo = if (openWords > 0) firstSlotOf(S, openWords) else 0)
         val out = DoubleArray(words.size)
         for ((s, slot) in S.withIndex()) {
             val w = slot.word
+            if (w < openWords) continue
             when (slot.kind) {
                 'c' -> out[w] = maxOf(out[w], post[s][3])
                 'v', 'w' -> for (o in 0 until 3) if (o != slot.vowel) out[w] = maxOf(out[w], post[s][o])
