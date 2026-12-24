@@ -98,7 +98,11 @@ if start_adhan 2; then
   if grep -q "$STOP_RE" /tmp/ui.xml; then note "3. the lock screen shows the Stop button"
   else
     swipe 50 30 50 70; sleep 2; dump; shot "lock-$SDK-pulled"
-    grep -q "$STOP_RE" /tmp/ui.xml && note "3. the lock screen shows the Stop button once the notification is opened" || wrong "3. no Stop button on the lock screen"
+    grep -q "$STOP_RE" /tmp/ui.xml && note "3. the lock screen shows the Stop button once the notification is opened" || {
+      wrong "3. no Stop button on the lock screen"
+      note "3. texts on the lock screen: $(grep -o 'text="[^"]*"' /tmp/ui.xml | grep -v 'text=""' | head -n 25 | tr '\n' ' ')"
+      note "3. keyguard: $(adb shell dumpsys window | grep -m1 -o 'mKeyguardShowing=[a-z]*\|isKeyguardShowing=[a-z]*')"
+    }
   fi
   still "3. lock screen"
   adb shell wm dismiss-keyguard; sleep 2; adb shell input keyevent KEYCODE_MENU; sleep 1
@@ -149,6 +153,8 @@ PY
   [ -n "$xy" ] && adb shell input tap $xy && sleep 2
   dump; shot "notifications-off-$SDK"
   grep -q 'class="android.widget.Switch"[^>]*checked="true"' /tmp/ui.xml && note "7. the first switch in Itqan's notification settings is still on (see notifications-off-$SDK)"
+  note "7. texts in Itqan's notification settings: $(grep -o 'text="[^"]*"' /tmp/ui.xml | grep -v 'text=""' | head -n 12 | tr '\n' ' ')"
+  note "7. switches: $(grep -o 'class="android.widget.Switch"[^>]*' /tmp/ui.xml | grep -o 'checked="[a-z]*"' | tr '\n' ' ')"
   adb shell input keyevent KEYCODE_HOME; sleep 1
 fi
 adb shell input keyevent KEYCODE_HOME; sleep 2
