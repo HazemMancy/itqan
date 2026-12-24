@@ -42,7 +42,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build this branch and v1.11.0
+      - name: Build this branch, v1.11.0 and v1.14.1
         run: |
           set -o pipefail
           ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40
@@ -50,7 +50,10 @@ jobs:
           git worktree add /tmp/old v1.11.0
           (cd /tmp/old && ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40)
           cp "$(ls /tmp/old/app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls /tmp/old/app/build/outputs/apk/debug/*.apk | head -n 1)" old.apk
-          ls -l new.apk old.apk
+          git worktree add /tmp/old141 v1.14.1
+          (cd /tmp/old141 && ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40)
+          cp "$(ls /tmp/old141/app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls /tmp/old141/app/build/outputs/apk/debug/*.apk | head -n 1)" old141.apk
+          ls -l new.apk old.apk old141.apk
 
       - name: Check the adhans on an emulator
         uses: reactivecircus/android-emulator-runner@v2

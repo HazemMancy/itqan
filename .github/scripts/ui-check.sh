@@ -281,14 +281,14 @@ if tap "Set place"; then
       got=""
       for i in $(seq 1 30); do
         got=$(adb shell run-as $PKG ls files/adhan 2>/dev/null | tr -d '\r' | tr '\n' ' ')
-        echo "$got" | grep -q 'fajr-v2.mp3' && echo "$got" | grep -q 'salawat-v2.mp3' && break
+        echo "$got" | grep -q 'fajr-v1.mp3' && echo "$got" | grep -q 'salawat-v2.mp3' && break
         sleep 2
       done
       salah_shot en-prayer-sound-adhan
-      if echo "$got" | grep -q 'fajr-v2.mp3' && echo "$got" | grep -q 'salawat-v2.mp3'; then
+      if echo "$got" | grep -q 'fajr-v1.mp3' && echo "$got" | grep -q 'salawat-v2.mp3'; then
         note "both adhans downloaded by themselves and passed their check (files: $got)"
       else note "WRONG: the adhans did not download by themselves (files: ${got:-none})"; salah_bad=1; fi
-      # 1.12.0: the earlier Fajr adhan (v1) stays a choice and offers its download; the new one (v2) has none.
+      # 1.15.0: the second Fajr adhan (v2) stays a choice and offers its download; the default one (v1) has none.
       n=$(grep -o 'Download (4 MB)' /tmp/ui.xml | wc -l); [ "$n" -le 1 ] || { note "WRONG: $n adhans offer a download"; salah_bad=1; }
       adb shell input keyevent KEYCODE_BACK; sleep 1
     else note "WRONG: no Fajr row under the alert sounds"; salah_bad=1; fi

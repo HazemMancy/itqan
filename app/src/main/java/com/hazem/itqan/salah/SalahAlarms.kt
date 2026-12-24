@@ -323,7 +323,7 @@ object SalahAlarms {
         val s = Store.get(context).current.settings.salah
         val sound = s.sounds.getOrElse(p) { SOUND_DEFAULT }
         val uri: Uri? = when {
-            sound.startsWith("adhan:") -> Adhans.uri(context, sound.removePrefix("adhan:"))
+            sound.startsWith("adhan:") -> Adhans.playable(context, sound.removePrefix("adhan:"))
             sound.startsWith("ringtone:") -> Uri.parse(sound.removePrefix("ringtone:"))
             sound.startsWith("file:") -> Uri.parse(sound.removePrefix("file:"))
             else -> null
