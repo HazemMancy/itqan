@@ -101,7 +101,14 @@ if start_adhan 2; then
   for k in 1 2 3; do grep -q 'package="com.google.android.apps.nexuslauncher"\|package="com.android.launcher3"' /tmp/ui.xml || break
     note "3. the phone showed the home screen, not the lock screen (try $k): locking it again"
     adb shell input keyevent KEYCODE_SLEEP; sleep 7; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; dump; shot "lock-$SDK-relock$k"; done
-  grep -q 'package="com.google.android.apps.nexuslauncher"\|package="com.android.launcher3"' /tmp/ui.xml && wrong "3. the emulator never showed its lock screen, so the lock-screen check could not run"
+  # Some Android 15 images don't lock without a PIN: set one for this step, as most phones have, and take it off after.
+  PIN=""
+  if grep -q 'package="com.google.android.apps.nexuslauncher"\|package="com.android.launcher3"' /tmp/ui.xml; then
+    PIN=1357; adb shell locksettings set-pin $PIN >/dev/null 2>&1
+    note "3. no lock screen without a PIN: set a PIN for this step"
+    adb shell input keyevent KEYCODE_SLEEP; sleep 7; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; dump; shot "lock-$SDK-pin"
+    grep -q 'package="com.google.android.apps.nexuslauncher"\|package="com.android.launcher3"' /tmp/ui.xml && wrong "3. the emulator never showed its lock screen, so the lock-screen check could not run"
+  fi
   # The lock screen may still be drawing: look twice more before pulling the notification open.
   for k in 1 2; do grep -q "$STOP_RE" /tmp/ui.xml && break
     note "3. look $k: texts $(grep -o 'text="[^"]*"' /tmp/ui.xml | grep -v 'text=""' | head -n 15 | tr '\n' ' ')"
@@ -117,6 +124,10 @@ if start_adhan 2; then
     }
   fi
   still "3. lock screen"
+  if [ -n "$PIN" ]; then
+    adb shell wm dismiss-keyguard; sleep 2; adb shell input text $PIN; adb shell input keyevent KEYCODE_ENTER; sleep 3
+    adb shell locksettings clear --old $PIN >/dev/null 2>&1 && note "3. PIN taken off again" || wrong "3. the PIN could not be taken off"
+  fi
   adb shell wm dismiss-keyguard; sleep 2; adb shell input keyevent KEYCODE_MENU; sleep 1
   # 4. Tapping the notification.
   adb shell cmd statusbar expand-notifications; sleep 2; shot "shade-$SDK"
