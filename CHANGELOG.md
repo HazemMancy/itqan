@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.0
 
 - The riwayat Mushafs are out of the app until each has had its full review; only the Hafs Mushaf is in it. The Mushaf has no riwaya button any more, and the Quran tab, the Downloads page and the sources page no longer list them.
 - A riwaya Mushaf downloaded before is removed from the phone, and nothing else is: the reader's choice, reading progress, marks, goals, reminders and backups stay as they were. The recitations in the riwayat are still there to listen to.
