@@ -17,6 +17,8 @@ bad=0
 STOP_RE='Stop the adhan\|STOP THE ADHAN\|إيقاف الأذان'
 # A swipe lock screen, as on most phones (some emulator images start without one).
 adb shell locksettings set-disabled false >/dev/null 2>&1 || true
+# Lock at once when the screen goes off (some images wait 5 s), so the power button below brings up the lock screen.
+adb shell settings put secure lock_screen_lock_after_timeout 0 >/dev/null 2>&1 || true
 wrong() { note "WRONG: $*"; bad=1; }
 W=1080; H=2400
 swipe() { adb shell input swipe $((W*$1/100)) $((H*$2/100)) $((W*$3/100)) $((H*$4/100)) 300; }
@@ -95,6 +97,16 @@ if start_adhan 2; then
   still "2. power button (screen off)"
   adb shell input keyevent KEYCODE_WAKEUP; sleep 3
   dump; shot "lock-$SDK"
+  # Judge the lock screen only when it is up: the home screen showing means the phone didn't lock, so lock it again.
+  for k in 1 2 3; do grep -q 'package="com.google.android.apps.nexuslauncher"\|package="com.android.launcher3"' /tmp/ui.xml || break
+    note "3. the phone showed the home screen, not the lock screen (try $k): locking it again"
+    adb shell input keyevent KEYCODE_SLEEP; sleep 7; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; dump; shot "lock-$SDK-relock$k"; done
+  grep -q 'package="com.google.android.apps.nexuslauncher"\|package="com.android.launcher3"' /tmp/ui.xml && wrong "3. the emulator never showed its lock screen, so the lock-screen check could not run"
+  # The lock screen may still be drawing: look twice more before pulling the notification open.
+  for k in 1 2; do grep -q "$STOP_RE" /tmp/ui.xml && break
+    note "3. look $k: texts $(grep -o 'text="[^"]*"' /tmp/ui.xml | grep -v 'text=""' | head -n 15 | tr '\n' ' ')"
+    sleep 3; dump; shot "lock-$SDK-$k"; done
+  grep -q "$STOP_RE" /tmp/ui.xml || note "3. lock-screen record: $(adb shell dumpsys notification --noredact 2>/dev/null | grep -A30 'pkg=com.hazem.itqan' | grep -m6 -o 'vis=[A-Z]*\|importance=[0-9]*\|style=[A-Za-z.$]*\|isLocked=[a-z]*' | tr '\n' ' ')"
   if grep -q "$STOP_RE" /tmp/ui.xml; then note "3. the lock screen shows the Stop button as it is, without opening the notification"
   else
     swipe 50 30 50 70; sleep 2; dump; shot "lock-$SDK-pulled"
