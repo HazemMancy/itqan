@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -125,38 +126,55 @@ object Adhans {
         if (flow.value is State.Downloading || flow.value == State.Ready) return
         flow.value = State.Downloading(0f)
         scope.launch {
-            val part = File(dir(context), "${a.id}.part")
-            try {
-                dir(context).mkdirs()
-                val c = URL(a.url).openConnection() as HttpURLConnection
-                c.connectTimeout = 20_000
-                c.readTimeout = 30_000
-                c.instanceFollowRedirects = true
-                if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
-                val md = MessageDigest.getInstance("SHA-256")
-                var got = 0L
-                c.inputStream.use { inp ->
-                    part.outputStream().use { out ->
-                        val buf = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = inp.read(buf)
-                            if (n < 0) break
-                            out.write(buf, 0, n)
-                            md.update(buf, 0, n)
-                            got += n
-                            if (got > a.bytes) error("size")
-                            flow.value = State.Downloading(got.toFloat() / a.bytes)
-                        }
+            // A dropped connection shouldn't leave a prayer without its adhan until the next launch: try three times.
+            for (attempt in 1..TRIES) {
+                if (fetch(context, a, flow)) return@launch
+                if (attempt < TRIES) {
+                    flow.value = State.Downloading(0f) // still on it: no second download starts meanwhile
+                    delay(attempt * 10_000L)
+                }
+            }
+        }
+    }
+
+    private const val TRIES = 3
+
+    /** One try at downloading [a]; true when it is on the phone whole. The last failure stays in [flow]. */
+    private fun fetch(context: Context, a: Adhan, flow: MutableStateFlow<State>): Boolean {
+        flow.value = State.Downloading(0f)
+        val part = File(dir(context), "${a.id}.part")
+        try {
+            dir(context).mkdirs()
+            val c = URL(a.url).openConnection() as HttpURLConnection
+            c.connectTimeout = 20_000
+            c.readTimeout = 30_000
+            c.instanceFollowRedirects = true
+            if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
+            val md = MessageDigest.getInstance("SHA-256")
+            var got = 0L
+            c.inputStream.use { inp ->
+                part.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = inp.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        md.update(buf, 0, n)
+                        got += n
+                        if (got > a.bytes) error("size")
+                        flow.value = State.Downloading(got.toFloat() / a.bytes)
                     }
                 }
-                val sha = md.digest().joinToString("") { "%02x".format(it) }
-                if (got != a.bytes || sha != a.sha256) error("checksum")
-                if (!part.renameTo(file(context, a))) error("rename")
-                flow.value = State.Ready
-            } catch (e: Throwable) {
-                part.delete()
-                flow.value = State.Failed(e.message ?: e.javaClass.simpleName)
             }
+            val sha = md.digest().joinToString("") { "%02x".format(it) }
+            if (got != a.bytes || sha != a.sha256) error("checksum")
+            if (!part.renameTo(file(context, a))) error("rename")
+            flow.value = State.Ready
+            return true
+        } catch (e: Throwable) {
+            part.delete()
+            flow.value = State.Failed(e.message ?: e.javaClass.simpleName)
+            return false
         }
     }
 
