@@ -128,7 +128,7 @@ fun MushafHost(quran: Quran, store: Store, onBack: () -> Unit, onRecite: (Passag
     val held = if (search == null) RiwayatData.held(data.settings.mushafRiwaya) else null
     val heldNote = held?.let { stringResource(R.string.riwaya_on_hold_notice, if (isArabic()) it.shortAr else it.shortEn) }
     if (riwaya == null) {
-        MushafScreen(quran, store, onBack, onRecite, search, onPickRiwaya = { picking = true }, notice = heldNote)
+        MushafScreen(quran, store, onBack, onRecite, search, onPickRiwaya = if (RiwayatData.shown.isEmpty()) null else ({ picking = true }), notice = heldNote)
     } else {
         androidx.compose.runtime.key(riwaya.id) {
             RiwayaMushafScreen(quran, store, riwaya, onBack, onPickRiwaya = { picking = true }, onBayt = { n -> mutunBayt = n; mutun = true })
@@ -155,7 +155,7 @@ internal fun RiwayaButton(riwaya: Riwaya?, onClick: () -> Unit) {
 @Composable
 private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onMutun: () -> Unit, onPick: (String) -> Unit) {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { RiwayatData.RIWAYAT.forEach { it.pack.refresh(context) } }
+    LaunchedEffect(Unit) { RiwayatData.shown.forEach { it.pack.refresh(context) } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.riwaya_title)) },
@@ -165,7 +165,7 @@ private fun RiwayaPicker(current: String, onDismiss: () -> Unit, onMutun: () -> 
                     Text(stringResource(if (RiwayatData.allHeld) R.string.riwaya_note_held else R.string.riwaya_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, modifier = Modifier.padding(bottom = 6.dp))
                     PickerRow(stringResource(R.string.riwaya_hafs), stringResource(R.string.riwaya_default), RiwayatData.of(current) == null) { onPick(RiwayatData.HAFS) }
                 }
-                items(RiwayatData.RIWAYAT) { r ->
+                items(RiwayatData.shown) { r ->
                     val state by r.pack.state.collectAsStateWithLifecycle()
                     val note = if (r.onHold) stringResource(R.string.riwaya_under_review) else when (val s = state) {
                         SinglePack.State.Ready -> stringResource(R.string.riwaya_ready)

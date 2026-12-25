@@ -25,6 +25,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
+import com.hazem.itqan.harakat.AioBench
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import kotlinx.coroutines.launch
 import com.hazem.itqan.data.DetectSpeed
 import com.hazem.itqan.recite.LatencyLog
 import com.hazem.itqan.ui.theme.Palette
@@ -50,6 +61,7 @@ fun LatencyScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(stringResource(R.string.latency_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            AioBenchCard()
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.latency_engine), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
@@ -95,3 +107,40 @@ fun LatencyScreen(onBack: () -> Unit) {
 @Composable
 private fun modeName(mode: String): String =
     DetectSpeed.entries.firstOrNull { it.name == mode }?.let { stringResource(it.label()) } ?: mode
+
+/**
+ * The speed check of the new tashkeel model on this phone ([AioBench]): one button runs it (about half a minute), and its
+ * text can be copied or shared to send back.
+ */
+@Composable
+private fun AioBenchCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var running by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+    ItqanCard(padding = 16.dp) {
+        Text(stringResource(R.string.aio_bench_title), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.aio_bench_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        Row {
+            TextButton(enabled = !running, onClick = {
+                running = true
+                scope.launch {
+                    result = runCatching { AioBench.run(context) }.getOrElse { "error: ${it.message ?: it.javaClass.simpleName}" }
+                    running = false
+                }
+            }) { Text(stringResource(if (running) R.string.aio_bench_running else R.string.aio_bench_run), color = Palette.GreenText) }
+            val r = result
+            if (r != null && !running) {
+                TextButton(onClick = {
+                    (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("itqan-aio", r))
+                }) { Text(stringResource(R.string.aio_bench_copy), color = Palette.GreenText) }
+                TextButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, r)
+                    context.startActivity(Intent.createChooser(send, null))
+                }) { Text(stringResource(R.string.aio_bench_share), color = Palette.GreenText) }
+            }
+        }
+        result?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Palette.Ink) }
+    }
+}

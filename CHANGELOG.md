@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.15.0
+
+- The riwayat Mushafs are out of the app until each has had its full review; only the Hafs Mushaf is in it. The Mushaf has no riwaya button any more, and the Quran tab, the Downloads page and the sources page no longer list them.
+- A riwaya Mushaf downloaded before is removed from the phone, and nothing else is: the reader's choice, reading progress, marks, goals, reminders and backups stay as they were. The recitations in the riwayat are still there to listen to.
+- A new tashkeel model is the default: itqan-aio, two small models that judge what they hear against the ayah's text as the King Fahd Complex writes it. It also notices a haraka left out or a letter not said as written, and while reciting it marks a word once two looks in a row hear another haraka or letter there; the check after the ayah confirms or clears that mark. The Itqan model and the one before it stay in Settings; a reader who had picked the one before keeps it. Its files download from Itqan's own repository, and until they are on the phone the check goes on with the model already there.
+- The adhan stops only from the Stop button in its notification, which always stays: the volume keys now only change the volume, and the power button only turns the screen off. A notification swiped away comes back at once. If Itqan's notifications are turned off, opening Itqan stops the adhan.
+- The earlier Fajr adhan is the default for Fajr again; the other prayers keep their adhan. A reader whose Fajr was on the adhan that was the default until now moves to it once, and any other sound they chose stays. It downloads by itself, and until it is on the phone the other Fajr adhan plays, so Fajr never goes without its adhan. Both Fajr adhans stay in the list.
+- An adhan download that a weak connection cuts off is tried again by itself, up to three times, instead of waiting for the next launch.
+- Tasmee': while reciting, the page is larger. The rows that can't be used then fold away, the status sits beside the microphone, and the page margins are thinner.
+
 ## 1.14.1
 
 - Only the Hafs Mushaf is open for now. The seven riwayat Mushafs (Shu'ba, Qalun, Warsh, al-Duri, al-Susi, al-Bazzi and Qunbul) are held back until each has had its full review. They stay in the list as "Coming soon, under review" and can't be opened or downloaded, and they are no longer offered on the Downloads page.

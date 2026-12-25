@@ -4,6 +4,7 @@ import com.hazem.itqan.adhkar.Adhkar
 import com.hazem.itqan.data.ADHAN_ON_199
 import com.hazem.itqan.data.ADHAN_ON_1120
 import com.hazem.itqan.data.ADHAN_SOUNDS
+import com.hazem.itqan.data.FAJR_V1_1150
 import com.hazem.itqan.data.AppData
 import com.hazem.itqan.data.SalahSettings
 import com.hazem.itqan.data.Settings
@@ -172,7 +173,7 @@ class SalahTest {
         // 1.9.9: settings saved before it get Itqan's two adhans once, whatever sound was chosen; after that the choice stays.
         val old = Store.encodeSalah(sounds).apply { remove(ADHAN_ON_199) }
         assertEquals(ADHAN_SOUNDS, Store.decodeSalah(old).sounds)
-        assertEquals(listOf("adhan:fajr-v2", "adhan:salawat-v2", "adhan:salawat-v2", "adhan:salawat-v2", "adhan:salawat-v2"), ADHAN_SOUNDS)
+        assertEquals(listOf("adhan:fajr-v1", "adhan:salawat-v2", "adhan:salawat-v2", "adhan:salawat-v2", "adhan:salawat-v2"), ADHAN_SOUNDS)
         assertEquals(ADHAN_SOUNDS, SalahSettings().sounds)
     }
 
@@ -186,7 +187,7 @@ class SalahTest {
         // The reader's own adhan: replaced once, and kept to restore.
         val own = listOf(mine, "adhan:salawat-v1", "vibrate", "default", "ringtone:content://media/internal/audio/media/12")
         val switched = Store.decodeSalah(saved1110(cairo.copy(sounds = own, alertPrayers = setOf(0, 1, 3), prayerAlerts = false)))
-        assertEquals(listOf("adhan:fajr-v2", "adhan:salawat-v2", "vibrate", "default", "ringtone:content://media/internal/audio/media/12"), switched.sounds)
+        assertEquals(listOf("adhan:fajr-v1", "adhan:salawat-v2", "vibrate", "default", "ringtone:content://media/internal/audio/media/12"), switched.sounds)
         assertEquals(own, switched.soundsBefore)
         // Alerts that were off, or prayers left out, stay as they were; only the sound changes.
         assertEquals(false, switched.prayerAlerts)
@@ -201,9 +202,40 @@ class SalahTest {
         assertEquals(own, Store.restore(b.toString(), AppData())!!.settings.salah.sounds)
         // A new install starts on the new adhans.
         assertEquals(ADHAN_SOUNDS, AppData().settings.salah.sounds)
-        // "All prayers" with an adhan keeps to its set.
-        assertEquals("adhan:salawat-v1", Adhans.fitFor("adhan:fajr-v1", fajr = false))
-        assertEquals("adhan:fajr-v2", Adhans.fitFor("adhan:salawat-v2", fajr = true))
+        // "All prayers" with an adhan: the other kind of prayer gets its default.
+        assertEquals("adhan:salawat-v2", Adhans.fitFor("adhan:fajr-v1", fajr = false))
+        assertEquals("adhan:fajr-v1", Adhans.fitFor("adhan:salawat-v2", fajr = true))
+    }
+
+    @Test fun fajrV1BackOnceIn1150() {
+        // Settings as 1.12.0 to 1.14 saved them (no 1.15.0 mark): Fajr on fajr-v2 moves to fajr-v1, the default again.
+        fun saved114(s: SalahSettings) = Store.encodeSalah(s).apply { remove(FAJR_V1_1150) }
+        val v2 = List(5) { if (it == 0) "adhan:fajr-v2" else "adhan:salawat-v2" }
+        val moved = Store.decodeSalah(saved114(cairo.copy(sounds = v2, alertPrayers = setOf(1, 2), prayerAlerts = false)))
+        assertEquals(ADHAN_SOUNDS, moved.sounds)
+        assertEquals("adhan:fajr-v1", moved.sounds[0])
+        // Alerts that were off stay off.
+        assertEquals(false, moved.prayerAlerts)
+        assertEquals(setOf(1, 2), moved.alertPrayers)
+        // Any other sound for Fajr is kept: the reader's own adhan, the phone's sound, a ringtone, vibration, silence.
+        for (other in listOf("file:file:///data/user/0/com.hazem.itqan/files/adhan/mine/my.mp3", "default", "ringtone:content://media/internal/audio/media/12", "vibrate", "silent", "adhan:fajr-v1")) {
+            val kept = Store.decodeSalah(saved114(cairo.copy(sounds = listOf(other) + v2.drop(1))))
+            assertEquals(other, kept.sounds[0])
+        }
+        // Once only: fajr-v2 chosen from 1.15.0 on stays.
+        assertEquals(v2, Store.decodeSalah(Store.encodeSalah(cairo.copy(sounds = v2))).sounds)
+        assertEquals(moved, Store.decodeSalah(Store.encodeSalah(moved)))
+        // A restored backup never moves.
+        val backup = Store.backup(AppData(settings = Settings(salah = cairo.copy(sounds = v2))), "1.14.1")
+        val b = JSONObject(backup).apply { getJSONObject("data").getJSONObject("settings").getJSONObject("salah").remove(FAJR_V1_1150) }
+        assertEquals(v2, Store.restore(b.toString(), AppData())!!.settings.salah.sounds)
+        // A new install starts on fajr-v1 and salawat-v2.
+        assertEquals(ADHAN_SOUNDS, AppData().settings.salah.sounds)
+        // "All prayers" with any built-in adhan gives Fajr fajr-v1 and the others salawat-v2 by default.
+        assertEquals(ADHAN_SOUNDS, List(5) { q -> Adhans.fitFor("adhan:fajr-v1", q == 0) })
+        assertEquals(ADHAN_SOUNDS, List(5) { q -> Adhans.fitFor("adhan:salawat-v2", q == 0) })
+        assertEquals("adhan:fajr-v2", Adhans.fitFor("adhan:fajr-v2", fajr = true))
+        assertEquals("adhan:salawat-v1", Adhans.fitFor("adhan:salawat-v1", fajr = false))
     }
 
     @Test fun placeNameFollowsLanguage() {
@@ -263,14 +295,23 @@ class SalahTest {
         assertEquals("hisn", back.harakatModel)
         assertTrue(back.harakatNoticeSeen)
         val fresh = Store.decode(Store.encode(AppData())).settings
-        assertEquals("itqan", fresh.harakatModel)
+        assertEquals("aio", fresh.harakatModel)
         assertTrue(!fresh.harakatNoticeSeen)
+        // From 1.15.0 the new model is the default: "itqan" saved by an earlier version (the old default) moves to it once,
+        // "itqan" chosen from 1.15.0 on stays, and "hisn" always stays.
+        val older = Store.encode(AppData(settings = Settings(harakatModel = "itqan")))
+        older.getJSONObject("settings").remove("harakatAio115")
+        assertEquals("aio", Store.decode(older).settings.harakatModel)
+        assertEquals("itqan", Store.decode(Store.encode(AppData(settings = Settings(harakatModel = "itqan")))).settings.harakatModel)
+        val olderHisn = Store.encode(AppData(settings = Settings(harakatModel = "hisn")))
+        olderHisn.getJSONObject("settings").remove("harakatAio115")
+        assertEquals("hisn", Store.decode(olderHisn).settings.harakatModel)
     }
 
     @Test fun adhansPerPrayer() {
-        assertEquals(listOf("fajr-v2", "fajr-v1"), Adhans.forPrayer(true).map { it.id })
+        assertEquals(listOf("fajr-v1", "fajr-v2"), Adhans.forPrayer(true).map { it.id })
         assertEquals(listOf("salawat-v2", "salawat-v1"), Adhans.forPrayer(false).map { it.id })
-        assertEquals("adhan:salawat-v1", Adhans.fitFor("adhan:fajr-v1", fajr = false))
+        assertEquals("adhan:salawat-v2", Adhans.fitFor("adhan:fajr-v1", fajr = false))
         assertEquals("adhan:fajr-v1", Adhans.fitFor("adhan:salawat-v1", fajr = true))
         assertEquals("adhan:fajr-v1", Adhans.fitFor("adhan:fajr-v1", fajr = true))
         assertEquals("vibrate", Adhans.fitFor("vibrate", fajr = false))

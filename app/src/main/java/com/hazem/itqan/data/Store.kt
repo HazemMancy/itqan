@@ -38,8 +38,11 @@ data class Settings(
      * as a mistake, with the same alert and tries. The model is downloaded the first time. On by default since 1.0.8.
      */
     val harakatCheck: Boolean = true,
-    /** Which model the harakat check uses ([com.hazem.itqan.harakat.HarakatModel.Choice]): Itqan's own ("itqan", from 1.9.8) or the previous one ("hisn"). */
-    val harakatModel: String = "itqan",
+    /**
+     * Which model the harakat check uses ([com.hazem.itqan.harakat.HarakatModel.Choice]): itqan-aio ("aio", the default
+     * from 1.15.0), Itqan's own ("itqan", the default from 1.9.8 to 1.14) or the one before it ("hisn").
+     */
+    val harakatModel: String = "aio",
     /** The reader has seen the Quranic Teacher notice that Itqan's model needs before first use (its licence, QML 1.0). */
     val harakatNoticeSeen: Boolean = false,
     /** Listen and repeat: the reciter (an Islamic Network audio edition), and how many times each ayah and the range play. */
@@ -188,8 +191,18 @@ internal const val ADHAN_ON_199 = "adhanOn199"
  */
 internal const val ADHAN_ON_1120 = "adhanOn1120"
 
-/** Each prayer's default sound (0 Fajr .. 4 Isha): Itqan's built-in adhans ([com.hazem.itqan.salah.Adhans]). */
-val ADHAN_SOUNDS: List<String> = List(5) { if (it == 0) "adhan:fajr-v2" else "adhan:salawat-v2" }
+/**
+ * Each prayer's default sound (0 Fajr .. 4 Isha): Itqan's built-in adhans ([com.hazem.itqan.salah.Adhans]). Fajr's is
+ * the earlier Fajr adhan again from 1.15.0 (Hazem, Dec 24), after fajr-v2 from 1.12.0 to 1.14.
+ */
+val ADHAN_SOUNDS: List<String> = List(5) { if (it == 0) "adhan:fajr-v1" else "adhan:salawat-v2" }
+
+/**
+ * Written with the prayer settings from 1.15.0. Settings without it, where Fajr was set to fajr-v2 (the default from
+ * 1.12.0 to 1.14), move Fajr to fajr-v1, the default again, once. Any other sound is kept, and so are the alerts' on/off
+ * choices. A restored backup never moves.
+ */
+internal const val FAJR_V1_1150 = "fajrV1_1150"
 
 /** [sounds] with the new adhans in place of every adhan (1.12.0's one-time switch, see [ADHAN_ON_1120]). */
 internal fun newAdhans(sounds: List<String>): List<String> =
@@ -363,6 +376,11 @@ class Store private constructor(private val prefs: SharedPreferences) {
 
         private const val AWRAD = "awrad"
         private const val HARAKAT_DEFAULT_ON = "harakatDefaultOn108"
+        /**
+         * Written from 1.15.0, when itqan-aio became the default: settings without it were saved earlier, when "itqan" was
+         * the default, so their "itqan" moves to "aio" once ("hisn", chosen on purpose, stays).
+         */
+        private const val HARAKAT_AIO_DEFAULT = "harakatAio115"
 
         fun encodeSalah(s: SalahSettings): JSONObject = JSONObject().apply {
             s.lat?.let { put("lat", it) }
@@ -397,6 +415,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("dhikrMinutes", s.dhikrMinutes)
             put(NOTIF_ON_198, true)
             put(ADHAN_ON_199, true)
+            put(FAJR_V1_1150, true)
             put(ADHAN_ON_1120, true)
             s.soundsBefore?.let { put("soundsBefore", JSONArray(it)) }
             put("wird", s.wird)
@@ -416,7 +435,9 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 ?.let { a -> List(5) { a.optString(it, SOUND_DEFAULT).ifBlank { SOUND_DEFAULT } } }
             val saved = if (!o.has(ADHAN_ON_199)) ADHAN_SOUNDS else sounds("sounds") ?: ADHAN_SOUNDS
             val switch = switchAdhans && !o.has(ADHAN_ON_1120)
-            val soundsNow = if (switch) newAdhans(saved) else saved
+            val fajrBack = switchAdhans && !o.has(FAJR_V1_1150)
+            val soundsNow = (if (switch) newAdhans(saved) else saved)
+                .mapIndexed { i, v -> if (fajrBack && i == 0 && v == "adhan:fajr-v2") ADHAN_SOUNDS[0] else v }
             // Kept to restore only where the reader had an adhan of their own; Itqan's earlier adhans stay in the list.
             val before = if (switch) saved.takeIf { b -> b != soundsNow && b.any { it.startsWith("file:") } } else sounds("soundsBefore")
             return SalahSettings(
@@ -476,6 +497,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("mistakeSound", s.mistakeSound)
                 put("harakatCheck", s.harakatCheck)
                 put(HARAKAT_DEFAULT_ON, true)
+                put(HARAKAT_AIO_DEFAULT, true)
                 put("harakatModel", s.harakatModel)
                 put("harakatNoticeSeen", s.harakatNoticeSeen)
                 put("alertStrength", s.alertStrength.name)
@@ -548,7 +570,9 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mistakeSound = s.optBoolean("mistakeSound", true),
                 // 1.0.8 turns the check on for everyone once; after that the reader's choice stands.
                 harakatCheck = if (s.has(HARAKAT_DEFAULT_ON)) s.optBoolean("harakatCheck", true) else true,
-                harakatModel = s.optString("harakatModel", "itqan").takeIf { it == "itqan" || it == "hisn" } ?: "itqan",
+                harakatModel = s.optString("harakatModel", "aio")
+                    .let { if (it == "itqan" && !s.has(HARAKAT_AIO_DEFAULT)) "aio" else it }
+                    .takeIf { it == "aio" || it == "itqan" || it == "hisn" } ?: "aio",
                 harakatNoticeSeen = s.optBoolean("harakatNoticeSeen", false),
                 alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,
                 detectSpeed = DetectSpeed.entries.firstOrNull { it.name == s.optString("detectSpeed") } ?: DetectSpeed.INSTANT,

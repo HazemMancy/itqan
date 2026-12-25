@@ -52,6 +52,12 @@ object LatencyLog {
         val fallback: Int = 0,
         val accurateOnly: Int = 0,
         val verdictAvgMs: Long? = null,
+        /**
+         * itqan-aio while reciting: its looks (live model) and its checks after an ayah (both models), each with the time
+         * it took and the seconds of audio it heard, the latest [MAX_AIO] of each.
+         */
+        val aioLooks: List<Pair<Long, Long>> = emptyList(),
+        val aioChecks: List<Pair<Long, Long>> = emptyList(),
     )
 
     private val _stats = MutableStateFlow(Stats())
@@ -64,6 +70,12 @@ object LatencyLog {
         val n = it.harakatRuns + 1
         harakatSum += ms
         it.copy(harakatAvgMs = harakatSum / n, harakatMaxMs = maxOf(it.harakatMaxMs ?: 0, ms), harakatRuns = n)
+    }
+
+    /** One itqan-aio run that took [ms] on [audioMs] of audio: a check [after] an ayah, or a look while reciting. */
+    fun aio(ms: Long, audioMs: Long, after: Boolean) = _stats.update {
+        if (after) it.copy(aioChecks = (it.aioChecks + (ms to audioMs)).takeLast(MAX_AIO))
+        else it.copy(aioLooks = (it.aioLooks + (ms to audioMs)).takeLast(MAX_AIO))
     }
 
     private var accurateSum = 0L
@@ -127,4 +139,5 @@ object LatencyLog {
 
     private const val MAX_ALERTS = 30
     private const val MAX_ALL = 500
+    private const val MAX_AIO = 400
 }

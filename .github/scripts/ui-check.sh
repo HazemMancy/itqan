@@ -104,24 +104,13 @@ esac
 # The checks below read English, so switch before the notice is read.
 adb shell cmd locale set-app-locales $PKG --locales en || true
 sleep 4
-# Itqan's tashkeel model needs the Quranic Teacher notice read before it is first used (its licence asks for that):
-# the notice shows on the first launch, and "I understand" starts the model's download.
+# From 1.15.0 the default tashkeel model is itqan-aio, which needs no notice: the Quranic Teacher notice (for the Itqan
+# model only) must not show on a first launch.
 dump
 if grep -q 'Quranic Teacher' /tmp/ui.xml; then
-  shot en-harakat-notice
-  if tap "I understand"; then note "tashkeel model notice shown before first use, accepted"; fi
-  # Once read, the notice stays read: it must not come back after the app is closed and opened again.
-  adb shell am force-stop $PKG; sleep 1
-  adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 4
-  dump
-  if grep -q 'Quranic Teacher' /tmp/ui.xml; then
-    note "WRONG: the tashkeel model notice came back after a restart"; hijri_bad=1; shot en-harakat-notice-again
-    grep -o 'text="[^"]*Quranic Teacher[^"]*"' /tmp/ui.xml | head -n 3 | while IFS= read -r l; do note "  on screen: $l"; done
-    tap "I understand" || true
-  else note "the tashkeel model notice stays read after a restart"; fi
-else
-  note "WRONG: the tashkeel model notice did not show on the first launch"; hijri_bad=1
-fi
+  note "WRONG: the Quranic Teacher notice showed on a first launch, with the new model the default"; hijri_bad=1; shot en-harakat-notice
+  tap "I understand" || true
+else note "no Quranic Teacher notice on a first launch (the new model needs none)"; fi
 # The first launch downloads the Mushaf and the tashkeel model in the background.
 sleep 40
 
@@ -281,14 +270,14 @@ if tap "Set place"; then
       got=""
       for i in $(seq 1 30); do
         got=$(adb shell run-as $PKG ls files/adhan 2>/dev/null | tr -d '\r' | tr '\n' ' ')
-        echo "$got" | grep -q 'fajr-v2.mp3' && echo "$got" | grep -q 'salawat-v2.mp3' && break
+        echo "$got" | grep -q 'fajr-v1.mp3' && echo "$got" | grep -q 'salawat-v2.mp3' && break
         sleep 2
       done
       salah_shot en-prayer-sound-adhan
-      if echo "$got" | grep -q 'fajr-v2.mp3' && echo "$got" | grep -q 'salawat-v2.mp3'; then
+      if echo "$got" | grep -q 'fajr-v1.mp3' && echo "$got" | grep -q 'salawat-v2.mp3'; then
         note "both adhans downloaded by themselves and passed their check (files: $got)"
       else note "WRONG: the adhans did not download by themselves (files: ${got:-none})"; salah_bad=1; fi
-      # 1.12.0: the earlier Fajr adhan (v1) stays a choice and offers its download; the new one (v2) has none.
+      # 1.15.0: the second Fajr adhan (v2) stays a choice and offers its download; the default one (v1) has none.
       n=$(grep -o 'Download (4 MB)' /tmp/ui.xml | wc -l); [ "$n" -le 1 ] || { note "WRONG: $n adhans offer a download"; salah_bad=1; }
       adb shell input keyevent KEYCODE_BACK; sleep 1
     else note "WRONG: no Fajr row under the alert sounds"; salah_bad=1; fi
@@ -641,27 +630,21 @@ if tap Mushaf; then
   adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 
-# Riwayat Mushafs: all held back from 1.14.1 until their review; the choice lists them as coming soon and opens only Hafs.
+# Riwayat Mushafs: out of the app after 1.14.1. The Mushaf has no riwaya button and the Quran tab no choice of Mushaf.
 tap Home
 if tap Mushaf; then
-  sleep 3
-  if tap Hafs; then
-    sleep 1; shot en-riwaya-picker
-    # 1.14.1: every riwaya Mushaf is held back until its review; the list says so and only Hafs opens.
-    dump
-    n=$(grep -o 'text="Coming soon, under review"' /tmp/ui.xml | wc -l)
-    # The list may not show all seven at once; every riwaya row shown must say it, and none may offer a download.
-    if [ "$n" -ge 3 ] && ! grep -q 'MB to download\|text="On the phone"' /tmp/ui.xml; then note "riwayat: the $n rows shown say Coming soon, under review"
-    else note "WRONG: $n riwayat rows say Coming soon, under review, or a row offers a download"; hijri_bad=1; fi
-    tap "Warsh from Nafi'" || true; sleep 3; dump; shot en-riwaya-held
-    if python3 .github/scripts/find_node.py /tmp/ui.xml "Hafs from 'Asim" >/dev/null; then note "the Warsh row opens nothing (the list stays)"
-    else note "WRONG: tapping the held Warsh row left the list"; hijri_bad=1; fi
-    tap "Hafs from 'Asim"; sleep 2; shot en-riwaya-back-hafs
-  fi
-  # The qira'at poems, from the bottom of the riwaya choice: Shatibiyya with its colours, Durra, Tayyiba with a footnote.
-  if tap Hafs; then
-    sleep 1; swipe 50 70 50 30; sleep 1; swipe 50 70 50 30; sleep 1
-    if tap "The qira'at poems: Shatibiyya, Durra, Tayyiba"; then
+  sleep 3; dump; shot en-mushaf-hafs-only
+  if grep -q 'text="Hafs"' /tmp/ui.xml; then note "WRONG: the Mushaf still has a riwaya button"; hijri_bad=1; else note "riwayat: the Mushaf has no riwaya button"; fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+tap Home; tap Quran; sleep 2
+for i in 1 2 3 4 5; do dump; grep -q 'text="Shatibiyya"' /tmp/ui.xml && break; swipe 50 80 50 35; sleep 1; done
+shot en-quran-tab-poems
+if grep -q "text=\"Choose a Mushaf\"\|from Nafi'\|Coming soon" /tmp/ui.xml; then note "WRONG: the Quran tab still lists the riwayat"; hijri_bad=1; else note "riwayat: the Quran tab lists no riwaya Mushaf"; fi
+if true; then
+  # The qira'at poems, from the Quran tab: Shatibiyya with its colours, Durra, Tayyiba with a footnote.
+  if true; then
+    if tap "Shatibiyya"; then
       sleep 2; shot en-mutun-shatibiyya; dump
       if python3 .github/scripts/find_node.py /tmp/ui.xml "Red: code letters and readers' names" >/dev/null && python3 .github/scripts/find_node.py /tmp/ui.xml Chapters >/dev/null; then
         note "Shatibiyya open with its colour legend and chapters"
@@ -680,7 +663,7 @@ if tap Mushaf; then
       fi
       adb shell input keyevent KEYCODE_BACK; sleep 1
     else
-      note "WRONG: no row for the qira'at poems in the riwaya choice"; shot en-mutun-missing; hijri_bad=1
+      note "WRONG: no Shatibiyya row in the Quran tab"; shot en-mutun-missing; hijri_bad=1
       adb shell input keyevent KEYCODE_BACK; sleep 1
     fi
   fi
@@ -1187,11 +1170,12 @@ sleep 2
 # Memory and frames after the walk.
 pss=$(adb shell dumpsys meminfo $PKG | sed -n 's/^ *TOTAL PSS: *\([0-9]*\).*/\1/p; s/^ *TOTAL *\([0-9]*\) .*/\1/p' | head -n 1 | tr -d '\r')
 note "memory after the walk: ${pss} KB PSS"
-# 1.9.9: both tashkeel models are kept on the phone (the chosen one, then the other), so switching needs no download.
+# The chosen model first (from 1.15.0 the new one, two files), then the previous one, so switching needs no download;
+# the Itqan model waits for its notice, which a new install hasn't read.
 models=$(adb shell run-as $PKG ls files/harakat 2>/dev/null | tr -d '\r' | tr '\n' ' ')
-if echo "$models" | grep -q 'itqan-student-v3-int8.onnx' && echo "$models" | grep -q 'tajweed-v2-int8.onnx'; then
-  note "both tashkeel models are on the phone: $models"
-else note "WRONG: both tashkeel models should be on the phone (files: ${models:-none})"; hijri_bad=1; fi
+if echo "$models" | grep -q 'aio-run3-full-int8.onnx' && echo "$models" | grep -q 'aio-run3-live-int8.onnx' && echo "$models" | grep -q 'tajweed-v2-int8.onnx' && ! echo "$models" | grep -q 'itqan-student-v3-int8.onnx'; then
+  note "the new tashkeel model and the previous one are on the phone, the Itqan model waits for its notice: $models"
+else note "WRONG: tashkeel model files: ${models:-none} (want the new model's two and tajweed-v2, not the Itqan model before its notice)"; hijri_bad=1; fi
 adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|99th percentile" | tr -d '\r' | while IFS= read -r l; do note "frames: $l"; done
 
 if crashed; then
