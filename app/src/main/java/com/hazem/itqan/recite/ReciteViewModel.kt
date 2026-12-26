@@ -258,6 +258,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     internal var testWords: ((AyahRef, List<String>) -> List<String>)? = null
     /** Test only: the wall-clock time of the take's audio time 0, and when the engine first placed the reader on each word. */
     internal val testAudioStart: Long get() = audioStart
+    internal var testOnEvent: ((Long, TilawaEvent) -> Unit)? = null
+    internal var testEarlyClasses: Set<String>? = null
 
     /** For tests: how many engine reports of the last take were the basmala or the isti'adha. */
     internal val testPreamble: Int get() = preambleIds.size
@@ -532,6 +534,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             else -> null
         }
         if (t != null && audioStart != 0L && !finishing && _ui.value.phase == Phase.LISTENING) LatencyLog.lag(audioNow() - t)
+        testOnEvent?.invoke(if (audioStart != 0L) audioNow() else -1L, e)
         when (e) {
             is TilawaEvent.Position -> onPosition(e)
             is TilawaEvent.Checker -> onChecker(e)
@@ -790,7 +793,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     // Already shown early: the engine changed its mind about the kind of mistake, not about the place.
                     u0.mistakes.any { it.id == e.id } ->
                         _ui.update { u -> u.copy(mistakes = u.mistakes.map { if (it.id == e.id) it.copy(errorClass = e.errorClass) else it }) }
-                    speed == DetectSpeed.CONFIRMED || e.errorClass !in EARLY_CLASSES || e.confidence < EARLY_CONFIDENCE -> pending.remove(e.id)
+                    speed == DetectSpeed.CONFIRMED || e.errorClass !in (testEarlyClasses ?: EARLY_CLASSES) || e.confidence < EARLY_CONFIDENCE -> pending.remove(e.id)
                     // A clear divergence from the expected sounds shows at once; a less clear one waits one model step.
                     speed == DetectSpeed.INSTANT && e.confidence >= INSTANT_CONFIDENCE -> showEarly(e)
                     else -> holdThenShow(e)

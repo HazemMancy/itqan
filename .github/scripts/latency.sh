@@ -10,7 +10,7 @@ LOGPID=$!
 ( while sleep 20; do echo "$(date +%T) $(adb shell dumpsys meminfo com.hazem.itqan.debug 2>/dev/null | grep -E 'TOTAL PSS|TOTAL RSS|Native Heap  ' | tr -s ' ' | tr '\n' ' ')$(adb shell cat /proc/meminfo | grep -E 'MemAvailable' | tr -s ' ')"; done ) > /tmp/mem.txt 2>&1 &
 MEMPID=$!
 ./gradlew -Pitqan.x86=true connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.hazem.itqan.LatencyBenchmark 2>&1 | tee /tmp/gradle.txt
+  -Pandroid.testInstrumentationRunnerArguments.class=${TESTS:-com.hazem.itqan.LatencyBenchmark} 2>&1 | tee /tmp/gradle.txt
 status=${PIPESTATUS[0]}
 kill $LOGPID $MEMPID 2>/dev/null || true
 adb logcat -d -s ItqanLatency:I | sed -n 's/.*ItqanLatency: //p' > /tmp/latency.txt || true
