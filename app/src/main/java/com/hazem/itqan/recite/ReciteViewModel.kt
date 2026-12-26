@@ -806,6 +806,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     u0.mistakes.any { it.id == e.id } ->
                         _ui.update { u -> u.copy(mistakes = u.mistakes.map { if (it.id == e.id) it.copy(errorClass = e.errorClass) else it }) }
                     speed == DetectSpeed.CONFIRMED || e.errorClass !in (testEarlyClasses ?: EARLY_CLASSES) || e.confidence < EARLY_CONFIDENCE -> pending.remove(e.id)
+                    // Where the basmala or the isti'adha may come first, nothing shows on suspicion before the ayah's first
+                    // word is placed: the engine hears their start as a wrong first word (Husary's "bismillahi" before
+                    // al-A'la 1 showed red on its first word for 4.5 s) and only knows them once it has heard more.
+                    beforePreambleEnds(at, u0) -> pending.remove(e.id)
                     // A clear divergence from the expected sounds shows at once; a less clear one waits one model step.
                     speed == DetectSpeed.INSTANT && e.confidence >= INSTANT_CONFIDENCE -> showEarly(e)
                     else -> holdThenShow(e)
@@ -848,6 +852,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun WordRef.toPos() = WordPos(surah, ayah, word)
+
+    /** Whether [at] is in an ayah that may follow the basmala or the isti'adha ([Preamble.accepted]) and none of its words is placed yet. */
+    private fun beforePreambleEnds(at: WordPos, u: ReciteUi): Boolean {
+        val (basmala, istiadha) = Preamble.accepted(at.surah, at.ayah, 1, takeStart)
+        return (basmala || istiadha) && u.recited.none { it.surah == at.surah && it.ayah == at.ayah }
+    }
 
     /**
      * Whether [e] is the basmala or the isti'adha said before the ayah that opens a surah or the take ([Preamble]): an
@@ -1733,8 +1743,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         /** Mistakes that end `resolved` when the words were heard after all, not because the reader corrected one. */
         private val RECOVERABLE = setOf("omitted_word", "skipped_passage")
 
-        /** Wrong and added words can be shown on suspicion; omissions wait for the engine (it needs to hear what follows). */
-        private val EARLY_CLASSES = setOf("wrong_word", "added_word")
+        /**
+         * Wrong words can be shown on suspicion; added words and omissions wait for the engine to confirm them. An added
+         * word suspected early was nearly always dropped by the engine: on Hazem's correct tasmee' (Dec 26) all three
+         * early marks were added words it took back, and on Husary's 67:2 with two words of another surah inserted it
+         * confirmed none either way (the tashkeel check marked that word).
+         */
+        private val EARLY_CLASSES = setOf("wrong_word")
         private const val EARLY_CONFIDENCE = 0.6
         /** About one model step (320 ms of audio): a suspicion that survives it is rarely dropped. */
         private const val EARLY_HOLD_MS = 200L

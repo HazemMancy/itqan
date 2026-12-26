@@ -142,7 +142,7 @@ class DelayTrace {
             a2.copyOf(k) + foreign.copyOf(minOf(foreign.size, 1200 * 16)) + a2.copyOfRange(k, a2.size)
         } else null
         log("67:2 word 4 placed at $at4 ms (67:1 take: $cutWord)")
-        for ((label, early) in listOf("1.15.0: added words shown early" to null, "added words shown once confirmed" to setOf("wrong_word"))) {
+        for ((label, early) in listOf("added words shown early, as in 1.15.0" to setOf("wrong_word", "added_word"), "added words shown once confirmed" to null)) {
             v.testEarlyClasses = early
             trace("$label: basmala + 87:1-2", v, Passage(87, 1, 2), audio(1, 1) + audio(87, 1) + audio(87, 2))
             trace("$label: 86:11-12", v, Passage(86, 11, 12), audio(86, 11) + audio(86, 12))

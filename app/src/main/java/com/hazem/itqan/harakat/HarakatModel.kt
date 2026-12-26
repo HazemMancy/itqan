@@ -341,6 +341,9 @@ object HarakatModel {
         val opts = OrtSession.SessionOptions().apply {
             setIntraOpNumThreads(threads())
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            // Between runs its threads sleep instead of spinning: the recognition engine runs beside it on the same
+            // cores, and every millisecond it waits for a core is delay before a word is placed or a mistake shows.
+            addConfigEntry("session.intra_op.allow_spinning", "0")
         }
         val s = env.createSession(f.path, opts)
         var mel: String? = null
