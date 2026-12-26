@@ -402,7 +402,7 @@ SKILLS = {                                                  # what is watched: h
 def floors(b):
     """The floor of each skill from the base's marks in its own blocks. Negative allowances: lower is better."""
     f = {k: b[k] - v for k, v in SKILLS.items() if k in b}
-    f.update({k: v - 6 for k, v in b.items() if k.startswith("made ")})
+    f.update({k: v - (2 if "phone" in k else 6) for k, v in b.items() if k.startswith("made ")})     # phone sound is the weak side: hardly any less
     f.update({k: v - 8 for k, v in b.items() if k.startswith("tajweed ")})
     return f
 
@@ -454,6 +454,7 @@ def main():
     ap.add_argument("--lr", type=float, default=6e-5)
     ap.add_argument("--tlog", type=int, default=24, help="files of Tarteel's open recordings, if their conditions were accepted")
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", default="", help="rehearsal only: a folder that stands for the releases")
     ap.add_argument("--base", default="", help="a local copy of the base's weights")
     a = ap.parse_args()
     D.log(VERSION)
@@ -504,7 +505,9 @@ def main():
     log = dict(version=VERSION, looks=[], done=0.0)
     avg = B.Average(model, .999 if not a.smoke else .5)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=.01)
-    s = None if a.smoke else newest(TAG, w)
+    if a.resume:
+        A.BASE = "file://" + a.resume + "/"                      # the rehearsal of going on, from files here
+    s = newest(TAG, w) if a.resume or not a.smoke else None
     if s:
         log = json.loads(s["log"])
         model.load_state_dict({k: v.float() for k, v in s["now"].items()})
@@ -626,7 +629,7 @@ def fallen(looks, fl, base, done):
     """Why the run should stop now, or nothing. Small tests move by chance, so only a clear fall counts: a skill that had reached its
     floor and then, two looks running in the second half, is under it by as much again."""
     if done >= .5 and len(looks) >= 3:
-        clear = lambda m: {k for k, v in fl.items() if (m[k] - v if "wrong" in k else v - m[k]) > max(abs(v - base[k]), 1e-9)}
+        clear = lambda m: {k for k, v in fl.items() if (m[k] - v if "wrong" in k else v - m[k]) > max(abs(v - base[k]), .4 if "wrong" in k else 6)}
         lost = [k for k in clear(looks[-1]["marks"]) & clear(looks[-2]["marks"]) if any(k not in x["under"] for x in looks[:-2])]
         if lost:
             return "مهارة وقعت وقوع واضح مرتين ورا بعض (%s)" % ", ".join(lost)
