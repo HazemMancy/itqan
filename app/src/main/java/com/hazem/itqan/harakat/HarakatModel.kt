@@ -379,7 +379,9 @@ object HarakatModel {
         val clip = audio.takeLast(MAX_SAMPLES)
         if (current == Choice.AIO) {
             val (full, live) = files(context).map { logp(load(it), clip) }
-            return@withContext AioJudge.verdict(full, live, kfgqpc, openWords).mapIndexedNotNull { w, (score, v) ->
+            // Where the reader paused for breath, the ending may be dropped as at a stop sign.
+            val pauses = AioJudge.pausesAfter(full, clip, kfgqpc, LEAD / LogMel.HOP / 2, openWords)
+            return@withContext AioJudge.verdict(full, live, kfgqpc, openWords, pauses).mapIndexedNotNull { w, (score, v) ->
                 if (v == AioJudge.Verdict.WRONG) aioWrong(w, score) else null
             }
         }
@@ -429,7 +431,7 @@ object HarakatModel {
         val clip = audio.takeLast(MAX_SAMPLES)
         // The live model's frames past the audio's end (the silence padded after it) aren't heard yet.
         val lp = logp(load(files(context)[1]), clip, dropTail = true)
-        AioJudge.liveScores(lp, kfgqpc, openWords)
+        AioJudge.liveScores(lp, kfgqpc, openWords, AioJudge.pausesAfter(lp, clip, kfgqpc, 0, openWords, openEnd = true))
     }
 
     /**

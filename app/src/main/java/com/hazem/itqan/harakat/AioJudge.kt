@@ -64,7 +64,7 @@ object AioJudge {
 
     private fun three(p: Double) = V.map { it to p }
 
-    fun slots(words: List<String>): List<Slot> {
+    fun slots(words: List<String>, pauses: Set<Int> = emptySet()): List<Slot> {
         val out = ArrayList<Slot>()
         for ((w, raw) in words.withIndex()) {
             val word = raw.map { OPEN[it] ?: it }.joinToString("")
@@ -92,8 +92,12 @@ object AioJudge {
                 } ?: continue
                 val k = ID.getValue(c)
                 if (SHADDA in m) out += Slot('x', listOf(k to .5), .5, w, null)
-                val stop = end && m.any { it in STOPS }
-                if (b == '\u0629' && stop) {
+                // A permitted stop: a stop sign, or (an addition for the app, not in judge.py) a pause the reader made
+                // after the word for breath ([pausesAfter]). There the ending may be dropped.
+                val stop = end && (m.any { it in STOPS } || w in pauses)
+                // A taa marbuta at a stop, or ending the ayah (also not in judge.py), may be read as haa: Husary's
+                // 96:15 and 56:1, read right, were marked wrong when the taa had to be heard.
+                if (b == '\u0629' && (stop || last)) {
                     out += Slot('x', listOf(k to .45, ID.getValue('\u0647') to .45), .1, w, null)
                     out += Slot('x', three(.2), .4, w, null)
                     out += Slot('x', listOf(ID.getValue('\u0646') to .4), .6, w, null)
@@ -126,7 +130,7 @@ object AioJudge {
      * addition for the app, not in judge.py) the audio may also start at any of the first [startUpTo] slots, alike: for
      * audio cut from the middle of an ayah, whose first sound is known only roughly.
      */
-    fun posterior(lp: Array<FloatArray>, S: List<Slot>, openEnd: Boolean = false, startUpTo: Int = 0): Array<DoubleArray> {
+    fun posterior(lp: Array<FloatArray>, S: List<Slot>, openEnd: Boolean = false, startUpTo: Int = 0, entered: Array<DoubleArray>? = null): Array<DoubleArray> {
         val nt = lp.size
         val n = S.size
         val post = Array(n) { DoubleArray(4) }
@@ -200,6 +204,8 @@ object AioJudge {
         for (s in 0..n) total += g[s] * bG[s]
         for (t in nt - 1 downTo 0) {
             for (s in 0 until n) for (o in 0 until 4) post[s][o] += ent[t][s][o] * bA[s][o]
+            // With [entered] ([frames][slots]): how likely each slot is entered at frame t, for [pausesAfter].
+            if (entered != null) for (s in 0 until n) { var v = 0.0; for (o in 0 until 4) v += ent[t][s][o] * bA[s][o]; entered[t][s] = v }
             if (t == 0) break
             val x = DoubleArray(n + 1)
             for (s in 0 until n) {
@@ -232,8 +238,8 @@ object AioJudge {
      * [words] scores of a finished stretch, from one model. With [openWords] above 0 the audio may start anywhere in the
      * first [openWords] words, which aren't judged (their scores are none: 0 and 1).
      */
-    fun wordScores(lp: Array<FloatArray>, words: List<String>, openWords: Int = 0): List<WordScore> {
-        val S = slots(words)
+    fun wordScores(lp: Array<FloatArray>, words: List<String>, openWords: Int = 0, pauses: Set<Int> = emptySet()): List<WordScore> {
+        val S = slots(words, pauses)
         val post = posterior(lp, S, startUpTo = if (openWords > 0) firstSlotOf(S, openWords) else 0)
         val bad = DoubleArray(words.size)
         val good = DoubleArray(words.size) { 1.0 }
@@ -272,9 +278,9 @@ object AioJudge {
     enum class Verdict { WRONG, OK, UNSURE }
 
     /** The check after an ayah: the mean of the two models' scores, and each word's verdict. */
-    fun verdict(full: Array<FloatArray>, live: Array<FloatArray>, words: List<String>, openWords: Int = 0): List<Pair<WordScore, Verdict>> {
-        val a = wordScores(full, words, openWords)
-        val b = wordScores(live, words, openWords)
+    fun verdict(full: Array<FloatArray>, live: Array<FloatArray>, words: List<String>, openWords: Int = 0, pauses: Set<Int> = emptySet()): List<Pair<WordScore, Verdict>> {
+        val a = wordScores(full, words, openWords, pauses)
+        val b = wordScores(live, words, openWords, pauses)
         return words.indices.map { i ->
             val m = (a[i].mistake + b[i].mistake) / 2
             val s = (a[i].sure + b[i].sure) / 2
@@ -293,8 +299,8 @@ object AioJudge {
      * [words] mistake scores while still reciting, from the live model alone. Only another haraka or another letter
      * counts: a sound that isn't there yet can't be told from one left out.
      */
-    fun liveScores(lp: Array<FloatArray>, words: List<String>, openWords: Int = 0): DoubleArray {
-        val S = slots(words)
+    fun liveScores(lp: Array<FloatArray>, words: List<String>, openWords: Int = 0, pauses: Set<Int> = emptySet()): DoubleArray {
+        val S = slots(words, pauses)
         val post = posterior(lp, S, openEnd = true, startUpTo = if (openWords > 0) firstSlotOf(S, openWords) else 0)
         val out = DoubleArray(words.size)
         for ((s, slot) in S.withIndex()) {
@@ -307,4 +313,49 @@ object AioJudge {
         }
         return out
     }
+
+    /** Seconds of quiet after a word that make it a stop for breath ([pausesAfter]). */
+    const val PAUSE_S = 0.2
+
+    /**
+     * The words (0-based, not the last) after which the reader paused for breath: at least [PAUSE_S] of quiet in the
+     * 0.6 s before the next word begins. The next word's start is where the model's alignment of [lp] most likely
+     * enters it; [audio] is what [lp] heard, from its frame [leadFrames] on (20 ms a frame). Quiet is a frame at least
+     * 26 dB below the loud end of [audio] (its 95th percentile). With [openEnd] the text may stop anywhere, and a word
+     * the audio hasn't reached yet is left out. An addition for the app, not in judge.py: a pause there lets the ending
+     * be dropped and a taa marbuta be read as haa, as at a stop sign, and a dropped ending with no pause is still wrong.
+     */
+    fun pausesAfter(lp: Array<FloatArray>, audio: FloatArray, words: List<String>, leadFrames: Int, openWords: Int = 0, openEnd: Boolean = false): Set<Int> {
+        val nt = lp.size
+        val frames = audio.size / FRAME
+        if (nt == 0 || frames == 0 || words.size < 2) return emptySet()
+        val S = slots(words)
+        val entered = Array(nt) { DoubleArray(S.size) }
+        val post = posterior(lp, S, openEnd, if (openWords > 0) firstSlotOf(S, openWords) else 0, entered)
+        val rms = DoubleArray(frames) { f ->
+            var sum = 0.0
+            for (i in f * FRAME until (f + 1) * FRAME) sum += audio[i] * audio[i].toDouble()
+            kotlin.math.sqrt(sum / FRAME + 1e-12)
+        }
+        val quietBelow = 0.05 * rms.sorted()[minOf(frames - 1, (frames * 0.95).toInt())]
+        val need = (PAUSE_S / 0.02).toInt()
+        val out = HashSet<Int>()
+        for (w in maxOf(0, openWords - 1) until words.size - 1) {
+            val first = S.indices.firstOrNull { S[it].word == w + 1 && S[it].kind in "csx" } ?: continue
+            if (openEnd && post[first].sum() < 0.5) continue
+            var best = 0
+            for (t in 1 until nt) if (entered[t][first] > entered[best][first]) best = t
+            val e = best - leadFrames
+            var run = 0
+            var longest = 0
+            for (f in maxOf(0, e - 30) until minOf(frames, e + 2)) {
+                run = if (rms[f] < quietBelow) run + 1 else 0
+                longest = maxOf(longest, run)
+            }
+            if (longest >= need) out += w
+        }
+        return out
+    }
+
+    private const val FRAME = 320
 }
