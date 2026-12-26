@@ -1114,4 +1114,10 @@
     <string name="mistake_haraka_or_letter">في كلمة «%1$s» حركة أو حرف لم يُسمع كما كُتب.</string>
     <string name="dl_harakat_aio">نموذج التشكيل الجديد (الفحص السريع)</string>
     <string name="harakat_fallback">يُنزَّل النموذج المختار، وإلى أن يكتمل يعمل الفحص بالنموذج الموجود على الهاتف.</string>
+    <string name="settings_delay_title">سرعة ظهور الأخطاء على هاتفك</string>
+    <string name="settings_delay_none">يُسجَّل وحده أثناء التسميع ويبقى على هاتفك. سمِّع مرة ثم عُد إلى هنا.</string>
+    <string name="settings_delay_no_marks">لم يظهر خطأ في آخر %1$d تسميع. السجل على هاتفك فقط.</string>
+    <string name="settings_delay_some">آخر %1$d تسميع: %2$d علامة، ظهر نصفها في %3$s ثانية أو أقل. السجل على هاتفك فقط.</string>
+    <string name="settings_delay_copy">نسخ السجل</string>
+    <string name="settings_delay_copied">نُسخ السجل</string>
 </resources>

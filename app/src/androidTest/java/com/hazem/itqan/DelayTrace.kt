@@ -88,6 +88,7 @@ class DelayTrace {
         val st = LatencyLog.stats.value
         log("looks (ms taken / audio ms): ${st.aioLooks.joinToString(" ") { "${it.first}/${it.second}" }}")
         log("checks after an ayah: ${st.aioChecks.joinToString(" ") { "${it.first}/${it.second}" }}; engine lag avg ${st.lagAvgMs} max ${st.lagMaxMs}")
+        log("word alerts: ${st.all.map { "${it.word.ayah}:${it.word.word} ${it.errorClass}${if (it.early) " early" else ""}" }}; shown early then dropped by the engine: ${st.withdrawn}")
         if (vm.ui.value.phase != Phase.IDLE) inst.runOnMainSync { vm.stop() }
         waitFor(40_000, "the take to end") { vm.ui.value.phase == Phase.IDLE }
         val u = vm.ui.value
@@ -129,6 +130,43 @@ class DelayTrace {
                 }
             }
         }
+        // Hazem's false "added word" marks on correct recitation (Dec 26, instant mode): 87:1 word 3 (twice) and 86:12 word 2.
+        // Husary's recitation of the same places, the basmala first for al-A'la, with added words shown early as in 1.15.0
+        // and then only once the engine confirms them; and a real added word (the start of 112:1 inside 67:2) both ways.
+        trace("warm-up again 67:1", v, Passage(67, 1, 1), a1)
+        val cutWord = v.testFirstSeen()[com.hazem.itqan.recite.WordPos(67, 2, 4)]
+        trace("clean 67:2 (for its word times)", v, Passage(67, 2, 2), a2)
+        val at4 = v.testFirstSeen()[com.hazem.itqan.recite.WordPos(67, 2, 4)]
+        val inserted = if (at4 != null) {
+            val k = (at4 * 16).toInt().coerceIn(0, a2.size)
+            a2.copyOf(k) + foreign.copyOf(minOf(foreign.size, 1200 * 16)) + a2.copyOfRange(k, a2.size)
+        } else null
+        log("67:2 word 4 placed at $at4 ms (67:1 take: $cutWord)")
+        for ((label, early) in listOf("1.15.0: added words shown early" to null, "added words shown once confirmed" to setOf("wrong_word"))) {
+            v.testEarlyClasses = early
+            trace("$label: basmala + 87:1-2", v, Passage(87, 1, 2), audio(1, 1) + audio(87, 1) + audio(87, 2))
+            trace("$label: 86:11-12", v, Passage(86, 11, 12), audio(86, 11) + audio(86, 12))
+            if (inserted != null) trace("$label: an added word in 67:2 (112:1's first 1.2 s before word 4, at ${at4} ms)", v, Passage(67, 2, 2), inserted)
+        }
+        v.testEarlyClasses = null
         v.testChecks = null
+    }
+
+    /** The delay record kept on the phone: a take with two marks is written, summed up and copied whole. */
+    @Test
+    fun delayRecordKeepsTakes() {
+        val d = com.hazem.itqan.recite.DelayLog
+        java.io.File(app.filesDir, "delay-log.txt").delete()
+        d.refresh(app)
+        assertTrue("summary before any take: ${d.summary.value}", d.summary.value == null)
+        d.begin()
+        d.mark(com.hazem.itqan.recite.DelayLog.Mark(com.hazem.itqan.recite.HARAKA, com.hazem.itqan.recite.WordPos(67, 2, 3), 1200, live = true))
+        d.mark(com.hazem.itqan.recite.DelayLog.Mark("wrong_word", com.hazem.itqan.recite.WordPos(67, 2, 5), 2400, live = true))
+        d.end(app, LatencyLog.Stats(lagAvgMs = 400, lagMaxMs = 900, events = 50, aioLooks = listOf(250L to 6000L)), "aio", "show")
+        val text = d.text(app)
+        log("delay record:\n$text")
+        assertTrue(text, "67:2:3 tashkeel while reciting: 1200 ms" in text && "67:2:5 wrong_word: 2400 ms" in text && "engine behind the voice: avg 400 ms" in text)
+        assertTrue("summary ${d.summary.value}", d.summary.value == "1|2|2400" || d.summary.value == "1|2|1200")
+        java.io.File(app.filesDir, "delay-log.txt").delete()
     }
 }
