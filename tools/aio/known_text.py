@@ -30,7 +30,7 @@ def slots(words,sukoon=False):
             if c is None: continue
             if E.SHADDA in m: S.append(("x",{c:.5},.5,w,None))
             stop=j>=L and any(t in m for t in "ۖۗۘۚۛۜ")          # a permitted stop: the ending may be dropped
-            if b=="ة" and stop: S.append(("x",{"ت":.45,"ه":.45},.1,w,None));S.append(("x",{x:.2 for x in(E.FATHA,E.DAMMA,E.KASRA)},.4,w,None));S.append(("x",{"ن":.4},.6,w,None));continue
+            if b=="ة" and (stop or last): S.append(("x",{"ت":.45,"ه":.45},.1,w,None));S.append(("x",{x:.2 for x in(E.FATHA,E.DAMMA,E.KASRA)},.4,w,None));S.append(("x",{"ن":.4},.6,w,None));continue
             if v:
                 S.append(("c",{c:.9},.03,w,c))
                 if last: S.append(("x",{x:.1 for x in(E.FATHA,E.DAMMA,E.KASRA)},.7,w,None))
