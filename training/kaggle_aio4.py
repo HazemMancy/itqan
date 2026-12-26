@@ -27,13 +27,21 @@ def main():
 
 
 def there(tag, name):
+    """Whether the file is in the release. Only "not found" means no; any other answer is asked again, then stops the cell."""
+    import time
+    import urllib.error
     import urllib.request
-    try:
-        with urllib.request.urlopen(urllib.request.Request(
-                "https://github.com/HazemMancy/itqan/releases/download/%s/%s" % (tag, name), method="GET"), timeout=60) as r:
-            return r.status == 200
-    except Exception:  # noqa: BLE001 - not there
-        return False
+    for _ in range(5):
+        try:
+            with urllib.request.urlopen("https://github.com/HazemMancy/itqan/releases/download/%s/%s" % (tag, name), timeout=60) as r:
+                return r.status == 200
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return False
+        except Exception:  # noqa: BLE001 - tried again
+            pass
+        time.sleep(15)
+    sys.exit(">>> مش عارف أوصل للريبو دلوقتي. شغّل الخلية تاني بعد شوية.")
 
 
 if __name__ == "__main__":

@@ -7,7 +7,9 @@ class T:
     def logp(s,x):return s.l.logp(x)
 class FT:                                   # a trained copy of the streaming base (ctr/<name>.pt), read as it streams
     def __init__(s,n):
-        import torch,fctorch,fcm;torch.set_num_threads(1);s.t=torch;s.f=fcm;s.m=fctorch.FC();s.m.load_state_dict(torch.load(W+f"ctr/{n}.pt"));s.m.eval()
+        import torch,fctorch,fcm;torch.set_num_threads(1);s.t=torch;s.f=fcm;n,_,b=n.partition("@")
+        if b:fctorch.CH=int(b);fctorch.LC=78//int(b)
+        s.m=fctorch.FC();s.m.load_state_dict(torch.load(W+f"ctr/{n}.pt"));s.m.eval()
     def logp(s,x):
         y=np.concatenate([np.zeros(6400,np.float32),x,np.zeros(16000,np.float32)])
         with s.t.no_grad():l=s.m(s.f.mel(y)[None])[0].numpy()
@@ -15,7 +17,7 @@ class FT:                                   # a trained copy of the streaming ba
 def mk(m):
     if m[:3]=="fcs":                          # the untouched base with small blocks: fcs6 = 6 frames of 40 ms
         import torch,fctorch;f=FT.__new__(FT);import fcm;torch.set_num_threads(1);f.t,f.f=torch,fcm;fctorch.CH=int(m[3:]);fctorch.LC=78//fctorch.CH;f.m=fctorch.load().eval();return f
-    if os.path.exists(W+f"ctr/{m}.pt") and m[:2]=="fc" and m!="fc1":return FT(m)
+    if os.path.exists(W+f"ctr/{m.split(chr(64))[0]}.pt") and m[:2]=="fc" and m!="fc1":return FT(m)
     if m in("fc1","fcz"):import fcm;return fcm.M(threads=1)
     if m[:3]=="til":return T(m[3:])
     e=E.Model("hisn" if m=="hisn" else "app-"+m,W+dict(hisn="m/hisn.onnx",v3="m/v3/student-int8.onnx",run3="q/run3-full-int8.onnx",run3live="q/run3-live-int8.onnx")[m],1);e.lp=e.logp;e.logp=lambda x:e.lp(x)[0];return e

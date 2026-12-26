@@ -13,7 +13,7 @@ Marked at the start and at every look, on voices never trained on:
   hearing    a held-out file: sounds read wrong, clean and phone; made mistakes heard as said, by kind; held sounds by time
   place      finding the ayah over the whole Quran from sound alone: how often right, and how soon
 Every skill has a floor: what the base does in its own blocks, less a small allowance. The best weights are those with the fewest
-skills under their floor, then the best score. The run stops by itself when a skill that had reached its floor falls under it twice
+skills under their floor, then the best score. The run stops by itself, in its second half, when a skill that had reached its floor falls clearly under it twice
 running, or when the score has not grown in four looks. After every look all is saved to the release, and the same cell goes on from there.
 
     python aio4.py --work /tmp/aio4 --hours 8          # on Kaggle, needs GITHUB_TOKEN
@@ -28,6 +28,7 @@ import json
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -180,6 +181,8 @@ def tlog(work, files):
                     if 1.5 * SR < len(x) < 10 * SR:
                         out.append((np.clip(x, -1, 1) * 32767).astype(np.int16))
             os.remove(p)
+            if sum(len(x) for x in out) > 1.2e9:            # 2.4 GB, about 20 hours
+                break
     except Exception as e:  # noqa: BLE001 - the run goes on without them
         D.log("TLOG not used:", repr(e)[:200])
     return out
@@ -199,8 +202,9 @@ class Clips(B.Clips):
         torch.set_num_threads(1)
         rng = np.random.default_rng(self.seed * 1000 + wid)
         voices, pool, real = [], [], self._real(rng) if self.real_share else None
+        fits = lambda x: 1.2 * SR < len(x) < 12 * SR
         for items, who, cutter in self._sources(wid, nw, rng):
-            for k in rng.permutation(len(items)):
+            for k in [j for j in rng.permutation(len(items)) if fits(items[j]["x"])]:
                 it, u = items[k], rng.random()
                 if u < self.free_share:
                     x, seq = self.free[int(rng.integers(len(self.free)))].astype(np.float32) / 32767, None
@@ -208,12 +212,14 @@ class Clips(B.Clips):
                 else:
                     if real is not None and u < self.free_share + self.real_share:
                         it = next(real)
+                        while not fits(it["x"]):
+                            it = next(real)
                     x, seq, lp = it["x"], [i for i, _ in it["seq"]], it["lp"]
                     if it is items[k] and rng.random() < self.changed and len(seq) >= 8:
                         new = cutter.make(it, rng, self.kinds, 4)
                         if new:
                             x, seq = new[:2]
-                if not 1.2 * SR < len(x) < 12 * SR or (seq is not None and len(seq) < 5):
+                if not fits(x) or (seq is not None and len(seq) < 5):
                     continue
                 y, _, x = D.augment(np.asarray(x, np.float32), lp, rng, voices, self.phone, with_plain=True)
                 voices.append(np.asarray(x, np.float32))
@@ -270,7 +276,6 @@ def doubts(lp, c):
     """{word: the strongest doubt about its letters and harakat}, {(word, rule): doubt} for one clip."""
     w, t = {}, {}
     for i, k, x in J.judge(lp.astype(np.float64), c["s"], c["a"], c["lo"], c["hi"]):
-        i += c["lo"]
         if k in KINDS:
             w[i] = max(w.get(i, -99), float(lg(x) - lg(KINDS[k])))
         elif k in "AIHQ" or k == "W":
@@ -496,12 +501,11 @@ def main():
     model, base = M.load(base_path).to(device), M.load(base_path).to(side).eval()
     for p in base.parameters():
         p.requires_grad_(False)
-    state_file = os.path.join(w, TAG + "-state.pt")
     log = dict(version=VERSION, looks=[], done=0.0)
     avg = B.Average(model, .999 if not a.smoke else .5)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=.01)
-    if not a.smoke and exists(TAG, TAG + "-state.pt"):
-        s = torch.load(get(A.BASE + TAG + "/" + TAG + "-state.pt", TAG + "-state.pt"), map_location="cpu", weights_only=True)
+    s = None if a.smoke else newest(TAG, w)
+    if s:
         log = json.loads(s["log"])
         model.load_state_dict({k: v.float() for k, v in s["now"].items()})
         avg.m.load_state_dict({k: v.float() for k, v in s["avg"].items()})
@@ -516,9 +520,9 @@ def main():
     fl = floors(log["base"])
     best_path = os.path.join(w, TAG + "-best.pt")
     if log["best"][2] < 0:
-        torch.save({"model": half(model)}, best_path)
-    elif not os.path.exists(best_path):
-        get(A.BASE + TAG + "/" + TAG + "-best.pt", TAG + "-best.pt")
+        torch.save({"model": half(base), "step": 0}, best_path)
+    elif s:
+        torch.save({"model": s["best"], "step": log["looks"][log["best"][2]]["step"]}, best_path)
 
     def report(end):
         b = log["looks"][log["best"][2]]["marks"] if log["best"][2] >= 0 else log["start"]
@@ -533,17 +537,29 @@ def main():
         open(p, "w").write("\n".join(lines) + "\n")
         return p, low
 
-    def save(end=""):
-        torch.save({"now": half(model), "avg": half(avg.m), "log": json.dumps(log, ensure_ascii=False)}, state_file)
+    def save(end="", must=False):
+        """All in one file, under two names in turn, so that one whole copy is always there; the best and the report at the end."""
+        log["saves"] = log.get("saves", 0) + 1
+        f = os.path.join(w, "%s-state-%s.pt" % (TAG, "ab"[log["saves"] % 2]))
+        torch.save({"now": half(model), "avg": half(avg.m), "best": torch.load(best_path, map_location="cpu", weights_only=True)["model"],
+                    "log": json.dumps(log, ensure_ascii=False)}, f)
         p, low = report(end)
-        # the report goes up only at the end: its being there is what says that the run is over
-        for f in (best_path, state_file) + ((p,) if end else ()):
-            if tok and not a.smoke:
+        if os.path.isdir("/kaggle/working") and not a.smoke:
+            for x in (best_path, p):
+                shutil.copy(x, "/kaggle/working/")
+        # the report goes up last and only at the end: its being there is what says that the run is over
+        for x in (f,) + ((best_path, p) if end else ()):
+            for k in range(4 if tok and not a.smoke else 0):
                 try:
-                    A.upload([f], TAG, tok)
+                    A.upload([x], TAG, tok)
+                    break
                 except Exception as e:  # noqa: BLE001 - one failed upload must not stop the training
-                    D.log("UPLOAD FAILED", os.path.basename(f), repr(e)[:200])
+                    D.log("upload of %s failed (%d): %r" % (os.path.basename(x), k + 1, e))
+                    if must and k == 3:
+                        stop("الحفظ في الريبو مش شغال، راجع GITHUB_TOKEN")
+                    time.sleep(20)
         return p, low
+    save(must=True)                                        # nothing is trained unless it can be kept
     pool = more + free
     dl = torch.utils.data.DataLoader(Clips(files, voc, a.batch, 11 + int(1000 * log["done"]), real, pool, .3 if len(more) > 1000 else .15), batch_size=None,
                                      num_workers=4 if device != "cpu" else 0, prefetch_factor=4 if device != "cpu" else None)
@@ -591,7 +607,7 @@ def main():
             if [len(low), -sc] < log["best"][:2]:
                 log["best"] = [len(low), -sc, len(log["looks"]) - 1]
                 torch.save({"model": half(avg.m), "step": step}, best_path)
-            why = "" if a.smoke else fallen(log["looks"], fl)
+            why = "" if a.smoke else fallen(log["looks"], fl, log["base"], done)
             log["step"] = step
             save("ended" if over or why else "")
             model.train()
@@ -606,15 +622,16 @@ def main():
         log["best"][2] + 1, len(low), "اترفع للريبو" if tok and not a.smoke else "فوق"), flush=True)
 
 
-def fallen(looks, fl):
-    """Why the run should stop now, or nothing."""
-    if len(looks) >= 3:
-        a, b, c = (set(x["under"]) for x in looks[-3:])
-        lost = [k for k in b & c if k not in a]
+def fallen(looks, fl, base, done):
+    """Why the run should stop now, or nothing. Small tests move by chance, so only a clear fall counts: a skill that had reached its
+    floor and then, two looks running in the second half, is under it by as much again."""
+    if done >= .5 and len(looks) >= 3:
+        clear = lambda m: {k for k, v in fl.items() if (m[k] - v if "wrong" in k else v - m[k]) > max(abs(v - base[k]), 1e-9)}
+        lost = [k for k in clear(looks[-1]["marks"]) & clear(looks[-2]["marks"]) if any(k not in x["under"] for x in looks[:-2])]
         if lost:
-            return "مهارة وقعت تحت حدّها مرتين ورا بعض (%s)" % ", ".join(lost)
+            return "مهارة وقعت وقوع واضح مرتين ورا بعض (%s)" % ", ".join(lost)
     top = max(range(len(looks)), key=lambda i: looks[i]["score"])
-    if len(looks) - 1 - top >= 4:
+    if done >= .5 and len(looks) - 1 - top >= 4:
         return "مفيش تحسن في آخر 4 نظرات"
     return ""
 
@@ -623,13 +640,33 @@ def half(m):
     return {k: (v.half() if v.is_floating_point() else v).cpu().clone() for k, v in m.state_dict().items()}
 
 
-def exists(tag, name):
+def newest(tag, work):
+    """The newest whole state saved in the release, or None when none was ever saved there. Any other trouble stops the run."""
+    import urllib.error
     import urllib.request
-    try:
-        with urllib.request.urlopen(A.BASE + tag + "/" + name, timeout=60) as r:
-            return r.status == 200
-    except Exception:  # noqa: BLE001 - not there
-        return False
+    found, seen = [], False
+    for k in "ab":
+        name = "%s-state-%s.pt" % (tag, k)
+        for t in range(5):
+            try:
+                p = os.path.join(work, "had-" + name)
+                with urllib.request.urlopen(A.BASE + tag + "/" + name, timeout=120) as r, open(p, "wb") as f:
+                    shutil.copyfileobj(r, f, 1 << 20)
+                s = torch.load(p, map_location="cpu", weights_only=True)
+                found.append((json.loads(s["log"]).get("saves", 0), s))
+                os.remove(p)
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    break
+                seen = True
+            except Exception as e:  # noqa: BLE001 - tried again
+                D.log("reading %s: %r" % (name, e))
+                seen = True
+            time.sleep(20)
+    if not found and seen:
+        stop("فيه حفظ قديم في الريبو ومش عارف أقراه. شغّل الخلية تاني بعد شوية")
+    return max(found, key=lambda x: x[0])[1] if found else None
 
 
 if __name__ == "__main__":
