@@ -1,4 +1,4 @@
-"""Kaggle: itqan-aio run 4: one model that listens as it goes (training/aio4.py). If the session ends early, the same cell goes on.
+"""Kaggle: itqan-aio run 4: one model that listens as it goes (training/aio4.py). If the session ends early, the same cell goes on."""
 import os
 import shutil
 import subprocess
@@ -21,7 +21,6 @@ def main():
     subprocess.run(["git", "clone", "-q", "--depth", "1", "-b", BRANCH, "https://github.com/HazemMancy/itqan", CODE], check=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers>=4.46", "safetensors", "onnx", "onnxruntime",
                     "librosa", "openpyxl", "pyarrow", "soundfile", "huggingface_hub", "av"], check=True)
-    py = lambda f, *a: subprocess.run([sys.executable, os.path.join(CODE, "training", f)] + list(a)).returncode
     r = subprocess.run([sys.executable, os.path.join(CODE, "training", "aio4.py"), "--work", "/tmp/aio-work4", "--hours", "8"]).returncode
     if r:
         sys.exit(">>> التدريب وقف. ابعت آخر سطور السجل. لو شغّلت نفس الخلية تاني هيكمّل من آخر حفظ.")
