@@ -13,6 +13,13 @@ on:
       - 'app/src/main/java/com/hazem/itqan/recite/**'
       - 'app/src/main/java/com/hazem/itqan/harakat/**'
   workflow_dispatch:
+    inputs:
+      cores:
+        description: 'Emulator cores (fewer is closer to a mid-range phone)'
+        default: '4'
+      tests:
+        description: 'Test class, or class#method'
+        default: 'com.hazem.itqan.LatencyBenchmark'
 
 permissions:
   contents: write
@@ -69,11 +76,11 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          cores: 4
+          cores: ${{ github.event.inputs.cores || '4' }}
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/scripts/latency.sh
+          script: TESTS='${{ github.event.inputs.tests }}' bash .github/scripts/latency.sh
 
       - name: Publish the results
         if: always()

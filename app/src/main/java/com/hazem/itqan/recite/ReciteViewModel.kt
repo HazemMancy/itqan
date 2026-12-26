@@ -258,6 +258,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     internal var testWords: ((AyahRef, List<String>) -> List<String>)? = null
     /** Test only: the wall-clock time of the take's audio time 0, and when the engine first placed the reader on each word. */
     internal val testAudioStart: Long get() = audioStart
+    /** Test only: every engine event as it arrives, with the audio time it arrived at (ms since the take's audio began). */
+    internal var testOnEvent: ((Long, TilawaEvent) -> Unit)? = null
 
     /** For tests: how many engine reports of the last take were the basmala or the isti'adha. */
     internal val testPreamble: Int get() = preambleIds.size
@@ -532,6 +534,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             else -> null
         }
         if (t != null && audioStart != 0L && !finishing && _ui.value.phase == Phase.LISTENING) LatencyLog.lag(audioNow() - t)
+        testOnEvent?.invoke(if (audioStart != 0L) audioNow() else -1L, e)
         when (e) {
             is TilawaEvent.Position -> onPosition(e)
             is TilawaEvent.Checker -> onChecker(e)
