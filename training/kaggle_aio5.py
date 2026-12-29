@@ -1,4 +1,4 @@
-"""Kaggle: itqan-aio run 5: one model that listens as it goes (training/aio5.py). If the session ends early, the same cell goes on."""
+"""NOT TO BE RUN YET: its small trial did not help (Dec 29). Kaggle: itqan-aio run 5: one model that listens as it goes (training/aio5.py). If the session ends early, the same cell goes on."""
 import os
 import shutil
 import subprocess

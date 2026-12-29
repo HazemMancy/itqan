@@ -528,7 +528,7 @@ def main():
         avg.n = 10 ** 6
         D.log("going on from %.0f%% of the run" % (100 * log["done"]))
     if "base" not in log:
-        log["base"] = marks(base if side == device else model, data, voc, 13, device, each)
+        log["base"] = marks(base, data, voc, 13, side, each)
         D.log("the base in its own blocks:", json.dumps(log["base"], ensure_ascii=False))
         log["start"] = marks(model, data, voc, SMALL, device, each)
         D.log("the start (half run 4, half the base) in small blocks:", json.dumps(log["start"], ensure_ascii=False))

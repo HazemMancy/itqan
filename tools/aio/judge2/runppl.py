@@ -17,8 +17,9 @@ class FT:                                   # a trained copy of the streaming ba
 def mk(m):
     if m[:3]=="fcs":                          # the untouched base with small blocks: fcs6 = 6 frames of 40 ms
         import torch,fctorch;f=FT.__new__(FT);import fcm;torch.set_num_threads(1);f.t,f.f=torch,fcm;fctorch.CH=int(m[3:]);fctorch.LC=78//fctorch.CH;f.m=fctorch.load().eval();return f
-    if os.path.exists(W+f"ctr/{m.split(chr(64))[0]}.pt") and m[:2]=="fc" and m!="fc1":return FT(m)
+    if os.path.exists(W+f"ctr/{m.split(chr(64))[0]}.pt") and m[:2] in("fc","fr") and m!="fc1":return FT(m)
     if m in("fc1","fcz"):import fcm;return fcm.M(threads=1)
+    if m=="q4":import xp;return xp.Ort(W+"x4/q.onnx")
     if m[:3]=="til":return T(m[3:])
     e=E.Model("hisn" if m=="hisn" else "app-"+m,W+dict(hisn="m/hisn.onnx",v3="m/v3/student-int8.onnx",run3="q/run3-full-int8.onnx",run3live="q/run3-live-int8.onnx")[m],1);e.lp=e.logp;e.logp=lambda x:e.lp(x)[0];return e
 M={m:mk(m) for m in ms};out={};sec={m:0. for m in ms};au=0
