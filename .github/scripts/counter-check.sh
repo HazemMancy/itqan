@@ -30,7 +30,8 @@ clock_text() {
   python3 - <<'PY'
 import xml.etree.ElementTree as ET
 for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
-    if n.get("resource-id", "").endswith(":id/counter_clock"):
+    # The system's own clock, or the counter's own text when the app's digits differ from the phone's (1.16.0).
+    if n.get("resource-id", "").endswith((":id/counter_clock", ":id/counter_clock_own")) and n.get("text", ""):
         print(n.get("text", "")); break
 PY
 }
