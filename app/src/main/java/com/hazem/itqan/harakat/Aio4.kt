@@ -361,7 +361,7 @@ object Aio4 {
     class Said(val word: Int, val first: Int, var last: Int, var sound: Int)
 
     /** The best path through [words] (their sounds), a row at a time. Going on to the next word is free; going back or skipping has a price. */
-    class Follower(words: List<String>, start: Int, private val jump: Double = 4.0, private val back: Double = 5.0, private val far: Double = .25, private val skip: Double = 2.5) {
+    class Follower(words: List<String>, starts: Set<Int>, private val jump: Double = 4.0, private val back: Double = 5.0, private val far: Double = .25, private val skip: Double = 2.5) {
         private val syms = ArrayList<IntArray>()
         private val wordOf: IntArray
         private val firstOf = IntArray(words.size)
@@ -372,7 +372,7 @@ object Aio4 {
         private var sg: DoubleArray
         private val bp = ArrayList<IntArray>()
         private val bg = ArrayList<ByteArray>()
-        private val st0 = DoubleArray(n) { if (it == start) 0.0 else -12.0 }
+        private val st0 = DoubleArray(n) { if (it in starts) 0.0 else -12.0 }
         private var quiet = 0.0
         private val best = ArrayList<Double>()     // the best path's score after each row, and what the best of any text would have
         private val free = ArrayList<Double>()
@@ -498,13 +498,15 @@ object Aio4 {
 
     /**
      * One recitation of [ayahs] in order, from word [start] (counted from the first ayah's first word). The basmala before a surah's
-     * first ayah may be said or not; it is never judged and has no index. [strict] moves both limits: 0 is as measured; 0.5 has about a
+     * first ayah, and the isti'adha and basmala before the first word of the recitation, may be said or not; they are never judged and
+     * have no index. [strict] moves both limits: 0 is as measured; 0.5 has about a
      * third fewer false alerts and catches a little less. Not thread-safe: one thread at a time.
      */
     class Session(ref: Reference, private val nets: Nets, ayahs: List<Pair<Int, Int>>, start: Int = 0, private val strict: Double = 0.0) {
         private class Mark(val word: Int, val at: Int) { var stage = 0; var told = false; var paused = false }
-        private class Part(val text: Ayah, val basmala: Boolean)
-        /** A word of the session: the ayah said (its turn in the list), the word in it, and its index for the caller (-1 in a basmala). */
+        /** [before]: the isti'adha or basmala before the recitation's first word. */
+        private class Part(val text: Ayah, val before: Boolean = false)
+        /** A word of the session: the ayah said (its turn in the list), the word in it, and its index for the caller (-1 in an isti'adha or basmala). */
         private class Place1(val part: Part, val word: Int, val index: Int)
         private val where = ArrayList<Place1>()
         private val sounds = ArrayList<String>()
@@ -521,27 +523,33 @@ object Aio4 {
         internal var said: List<Said> = emptyList(); private set
         /** How many words the ayahs have. */
         val words: Int
-        /** The word being said or just said, -1 in a basmala; null before anything is heard. */
-        val position: Int? get() = said.lastOrNull()?.let { where[it.word].index }
+        /** The word being said or just said, -1 in a surah's basmala; null before a word of the ayahs (or that basmala) is heard. */
+        val position: Int? get() = said.lastOrNull()?.let { where[it.word] }?.takeIf { !it.part.before }?.index
 
         init {
             require(ayahs.isNotEmpty()) { "no ayahs" }
             var n = 0
+            fun unjudged(p: Part) { for (w in p.text.words.indices) where += Place1(p, w, -1) }
+            if (start <= 0) {
+                unjudged(Part(ISTIADHA, true))
+                if (ayahs[0].second != 1) unjudged(Part(ref[1, 1], true))
+            }
             for ((s, a) in ayahs) {
-                if (a == 1 && s != 1 && s != 9) Part(ref[1, 1], true).let { p -> for (w in p.text.words.indices) where += Place1(p, w, -1) }
-                Part(ref[s, a], false).let { p -> for (w in p.text.words.indices) where += Place1(p, w, n++) }
+                if (a == 1 && s != 1 && s != 9) unjudged(Part(ref[1, 1]))
+                Part(ref[s, a]).let { p -> for (w in p.text.words.indices) where += Place1(p, w, n++) }
             }
             words = n
             for (w in where) sounds += w.part.text.sounds[w.word]
-            open(if (start <= 0) 0 else inner(start), 0)
+            // It may begin at the isti'adha, at the basmala or at the ayah itself.
+            if (start <= 0) open(0, 0, setOf(0, ISTIADHA.words.size, inner(0))) else open(inner(start), 0)
         }
 
         private fun inner(index: Int): Int { val i = index.coerceIn(0, words - 1); return where.indexOfFirst { it.index == i } }
 
-        private fun open(w: Int, f: Int) {
+        private fun open(w: Int, f: Int, starts: Set<Int> = emptySet()) {
             base = max(0, min(w - BACK, w - where[w].word))
             top = min(sounds.size, w + AHEAD)
-            fol = Follower(sounds.subList(base, top), w - base)
+            fol = Follower(sounds.subList(base, top), starts.ifEmpty { setOf(w - base) })
             f0 = f
             for (i in f until rows.size) fol.step(rows[i])
         }
@@ -552,6 +560,7 @@ object Aio4 {
         private class Found(val score: Double, val p: Place)
 
         private fun judge(run: List<Said>, w: Int, hi: Int, to: Int): Found? {
+            if (where[w].index < 0) return null
             val part = where[w].part
             val i = where[w].word
             val r = run.first { where[it.word].part === part && it.word in w - 3..w }
@@ -627,7 +636,11 @@ object Aio4 {
             return out
         }
 
-        private companion object { const val FIRST = 1.0; const val LATE = 0.0; const val PAUSE = 12; const val STILL = 75; const val FIT = -.4; const val BACK = 12; const val AHEAD = 60 }
+        private companion object {
+            /** Only followed: its letters' lengths and stops are not needed. */
+            val ISTIADHA = Ayah(0, 1, listOf("أعوذ", "بالله", "من", "الشيطان", "الرجيم"), listOf("ءaعUذu", "بiلAهi", "مiنa", "شaيطAنi", "رaجIم"), "", "", emptyList())
+            const val FIRST = 1.0; const val LATE = 0.0; const val PAUSE = 12; const val STILL = 75; const val FIT = -.4; const val BACK = 12; const val AHEAD = 60
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------- the sound
