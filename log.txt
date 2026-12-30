@@ -1,0 +1,12 @@
+-477 abi x86_64,arm64-v8a android 16
+12921 install 0
+    primaryCpuAbi=arm64-v8a
+    versionName=1.17.0
+51821 shot home: text="Wed, Dec 30" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
+57283 not found: التلاوة 1: text="Wed, Dec 30" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
+60804 shot recite0: text="Wed, Dec 30" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
+62932 not found: فهمت: text="Wed, Dec 30" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
+68766 shot recite1: text="Wed, Dec 30" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
+353988 shot recite-ready: text="Wed, Dec 30" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
+356020 not found: اختر السورة: text="Wed, Dec 30" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
+358708 shot picker: text="Wed, Dec 30" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
