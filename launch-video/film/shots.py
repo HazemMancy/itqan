@@ -29,12 +29,13 @@ def dawn(S,x):  # from the last of the night to first light
     for i in(0,1): e[i].color=mix(lin(a[i]),lin(b[i]),x)
 def arrange(S):
     S['mushaf'].location=(-.13,.05,0); S['mushaf'].rotation_euler=(0,0,R(-6)); S['beads'].location=(-.06,-.13,0); S['cup'].location=(.31,.08,0); S['chair'].location=(-.02,.86,0); S['chair'].rotation_euler=(0,0,R(-3)); S['lamp'].location=(.42,.32,0)
+SIZE=dict(chair=1,listen=.72,follow=.56,note=.56,again=.8,green=.56,rest=1)  # softly focused shots need fewer pixels; the screen is laid over at full size later
 TOTAL=round(sum(s[1] for s in SHOTS)*FPS)
 if __name__=='__main__':
     out,h,sm,f0,f1=sys.argv[1],*map(int,sys.argv[2:6]); st=int(sys.argv[6]) if len(sys.argv)>6 else 1; os.makedirs(out,exist_ok=True); w=h*9//16; sc,cam=setup(w,h,sm); S=room(); arrange(S); seat_phone(S,*PH); bpy.context.view_layer.update(); screen_glow(S,.10,(1,.93,.8)); sc.cycles.seed=0
     for fr in range(f0,min(f1,TOTAL-1)+1,st):
-        s,x=at(fr); e=ease(x); dawn(S,s[2][0]+(s[2][1]-s[2][0])*x); sc.view_settings.exposure=1.0
+        s,x=at(fr); e=ease(x); q=SIZE[s[0]]; H=round(h*q/16)*16; Wd=H*9//16; sc.render.resolution_x=Wd; sc.render.resolution_y=H; dawn(S,s[2][0]+(s[2][1]-s[2][0])*x); sc.view_settings.exposure=1.0
         a,b=s[3],s[4]
         if len(s)>5: a,b,e=(a,b,ease(x/.52,.4)) if x<.52 else (b,s[5],ease((x-.52)/.48,.4))
         m=(lambda v:v) if len(a[3])==3 else (lambda v:tuple(REL@Vector(v))); fo=mix(a[3],b[3],e); aim(cam,m(mix(a[0],b[0],e)),m(mix(a[1],b[1],e)),a[2]+(b[2]-a[2])*e,fo if len(fo)==3 else on_screen(S,*fo),a[4]+(b[4]-a[4])*e); bpy.context.view_layer.update()
-        t=time.time(); sc.render.image_settings.file_format='PNG'; sc.render.filepath=f'{out}/p{fr:05d}.png'; bpy.ops.render.render(write_still=True); json.dump(corners(S,cam,w,h),open(f'{out}/p{fr:05d}.json','w')); print(fr,s[0],round(time.time()-t,1),flush=True)
+        t=time.time(); sc.render.image_settings.file_format='PNG'; sc.render.filepath=f'{out}/p{fr:05d}.png'; bpy.ops.render.render(write_still=True); json.dump(dict(corners(S,cam,Wd,H),w=Wd),open(f'{out}/p{fr:05d}.json','w')); print(fr,s[0],round(time.time()-t,1),flush=True)

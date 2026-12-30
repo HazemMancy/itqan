@@ -17,7 +17,7 @@ play() { note "PLAY $1"; python3 $HERE/inject.py /tmp/$1.wav 2>&1 | tail -3 | te
 note "abi $(adb shell getprop ro.product.cpu.abilist) android $(adb shell getprop ro.build.version.release)"
 [ $BIG ] && adb shell wm density 840; adb shell wm size; adb shell wm density; adb shell settings put system accelerometer_rotation 0
 adb shell settings put global heads_up_notifications_enabled 0
-adb shell cmd uimode night no >/dev/null
+adb shell settings put global hide_error_dialogs 1; adb shell cmd uimode night no >/dev/null
 adb emu geo fix 31.33 30.06 >/dev/null
 adb shell setprop persist.sys.timezone Africa/Cairo; adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1
 adb install -g app.apk; note "install $?"
@@ -35,7 +35,7 @@ WA=/tmp/wa/user-study-recordings/user_03; N=$HERE/audio
 mic() { # mic N quiet file [from to]: one take's sound, with a minute of quiet after it
   ffmpeg -loglevel error -y -i "$3" -ar 16000 -ac 1 -af "${4:+atrim=$4:$5,asetpts=PTS-STARTPTS,}loudnorm=I=-20:TP=-2,aresample=16000,adelay=$(python3 -c "print(int($2*1000))"),apad=pad_dur=60" -f s16le /tmp/mic$1.s16; }
 # Recitation: the models first
-dump; k=1; while at "التلاوة" $((k+1)) >/dev/null; do k=$((k+1)); done
+for i in 1 2 3 4 5 6; do dump; grep -q "t responding" /tmp/ui.xml && { adb shell input tap $(at Wait); sleep 3; continue; }; at "الرئيسية" >/dev/null && break; sleep 2; done; k=1; while at "التلاوة" $((k+1)) >/dev/null; do k=$((k+1)); done
 tap "التلاوة" $k; shot recite0
 tap "فهمت"; sleep 3; shot recite1
 for i in $(seq 1 40); do sleep 5; dump; at "ابدأ الاستماع" >/dev/null && break; done; shot recite-ready

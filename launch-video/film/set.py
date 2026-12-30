@@ -198,7 +198,7 @@ def screen_glow(S,e,col=(1,.95,.85)):
     if 'glow' in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects['glow'])
     d=bpy.data.lights.new('glow','AREA'); d.shape='RECTANGLE'; d.size=SW; d.size_y=SH; d.energy=e; d.color=col; o=link(bpy.data.objects.new('glow',d)); o.matrix_world=S['phone'].matrix_world@Matrix.Translation((0,0,.0052))@Matrix.Rotation(math.pi,4,'X'); o.visible_camera=False; o.visible_glossy=False
 def setup(w,h,samples,persist=True):
-    bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.render.engine='CYCLES'; c=sc.cycles; c.device='CPU'; c.samples=samples; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.render.engine='CYCLES'; c=sc.cycles; c.device='CPU'; c.samples=samples; c.use_adaptive_sampling=True; c.adaptive_threshold=.04; c.adaptive_min_samples=8; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'
     try: c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'
     except Exception: pass
     c.max_bounces=6; c.diffuse_bounces=3; c.glossy_bounces=3; c.transmission_bounces=4; c.caustics_reflective=c.caustics_refractive=False; c.sample_clamp_indirect=3; c.sample_clamp_direct=0
