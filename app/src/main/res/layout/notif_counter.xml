@@ -60,5 +60,17 @@
             android:textColor="@color/counter_before"
             android:textSize="20sp"
             android:textStyle="bold" />
+        <!-- Written by the app each minute when the phone's digits differ from the app's (1.16.0). -->
+        <TextView
+            android:id="@+id/counter_clock_own"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:layoutDirection="ltr"
+            android:textColor="@color/counter_before"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

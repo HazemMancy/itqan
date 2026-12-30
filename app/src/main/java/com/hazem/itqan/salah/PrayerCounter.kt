@@ -106,6 +106,7 @@ object PrayerCounter {
         val hijri = localDigits(HijriDate.of(now.atZone(zone).toLocalDate()).format(arabic), arabic)
         val line1 = listOf(place, hijri).filter { it.isNotBlank() }.joinToString(" | ")
         val base = SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli())
+        val own = com.hazem.itqan.widget.SalahWidget.ownDigits(context)
 
         // Closed: the prayer, its adhan time and the count. Open: the place and the Hijri date too, and what the count counts.
         fun views(layout: Int, big: Boolean) = RemoteViews(context.packageName, layout).also { v ->
@@ -116,8 +117,16 @@ object PrayerCounter {
             // The clock always counts up from the adhan. Before it, Android writes the time left with its own single
             // minus (red); after it, a plus (green). Counting down instead made Android add a second minus whenever the
             // turn round at the adhan came a little late ("−−00:46").
-            v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else null, true)
-            v.setChronometerCountDown(R.id.counter_clock, false)
+            if (own) {
+                // The phone's digits differ from the app's: the app writes the count itself, each minute, in hours and
+                // minutes, so its digits are the app's (SystemUI would write a Chronometer's in the phone's language).
+                v.setViewVisibility(R.id.counter_clock, android.view.View.GONE)
+                v.setViewVisibility(R.id.counter_clock_own, android.view.View.VISIBLE)
+                v.setTextViewText(R.id.counter_clock_own, ownCount(at, now, up, arabic))
+            } else {
+                v.setChronometer(R.id.counter_clock, base, if (up) "+%s" else null, true)
+                v.setChronometerCountDown(R.id.counter_clock, false)
+            }
             val label = when {
                 sunrise && up -> R.string.counter_label_after_sunrise
                 sunrise -> R.string.counter_label_before_sunrise
@@ -128,12 +137,16 @@ object PrayerCounter {
             v.setInt(R.id.counter_pill, "setBackgroundResource", if (up) R.drawable.counter_pill_after else R.drawable.counter_pill_before)
             val color = if (up) R.color.counter_after else R.color.counter_before
             // Android 12+ looks the colour up when it draws, so it follows the shade's light or dark mode.
-            for (id in if (big) intArrayOf(R.id.counter_clock, R.id.counter_label) else intArrayOf(R.id.counter_clock)) {
+            for (id in if (big) intArrayOf(R.id.counter_clock, R.id.counter_clock_own, R.id.counter_label) else intArrayOf(R.id.counter_clock, R.id.counter_clock_own)) {
                 if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(id, "setTextColor", color)
                 else v.setTextColor(id, context.getColor(color))
             }
         }
 
+        if (Build.VERSION.SDK_INT >= 36 && !up) {
+            postLive(context, title, line1, at, now, own, arabic, quiet)
+            return
+        }
         val b = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             // The title and text are what Android reads aloud and shows where it can't draw the layout (a watch, a car).
@@ -165,7 +178,59 @@ object PrayerCounter {
         if (BuildConfig.DEBUG) android.util.Log.i("ItqanCounter", if (up) "after" else "before")
         @Suppress("MissingPermission")
         NotificationManagerCompat.from(context).notify(ID, b.build())
+        if (own) com.hazem.itqan.widget.SalahWidget.scheduleTick(context)
     }
+
+    /** "−0:14" before the adhan, "+0:05" after it: hours and minutes in the app's digits. */
+    private fun ownCount(at: Instant, now: Instant, up: Boolean, arabic: Boolean): String {
+        val ms = if (up) now.toEpochMilli() - at.toEpochMilli() else at.toEpochMilli() - now.toEpochMilli()
+        // Before the adhan rounded up (never 0:00 while it is still to come), after it rounded down.
+        val mins = (if (up) ms / 60_000 else (ms + 59_999) / 60_000).coerceAtLeast(0)
+        val text = "%d:%02d".format(java.util.Locale.ROOT, mins / 60, mins % 60)
+        return (if (up) "+" else "\u2212") + localDigits(text, arabic)
+    }
+
+    /**
+     * Android 16 and later, before the adhan: a Live Update, which Android shows at the top of the shade, on the lock
+     * screen and as a chip in the status bar (and Samsung in its Now Bar, where its One UI lets apps in). Android draws
+     * it in its own style and allows no layout of the app's, so it carries the prayer, its time and the count. It is
+     * meant for something about to happen, which the counter's minutes before the adhan are. After the adhan the
+     * counter turns round as the app's own layout.
+     */
+    private fun postLive(context: Context, title: String, line1: String, at: Instant, now: Instant, own: Boolean, arabic: Boolean, quiet: Boolean) {
+        val b = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(line1)
+            .setContentIntent(SalahAlarms.openIntent(context, "salah", 131))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setGroup(GROUP)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setTimeoutAfter((at.toEpochMilli() - now.toEpochMilli()).coerceAtLeast(1_000L))
+            .setDeleteIntent(dismissedIntent(context))
+            .setSilent(quiet)
+        if (own) {
+            // The count in the app's digits, written each minute (a chronometer would take the phone's).
+            val count = ownCount(at, now, false, arabic)
+            b.setShowWhen(false).setSubText(count)
+            b.extras.putString("android.shortCriticalText", count)
+        } else {
+            b.setWhen(at.toEpochMilli()).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+        }
+        // Asks Android to show it as a Live Update (Notification.EXTRA_REQUEST_PROMOTED_ONGOING, Android 16).
+        b.extras.putBoolean("android.requestPromotedOngoing", true)
+        if (BuildConfig.DEBUG) android.util.Log.i("ItqanCounter", "before live")
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(ID, b.build())
+        if (own) com.hazem.itqan.widget.SalahWidget.scheduleTick(context)
+    }
+
+    /** Whether the counter is on show now (for the minute's count written by the app). */
+    fun showing(context: Context): Boolean = runCatching {
+        context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == ID }
+    }.getOrDefault(false)
 
     private fun dismissedIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
         context, 134,

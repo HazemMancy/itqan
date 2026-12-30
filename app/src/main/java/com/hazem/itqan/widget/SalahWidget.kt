@@ -386,10 +386,9 @@ object SalahWidget {
      * it waits, and comes when the phone wakes.
      */
     fun tick(context: Context) {
-        val manager = AppWidgetManager.getInstance(context)
-        val ids = manager.getAppWidgetIds(ComponentName(context, SalahWidgetProvider::class.java))
-        if (ids.isEmpty() || !ownDigits(context)) { scheduleTick(context); return }
-        update(context)
+        if (!ownDigits(context)) { scheduleTick(context); return }
+        if (com.hazem.itqan.salah.PrayerCounter.showing(context)) runCatching { com.hazem.itqan.salah.PrayerCounter.refresh(context, quiet = true) }
+        if (has(context)) update(context) else scheduleTick(context)
     }
 
     private const val ACTION_TICK = "com.hazem.itqan.WIDGET_TICK"
@@ -406,7 +405,7 @@ object SalahWidget {
     fun scheduleTick(context: Context) {
         val am = context.getSystemService(android.app.AlarmManager::class.java) ?: return
         val pi = tickIntent(context)
-        if (!has(context) || !ownDigits(context)) { am.cancel(pi); return }
+        if (!ownDigits(context) || !(has(context) || com.hazem.itqan.salah.PrayerCounter.showing(context))) { am.cancel(pi); return }
         val now = System.currentTimeMillis()
         val next = now - now % 60_000L + 60_000L + 300L
         val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
