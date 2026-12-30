@@ -798,7 +798,7 @@ object Aio4 {
         }
 
         /** The lengths of the word just judged against this reader's own natural long vowels before it. [gap]: rows from its end to the next word (null: none yet). */
-        private fun lengthRules(gap: Int?): List<Found> {
+        private fun lengthRules(gap: Int?, stop: Int): List<Found> {
             val n = if (natural.size > 1) natural.takeLast(12).sorted().let { (it[(it.size - 1) / 2] + it[it.size / 2]) / 2 } else null
             val out = LinkedHashMap<Char, Found>()
             fun tell(k: Char) { if (k !in out) out[k] = Found(1.0, k, IntArray(4)) }
@@ -811,7 +811,7 @@ object Aio4 {
                     'n' -> if (h.nextWord && gap != null && gap <= JOIN && d < 20) natural += d
                     'N' -> {
                         val short = h.rest.length <= 2 || h.rest.length == 3 && h.rest.last() in "نںم"      // a stop on the word would draw it out
-                        val on = gap != null && gap < STOP
+                        val on = gap != null && gap < stop
                         if ((!short || on && h.lastVowel > .8 && h.rest.last() != 'ه') && d > (if (n != null) max(2.6 * n, 20.0) else 24.0) && d <= (if (short) 45 else 90)) tell('N')
                         if (d < 20) natural += d
                     }
@@ -860,7 +860,7 @@ object Aio4 {
                 }
                 fun tellRules() {
                     if (!tajweed || where[w].index < 0 || fol.fit(s.first - f0) < FIT) return
-                    val all = broken.filter { it.score > limit(w, it.kind) } + lengthRules(if (nx != null) nx.first - s.last else null)
+                    val all = broken.filter { it.score > limit(w, it.kind) } + lengthRules(if (nx != null) nx.first - s.last else null, if (nx != null) stop(nx.word) else STOP)
                     if (m.told && !rulesAlways) return
                     val t = where[w].part.text
                     for (x in all) if (x.kind !in m.rules) {
