@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [x86, fed]
+        kind: [iqlab, forgot, hide]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
       - name: The same released code, built for the emulator's processor
         if: matrix.kind != 'official'
         run: |
-          [ ${{ matrix.kind }} = fed ] && python3 launch-video/record/feed.py rel
+          python3 launch-video/record/feed.py rel
           (cd rel && ./gradlew -q -Pitqan.x86=true assembleRelease)
           keytool -genkeypair -keystore t.jks -storepass android -keypass android -alias t -keyalg RSA -validity 30 -dname CN=t 2>/dev/null
           bt=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
@@ -65,7 +65,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -allow-host-audio -grpc 8554
-          script: bash launch-video/record/record.sh ${{ matrix.kind }} notour
+          script: bash launch-video/record/takes.sh ${{ matrix.kind }}
       - name: Keep the recordings on a branch of their own
         if: always()
         run: |

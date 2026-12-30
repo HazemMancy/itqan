@@ -1,0 +1,1 @@
+Two recordings of 2:104-105 by reader R1 of nurlingo/quran-recitation-events (CC BY 4.0, https://huggingface.co/datasets/nurlingo/quran-recitation-events), unchanged. In test-033 the reader leaves a word out of 2:104; train-113 is complete.
