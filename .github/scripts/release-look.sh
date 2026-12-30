@@ -90,7 +90,16 @@ photograph() { # side apk
       adb shell dumpsys notification --noredact | tr -d '\r' | grep -q "pkg=$PKG" && break
     done
     expand_shade
-    shot $name
+    # A dump taken while the shade still opens can miss the notification's own views: it is read again until the
+    # counter's views are in it (or a few tries have passed), then the picture is taken.
+    for try in 1 2 3 4 5; do
+      sleep 2; dump
+      grep -q ":id/counter_" /tmp/ui.xml && break
+      expand_shade
+    done
+    adb exec-out screencap -p > "$OUT/$side/$name.png"
+    cp /tmp/ui.xml "$OUT/$side/$name.xml"
+    grep -q ":id/counter_" /tmp/ui.xml || note "($side $name: the counter's own views are not in the screen dump)"
     collapse_shade
   done
   adb shell cmd notification cancel_all >/dev/null 2>&1 || true
