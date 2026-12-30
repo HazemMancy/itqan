@@ -1,5 +1,6 @@
 #!/bin/bash
 # The home screen widget on the emulator's real launcher, so the clock and countdown the launcher draws are seen as a
+# (Run again for 1.16.0 on the release build of this branch.)
 # phone shows them: the app in Arabic with the phone in English, the app in English with the phone in English, then
 # the phone in Arabic with the app in English and in Arabic. Pictures go to /tmp/shots.
 set -u
