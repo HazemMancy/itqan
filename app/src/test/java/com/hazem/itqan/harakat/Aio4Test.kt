@@ -79,6 +79,30 @@ class Aio4Test {
         assertTrue(n / (rows * .04 / 60) < 5)
     }
 
+    @Test fun istiadhaIsFollowedAndNotJudged() {
+        val clips = cases.filter { it.getString("name").startsWith("istiadha-") }
+        assertTrue(clips.size >= 5)
+        for (o in clips) {
+            val name = o.getString("name")
+            val s = session(o)
+            val at = ArrayList<Int?>()
+            var alerts = 0
+            for (c in rows(name).chunked(6)) { alerts += s.feed(c).size; at += s.position }
+            assertEquals(name, 0, alerts)
+            assertEquals("$name: no word of the ayah while the isti'adha is said", null, at[8])
+            assertTrue("$name: then its words", at.last()!! >= 0)
+        }
+        // Without it, and from a word inside the ayah, the words' numbers are as they were.
+        val r = rows("right-husary-2_13")
+        val whole = Aio4.Session(ref, nets, listOf(2 to 13))
+        assertEquals(0, run(whole, r).size)
+        assertEquals(whole.words - 1, whole.position)
+        val word5 = whole.said.first { it.word == whole.said.last().word - 4 }
+        val inside = Aio4.Session(ref, nets, listOf(2 to 13), whole.words - 5)
+        assertEquals(0, run(inside, r.drop(word5.first)).size)
+        assertEquals(whole.words - 1, inside.position)
+    }
+
     @Test fun longSilenceIsLetGo() {
         val quiet = FloatArray(Aio4.NSYM) { if (it == 0) -.001f else -11f }
         val r = rows("right-husary-2_13")
