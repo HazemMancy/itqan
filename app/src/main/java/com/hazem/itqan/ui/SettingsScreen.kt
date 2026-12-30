@@ -293,11 +293,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                HarakatRow(s.harakatCheck, s.harakatModel, onModel = { key ->
-                    store.updateSettings { it.copy(harakatModel = key) }
-                    // The chosen model is downloaded first, then the others (all stay on the phone).
-                    HarakatModel.ensure(context)
-                }) { on ->
+                HarakatRow(s.harakatCheck) { on ->
                     store.updateSettings { it.copy(harakatCheck = on) }
                     if (on) HarakatModel.ensure(context)
                 }
@@ -743,35 +739,22 @@ private fun ProgressDialog(text: String, fraction: Float?, onDismiss: () -> Unit
 }
 
 /**
- * The experimental harakat check: a switch, which model it uses (Itqan's own, or the previous one), and the state of that
- * model (downloaded the first time it is turned on, 23 to 26 MB), with progress while it downloads and a way to try again
- * if the download failed.
+ * The tashkeel check: a switch, and the state of its model (itqan-aio, 111 MB, downloaded the first time it is turned on),
+ * with progress while it downloads and a way to try again if the download failed. There is one model and no choice
+ * (1.16.0); until it is on the phone, recitation goes on with Tilawa alone.
  */
 @Composable
-private fun HarakatRow(on: Boolean, modelKey: String, onModel: (String) -> Unit, onChange: (Boolean) -> Unit) {
+private fun HarakatRow(on: Boolean, onChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val model by HarakatModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(on, modelKey) {
+    LaunchedEffect(on) {
         HarakatModel.refresh(context)
         // Turned on before, but the model isn't on the phone (or a download was cut off): fetch it again.
         if (on && HarakatModel.state.value == HarakatModel.State.Missing) HarakatModel.ensure(context)
     }
-    val size = localDigits("${HarakatModel.Choice.of(modelKey).sizeMb}", isArabic())
+    val size = localDigits("${HarakatModel.SIZE_MB}", isArabic())
     SwitchRow(stringResource(R.string.settings_harakat), stringResource(R.string.settings_harakat_sub, size), on, onChange)
     if (!on) return
-    Text(stringResource(R.string.harakat_model_title), style = MaterialTheme.typography.bodyLarge)
-    Spacer(Modifier.height(4.dp))
-    WrapChips {
-        for ((choice, label) in listOf(HarakatModel.Choice.AIO to R.string.harakat_model_aio, HarakatModel.Choice.ITQAN to R.string.harakat_model_itqan, HarakatModel.Choice.HISN to R.string.harakat_model_previous)) {
-            FilterChip(
-                selected = HarakatModel.Choice.of(modelKey) == choice,
-                onClick = { if (HarakatModel.Choice.of(modelKey) != choice) onModel(choice.key) },
-                label = { Text(stringResource(label)) },
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.GreenText),
-            )
-        }
-    }
-    Text(stringResource(R.string.harakat_model_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
     Spacer(Modifier.height(4.dp))
     when (val m = model) {
         is HarakatModel.State.Downloading -> {
@@ -787,11 +770,7 @@ private fun HarakatRow(on: Boolean, modelKey: String, onModel: (String) -> Unit,
             Text(stringResource(R.string.harakat_failed), style = MaterialTheme.typography.bodySmall, color = Palette.Red)
             TextButton(onClick = { HarakatModel.ensure(context) }) { Text(stringResource(R.string.harakat_retry), color = Palette.GreenText) }
         }
-        HarakatModel.State.Ready -> Text(
-            stringResource(if (HarakatModel.inUse(context) == HarakatModel.Choice.of(modelKey)) R.string.harakat_ready else R.string.harakat_fallback),
-            style = MaterialTheme.typography.bodySmall,
-            color = Palette.Muted,
-        )
+        HarakatModel.State.Ready -> Text(stringResource(R.string.harakat_ready), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
         HarakatModel.State.Missing -> Text(stringResource(R.string.harakat_missing), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
     }
 }

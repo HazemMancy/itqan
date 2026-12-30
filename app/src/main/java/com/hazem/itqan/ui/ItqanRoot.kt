@@ -131,9 +131,13 @@ fun ItqanRoot() {
         }
     }
 
-    // The harakat check is on by default: fetch its model in the background, so it's ready by the first recitation.
+    // The harakat check is on by default: fetch its model in the background, so it's ready by the first recitation. It is
+    // 111 MB (1.16.0): on a metered connection it waits for the reader's tap (the recitation screen and Settings say its
+    // size), and once the notice is read.
     LaunchedEffect(Unit) {
-        if (store.current.settings.harakatCheck) HarakatModel.ensure(context)
+        HarakatModel.refresh(context)
+        val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+        if (store.current.settings.harakatCheck && store.current.settings.aioNoticeSeen && cm?.isActiveNetworkMetered == false) HarakatModel.ensure(context)
         // 1.9.9: Itqan's two adhans are the prayers' sound by default; they download by themselves (about 6 MB), and until
         // they are on the phone the alert uses Android's notification sound.
         store.current.settings.salah.sounds.filter { it.startsWith("adhan:") }.distinct()

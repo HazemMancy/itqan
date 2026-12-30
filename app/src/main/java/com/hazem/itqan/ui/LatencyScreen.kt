@@ -134,7 +134,7 @@ private fun allFigures(context: Context, st: LatencyLog.Stats): String {
         appendLine("Itqan ${com.hazem.itqan.BuildConfig.VERSION_NAME} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE} · cores ${Runtime.getRuntime().availableProcessors()}")
         appendLine("listening model: ${st.model ?: "-"} · threads ${st.threads}")
         appendLine("listening lag ms: last ${st.lagLastMs ?: "-"} avg ${st.lagAvgMs ?: "-"} max ${st.lagMaxMs ?: "-"} · events ${st.events}")
-        appendLine("tashkeel check ms: avg ${st.harakatAvgMs ?: "-"} max ${st.harakatMaxMs ?: "-"} · runs ${st.harakatRuns}")
+        appendLine("tashkeel model (itqan-aio run 4), each 0.24 s step: ${AioBench.summary(st.aioSteps)}")
         appendLine("alerts ${st.all.size} · withdrawn ${st.withdrawn.values.sum()}")
         appendLine("memory now MB: app ${mi.totalPss / 1024} · phone free ${sys.availMem / 1_048_576} of ${sys.totalMem / 1_048_576}")
         appendLine()

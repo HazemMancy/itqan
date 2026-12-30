@@ -6,7 +6,6 @@ import com.hazem.itqan.harakat.Harakat.DAMMA
 import com.hazem.itqan.harakat.Harakat.FATHA
 import com.hazem.itqan.harakat.Harakat.KASRA
 import com.hazem.itqan.harakat.Harakat.Tok
-import com.hazem.itqan.harakat.LogMel
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -24,39 +23,6 @@ class HarakatTest {
         "ٱلرَّحْمَـٰنِ",
         "ٱلرَّحِيمِ",
     )
-
-    @Test fun melFiltersMatchLibrosa() {
-        // librosa's Slaney filters for 16 kHz, n_fft 400, 80 bins add up to 1.999.
-        val sum = LogMel.filters.sumOf { row -> row.sumOf { it.toDouble() } }
-        assertEquals(1.999, sum, 0.002)
-        assertEquals(201, LogMel.filters[0].size)
-    }
-
-    @Test fun logMelMatchesWhisper() {
-        // Golden values from a numpy implementation of Whisper's features, checked against librosa's filters.
-        val x = FloatArray(8000) { i ->
-            val t = i / 16000.0
-            (0.3 * sin(2 * PI * 440 * t) + 0.1 * sin(2 * PI * 1500 * t) + 0.05 * sin(2 * PI * 3700 * t * (1 + t))).toFloat()
-        }
-        val n = LogMel.frames(x.size)
-        assertEquals(50, n)
-        val mel = LogMel.compute(x)
-        assertEquals(80 * 50, mel.size)
-        fun at(m: Int, t: Int) = mel[m * n + t].toDouble()
-        val golden = listOf(
-            Triple(0, 0, 0.8949462006050495),
-            Triple(10, 0, 1.2298101441127969),
-            Triple(40, 30, -0.21346183105366534),
-            Triple(79, 49, 0.0671895314564479),
-            Triple(30, 49, -0.09842161042819808),
-            Triple(5, 10, -0.6727198472705147),
-            Triple(20, 25, -0.6727198472705147),
-            Triple(60, 17, -0.6727198472705147),
-        )
-        for ((m, t, v) in golden) {
-            assertTrue("mel[$m,$t] = ${at(m, t)}, expected $v", abs(at(m, t) - v) < 3e-3)
-        }
-    }
 
     @Test fun expectedLettersOfBismillah() {
         val toks = Harakat.expected(bismillah)

@@ -72,6 +72,13 @@ object Harakat {
     const val DETAIL_LETTER = "L"
     /** Flagged by itqan-aio while reciting: another haraka or another letter, not told which until the ayah's end. */
     const val DETAIL_LIVE = "V"
+    /** itqan-aio run 4's kinds of mistake (1.16.0): a shadda not heard, a letter doubled that isn't, a long vowel cut short, a short vowel drawn out, a letter with sukoon given a haraka, and a haraka (not told which). */
+    const val DETAIL_SHADDA_MISSING = "S"
+    const val DETAIL_SHADDA_ADDED = "D"
+    const val DETAIL_LONG_CUT = "M"
+    const val DETAIL_DRAWN_OUT = "N"
+    const val DETAIL_SUKOON = "O"
+    const val DETAIL_HARAKA = "H"
     const val DETAIL_MISSING = '-'
 
     private fun isMark(ch: Char) = ch in '\u064B'..'\u065F' || ch == '\u0670' || ch in '\u06D6'..'\u06ED' ||

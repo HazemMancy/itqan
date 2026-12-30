@@ -58,6 +58,8 @@ object LatencyLog {
          */
         val aioLooks: List<Pair<Long, Long>> = emptyList(),
         val aioChecks: List<Pair<Long, Long>> = emptyList(),
+        /** itqan-aio run 4 (1.16.0): each 0.24 s step's time while reciting, the latest [MAX_STEPS]. */
+        val aioSteps: List<Long> = emptyList(),
     )
 
     private val _stats = MutableStateFlow(Stats())
@@ -77,6 +79,9 @@ object LatencyLog {
         if (after) it.copy(aioChecks = (it.aioChecks + (ms to audioMs)).takeLast(MAX_AIO))
         else it.copy(aioLooks = (it.aioLooks + (ms to audioMs)).takeLast(MAX_AIO))
     }
+
+    /** One 0.24 s step of itqan-aio run 4 while reciting, that took [ms]. */
+    fun aioStep(ms: Long) = _stats.update { it.copy(aioSteps = (it.aioSteps + ms).takeLast(MAX_STEPS)) }
 
     private var accurateSum = 0L
 
@@ -140,4 +145,5 @@ object LatencyLog {
     private const val MAX_ALERTS = 30
     private const val MAX_ALL = 500
     private const val MAX_AIO = 400
+    private const val MAX_STEPS = 2_000
 }

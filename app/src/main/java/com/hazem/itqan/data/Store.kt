@@ -39,12 +39,11 @@ data class Settings(
      */
     val harakatCheck: Boolean = true,
     /**
-     * Which model the harakat check uses ([com.hazem.itqan.harakat.HarakatModel.Choice]): itqan-aio ("aio", the default
-     * from 1.15.0), Itqan's own ("itqan", the default from 1.9.8 to 1.14) or the one before it ("hisn").
+     * The reader has seen the Quranic Teacher notice that itqan-aio run 4 needs before its first use (its licence, QML 1.0).
+     * From 1.16.0 there is one tashkeel model and no choice: a model chosen before (itqan-aio run 3, Itqan v3, HisnLabs) is
+     * no longer read, and the notice shows once to everyone, including those who saw it for Itqan v3.
      */
-    val harakatModel: String = "aio",
-    /** The reader has seen the Quranic Teacher notice that Itqan's model needs before first use (its licence, QML 1.0). */
-    val harakatNoticeSeen: Boolean = false,
+    val aioNoticeSeen: Boolean = false,
     /** Listen and repeat: the reciter (an Islamic Network audio edition), and how many times each ayah and the range play. */
     val reciter: String = "ar.husary",
     val ayahRepeat: Int = 3,
@@ -505,8 +504,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 put("harakatCheck", s.harakatCheck)
                 put(HARAKAT_DEFAULT_ON, true)
                 put(HARAKAT_AIO_DEFAULT, true)
-                put("harakatModel", s.harakatModel)
-                put("harakatNoticeSeen", s.harakatNoticeSeen)
+                put("aioNoticeSeen", s.aioNoticeSeen)
                 put("alertStrength", s.alertStrength.name)
                 put("harakatAlert", s.harakatAlert.name)
                 put("detectSpeed", s.detectSpeed.name)
@@ -577,10 +575,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 mistakeSound = s.optBoolean("mistakeSound", true),
                 // 1.0.8 turns the check on for everyone once; after that the reader's choice stands.
                 harakatCheck = if (s.has(HARAKAT_DEFAULT_ON)) s.optBoolean("harakatCheck", true) else true,
-                harakatModel = s.optString("harakatModel", "aio")
-                    .let { if (it == "itqan" && !s.has(HARAKAT_AIO_DEFAULT)) "aio" else it }
-                    .takeIf { it == "aio" || it == "itqan" || it == "hisn" } ?: "aio",
-                harakatNoticeSeen = s.optBoolean("harakatNoticeSeen", false),
+                aioNoticeSeen = s.optBoolean("aioNoticeSeen", false),
                 alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,
                 detectSpeed = DetectSpeed.entries.firstOrNull { it.name == s.optString("detectSpeed") } ?: DetectSpeed.INSTANT,
                 harakatAlert = HarakatAlert.entries.firstOrNull { it.name == s.optString("harakatAlert") } ?: HarakatAlert.VIBRATE,

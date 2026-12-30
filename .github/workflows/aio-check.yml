@@ -1,7 +1,7 @@
 name: itqan-aio check
 
-# The new tashkeel model (itqan-aio run 3) on an Android emulator: its 28 reference clips through the real models and
-# the app's judge, and its speed and memory (see .github/scripts/aio-check.sh). The results are the run's artifact.
+# The tashkeel model (itqan-aio run 4) on an Android emulator: its 28 recordings through the app's own listener, and
+# its speed and memory (see .github/scripts/aio-check.sh). The results are the run's artifact.
 # An emulator runs on the CI machine's processor, so a phone's figures differ.
 
 on:

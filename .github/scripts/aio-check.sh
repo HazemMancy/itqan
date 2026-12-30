@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# itqan-aio on an emulator, with a debug build of this branch: the 28 reference clips of its package through the real
-# models and judge with the app's own words (verdicts that differ, live scores against the package's), then its speed
-# check (AioBench), with the app's memory from dumpsys. Results in /tmp/aio.
+# itqan-aio run 4 on an emulator, with a debug build of this branch: the model downloaded from the repository, the 28
+# recordings of its package through the app's own listener (no alert on the 18 read right, the people's mistakes over
+# their limit found), then its speed check (AioBench), with the app's memory from dumpsys. Results in /tmp/aio.
 set -u
 PKG=com.hazem.itqan.debug
 ACT=com.hazem.itqan.MainActivity
@@ -11,12 +11,12 @@ adb install -r new.apk > /dev/null
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb shell am start -n $PKG/$ACT > /dev/null
 sleep 10
-adb shell mkdir -p /data/local/tmp/aio-ref/audio
-adb push app/src/test/resources/aio-run3/reference.json /data/local/tmp/aio-ref/ > /dev/null
-adb push app/src/test/resources/aio-run3/audio/. /data/local/tmp/aio-ref/audio/ > /dev/null
-adb shell chmod -R 755 /data/local/tmp/aio-ref
-adb shell "run-as $PKG sh -c 'mkdir -p files/aio-ref/audio && cp /data/local/tmp/aio-ref/reference.json files/aio-ref/ && cp /data/local/tmp/aio-ref/audio/* files/aio-ref/audio/'"
-echo "clips on the device: $(adb shell run-as $PKG ls files/aio-ref/audio | wc -l)"
+adb shell mkdir -p /data/local/tmp/aio4
+adb push app/src/test/resources/aio4/vectors/vectors.json /data/local/tmp/aio4/ > /dev/null
+for f in app/src/test/resources/aio4/vectors/*.s16; do adb push "$f" /data/local/tmp/aio4/ > /dev/null; done
+adb shell chmod -R 755 /data/local/tmp/aio4
+adb shell "run-as $PKG sh -c 'mkdir -p files/aio4-vectors && cp /data/local/tmp/aio4/* files/aio4-vectors/'"
+echo "recordings on the device: $(adb shell run-as $PKG ls files/aio4-vectors | grep -c s16)"
 run() {
   local what=$1 limit=$2 t=0
   adb shell am broadcast -n $PKG/com.hazem.itqan.harakat.AioCheckReceiver --es what "$what" > /dev/null
@@ -29,7 +29,7 @@ run() {
   done
   cat "$OUT/aio-$what.txt"
 }
-run port 1500
+run port 2400
 # The speed check in a fresh start of the app, so its memory before the models open is the app's own.
 adb shell am force-stop $PKG; sleep 2
 adb shell am start -n $PKG/$ACT > /dev/null; sleep 10
@@ -37,4 +37,4 @@ run bench 600
 adb logcat -d | grep -E "AioCheck|AndroidRuntime|FATAL" | tail -n 80 > "$OUT/log.txt"
 echo "== memory during the speed check"; cat "$OUT/meminfo.txt" 2>/dev/null
 grep -h '^SUMMARY' "$OUT/aio-port.txt" | while IFS= read -r l; do echo "::notice title=itqan-aio port::$l"; done
-grep -q '^DONE' "$OUT/aio-port.txt" && grep -q '^DONE' "$OUT/aio-bench.txt"
+grep -q '^PASS' "$OUT/aio-port.txt" && grep -q '^DONE' "$OUT/aio-bench.txt"

@@ -5,24 +5,25 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
-import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.util.Locale
 
 /**
- * Debug builds only, for the emulator check of itqan-aio: with the app open, puts the new model in the settings, waits
- * for it to download, then (extra "what": "port") runs the 28 reference clips of its package (pushed to files/aio-ref:
- * reference.json and audio/<clip>.wav) through the real models and judge with the app's own words, against the
- * package's verdicts and live scores, or ("bench") runs [AioBench]. Writes files/aio-<what>.txt, ending with DONE.
+ * Debug builds only, for the emulator check of itqan-aio run 4: with the app open, turns the check on (the notice read),
+ * waits for the model to download from the repository, then (extra "what": "port") feeds the 28 recordings of its
+ * package (pushed to files/aio4-vectors: vectors.json and <name>.s16, 16-bit 16 kHz mono) to the app's own listener in
+ * pieces as the microphone gives them: no alert may come on the 18 recorded right, and on the people's recordings each
+ * alert of the package's over 1.5 (0.5 when late) must come. Or ("bench") runs [AioBench]. Writes
+ * files/aio-<what>.txt, ending with DONE.
  */
 class AioCheckReceiver : BroadcastReceiver() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -41,11 +42,14 @@ class AioCheckReceiver : BroadcastReceiver() {
             }
             try {
                 val store = Store.get(app)
-                store.updateSettings(now = true) { it.copy(harakatCheck = true, harakatModel = HarakatModel.Choice.AIO.key) }
+                store.updateSettings(now = true) { it.copy(harakatCheck = true, aioNoticeSeen = true) }
                 HarakatModel.ensure(app)
                 val t0 = SystemClock.elapsedRealtime()
-                while (!HarakatModel.ready && SystemClock.elapsedRealtime() - t0 < 600_000) {
-                    if (HarakatModel.state.value is HarakatModel.State.Failed) HarakatModel.ensure(app)
+                while (!HarakatModel.ready && SystemClock.elapsedRealtime() - t0 < 900_000) {
+                    if (HarakatModel.state.value is HarakatModel.State.Failed) {
+                        line("download failed: ${(HarakatModel.state.value as HarakatModel.State.Failed).message}; again")
+                        HarakatModel.ensure(app)
+                    }
                     delay(1_000)
                 }
                 line("model ready: ${HarakatModel.ready} after ${(SystemClock.elapsedRealtime() - t0) / 1000} s, threads ${HarakatModel.threads()}")
@@ -62,78 +66,59 @@ class AioCheckReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun wav(f: File): FloatArray {
-        val b = ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
-        // Find the "data" chunk.
-        var p = 12
-        while (p + 8 <= b.capacity()) {
-            val id = String(ByteArray(4) { b.get(p + it) }, Charsets.US_ASCII)
-            val size = b.getInt(p + 4)
-            if (id == "data") {
-                val n = size / 2
-                return FloatArray(n) { b.getShort(p + 8 + it * 2) / 32768f }
-            }
-            p += 8 + size + (size and 1)
-        }
-        error("no data in ${f.name}")
+    private fun s16(f: File): FloatArray {
+        val b = ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        return FloatArray(b.capacity()) { b.get(it) / 32768f }
     }
 
     private suspend fun port(app: Context, line: (String) -> Unit) {
-        val dir = File(app.filesDir, "aio-ref")
-        val ref = JSONArray(File(dir, "reference.json").readText())
-        val q = Quran.load(app)
-        var words = 0
-        var flips = 0
-        var worstMean = 0.0
-        var worstLive = 0.0
-        var liveOver = 0
-        var liveN = 0
-        for (i in 0 until ref.length()) {
-            val c = ref.getJSONObject(i)
-            val clip = c.getString("clip")
-            val audio = wav(File(dir, "audio/$clip.wav"))
-            val ayah = q.ayah(c.getInt("surah"), c.getInt("ayah"))
-            val kfgqpc = ayah.shown
-            val t = SystemClock.elapsedRealtime()
-            val v = HarakatModel.aioVerdicts(app, audio, kfgqpc) ?: error("not ready")
-            val ms = SystemClock.elapsedRealtime() - t
-            val want = c.getJSONArray("verdict")
-            val mean = c.getJSONObject("mistake_sure").getJSONArray("mean")
-            val diffs = ArrayList<String>()
-            for (k in kfgqpc.indices) {
-                words++
-                val e = mean.getJSONArray(k)
-                worstMean = maxOf(worstMean, Math.abs(v[k].first.mistake - e.getDouble(0)), Math.abs(v[k].first.sure - e.getDouble(1)))
-                val got = v[k].second.name.lowercase(Locale.ROOT)
-                if (got != want.getString(k)) {
-                    flips++
-                    diffs += "word ${k + 1}: package ${want.getString(k)}, app $got (mistake ${"%.3f".format(Locale.ROOT, v[k].first.mistake)} v ${"%.3f".format(Locale.ROOT, e.getDouble(0))}, sure ${"%.3f".format(Locale.ROOT, v[k].first.sure)} v ${"%.3f".format(Locale.ROOT, e.getDouble(1))})"
+        val dir = File(app.filesDir, "aio4-vectors")
+        val cases = JSONArray(File(dir, "vectors.json").readText())
+        var rightFiles = 0
+        var falseAlerts = 0
+        var due = 0
+        var came = 0
+        val steps = java.util.Collections.synchronizedList(ArrayList<Long>())
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val name = c.getString("name")
+            val a = c.getJSONArray("ayahs")
+            val ayahs = List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }
+            val l = HarakatModel.listener(app, ayahs, c.getInt("start")) { steps += it } ?: run { line("$name: the listener didn't open"); return }
+            val sound = s16(File(dir, "$name.s16"))
+            val got = withContext(HarakatModel.worker) {
+                val alerts = ArrayList<Aio4.Alert>()
+                var at = 0
+                // The microphone's pieces: 100 ms.
+                while (at < sound.size) {
+                    val n = minOf(1600, sound.size - at)
+                    alerts += l.push(sound.copyOfRange(at, at + n))
+                    at += n
                 }
+                alerts += l.finish()
+                alerts
             }
-            // Live scores at the package's seconds, on the audio up to then.
-            val live = c.optJSONArray("live") ?: JSONArray()
-            var clipLive = 0.0
-            for (j in 0 until live.length()) {
-                val l = live.getJSONObject(j)
-                val n = (l.getDouble("seconds") * 16_000).toInt().coerceAtMost(audio.size)
-                val got = HarakatModel.liveScores(app, audio.copyOf(n), kfgqpc) ?: continue
-                val e = l.getJSONArray("scores")
-                for (k in 0 until e.length()) {
-                    val d = Math.abs(got[k] - e.getDouble(k))
-                    clipLive = maxOf(clipLive, d)
-                    liveN++
-                    if (d > 0.05) {
-                        liveOver++
-                        diffs += "live at ${l.getDouble("seconds")} s, word ${k + 1}: package ${"%.3f".format(Locale.ROOT, e.getDouble(k))}, app ${"%.3f".format(Locale.ROOT, got[k])}"
-                    }
-                    // Whether the two sides of the alert's 0.97 differ.
-                    if ((got[k] >= 0.97) != (e.getDouble(k) >= 0.97)) diffs += "live at ${l.getDouble("seconds")} s, word ${k + 1}: on different sides of 0.97 (package ${"%.3f".format(Locale.ROOT, e.getDouble(k))}, app ${"%.3f".format(Locale.ROOT, got[k])})"
+            val told = got.joinToString { "${it.ayah}:${it.word}${it.kind}%.2f".format(java.util.Locale.ROOT, it.score) }
+            if (c.getString("kind") == "right") {
+                rightFiles++
+                falseAlerts += got.size
+                line("${if (got.isEmpty()) "ok" else "WRONG"} $name: ${got.size} alerts $told")
+            } else {
+                val want = c.getJSONArray("alerts")
+                val missing = ArrayList<String>()
+                for (k in 0 until want.length()) {
+                    val w = want.getJSONObject(k)
+                    val limit = if (w.getBoolean("late")) 0.5 else 1.5
+                    if (w.getDouble("score") <= limit) continue
+                    due++
+                    if (got.any { it.index == w.getInt("index") && it.kind.toString() == w.getString("kind") }) came++
+                    else missing += "${w.getInt("ayah")}:${w.getInt("word")}${w.getString("kind")}"
                 }
+                line("${if (missing.isEmpty()) "ok" else "WRONG"} $name: alerts $told${if (missing.isEmpty()) "" else "; missing ${missing.joinToString()}"}")
             }
-            worstLive = maxOf(worstLive, clipLive)
-            line("$clip ${c.getInt("surah")}:${c.getInt("ayah")} ${"%.1f".format(Locale.ROOT, audio.size / 16_000f)} s: verdicts in $ms ms, notes ${diffs.size}, live worst ${"%.3f".format(Locale.ROOT, clipLive)}")
-            diffs.forEach { line("  $it") }
         }
-        line("SUMMARY words $words, verdicts that differ $flips, worst mean-score difference ${"%.4f".format(Locale.ROOT, worstMean)}, live worst ${"%.4f".format(Locale.ROOT, worstLive)}, live scores over 0.05: $liveOver of $liveN")
+        line("steps: ${AioBench.summary(steps.toList())}")
+        line("SUMMARY right recordings ${rightFiles}, false alerts ${falseAlerts}; people's alerts due ${due}, came ${came}")
+        line(if (falseAlerts == 0 && came == due) "PASS" else "FAIL")
     }
 }

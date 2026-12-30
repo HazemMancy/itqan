@@ -125,7 +125,7 @@ class LatencyBenchmark {
         val acc = if (s.accurateRuns == 0) "" else "; accurate model avg ${s.accurateAvgMs} max ${s.accurateMaxMs} ms over ${s.accurateRuns} checks"
         val link = if (s.suspected == 0 && s.accurateOnly == 0) "" else
             "; linked: ${s.suspected} light mark(s), ${s.confirmed} confirmed, ${s.cleared} cleared, ${s.fallback} shown on the fast check alone, ${s.accurateOnly} found by the accurate check alone, answer avg ${s.verdictAvgMs} ms"
-        return hold + "engine lag avg ${s.lagAvgMs} max ${s.lagMaxMs} ms; tashkeel model avg ${s.harakatAvgMs} max ${s.harakatMaxMs} ms over ${s.harakatRuns} checks" + acc + link
+        return hold + "engine lag avg ${s.lagAvgMs} max ${s.lagMaxMs} ms; tashkeel model ${com.hazem.itqan.harakat.AioBench.summary(s.aioSteps)}" + acc + link
     }
 
     /**
@@ -158,7 +158,7 @@ class LatencyBenchmark {
         waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
         assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
         // The reader of this test has read the Quranic Teacher notice that Itqan's model needs before first use.
-        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(harakatNoticeSeen = true) }
+        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(aioNoticeSeen = true) }
         HarakatModel.ensure(app)
         waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
         assertTrue("tashkeel model failed: ${HarakatModel.state.value}", HarakatModel.ready)

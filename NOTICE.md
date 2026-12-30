@@ -22,7 +22,13 @@ On first use the app downloads Tilawa's v3 listener model (`tilawa-v3-lite-c16-l
 
 The architecture and training recipe come from k2-fsa icefall (Apache 2.0). Itqan does not use Tilawa's 0.x artifacts (NPL-1.2).
 
-## HisnLabs Tajweed v2 (harakat check)
+## itqan-aio run 4 (tashkeel check, from 1.16.0)
+
+When the tashkeel check is on (it is on by default), the app downloads `aio-run4-stream-int8.onnx` (111,356,229 bytes, in two parts from this repository's `resources` branch, folder `harakat/aio-run4/`, each part and the joined file checked by size and SHA-256) and runs it on the phone with ONNX Runtime. Its weights are a fine-tuned, converted copy of `obadx/muaalem-fastconformer-base-v1` (https://huggingface.co/obadx/muaalem-fastconformer-base-v1), under the Quran Muaalem License (QML) 1.0, the version it had when it was taken (Dec 2026). Full text: `licenses/QML-1.0-QuranMuaalem.txt`. Itqan is free, has no ads and no ad tracking, credits obadx in About, and shows the Quranic Teacher notice (below, under Quran Muaalem) before the model is first used and in About.
+
+It was trained further by Itqan (`training/`, branch `claude/itqan-aio4`) on recordings shared under CC BY 4.0: `tarteel-ai/tlog`, `greentechapps/user_recited_verses_full`, `nurlingo/quran-recitation-events`, `MuazAhmad7/Surah_Ikhlas-Labeled_Dataset`, `RetaSy/quranic_audio_dataset`; and on `tarteel-ai/everyayah`. The pronunciation text it judges against (`app/src/main/assets/aio4/aio4-ref.tsv`) is made from Tilawa's Quran reference (MIT, `licenses/MIT-Tilawa.txt`). The test recordings in `app/src/test/resources/aio4/vectors/people-*` come from the WalawAya user study (CC BY 4.0).
+
+## HisnLabs Tajweed v2 (harakat check, up to 1.15.0)
 
 When the harakat check is turned on (it is on by default), the app downloads `onnx/model-int8.onnx` (about 23 MB) of https://huggingface.co/HisnLabs/tajweed-v2 and runs it on the phone. It takes the file from this repository's unchanged copy (prerelease `resources-v1`, `tajweed-v2-int8.onnx`, with the licence and a SHA256SUMS file) and from Hugging Face if that copy can't be reached. The model and its code (https://github.com/HisnLabs/tajweed) are under the Apache License 2.0. Full text: `licenses/Apache-2.0.txt`. As its authors list:
 

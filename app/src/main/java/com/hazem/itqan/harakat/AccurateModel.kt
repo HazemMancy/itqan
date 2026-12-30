@@ -184,7 +184,7 @@ object AccurateModel {
         if (runningSample) runCatching { running?.setTerminate(true) }
     }
 
-    private fun decode(context: Context, audio: FloatArray, sample: Boolean = false): HarakatModel.Ctc {
+    private fun decode(context: Context, audio: FloatArray, sample: Boolean = false): Ctc {
         val t = table ?: parse(vocabFile(context).readText())
         val s = session ?: OrtEnvironment.getEnvironment().createSession(
             modelFile(context).path,
@@ -232,7 +232,7 @@ object AccurateModel {
     }
 
     /** Best-path CTC over [t]'s symbols, with each symbol's probability, surest frame and (vowels) vowel probabilities. */
-    fun ctc(logprobs: Array<FloatArray>, t: Table): HarakatModel.Ctc {
+    fun ctc(logprobs: Array<FloatArray>, t: Table): Ctc {
         val symbols = ArrayList<Char>()
         val probs = ArrayList<Float>()
         val frames = ArrayList<Int>()
@@ -260,7 +260,7 @@ object AccurateModel {
             }
             prev = best
         }
-        return HarakatModel.Ctc(symbols, probs, frames, vowels, logprobs.size)
+        return Ctc(symbols, probs, frames, vowels, logprobs.size)
     }
 
     private fun vowelProbs(frame: FloatArray, t: Table): FloatArray {
@@ -370,4 +370,7 @@ object AccurateModel {
         }
         throw IOException("too many redirects")
     }
+
+    /** The model's best reading with each symbol's frame and, for a short vowel, the three short vowels' probabilities at its surest frame. */
+    class Ctc(val symbols: List<Char>, val probs: List<Float>, val frames: List<Int>, val vowels: List<FloatArray?>, val count: Int = 0)
 }

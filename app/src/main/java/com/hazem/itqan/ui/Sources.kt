@@ -48,11 +48,17 @@ internal val SOURCES: List<SourceItem> = listOfNotNull(
     ),
     SourceItem(
         "فحص التشكيل",
-        "النموذج الجديد (itqan-aio): نموذجان صغيران لإتقان، يكمل تدريبهما من نموذج HisnLabs Tajweed v2 (رخصة Apache 2.0)، وتدرّبا على قراءات أخرجها نموذج uabbas79/quran-phoneme-w2v-bert (رخصة MIT)، وعلى تسجيلات مجموعة tarteel-ai/everyayah، وعلى تسجيلات لأناس يتلون بإذن CC BY 4.0: greentechapps/user_recited_verses_full وnurlingo/quran-recitation-events وMuazAhmad7/Surah_Ikhlas-Labeled_Dataset. ويُحكم على ما يسمعانه بمقارنته بنص الآية كما يكتبه مجمع الملك فهد. "
-            + "نموذج Itqan: نموذج إتقان الخاص، وهو نموذج صغير درّبه إتقان ليتعلّم من «المعلم القرآني» (Quran Muaalem) لـ obadx، ويُشارَك بشروط رخصته (QML 1.0)، ونص إشعار المعلم القرآني تحت هذه القائمة. أساسه نموذج tarteel-ai/whisper-base-ar-quran (رخصة Apache 2.0)، وتدرّب على تسجيلات مجموعة tarteel-ai/everyayah، وطريقة تدريبه كاملة في مستودع إتقان (training). ويمكن اختيار نموذج Itqan والنموذج السابق من الإعدادات، والسابق هو HisnLabs Tajweed v2 (رخصة Apache 2.0). وكانت الإصدارات حتى 1.8.2 تتيح المعلم القرآني نفسه فحصًا دقيقًا اختياريًا.",
+        "نموذج itqan-aio: نموذج إتقان الخاص للحروف والحركات والشدّة والمدّ، يسمع التلاوة في خطوات قصيرة وهي تُتلى، ويحكم على ما يسمعه بمقارنته بنص الآية. "
+            + "هو نسخة أكمل إتقان تدريبها من نموذج «المعلّم القرآني» obadx/muaalem-fastconformer-base-v1 لـ obadx، ويُشارَك بشروط رخصته (QML 1.0)، ونص إشعار المعلّم القرآني تحت هذه القائمة. "
+            + "وتدرّب على تسجيلات منشورة بإذن CC BY 4.0: tarteel-ai/tlog وgreentechapps/user_recited_verses_full وnurlingo/quran-recitation-events وMuazAhmad7/Surah_Ikhlas-Labeled_Dataset وRetaSy/quranic_audio_dataset، وعلى مجموعة tarteel-ai/everyayah. "
+            + "ونطق الآيات الذي يُقارن به من مرجع Tilawa (رخصة MIT). وطريقة تدريبه كاملة في مستودع إتقان (training). "
+            + "وكانت الإصدارات حتى 1.15.0 تستعمل نماذج أخرى: HisnLabs Tajweed v2 (رخصة Apache 2.0)، ونموذج Itqan (من المعلّم القرآني أيضًا)، ونموذج itqan-aio الأول.",
         "Harakat check",
-        "The new model (itqan-aio): two small Itqan models whose training goes on from HisnLabs Tajweed v2 (Apache 2.0), trained on readings made by uabbas79/quran-phoneme-w2v-bert (MIT), on recordings of the tarteel-ai/everyayah dataset, and on recordings of people reciting shared under CC BY 4.0: greentechapps/user_recited_verses_full, nurlingo/quran-recitation-events and MuazAhmad7/Surah_Ikhlas-Labeled_Dataset. What they hear is judged against the ayah's text as the King Fahd Complex writes it. "
-            + "The Itqan model: Itqan's own small model, which Itqan trained to learn from Quran Muaalem by obadx, shared under its licence (QML 1.0); Quran Muaalem's notice is below this list. Its base is tarteel-ai/whisper-base-ar-quran (Apache 2.0), it was trained on recordings of the tarteel-ai/everyayah dataset, and how it was trained is in Itqan's repository (training). The Itqan model and the previous one, HisnLabs Tajweed v2 (Apache 2.0), can be chosen in Settings. Versions up to 1.8.2 also offered Quran Muaalem itself as an optional accurate check.",
+        "The itqan-aio model: Itqan's own model for letters, harakat, shadda and vowel length, which hears the recitation in short steps as it is recited and judges what it hears against the ayah's text. "
+            + "It is a copy of the Quranic Teacher's model obadx/muaalem-fastconformer-base-v1 by obadx, trained further by Itqan and shared under its licence (QML 1.0); Quran Muaalem's notice is below this list. "
+            + "It was trained on recordings shared under CC BY 4.0: tarteel-ai/tlog, greentechapps/user_recited_verses_full, nurlingo/quran-recitation-events, MuazAhmad7/Surah_Ikhlas-Labeled_Dataset and RetaSy/quranic_audio_dataset, and on the tarteel-ai/everyayah dataset. "
+            + "The pronunciation of the ayahs it compares with comes from Tilawa's reference (MIT). How it was trained is in Itqan's repository (training). "
+            + "Versions up to 1.15.0 used other models: HisnLabs Tajweed v2 (Apache 2.0), the Itqan model (also from Quran Muaalem) and the first itqan-aio model.",
         "https://github.com/HazemMancy/itqan/tree/main/training",
     ),
     SourceItem(

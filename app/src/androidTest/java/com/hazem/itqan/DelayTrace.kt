@@ -102,7 +102,7 @@ class DelayTrace {
         ReciteEngine.load(app)
         waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
         assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
-        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(harakatNoticeSeen = true) }
+        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(aioNoticeSeen = true) }
         HarakatModel.ensure(app)
         waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
         log("device: ${android.os.Build.MODEL}, ${Runtime.getRuntime().availableProcessors()} cores")

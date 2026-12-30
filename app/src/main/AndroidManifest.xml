@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Tilawa downloads its recognition model once; the updater checks GitHub releases. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Listening to the recitation. Audio is processed on the phone and never uploaded. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

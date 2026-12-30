@@ -289,23 +289,14 @@ class SalahTest {
     }
 
     @Test fun tashkeelSettingsKept() {
-        // The model choice and the notice, once read, survive a restart (they weren't saved in the first 1.9.8 build).
-        val s = Settings(harakatModel = "hisn", harakatNoticeSeen = true)
-        val back = Store.decode(Store.encode(AppData(settings = s))).settings
-        assertEquals("hisn", back.harakatModel)
-        assertTrue(back.harakatNoticeSeen)
-        val fresh = Store.decode(Store.encode(AppData())).settings
-        assertEquals("aio", fresh.harakatModel)
-        assertTrue(!fresh.harakatNoticeSeen)
-        // From 1.15.0 the new model is the default: "itqan" saved by an earlier version (the old default) moves to it once,
-        // "itqan" chosen from 1.15.0 on stays, and "hisn" always stays.
-        val older = Store.encode(AppData(settings = Settings(harakatModel = "itqan")))
-        older.getJSONObject("settings").remove("harakatAio115")
-        assertEquals("aio", Store.decode(older).settings.harakatModel)
-        assertEquals("itqan", Store.decode(Store.encode(AppData(settings = Settings(harakatModel = "itqan")))).settings.harakatModel)
-        val olderHisn = Store.encode(AppData(settings = Settings(harakatModel = "hisn")))
-        olderHisn.getJSONObject("settings").remove("harakatAio115")
-        assertEquals("hisn", Store.decode(olderHisn).settings.harakatModel)
+        // The model's notice, once read, survives a restart; it starts unread for everyone, and a model chosen before
+        // 1.16.0 (and the notice read for Itqan v3) is no longer read: the notice shows once to all.
+        val back = Store.decode(Store.encode(AppData(settings = Settings(aioNoticeSeen = true)))).settings
+        assertTrue(back.aioNoticeSeen)
+        assertTrue(!Store.decode(Store.encode(AppData())).settings.aioNoticeSeen)
+        val older = Store.encode(AppData())
+        older.getJSONObject("settings").put("harakatModel", "itqan").put("harakatNoticeSeen", true).remove("aioNoticeSeen")
+        assertTrue(!Store.decode(older).settings.aioNoticeSeen)
     }
 
     @Test fun adhansPerPrayer() {

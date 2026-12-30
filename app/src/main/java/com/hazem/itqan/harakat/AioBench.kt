@@ -11,19 +11,15 @@ import com.hazem.itqan.BuildConfig
 import com.hazem.itqan.recite.LatencyLog
 
 /**
- * The speed check of itqan-aio on this phone: how long each of its two models takes on 2, 4, 8 and 12 seconds of audio,
- * how often its live model can look at the last 8 seconds, the app's memory with both open, and the phone's warmth
- * before and after; with the figures from real recitation since the app started ([LatencyLog]). The result is plain
- * text, to copy and send back. Nothing is saved or sent by the app.
+ * The speed check of itqan-aio on this phone (1.16.0, run 4): how long each 0.24 s step of the model takes when it is fed
+ * as fast as it can go for [SECONDS] of audio (a step must finish within 0.24 s to keep up with the reader), the app's
+ * memory with the model open, and the phone's warmth before and after; with the steps timed during real recitation
+ * since the app started ([LatencyLog]). The result is plain text, to copy and send back. Nothing is saved or sent.
  */
 object AioBench {
-    private val LENGTHS = intArrayOf(2, 4, 8, 12)
-    private const val RUNS = 3
-    /** The live looks are timed back to back for this long. */
-    private const val LOOKS_MS = 20_000L
-    private const val LOOK_AUDIO_S = 8
+    private const val SECONDS = 20
 
-    /** Quiet noise, the same every time: the models take as long on it as on a voice. */
+    /** Quiet noise, the same every time: the model takes as long on it as on a voice. */
     private fun audio(seconds: Int): FloatArray {
         var x = 12345L
         return FloatArray(seconds * 16_000) {
@@ -41,50 +37,42 @@ object AioBench {
     private fun thermal(context: Context): String =
         if (Build.VERSION.SDK_INT >= 29) (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus.toString() else "?"
 
-    private fun median(xs: List<Long>): Long = xs.sorted().let { if (it.isEmpty()) 0 else it[it.size / 2] }
+    private fun pick(xs: List<Long>, q: Double): Long = xs.sorted().let { if (it.isEmpty()) 0 else it[minOf(it.size - 1, (it.size * q).toInt())] }
+
+    /** The steps' figures: how many, median, 90th percentile, slowest, and how many took longer than a step's 240 ms. */
+    fun summary(xs: List<Long>): String =
+        if (xs.isEmpty()) "none yet" else "${xs.size} steps, median ${pick(xs, .5)} ms, 90% under ${pick(xs, .9)} ms, slowest ${xs.max()} ms, over 240 ms: ${xs.count { it > 240 }}"
 
     /** Runs the check (about half a minute) and returns its text, or why it couldn't run. */
     suspend fun run(context: Context): String {
         val app = context.applicationContext
         val out = StringBuilder()
-        out.appendLine("itqan-aio speed, Itqan ${BuildConfig.VERSION_NAME}")
+        out.appendLine("itqan-aio run 4 speed, Itqan ${BuildConfig.VERSION_NAME}")
         out.appendLine("phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), cores ${Runtime.getRuntime().availableProcessors()}, model threads ${HarakatModel.threads()}")
         HarakatModel.refresh(app)
-        if (HarakatModel.choice(app) != HarakatModel.Choice.AIO) return out.appendLine("not run: the tashkeel model chosen in Settings is not the new one").toString()
-        if (!HarakatModel.ready) return out.appendLine("not run: the new model isn't on the phone yet").toString()
+        if (!HarakatModel.ready) return out.appendLine("not run: the model isn't on the phone yet").toString()
+        if (!HarakatModel.noticeSeen(app)) return out.appendLine("not run: the model's notice hasn't been read yet").toString()
         out.appendLine("warmth before: battery ${batteryC(app)} C, thermal status ${thermal(app)}")
         val pssBefore = Debug.getPss() / 1024
         val t0 = android.os.SystemClock.elapsedRealtime()
-        HarakatModel.aioTimes(app, audio(1)) ?: return out.appendLine("not run: the model didn't load").toString()
-        out.appendLine("first load and run: ${android.os.SystemClock.elapsedRealtime() - t0} ms")
-        out.appendLine("memory (PSS): ${pssBefore} MB before, ${Debug.getPss() / 1024} MB with both models open; native heap ${Debug.getNativeHeapAllocatedSize() / 1048576} MB")
-        for (s in LENGTHS) {
-            val a = audio(s)
-            val full = ArrayList<Long>()
-            val live = ArrayList<Long>()
-            repeat(RUNS) {
-                val t = HarakatModel.aioTimes(app, a) ?: return out.toString()
-                full += t[0]
-                live += t[1]
+        val steps = java.util.Collections.synchronizedList(ArrayList<Long>())
+        val l = HarakatModel.listener(app, (1..7).map { 1 to it }, 0) { steps += it } ?: return out.appendLine("not run: the model didn't load").toString()
+        out.appendLine("load: ${android.os.SystemClock.elapsedRealtime() - t0} ms")
+        val a = audio(SECONDS)
+        val wall0 = android.os.SystemClock.elapsedRealtime()
+        kotlinx.coroutines.withContext(HarakatModel.worker) {
+            var at = 0
+            while (at < a.size) {
+                val n = minOf(3840, a.size - at)
+                l.push(a.copyOfRange(at, at + n))
+                at += n
             }
-            out.appendLine("${s} s of audio: full ${median(full)} ms, live ${median(live)} ms, check after an ayah ${median(full) + median(live)} ms")
         }
-        // Looks one after another on the last 8 seconds, as while reciting (one at a time).
-        val a = audio(LOOK_AUDIO_S)
-        val looks = ArrayList<Long>()
-        val start = android.os.SystemClock.elapsedRealtime()
-        while (android.os.SystemClock.elapsedRealtime() - start < LOOKS_MS) {
-            val t = HarakatModel.aioTimes(app, a) ?: break
-            looks += t[1]
-        }
-        out.appendLine("live looks on ${LOOK_AUDIO_S} s, back to back for ${LOOKS_MS / 1000} s: ${looks.size} looks, median ${median(looks)} ms, slowest ${looks.maxOrNull() ?: 0} ms")
-        out.appendLine("memory (PSS) after: ${Debug.getPss() / 1024} MB")
+        val wall = android.os.SystemClock.elapsedRealtime() - wall0
+        out.appendLine("${SECONDS} s of audio read in ${wall} ms: ${summary(steps.toList())}")
+        out.appendLine("memory (PSS): ${pssBefore} MB before, ${Debug.getPss() / 1024} MB with the model open; native heap ${Debug.getNativeHeapAllocatedSize() / 1048576} MB")
         out.appendLine("warmth after: battery ${batteryC(app)} C, thermal status ${thermal(app)}")
-        val st = LatencyLog.stats.value
-        fun summary(xs: List<Pair<Long, Long>>) =
-            if (xs.isEmpty()) "none yet" else "${xs.size}, median ${median(xs.map { it.first })} ms, slowest ${xs.maxOf { it.first }} ms, median audio ${median(xs.map { it.second }) / 100 / 10.0} s"
-        out.appendLine("while reciting, looks: ${summary(st.aioLooks)}")
-        out.appendLine("while reciting, checks after an ayah: ${summary(st.aioChecks)}")
+        out.appendLine("while reciting: ${summary(LatencyLog.stats.value.aioSteps)}")
         return out.toString()
     }
 }

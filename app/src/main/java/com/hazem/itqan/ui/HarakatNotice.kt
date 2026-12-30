@@ -23,18 +23,18 @@ import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.ui.theme.Palette
 
 /**
- * Itqan's harakat model learned from Quran Muaalem, whose licence (QML 1.0, section 2.1) asks that every reader see its
- * notice before first use, in the app's language and always in Arabic too. So while the check is on with that model and
- * the reader hasn't seen the notice, it shows here, and the model is neither downloaded nor used ([HarakatModel.ensure]
- * and the checks wait for it). The reader can go on with it, or use the previous model instead. The notice stays in
- * About afterwards.
+ * The tashkeel model (itqan-aio run 4, 1.16.0) is a fine-tuned copy of the Quranic Teacher (Quran Muaalem), whose licence
+ * (QML 1.0, section 2.1) asks that every reader see its notice before first use, in the app's language and always in
+ * Arabic too. So while the check is on and the reader hasn't seen the notice, it shows here once, to everyone, including
+ * those who used run 3 or saw it for Itqan v3, and the model isn't used until then ([HarakatModel.noticeSeen]). The
+ * reader can go on with it or turn the check off. The notice stays in About afterwards.
  */
 @Composable
 fun HarakatNoticeDialog(store: Store) {
     val context = LocalContext.current
     val data by store.data.collectAsStateWithLifecycle()
     val s = data.settings
-    if (!s.harakatCheck || HarakatModel.Choice.of(s.harakatModel) != HarakatModel.Choice.ITQAN || s.harakatNoticeSeen) return
+    if (!s.harakatCheck || s.aioNoticeSeen) return
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -49,15 +49,14 @@ fun HarakatNoticeDialog(store: Store) {
         },
         confirmButton = {
             TextButton(onClick = {
-                store.updateSettings(now = true) { it.copy(harakatNoticeSeen = true) }
+                store.updateSettings(now = true) { it.copy(aioNoticeSeen = true) }
                 HarakatModel.ensure(context)
             }) { Text(stringResource(R.string.harakat_notice_ok), color = Palette.GreenText) }
         },
         dismissButton = {
             TextButton(onClick = {
-                store.updateSettings(now = true) { it.copy(harakatModel = HarakatModel.Choice.HISN.key) }
-                HarakatModel.ensure(context)
-            }) { Text(stringResource(R.string.harakat_notice_previous), color = Palette.Muted) }
+                store.updateSettings(now = true) { it.copy(harakatCheck = false) }
+            }) { Text(stringResource(R.string.harakat_notice_off), color = Palette.Muted) }
         },
     )
 }
