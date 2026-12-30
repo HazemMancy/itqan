@@ -32,6 +32,18 @@ def taj(F,text,i,nxt,joined):
         v=float((x,z[4][0])[TAJ[k][0]]-TAJ[k][1])
         if v>0 and (k not in out or v>out[k][0]):out[k]=(v,k,z[3])
     return [out[k] for k in "AQHIW" if k in out]
+def heard_said(rows,left,after):
+    """whether what was heard after the word before reads better with the words left out in it than without them (edits; the text may go on past it)"""
+    def flat(t):return "".join(c for i,c in enumerate(t) if i==0 or c!=t[i-1])
+    p=np.asarray(rows).argmax(1);h=flat("".join(J.V[k] for k in p if k))
+    def ed(t):
+        d=list(range(len(t)+1))                          # nothing heard yet
+        for i,c in enumerate(h):
+            q=[i+1]
+            for j,x in enumerate(t):q.append(min(d[j]+(c!=x),d[j+1]+1,q[j]+1))
+            d=q
+        return min(d)
+    return ed(flat(left+after))<ed(flat(after))
 J.REF[0,1]=dict(w="أعوذ بالله من الشيطان الرجيم".split(),p="ءaعUذu|بiلAهi|مiنa|شaيطAنi|رaجIم")
 class Inc(fol.Fol):
     """the follower fed a row at a time"""
@@ -105,6 +117,7 @@ class Session:
         for u,v in zip(seg,seg[1:]):
             if v[0]>u[0]+1 and not any(s.bas[u[0]:v[0]+1]):
                 o=next((x for x in s.jump.values() if x["from"]==u[0] and x["to"]==v[0] and abs(x["at"]-v[1])<12),None) or dict(n=0,told=False,back=False);o.update({"from":u[0],"to":v[0],"at":v[1],"since":u[1]});o["n"]+=1;cur[u[0],v[0],v[1]]=o
+                if o["n"]>=2 and not o["told"] and heard_said(s.L[u[2]+1:],"".join(s.P[u[0]+1:v[0]]),"".join(s.P[v[0]:v[0]+4])):continue
                 if o["n"]>=2 and not o["told"] and not o["back"] and s.fit(u[1])>=s.FIT:o["told"]=True;new.append(dict(word=s.idx[u[0]]+1,upto=s.idx[v[0]]-1,w=u[0]+1,at=s.now,end=s.tm[v[1]],late=False,score=0.,kind="S",sym=(0,0,0,0)))
         for k,x in list(s.jump.items())+[(k,x) for k,x in cur.items() if not any(x is y for y in s.jump.values())]:
             on=any(x is y for y in cur.values())
