@@ -127,6 +127,10 @@ for w in light dark busy; do
     adb shell cmd locale set-app-locales $PKG --locales $lang >/dev/null 2>&1; sleep 3
     adb shell am start -W -n $PKG/com.hazem.itqan.widget.WidgetGalleryActivity --ez lock true --ei wx 2 --ei wxTemp 19 >/dev/null; sleep 4
     adb exec-out screencap -p > "$OUT/LOCK-$w-$lang.png"
+    if [ $w = light ]; then
+      adb shell am start -W -n $PKG/com.hazem.itqan.widget.WidgetGalleryActivity --ez lockdesign true --ei wx 2 --ei wxTemp 19 >/dev/null; sleep 4
+      adb exec-out screencap -p > "$OUT/LOCKDESIGN-$w-$lang.png"
+    fi
   done
   adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1
 done
