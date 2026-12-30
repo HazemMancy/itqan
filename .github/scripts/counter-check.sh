@@ -65,6 +65,16 @@ for mode in light dark; do
     done
     expand_shade
     shot $mode-$phase
+    # Android 16 and on, before the adhan: the system's own live card (a promoted notification with no layout of the
+    # app's), carrying the count in its short text; the screenshot is the record of how it looks.
+    if [ "$api" -ge 36 ] && [ $phase = before ]; then
+      n=$(adb shell dumpsys notification --noredact | tr -d '\r' | grep -A60 "channel=prayer_counter" | head -n 60)
+      if echo "$n" | grep -q "requestPromotedOngoing"; then
+        note "$mode before the adhan: the system's live card ($(echo "$n" | grep -o 'shortCriticalText=[^,]*' | head -n 1))"
+      else note "WRONG ($mode, before): the live card was not posted"; bad=1; fi
+      collapse_shade
+      continue
+    fi
     if ! dump; then note "($mode $phase: no screen dump on this version, the screenshot is the record)"; shot $mode-$phase-open; collapse_shade; continue; fi
     t=$(clock_text)
     # A dump taken while the shade still opens can miss the counter, so it is read again before it counts as missing.
