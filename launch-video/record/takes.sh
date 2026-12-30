@@ -59,7 +59,7 @@ tap "ابدأ الاستماع"
 case $1 in iqlab) W=24;; forgot) W=58;; hide) W=140;; esac
 if [ $1 = hide ]; then sleep $W; dump; cp /tmp/ui.xml $R/a.xml; else
   sleep 8; for i in $(seq 1 40); do dump; RT=$(grep -o 'text="أعد[^"]*"' /tmp/ui.xml | head -1 | cut -d'"' -f2); [ -n "$RT" ] && break; done
-  note "button: $RT"; cp /tmp/ui.xml $R/a.xml; adb shell input tap $(at "$RT"); note "tapped"
+  note "button: $RT"; cp /tmp/ui.xml $R/a.xml; XY=$(at "$RT"); [ $1 = forgot ] && sleep 15; adb shell input tap $XY; note "tapped"
   sleep $W; dump; cp /tmp/ui.xml $R/b.xml
 fi
 adb shell input tap $((121*X)) $((2242*X)); sleep 6; adb exec-out screencap -p > $R/c.png

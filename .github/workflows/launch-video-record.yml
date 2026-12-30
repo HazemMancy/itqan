@@ -21,9 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { kind: iqlab, skin: 1080x2400 }
           - { kind: forgot, skin: 1080x2400 }
-          - { kind: hide, skin: 1080x2400 }
           - { kind: iqlab-big, skin: 2160x4800 }
           - { kind: forgot-big, skin: 2160x4800 }
     steps:
