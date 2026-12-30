@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The 2x1 lock widget's separate adhan-time line: only the debug design gallery's layouts have it (LockWidget sets
+         it when joined = false); declared here so the release build, which has no debug layouts, knows the id. -->
+    <item name="lock_time" type="id" />
+</resources>
