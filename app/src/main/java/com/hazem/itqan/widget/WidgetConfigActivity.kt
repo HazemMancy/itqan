@@ -60,7 +60,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         // The layout the widget has on the home screen now, by the height the launcher gives it.
         val o = AppWidgetManager.getInstance(this).getAppWidgetOptions(id)
         val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 260
-        val size = SalahWidget.sizeFor(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320), h)
+        val size = SalahWidget.sizeFor(this, o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320), h)
         root.addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(h.coerceIn(120, 420) + 28)).apply { topMargin = dp(14) })
         val looks = buildList {
             if (Build.VERSION.SDK_INT >= 31) add(SalahWidget.Look.YOU to R.string.widget_look_you)

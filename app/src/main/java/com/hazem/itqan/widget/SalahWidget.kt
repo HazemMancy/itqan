@@ -99,10 +99,13 @@ object SalahWidget {
      * The layouts by size, after the design Hazem approved (Dec 30): 2x1/2x2 the next prayer; 4x2 ([COMPACT], about 180 dp
      * high on One UI) the Hijri date, place, weather and clock, then the next prayer's name, its countdown, the day bar
      * and the five times; 4x3 adds the Gregorian date and the "next prayer" label at the design's sizes; 4x4 and up the
-     * wird and the adhkar; a 4x2 shorter than [COMPACT_DP] ([SHORT]) leaves out the five times. Each is mapped to the
-     * height it shows whole at (measured in the launcher check's gallery, which logs each layout's own height).
+     * wird and the adhkar; a 4x2 too short for the five times ([SHORT]) leaves them out. Each is used from the height it
+     * shows whole at, measured on the phone ([needs]).
      */
-    enum class Size(val layout: Int) { SMALL(R.layout.widget_salah_small), SHORT(R.layout.widget_salah_compact), COMPACT(R.layout.widget_salah_compact), MEDIUM(R.layout.widget_salah), LARGE(R.layout.widget_salah_large) }
+    enum class Size(val layout: Int) { MINI(R.layout.widget_salah_small), SMALL(R.layout.widget_salah_small), SHORT(R.layout.widget_salah_compact), COMPACT(R.layout.widget_salah_compact), MEDIUM(R.layout.widget_salah), LARGE(R.layout.widget_salah_large);
+        /** The 2x1 and 2x2 layout. */
+        val small get() = this == MINI || this == SMALL
+    }
 
     fun update(context: Context, manager: AppWidgetManager, id: Int) {
         val look = lookSet(context, id)
@@ -110,31 +113,57 @@ object SalahWidget {
             // Android 12+: the launcher picks the layout that fits as the reader resizes the widget, with no redraw.
             RemoteViews(
                 mapOf(
-                    SizeF(100f, 40f) to views(context, Size.SMALL, lookOverride = look),
-                    SizeF(220f, SHORT_DP) to views(context, Size.SHORT, lookOverride = look),
-                    SizeF(220f, COMPACT_DP) to views(context, Size.COMPACT, lookOverride = look),
-                    SizeF(220f, MEDIUM_DP) to views(context, Size.MEDIUM, lookOverride = look),
-                    SizeF(220f, LARGE_DP) to views(context, Size.LARGE, lookOverride = look),
+                    SizeF(100f, 40f) to views(context, Size.MINI, lookOverride = look),
+                    SizeF(100f, needs(context, Size.SMALL)) to views(context, Size.SMALL, lookOverride = look),
+                    SizeF(220f, needs(context, Size.SHORT)) to views(context, Size.SHORT, lookOverride = look),
+                    SizeF(220f, needs(context, Size.COMPACT)) to views(context, Size.COMPACT, lookOverride = look),
+                    SizeF(220f, needs(context, Size.MEDIUM)) to views(context, Size.MEDIUM, lookOverride = look),
+                    SizeF(220f, needs(context, Size.LARGE)) to views(context, Size.LARGE, lookOverride = look),
                 ),
             )
         } else {
             val o = manager.getAppWidgetOptions(id)
             val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
             val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110)
-            views(context, sizeFor(w, h), lookOverride = look)
+            views(context, sizeFor(context, w, h), lookOverride = look)
         }
         manager.updateAppWidget(id, views)
     }
 
     /** The layout for a widget [w] by [h] dp, as the launcher picks it on Android 12+. */
-    fun sizeFor(w: Int, h: Int): Size =
-        if (w < 220 || h < SHORT_DP) Size.SMALL else if (h >= LARGE_DP) Size.LARGE else if (h >= MEDIUM_DP) Size.MEDIUM else if (h >= COMPACT_DP) Size.COMPACT else Size.SHORT
+    fun sizeFor(context: Context, w: Int, h: Int): Size =
+        if (w < 220 || h < needs(context, Size.SHORT)) (if (h >= needs(context, Size.SMALL)) Size.SMALL else Size.MINI)
+        else listOf(Size.LARGE, Size.MEDIUM, Size.COMPACT).firstOrNull { h >= needs(context, it) } ?: Size.SHORT
 
-    /** The heights (dp) the compact, medium and large layouts need to show whole (measured in the launcher check's gallery). */
-    private const val SHORT_DP = 130f
-    private const val COMPACT_DP = 175f
-    private const val MEDIUM_DP = 255f
-    private const val LARGE_DP = 360f
+    private val needed = java.util.concurrent.ConcurrentHashMap<String, Float>()
+
+    /**
+     * The height (dp) layout [size] needs to show whole, measured on this phone: Arabic text is taller in some fonts than
+     * others, and the reader's text size changes it too, so each layout is drawn once here (at a 4x2 widget's width) and
+     * measured, and the launcher is told to use it only from that height on. Hazem's 4x2 on One UI (about 190 dp high)
+     * got a layout that needed more, cut off at the top and bottom.
+     */
+    fun needs(context: Context, size: Size): Float {
+        val conf = context.resources.configuration
+        val key = "${size.name}|${conf.fontScale}|${conf.densityDpi}|${conf.locales[0]}|${phoneLocale(context)}"
+        return needed.getOrPut(key) {
+            runCatching {
+                val parent = android.widget.FrameLayout(context)
+                val view = views(context, size).apply(context.applicationContext, parent)
+                val dm = context.resources.displayMetrics
+                view.measure(
+                    View.MeasureSpec.makeMeasureSpec(((if (size.small) 160f else WIDTH_DP) * dm.density).toInt(), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                )
+                view.measuredHeight / dm.density + 2f
+            }.getOrElse { FALLBACK_DP[size.ordinal] }
+        }
+    }
+
+    /** The width the layouts are measured at: a 4x2 widget's on most phones. */
+    private const val WIDTH_DP = 320f
+    /** The heights when a layout can't be measured (as measured on the emulator in 1.16.0). */
+    private val FALLBACK_DP = floatArrayOf(80f, 143f, 135f, 180f, 285f, 390f)
 
     /** The three looks (1.16.0): glass in the wallpaper's colours (Android 12+), dark glass and light glass. */
     enum class Look { YOU, DARK, LIGHT }
@@ -230,8 +259,8 @@ object SalahWidget {
         val zone = Salah.zone(s)
         val today = now.atZone(zone).toLocalDate()
         v.setTextViewText(R.id.widget_hijri, localDigits(HijriDate.of(today).format(arabic), arabic))
-        pal.text(v, R.id.widget_hijri, if (size == Size.SMALL) Role.MUTED else Role.ACCENT)
-        if (size != Size.SMALL) {
+        pal.text(v, R.id.widget_hijri, if (size.small) Role.MUTED else Role.ACCENT)
+        if (!size.small) {
             v.setTextViewText(R.id.widget_place, s.placeName(arabic))
             pal.text(v, R.id.widget_place, Role.MUTED)
             v.setInt(R.id.widget_next_card, "setBackgroundResource", pal.card)
@@ -244,6 +273,8 @@ object SalahWidget {
             pal.text(v, R.id.widget_greg, Role.MUTED)
         }
         clock(context, v, own, now, zone, arabic, pal)
+        // A 2x1 (as on a lock screen, Samsung's LockStar among them) has room for the next prayer alone.
+        if (size.small) for (id in intArrayOf(R.id.widget_top, R.id.widget_hijri)) v.setViewVisibility(id, if (size == Size.MINI) View.GONE else View.VISIBLE)
         val next = Events.nextPrayer(s, now, SalahAlarms.isRamadan)
         pal.text(v, R.id.widget_next_time, Role.MUTED)
         // Every view either branch hides is set in both: a launcher applies a new update on top of the views it already
@@ -257,7 +288,7 @@ object SalahWidget {
             v.setViewVisibility(R.id.widget_next_time, View.GONE)
             v.setViewVisibility(R.id.widget_countdown, View.GONE)
             v.setViewVisibility(R.id.widget_countdown_own, View.GONE)
-            if (size != Size.SMALL) {
+            if (!size.small) {
                 v.setViewVisibility(R.id.widget_next_label, View.GONE)
                 v.setViewVisibility(R.id.widget_bar, View.GONE)
                 v.setViewVisibility(R.id.widget_cells, View.GONE)
@@ -267,19 +298,19 @@ object SalahWidget {
             v.setViewVisibility(R.id.widget_next_name, View.GONE)
             v.setViewVisibility(R.id.widget_name_img, View.VISIBLE)
             v.setViewVisibility(R.id.widget_next_time, View.VISIBLE)
-            if (size != Size.SMALL) {
+            if (!size.small) {
                 v.setViewVisibility(R.id.widget_next_label, if (size == Size.COMPACT || size == Size.SHORT) View.GONE else View.VISIBLE)
                 v.setViewVisibility(R.id.widget_bar, if (s.lat != null && s.lon != null) View.VISIBLE else View.GONE)
-                // A short 4x2 (under [COMPACT_DP]) gives up the five times, never the name, countdown or day bar.
+                // A 4x2 too short for the five times ([SHORT]) gives up the five times, never the name, countdown or day bar.
                 v.setViewVisibility(R.id.widget_cells, if (s.lat != null && s.lon != null && size != Size.SHORT) View.VISIBLE else View.GONE)
             }
             val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
             // The prayer's name in Amiri's naskh, drawn by the app (a launcher can't use an app's own font).
             v.setImageViewBitmap(R.id.widget_name_img, nameBitmap(context, name, NAME_DP[size.ordinal], pal.int(Role.TEXT)))
             v.setContentDescription(R.id.widget_name_img, name)
-            v.setTextViewText(R.id.widget_next_time, SalahAlarms.timeText(context, at, zone, short = size == Size.SMALL))
+            v.setTextViewText(R.id.widget_next_time, SalahAlarms.timeText(context, at, zone, short = size.small))
             countdown(context, v, own, at, now, arabic, pal)
-            if (size != Size.SMALL) {
+            if (!size.small) {
                 // The five times of the day the next prayer is on, the next one in the accent colour, and the day bar.
                 val lat = s.lat
                 val lon = s.lon
@@ -302,12 +333,12 @@ object SalahWidget {
         weather(context, v, size, zone, now, arabic)
         pal.tint(v, R.id.widget_wx_icon, Role.GOLD)
         pal.text(v, R.id.widget_wx_temp, Role.TEXT)
-        if (size != Size.SMALL) pal.text(v, R.id.widget_wx_sky, Role.MUTED)
+        if (!size.small) pal.text(v, R.id.widget_wx_sky, Role.MUTED)
         v.setOnClickPendingIntent(R.id.widget_root, SalahAlarms.openIntent(context, "salah", 200))
         return v
     }
 
-    private val NAME_DP = intArrayOf(32, 38, 38, 42, 48)
+    private val NAME_DP = intArrayOf(30, 32, 36, 36, 42, 46)
 
     /** The clock: the launcher's own, or written by the widget in the app's digits ([ownDigits]). */
     private fun clock(context: Context, v: RemoteViews, own: Boolean, now: Instant, zone: java.time.ZoneId, arabic: Boolean, pal: Pal) {
@@ -482,7 +513,7 @@ object SalahWidget {
         val r = Weather.shown(context, now.toEpochMilli())
         val old = r != null && now.toEpochMilli() - r.at > 2 * 3_600_000L
         // The small size has no room to say when an older reading was read, so it shows only a fresh one.
-        if (r == null || (old && size == Size.SMALL)) {
+        if (r == null || (old && size.small)) {
             v.setViewVisibility(R.id.widget_wx, View.GONE)
             return
         }
@@ -492,7 +523,7 @@ object SalahWidget {
         // A minus sign that stays on the left of the number in Arabic text too.
         val num = if (deg < 0) "\u2212" + localDigits((-deg).toString(), arabic) else localDigits(deg.toString(), arabic)
         v.setTextViewText(R.id.widget_wx_temp, "\u2066" + context.getString(R.string.weather_temp, num) + "\u2069")
-        if (size != Size.SMALL) {
+        if (!size.small) {
             val sky = context.getString(Weather.label(r.code))
             v.setTextViewText(
                 R.id.widget_wx_sky,

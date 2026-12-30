@@ -758,7 +758,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     fromSuspectMs = suspectedAt[m.id]?.let { now - it },
                 ),
             )
-            DelayLog.mark(DelayLog.Mark(m.errorClass, m.at, if (start != null && audioStart != 0L) audioNow(now) - start else null))
+            DelayLog.mark(DelayLog.Mark(m.errorClass, m.at, if (start != null && audioStart != 0L) audioNow(now) - start else null, m.detail))
         }
     }
 
@@ -821,8 +821,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (u0.mode != ReciteMode.FREE && p0 != null && takeStart?.let { at < it } == true) return
         // The experimental tajweed notes are gone: only word mistakes count.
         if (e.errorClass !in WORD_CLASSES) return
-        // The basmala or the isti'adha said before the first ayah: not words added to it (1.10.0).
-        if (e.id in preambleIds || isPreamble(e, at)) {
+        // The basmala or the isti'adha said before the first ayah: not words added to it (1.10.0). And a word whose last
+        // sounds the engine gave to the next word that starts with the same sounds (1.16.0, see [splitAtSameSounds]).
+        if (e.id in preambleIds || isPreamble(e, at) || splitAtSameSounds(e, at)) {
             preambleIds.add(e.id)
             pending.remove(e.id)
             if (_ui.value.mistakes.any { it.id == e.id }) _ui.update { u -> u.copy(mistakes = u.mistakes.filterNot { it.id == e.id }) }
@@ -903,6 +904,40 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             "wrong_word" -> Preamble.matches(e.observed, basmala, istiadha, minConsonants = 5)
             else -> false
         }
+    }
+
+    /**
+     * A "wrong word" that is only the engine putting a word boundary in the wrong place between two words where one ends
+     * with the sounds the next begins with: in 2:13 "إِنَّهُمْ هُمُ" it heard the word as "إنّ" (its "hum" taken for the next
+     * word's), on all five reciters read right (Dec 30). It applies only when what was heard is the word with its end
+     * missing, and the missing end is the same letters that end this word and begin the next. The tashkeel model still
+     * judges the word, so a "hum" left out is still caught there.
+     */
+    private fun splitAtSameSounds(e: TilawaEvent.Checker, at: WordPos): Boolean {
+        if (e.errorClass != "wrong_word") return false
+        val exp = skeleton(e.expected ?: return false)
+        val obs = skeleton(e.observed ?: return false)
+        if (obs.isEmpty() || obs.length >= exp.length || !exp.startsWith(obs)) return false
+        val missing = exp.substring(obs.length)
+        val words = quran?.ayah(at.surah, at.ayah)?.words ?: return false
+        val word = words.getOrNull(at.word - 1) ?: return false
+        val next = words.getOrNull(at.word) ?: return false
+        return missing.length >= 2 && skeleton(word).endsWith(missing) && skeleton(next).startsWith(missing)
+    }
+
+    /** The consonants of a word, in the Quran's spelling or the engine's sound notation: hamza in one form, long vowels, harakat and doubling left out. */
+    private fun skeleton(t: String): String {
+        val b = StringBuilder()
+        for (c in t) {
+            val k = when (c) {
+                'أ', 'إ', 'آ', 'ؤ', 'ئ', 'ء', 'ٔ', 'ٕ' -> 'ء'
+                'ا', 'ٱ', 'ى', 'و', 'ي', 'ٰ', 'ـ' -> continue
+                in 'ب'..'ي', 'ة', 'ت' -> c
+                else -> continue
+            }
+            if (b.isEmpty() || b.last() != k) b.append(k)
+        }
+        return b.toString()
     }
 
     /** What the engine heard instead of the expected word, when it gives it as Arabic text (for the mistake popup). */
