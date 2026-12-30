@@ -68,4 +68,4 @@ jobs:
             gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Widget on a real home screen" \
               --notes "Pictures from the widget launcher check, replaced on each run. This is not an app release."
           fi
-          cd /tmp/shots && gh release upload "$TAG" * --clobber
+          cd /tmp/shots && find . -maxdepth 1 -type f -empty -delete && gh release upload "$TAG" * --clobber
