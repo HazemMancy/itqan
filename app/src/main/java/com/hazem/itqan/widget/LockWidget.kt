@@ -74,10 +74,10 @@ object LockWidget {
     private const val AppWidgetProviderInfoKeyguard = 2 // AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD
 
     /** The widget's views: 1x1 ([tiny]) or 2x1, white text, on a dark glass only on Android's own lock screen ([keyguard]). */
-    fun views(context: Context, tiny: Boolean, keyguard: Boolean = false, now: Instant = Instant.now()): RemoteViews {
+    fun views(context: Context, tiny: Boolean, keyguard: Boolean = false, now: Instant = Instant.now(), layout: Int? = null): RemoteViews {
         val arabic = context.resources.configuration.locales[0].language == "ar"
         val s = Store.get(context).current.settings.salah
-        val v = RemoteViews(context.packageName, if (tiny) R.layout.widget_lock_tiny else R.layout.widget_lock_small)
+        val v = RemoteViews(context.packageName, layout ?: if (tiny) R.layout.widget_lock_tiny else R.layout.widget_lock_small)
         v.setInt(R.id.lock_root, "setLayoutDirection", if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
         // One UI's lock screen paints the widget in its clock's colour on a glass of its own (Hazem likes it as it is,
         // Dec 30): white on nothing there. Android's own lock screen paints nothing, so there it gets a dark glass.
@@ -89,7 +89,7 @@ object LockWidget {
             v.setTextViewText(R.id.lock_name, context.getString(R.string.widget_no_place))
             v.setViewVisibility(R.id.lock_countdown, View.GONE)
             v.setViewVisibility(R.id.lock_countdown_own, View.GONE)
-            if (!tiny) for (id in intArrayOf(R.id.lock_time, R.id.lock_left)) v.setViewVisibility(id, View.GONE)
+            if (!tiny) v.setViewVisibility(R.id.lock_time, View.GONE)
             return v
         }
         val (p, at) = next
@@ -98,19 +98,19 @@ object LockWidget {
         v.setTextViewText(R.id.lock_name, name)
         if (!tiny) {
             v.setViewVisibility(R.id.lock_time, View.VISIBLE)
-            v.setViewVisibility(R.id.lock_left, View.VISIBLE)
             v.setTextViewText(R.id.lock_time, SalahAlarms.timeText(context, at, zone))
-            v.setTextViewText(R.id.lock_left, context.getString(R.string.widget_lock_in))
         }
+        // 2x1: the time left with its "in" in the same line, so the two never drift apart.
+        val prefix = if (tiny) "" else context.getString(R.string.widget_lock_in) + " "
         // The time left: Android's own countdown when the phone writes the app's digits, else the app's own, each minute.
         val own = SalahWidget.ownDigits(context)
         v.setViewVisibility(R.id.lock_countdown, if (own) View.GONE else View.VISIBLE)
         v.setViewVisibility(R.id.lock_countdown_own, if (own) View.VISIBLE else View.GONE)
         if (own) {
             val mins = ((at.toEpochMilli() - now.toEpochMilli() + 59_999) / 60_000).coerceAtLeast(0)
-            v.setTextViewText(R.id.lock_countdown_own, localDigits("%d:%02d".format(Locale.ROOT, mins / 60, mins % 60), arabic))
+            v.setTextViewText(R.id.lock_countdown_own, prefix + localDigits("%d:%02d".format(Locale.ROOT, mins / 60, mins % 60), arabic))
         } else {
-            v.setChronometer(R.id.lock_countdown, SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli()), null, true)
+            v.setChronometer(R.id.lock_countdown, SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli()), if (tiny) null else "$prefix%s", true)
             v.setChronometerCountDown(R.id.lock_countdown, true)
         }
         v.setContentDescription(R.id.lock_root, listOf(name, SalahAlarms.timeText(context, at, zone)).joinToString(" "))

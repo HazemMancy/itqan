@@ -522,6 +522,7 @@
     <string name="widget_lock_in">in</string>
     <string name="widget_lock_sample_name">Asr</string>
     <string name="widget_lock_sample_time">2:46 PM</string>
+    <string name="widget_lock_sample_in_left">in 1:14</string>
     <string name="widget_lock_sample_left">1:14</string>
     <string name="widget_wird">Today\'s wird: %1$s</string>
     <string name="widget_wird_none">Open Itqan for today\'s wird</string>

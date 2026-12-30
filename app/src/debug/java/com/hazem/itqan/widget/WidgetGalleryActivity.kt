@@ -60,6 +60,55 @@ class WidgetGalleryActivity : Activity() {
         }
         // "lock": the lock screen widget (1x1 and 2x1) as One UI shows it, white, then painted in a lock screen clock's
         // colour as One UI does, and on Android's own lock screen with its dark glass. Lock screen cells are about 72 dp.
+        // "lockdesign": three 2x1 designs side by side (A, B as built, C) and the 1x1, on One UI's glass in the lock screen
+        // clock's colour, with today's prayer, the longest words in 12-hour time, and 24-hour time with 0:05 left.
+        if (intent.getBooleanExtra("lockdesign", false)) {
+            val ar = themed.resources.configuration.locales[0].language == "ar"
+            val inWord = if (ar) "بعد " else "in "
+            fun paint(v: android.view.View, c: Int) {
+                if (v is TextView) v.setTextColor(c)
+                if (v is ViewGroup) for (i in 0 until v.childCount) paint(v.getChildAt(i), c)
+            }
+            val cases = listOf(
+                Triple(null, null, null),
+                Triple(if (ar) "المغرب" else "Maghrib", if (ar) "١٢:٥٨ م" else "12:58 PM", if (ar) "١٠:٥٩" else "10:59"),
+                Triple(if (ar) "العشاء" else "Isha", if (ar) "١٩:٢٢" else "19:22", if (ar) "٠:٠٥" else "0:05"),
+            )
+            val designs = listOf(
+                "A" to resources.getIdentifier("widget_lock_small_a", "layout", packageName),
+                "B" to R.layout.widget_lock_small,
+                "C" to resources.getIdentifier("widget_lock_small_c", "layout", packageName),
+                "1x1" to R.layout.widget_lock_tiny,
+            )
+            for ((name, layout) in designs) {
+                column.addView(TextView(this).apply {
+                    text = "Design $name"
+                    setTextColor(Color.WHITE); setShadowLayer(4f, 0f, 0f, Color.BLACK); textSize = 12f
+                    setPadding(0, dp(10), 0, dp(4))
+                })
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                for ((n, t, left) in cases) {
+                    val holder = FrameLayout(this).apply {
+                        background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(Color.argb(110, 40, 40, 40)) }
+                    }
+                    val tiny = name == "1x1"
+                    val drawn = LockWidget.views(themed, tiny, false, layout = layout).apply(themed, holder)
+                    if (n != null) {
+                        drawn.findViewById<TextView>(R.id.lock_name)?.text = n
+                        drawn.findViewById<TextView>(R.id.lock_time)?.text = t
+                        drawn.findViewById<TextView>(R.id.lock_countdown_own)?.let { it.text = (if (tiny) "" else inWord) + left; it.visibility = android.view.View.VISIBLE }
+                        drawn.findViewById<android.view.View>(R.id.lock_countdown)?.visibility = android.view.View.GONE
+                    }
+                    paint(drawn, Color.rgb(246, 240, 226))
+                    holder.addView(drawn, FrameLayout.LayoutParams(dp(if (tiny) 56 else 128), dp(56)))
+                    row.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4) })
+                }
+                column.addView(row)
+            }
+            Log.i("ItqanGallery", "drew lock designs")
+            setContentView(ScrollView(this).apply { addView(column) })
+            return
+        }
         if (intent.getBooleanExtra("lock", false)) {
             fun paint(v: android.view.View, c: Int) {
                 if (v is TextView) v.setTextColor(c)
@@ -85,7 +134,7 @@ class WidgetGalleryActivity : Activity() {
                         val ar = themed.resources.configuration.locales[0].language == "ar"
                         drawn.findViewById<TextView>(R.id.lock_name)?.text = if (ar) "المغرب" else "Maghrib"
                         drawn.findViewById<TextView>(R.id.lock_time)?.text = if (ar) "١٢:٥٨ م" else "12:58 PM"
-                        drawn.findViewById<TextView>(R.id.lock_countdown_own)?.let { it.text = if (ar) "١٠:٥٩" else "10:59"; it.visibility = android.view.View.VISIBLE }
+                        drawn.findViewById<TextView>(R.id.lock_countdown_own)?.let { it.text = (if (tiny) "" else if (ar) "بعد " else "in ") + (if (ar) "١٠:٥٩" else "10:59"); it.visibility = android.view.View.VISIBLE }
                         drawn.findViewById<android.view.View>(R.id.lock_countdown)?.visibility = android.view.View.GONE
                     }
                     if (colour != Color.WHITE) paint(drawn, colour)
