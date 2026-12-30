@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Records one take of the recitation, for the launch video: takes.sh iqlab|forgot|hide. Everything on screen is the app's own.
 set -u
+K=${1%-big}; BIG=; X=1; [ $K != $1 ] && { BIG=1; X=2; }; set -- $K
+sw() { local a=(); for v in $1 $2 $3 $4; do a+=($((v*X))); done; adb shell input swipe ${a[@]} $5; }
 PKG=com.hazem.itqan; ACT=com.hazem.itqan.MainActivity; HERE=launch-video/record; R=/tmp/rec; mkdir -p $R
 now() { date +%s%3N; }
 T0=$(now); note() { echo "$(( $(now) - T0 )) $*" | tee -a $R/log.txt; }
@@ -13,7 +15,7 @@ stop() { adb shell pkill -2 screenrecord; wait $RP; sleep 1; pkill -f listen.py;
 play() { note "PLAY $1"; python3 $HERE/inject.py /tmp/$1.wav 2>&1 | tail -3 | tee -a $R/log.txt; note "PLAYED $1"; }
 
 note "abi $(adb shell getprop ro.product.cpu.abilist) android $(adb shell getprop ro.build.version.release)"
-adb shell settings put system accelerometer_rotation 0
+[ $BIG ] && adb shell wm density 840; adb shell wm size; adb shell wm density; adb shell settings put system accelerometer_rotation 0
 adb shell settings put global heads_up_notifications_enabled 0
 adb shell cmd uimode night no >/dev/null
 adb emu geo fix 31.33 30.06 >/dev/null
@@ -43,22 +45,22 @@ iqlab) S="البلد"; mic 1 2.5 $WA/Tajweed__Iqlab__T4_2__incorrect.wav; mic 2 
 forgot) S="البقرة"; mic 1 2.5 $N/test-033.flac 9.9 27.6; mic 2 2 $N/train-113.flac 2.1 18.8;;
 hide) S="البقرة"; mic 1 2.5 $N/train-113.flac 2.1 46.9;;
 esac
-tap "اختر السورة"; for i in $(seq 1 40); do dump; at "$S" >/dev/null && break; if [ $i -le 5 ]; then adb shell input swipe 540 1650 540 700 150; sleep 2; else adb shell input swipe 540 1500 540 900 700; sleep 1; fi
-  grep -q 'text="الهمزة"' /tmp/ui.xml && { adb shell input swipe 540 800 540 1500 700; adb shell input swipe 540 800 540 1500 700; sleep 1; }; done
+tap "اختر السورة"; for i in $(seq 1 40); do dump; at "$S" >/dev/null && break; if [ $i -le 5 ]; then sw 540 1650 540 700 150; sleep 2; else sw 540 1500 540 900 700; sleep 1; fi
+  grep -q 'text="الهمزة"' /tmp/ui.xml && { sw 540 800 540 1500 700; sw 540 800 540 1500 700; sleep 1; }; done
 tap "$S"; sleep 3
-[ $1 != iqlab ] && { for i in $(seq 1 12); do dump; at "ص ١٦" >/dev/null && break; adb shell input swipe 300 437 900 437 500; sleep 1; done; tap "ص ١٦"; sleep 2; }
+[ $1 != iqlab ] && { for i in $(seq 1 12); do dump; at "ص ١٦" >/dev/null && break; sw 300 437 900 437 500; sleep 1; done; tap "ص ١٦"; sleep 2; }
 [ $1 = hide ] && { tap "إخفاء"; sleep 2; }
 shot ready
 D=/sdcard/Android/data/$PKG/files; adb shell mkdir -p $D; adb root; sleep 3; for f in /tmp/mic?.s16; do adb push $f $D/ >/dev/null; done; adb shell "chown \$(stat -c %u:%g /data/data/$PKG) $D $D/mic*.s16; chmod 666 $D/mic*.s16; ls -la $D" | tee -a $R/log.txt
-for z in 1; do adb shell screenrecord --bit-rate 20000000 --time-limit 175 /sdcard/take.mp4 & RP=$!; note "REC"; sleep 2; done
+[ -z "$BIG" ] && for z in 1; do adb shell screenrecord --bit-rate 20000000 --time-limit 175 /sdcard/take.mp4 & RP=$!; note "REC"; sleep 2; done
 tap "ابدأ الاستماع"
 case $1 in iqlab) W=9;; forgot) W=22;; hide) W=50;; esac
 sleep $W; adb exec-out screencap -p > $R/a.png; dump; cp /tmp/ui.xml $R/a.xml
 if [ $1 != hide ]; then
   RT=$(grep -o 'text="أعد[^"]*"' /tmp/ui.xml | head -1 | cut -d'"' -f2); note "button: $RT"; sleep 3; tap "$RT"; sleep $W; sleep 4; adb exec-out screencap -p > $R/b.png; dump; cp /tmp/ui.xml $R/b.xml
 fi
-adb shell input tap 121 2242; sleep 6; adb exec-out screencap -p > $R/c.png
-adb shell pkill -2 screenrecord; wait $RP; sleep 1; adb pull /sdcard/take.mp4 $R/take.mp4 >/dev/null; note END
+adb shell input tap $((121*X)) $((2242*X)); sleep 6; adb exec-out screencap -p > $R/c.png
+[ -z "$BIG" ] && { adb shell pkill -2 screenrecord; wait $RP; sleep 1; adb pull /sdcard/take.mp4 $R/take.mp4 >/dev/null; }; note END
 for x in a b; do [ -f $R/$x.xml ] && note "$x: $(grep -o 'text="[^"]\+"' $R/$x.xml | tr '\n' ' ')"; done
 adb logcat -d -v epoch -s ItqanFeed:I screenrecord:V | tail -5 | tee -a $R/log.txt; adb logcat -d -s AndroidRuntime:E | tail -20 > $R/crash.txt
 exit 0

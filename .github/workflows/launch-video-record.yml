@@ -20,7 +20,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [iqlab, forgot, hide]
+        include:
+          - { kind: iqlab, skin: 1080x2400 }
+          - { kind: forgot, skin: 1080x2400 }
+          - { kind: hide, skin: 1080x2400 }
+          - { kind: iqlab-big, skin: 2160x4800 }
+          - { kind: forgot-big, skin: 2160x4800 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -64,7 +69,7 @@ jobs:
           ram-size: 6144M
           profile: pixel_6
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -allow-host-audio -grpc 8554
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -allow-host-audio -skin ${{ matrix.skin }}
           script: bash launch-video/record/takes.sh ${{ matrix.kind }}
       - name: Keep the recordings on a branch of their own
         if: always()
