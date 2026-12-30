@@ -44,7 +44,7 @@ shot() { sleep 1; adb exec-out screencap -p > "$OUT/$1.png"; dump; cp /tmp/ui.xm
 net() { # wifi on|off, data on|off
   adb shell svc wifi "$( [ "$1" = on ] && echo enable || echo disable )"; adb shell svc data "$( [ "$2" = on ] && echo enable || echo disable )"
   sleep 8
-  note "network: wifi $1, data $2 ($(adb shell dumpsys connectivity 2>/dev/null | grep -m1 -o 'Active default network: [0-9]*' ), metered: $(adb shell dumpsys netpolicy 2>/dev/null | grep -m1 -io 'metered[^,]*' ))"
+  note "network: wifi $1, data $2: default $(adb shell dumpsys connectivity 2>/dev/null | grep -m1 -o 'Active default network: [0-9]*'); $(adb shell dumpsys connectivity 2>/dev/null | grep -o 'NetworkAgentInfo{network{[0-9]*}[^]]*Transports: [A-Z|]*[^]]*' | grep -o 'network{[0-9]*}\|Transports: [A-Z|]*\|NOT_METERED' | tr '\n' ' ')"
 }
 install() { adb install -r -g "$1" >/dev/null || { note "WRONG: install of $1 failed"; bad=1; }; adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1; adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true; }
 open_app() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 8; }
@@ -59,7 +59,13 @@ clear_start() { # the battery question and the like; not the notice
     adb shell input keyevent KEYCODE_BACK; sleep 2
   done
 }
-to_recite() { tap "الرئيسية"; tap "التلاوة"; sleep 3; }
+to_recite() { # Home's microphone tile "التلاوة" (the last of that text: the reading goal is called the same)
+  tap "الرئيسية"; dump
+  local k=1; while python3 .github/scripts/find_node.py /tmp/ui.xml "التلاوة" $((k + 1)) >/dev/null; do k=$((k + 1)); done
+  local xy; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "التلاوة" $k) && adb shell input tap $xy
+  sleep 4
+  dump; grep -q 'text="هدف التلاوة"' /tmp/ui.xml && { note "(opened the reading goal, not recitation: back)"; adb shell input keyevent KEYCODE_BACK; sleep 2; }
+}
 wait_ready() { # seconds
   local i
   for i in $(seq 1 $(( $1 / 5 ))); do
