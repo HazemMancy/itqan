@@ -68,8 +68,7 @@ object SalahWidget {
      */
     fun updateIfLanguageChanged(context: Context) {
         if (!has(context)) return
-        val now = context.resources.configuration.locales[0].toLanguageTag() + "|" +
-            android.content.res.Resources.getSystem().configuration.locales[0].toLanguageTag()
+        val now = context.resources.configuration.locales[0].toLanguageTag() + "|" + phoneLocale(context).toLanguageTag()
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getString("drawnLang", null) == now) return
         prefs.edit().putString("drawnLang", now).apply()
@@ -165,10 +164,18 @@ object SalahWidget {
      */
     fun ownDigits(context: Context): Boolean {
         val arabic = context.resources.configuration.locales[0].language == "ar"
-        val phone = android.content.res.Resources.getSystem().configuration.locales[0]
+        val phone = phoneLocale(context)
         val phoneArabic = java.text.DecimalFormatSymbols.getInstance(phone).zeroDigit == '\u0660'
         return arabic != phoneArabic
     }
+
+    /**
+     * The phone's own language, which the launcher and the shade write in. From Android 13 an app with a language of its
+     * own sees it everywhere in its process, Resources.getSystem() included, so the phone's is asked of Android.
+     */
+    fun phoneLocale(context: Context): Locale =
+        (if (Build.VERSION.SDK_INT >= 33) runCatching { context.getSystemService(android.app.LocaleManager::class.java).systemLocales[0] }.getOrNull() else null)
+            ?: android.content.res.Resources.getSystem().configuration.locales[0]
 
     /** The widget's views at one size, filled with the place's times now. Also used by the debug widget gallery. */
     fun views(context: Context, size: Size, now: Instant = Instant.now(), lookOverride: Look? = null): RemoteViews {

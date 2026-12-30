@@ -16,10 +16,13 @@ tap() {
   local xy; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || return 1
   adb shell input tap $xy; sleep 2
 }
+# The launcher puts the widget where there is room, often on the second page: both pages are photographed.
 shot() {
-  adb exec-out screencap -p > "$OUT/$1.png"
-  dump; cp /tmp/ui.xml "$OUT/$1.xml"
-  if grep -q "com.hazem.itqan.debug" /tmp/ui.xml; then note "shot $1: widget on screen"; else note "shot $1: NO widget on screen"; fi
+  adb exec-out screencap -p > "$OUT/$1-p1.png"
+  adb shell input swipe 950 1300 120 1300 250; sleep 3
+  adb exec-out screencap -p > "$OUT/$1-p2.png"
+  adb shell input swipe 120 1300 950 1300 250; sleep 2
+  note "shot $1"
 }
 clear_dialogs() {
   local i
