@@ -148,7 +148,7 @@ object Downloads {
                 }
             },
             refresh = { HarakatModel.refresh(it) }, start = { HarakatModel.ensure(it) },
-            delete = { c -> store.updateSettings { s -> s.copy(harakatCheck = false, tajweedCheck = false) }; HarakatModel.delete(c) },
+            delete = { c -> HarakatModel.delete(c) },
             turnsOff = true,
         ),
     )

@@ -231,7 +231,7 @@ class DelayTrace {
         val v = vm!!
         v.testChecks = null // the checks as the settings say, as on a phone
         fun checks(tashkeel: Boolean, tajweed: Boolean) {
-            store.updateSettings(now = true) { it.copy(harakatCheck = tashkeel, tajweedCheck = tajweed) }
+            // 1.17.0: no switches; both always on (kept as a label in the log).
             log("settings: tashkeel $tashkeel, tajweed $tajweed")
         }
         val cases = org.json.JSONArray(inst.context.assets.open("aio4/vectors.json").use { it.readBytes().toString(Charsets.UTF_8) })
@@ -258,10 +258,6 @@ class DelayTrace {
             val a15 = audio(8, 15)
             trace("both on, skip: 8:14 then 8:15 without its first 2 words", v, Passage(8, 14, 15), audio(8, 14) + a15.copyOf((f1 * 16).toInt()) + a15.copyOfRange((f3 * 16).toInt(), a15.size))
         }
-        checks(false, true)
-        for ((name, p) in clips { n, _ -> n.startsWith("tajweed-") }.take(6)) trace("tajweed alone: $name", v, p, s16("aio4/$name.s16"))
-        checks(false, false)
-        for ((name, p) in clips { n, _ -> n.startsWith("tajweed-") && n.endsWith("-wrong") }.take(3)) trace("both off: $name", v, p, s16("aio4/$name.s16"))
         checks(true, true)
         for (a in 10..16) trace("both on, right: Husary 8:$a", v, Passage(8, a, a), audio(8, a))
         trace("both on, right: Husary 67:1-3", v, Passage(67, 1, 3), audio(67, 1) + audio(67, 2) + audio(67, 3))

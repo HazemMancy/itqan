@@ -33,13 +33,8 @@ data class Settings(
     val harakatAlert: HarakatAlert = HarakatAlert.VIBRATE,
     /** How soon a suspected wrong or added word is shown and announced. */
     val detectSpeed: DetectSpeed = DetectSpeed.INSTANT,
-    /**
-     * Experimental: after each ayah, an on-device model checks the harakat, and a letter read with another haraka counts
-     * as a mistake, with the same alert and tries. The model is downloaded the first time. On by default since 1.0.8.
-     */
-    val harakatCheck: Boolean = true,
-    /** Tajweed mistakes too (idgham, ikhfa, iqlab, qalqalah), told by the same model as [harakatCheck], on or off by itself. */
-    val tajweedCheck: Boolean = true,
+    // 1.17.0 (Hazem, Dec 30): the tashkeel and tajweed checks are always on with Tilawa, with no switches; the switches
+    // harakatCheck and tajweedCheck of earlier versions are no longer read or kept.
     /**
      * The reader has seen the Quranic Teacher notice that itqan-aio run 4 needs before its first use (its licence, QML 1.0).
      * From 1.16.0 there is one tashkeel model and no choice: a model chosen before (itqan-aio run 3, Itqan v3, HisnLabs) is
@@ -249,9 +244,6 @@ enum class DetectSpeed { INSTANT, BALANCED, CONFIRMED }
 
 /** Mistake alert strength: soft (a tap and a quiet beep), medium, or strong (a firm double buzz and a loud double beep). */
 enum class AlertStrength { SOFT, MEDIUM, STRONG }
-
-/** Whether itqan-aio listens: for tashkeel, tajweed or both. */
-val Settings.aioCheck: Boolean get() = harakatCheck || tajweedCheck
 
 /** How a tashkeel mistake is announced ([Settings.harakatAlert]). */
 enum class HarakatAlert { VIBRATE, VIBRATE_SOUND, SCREEN }
@@ -506,8 +498,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 putOpt("lastSeenVersion", s.lastSeenVersion)
                 put("mistakeVibrate", s.mistakeVibrate)
                 put("mistakeSound", s.mistakeSound)
-                put("harakatCheck", s.harakatCheck)
-                put("tajweedCheck", s.tajweedCheck)
+                // Still written so that an older version reading these settings finds its checks on.
                 put(HARAKAT_DEFAULT_ON, true)
                 put(HARAKAT_AIO_DEFAULT, true)
                 put("aioNoticeSeen", s.aioNoticeSeen)
@@ -579,10 +570,6 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 lastSeenVersion = if (s.isNull("lastSeenVersion")) null else s.optString("lastSeenVersion"),
                 mistakeVibrate = s.optBoolean("mistakeVibrate", true),
                 mistakeSound = s.optBoolean("mistakeSound", true),
-                // 1.0.8 turns the check on for everyone once; after that the reader's choice stands.
-                harakatCheck = if (s.has(HARAKAT_DEFAULT_ON)) s.optBoolean("harakatCheck", true) else true,
-                // Until the reader sets it, tajweed goes with the tashkeel check: who turned that off isn't asked for the model.
-                tajweedCheck = s.optBoolean("tajweedCheck", if (s.has(HARAKAT_DEFAULT_ON)) s.optBoolean("harakatCheck", true) else true),
                 aioNoticeSeen = s.optBoolean("aioNoticeSeen", false),
                 alertStrength = AlertStrength.entries.firstOrNull { it.name == s.optString("alertStrength") } ?: AlertStrength.STRONG,
                 detectSpeed = DetectSpeed.entries.firstOrNull { it.name == s.optString("detectSpeed") } ?: DetectSpeed.INSTANT,

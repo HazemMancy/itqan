@@ -16,7 +16,6 @@ import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Srs
 import com.hazem.itqan.data.Stage
 import com.hazem.itqan.data.Store
-import com.hazem.itqan.data.aioCheck
 import com.hazem.itqan.harakat.AudioRing
 import com.hazem.itqan.harakat.Harakat
 import com.hazem.itqan.harakat.AccurateModel
@@ -370,12 +369,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (testAudio == null) LatencyLog.clear()
         DelayLog.begin()
         HarakatModel.refresh(getApplication())
-        tashkeelOn = testChecks?.first ?: store.current.settings.harakatCheck
-        tajweedOn = testChecks == null && store.current.settings.tajweedCheck
+        // 1.17.0: both always on with Tilawa (a test may ask for tashkeel alone).
+        tashkeelOn = testChecks?.first ?: true
+        tajweedOn = testChecks == null
         leftOut.clear()
         engineSpans.clear()
         harakatOn = (tashkeelOn || tajweedOn) && HarakatModel.ready && HarakatModel.noticeSeen(getApplication())
-        _ui.update { it.copy(harakatOn = if (store.current.settings.aioCheck) harakatOn else null, harakatRuns = 0, harakatLastMs = null, pagesDone = 0) }
+        _ui.update { it.copy(harakatOn = harakatOn, harakatRuns = 0, harakatLastMs = null, pagesDone = 0) }
         rolling = false
         rollTo = null
         timeOffsetMs = 0L

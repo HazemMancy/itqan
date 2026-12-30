@@ -91,13 +91,13 @@ import com.hazem.itqan.data.Ayah
 import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
-import com.hazem.itqan.data.aioCheck
 import com.hazem.itqan.harakat.Harakat
 import com.hazem.itqan.listen.AyahPlayer
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.recite.HARAKA
 import com.hazem.itqan.recite.TAJWEED
 import com.hazem.itqan.recite.EngineState
+import com.hazem.itqan.recite.ReciteModels
 import com.hazem.itqan.recite.Mistake
 import com.hazem.itqan.recite.Phase
 import com.hazem.itqan.recite.ReciteEngine
@@ -138,6 +138,16 @@ fun ReciteScreen(
     val ui by vm.ui.collectAsStateWithLifecycle()
     val engine by ReciteEngine.state.collectAsStateWithLifecycle()
     val data by store.data.collectAsStateWithLifecycle()
+    // 1.17.0: Tilawa and the tashkeel/tajweed model are one set, always on, downloaded together at the first recitation.
+    val modelsFlow = remember { ReciteModels.state(context) }
+    val models by modelsFlow.collectAsStateWithLifecycle(ReciteModels.State.Running(null))
+    val noticeSeen = data.settings.aioNoticeSeen
+    // The model's licence notice, before its first use; [noticeTapped]: opened by the reader's tap on Download.
+    var notice by remember { mutableStateOf(false) }
+    var noticeTapped by remember { mutableStateOf(false) }
+    // After a failed download of the second model, the reader may recite now with Tilawa alone, said on screen.
+    var withoutAio by remember { mutableStateOf(false) }
+    val canRecite = engine == EngineState.Ready && ((models == ReciteModels.State.Ready && noticeSeen) || withoutAio)
     val fontScale = data.settings.fontScale
     var pickSurah by remember { mutableStateOf(false) }
     var micDenied by remember { mutableStateOf(false) }
@@ -164,7 +174,28 @@ fun ReciteScreen(
         if (now.pagesDone > 0 && p != null && p != passage && !free) onPassage(p)
     }
     LaunchedEffect(Unit) {
+        com.hazem.itqan.harakat.HarakatModel.refresh(context)
         if (ReciteEngine.isDownloaded(context)) ReciteEngine.load(context)
+    }
+    // The notice first, once; then what is missing downloads by itself on Wi-Fi, and waits for a tap on mobile data.
+    LaunchedEffect(noticeSeen, models is ReciteModels.State.Missing) {
+        val m = models
+        if (!noticeSeen) {
+            if (!withoutAio) notice = true
+        } else if (m is ReciteModels.State.Missing && (m.mb == 0 || !ReciteModels.metered(context))) {
+            ReciteModels.start(context)
+        }
+    }
+    if (notice) {
+        HarakatNoticeDialog(
+            onOk = {
+                notice = false
+                store.updateSettings(now = true) { it.copy(aioNoticeSeen = true) }
+                if (noticeTapped || !ReciteModels.metered(context) || ReciteModels.missingMb(context) == 0) ReciteModels.start(context)
+                noticeTapped = false
+            },
+            onLater = { notice = false; noticeTapped = false },
+        )
     }
     // Keep the screen on while listening, so a long recitation isn't cut off by the screen timeout.
     DisposableEffect(ui.listening) {
@@ -339,7 +370,7 @@ fun ReciteScreen(
     }
     val tools: @Composable () -> Unit = {
         ListenBar(quran, store, showSurah = false, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        if (data.settings.aioCheck && !free) HarakatStatus(ui, busy, data.settings.harakatCheck, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        if (!free) HarakatStatus(ui, busy, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
         if (ui.accurateOn && busy && !free) AccurateLive(ui, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
     }
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
@@ -503,8 +534,8 @@ fun ReciteScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (side) 10.dp else 6.dp),
         ) {
-            when (val e = engine) {
-                EngineState.Ready -> {
+            when {
+                canRecite -> {
                     val off = ui.offPassage
                     val newest = ui.mistakes.lastOrNull { !hide || it.errorClass != TAJWEED }          // tajweed isn't a failed try in Hide mode
                     // Outside Hide mode the note under the page hides by itself after a few seconds: the word stays
@@ -518,7 +549,7 @@ fun ReciteScreen(
                     val mistake = newest?.takeIf { it.id != closedNote }
                     // In Hide mode the words of a covered ayah stay hidden, so the colours there aren't explained. The
                     // legend shows once the short note is gone, so the two never take two rows together.
-                    if (ui.mistakes.isNotEmpty() && mistake == null && ui.summary == null && !hide) MistakeLegend(showHaraka = data.settings.aioCheck, tajweed = data.settings.tajweedCheck)
+                    if (ui.mistakes.isNotEmpty() && mistake == null && ui.summary == null && !hide) MistakeLegend()
                     if (!free && off != null && ui.summary == null) {
                         OffPassageCard(quran, passage, off, onRetry = { withMic { vm.retryFrom(vm.nextAyah()) } })
                     } else if (mistake != null && ui.summary == null && hide) {
@@ -534,15 +565,12 @@ fun ReciteScreen(
                     }
                     ReadyControls(quran, ui, vm, mode, ayahs.size, compact = !side, onStart = { withMic { vm.start() } })
                 }
-                EngineState.Idle -> EngineIntro(onDownload = { ReciteEngine.load(context) })
-                is EngineState.Loading -> EngineLoading(e.fraction)
-                is EngineState.Failed -> {
-                    Text(stringResource(R.string.engine_error), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, textAlign = TextAlign.Center)
-                    Text(stringResource(R.string.error_detail, e.message), style = MaterialTheme.typography.bodySmall, color = MistakeRed, textAlign = TextAlign.Center)
-                    Button(onClick = { ReciteEngine.load(context) }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green)) {
-                        Text(stringResource(R.string.retry))
-                    }
-                }
+                else -> ModelsCard(
+                    if (models == ReciteModels.State.Ready && !noticeSeen) ReciteModels.State.Missing(0) else models,
+                    noticeSeen,
+                    onDownload = { if (!noticeSeen) { noticeTapped = true; notice = true } else ReciteModels.start(context) },
+                    onWithout = { withoutAio = true },
+                )
             }
         }
     }
@@ -572,7 +600,7 @@ fun ReciteScreen(
                             )
                         }
                     }
-                    if (engine == EngineState.Ready) {
+                    if (canRecite) {
                         val label = stringResource(if (ui.listening) R.string.stop_listening else R.string.start_listening)
                         Box(
                             Modifier
@@ -894,14 +922,14 @@ private fun mistakeText(m: Mistake, word: String): String = when (m.errorClass) 
 
 /** The two mistake colours, said once under the page while there are mistakes on it. */
 @Composable
-private fun MistakeLegend(showHaraka: Boolean, tajweed: Boolean) {
+private fun MistakeLegend() {
     Row(
         horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
     ) {
         LegendDot(MistakeRed, stringResource(R.string.legend_word))
-        if (showHaraka) LegendDot(Palette.Haraka, stringResource(if (tajweed) R.string.legend_haraka_tajweed else R.string.legend_haraka))
+        LegendDot(Palette.Haraka, stringResource(R.string.legend_haraka_tajweed))
         Text(stringResource(R.string.legend_tap), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
     }
 }
@@ -1140,29 +1168,54 @@ private fun Modifier.dashedBorder() = drawBehind {
 }
 
 
+/**
+ * Before the first recitation: the models recitation needs (Tilawa and the tashkeel/tajweed model, one set), their size and
+ * one Download; then one progress; on failure, why, Try again, and (when Tilawa can listen) reciting now without the
+ * tashkeel and tajweed check, said as such.
+ */
 @Composable
-private fun EngineIntro(onDownload: () -> Unit) {
-    Text(
-        stringResource(R.string.engine_first_download, num(ReciteEngine.FIRST_DOWNLOAD_MB)),
-        style = MaterialTheme.typography.bodyMedium,
-        color = Palette.Muted,
-        textAlign = TextAlign.Center,
-    )
-    Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, textAlign = TextAlign.Center)
-    Button(onClick = onDownload, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green), shape = RoundedCornerShape(14.dp)) {
-        Icon(ItqanIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.size(8.dp))
-        Text(stringResource(R.string.engine_download))
+private fun ModelsCard(m: ReciteModels.State, noticeSeen: Boolean, onDownload: () -> Unit, onWithout: () -> Unit) {
+    when (m) {
+        is ReciteModels.State.Missing -> if (m.mb == 0 && noticeSeen) {
+            ModelsLoading(null)
+        } else {
+            Text(
+                if (m.mb == 0) stringResource(R.string.models_notice_first) else stringResource(R.string.models_first_download, num(m.mb)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Palette.Muted,
+                textAlign = TextAlign.Center,
+            )
+            Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, color = Palette.Muted, textAlign = TextAlign.Center)
+            Button(onClick = onDownload, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green), shape = RoundedCornerShape(14.dp)) {
+                if (m.mb > 0) {
+                    Icon(ItqanIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                }
+                Text(if (m.mb > 0) stringResource(R.string.models_download, num(m.mb)) else stringResource(R.string.models_continue))
+            }
+        }
+        is ReciteModels.State.Running -> ModelsLoading(m.fraction)
+        is ReciteModels.State.Failed -> {
+            Text(stringResource(R.string.models_error), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.error_detail, m.message), style = MaterialTheme.typography.bodySmall, color = MistakeRed, textAlign = TextAlign.Center)
+            Button(onClick = onDownload, colors = ButtonDefaults.buttonColors(containerColor = Palette.Green)) {
+                Text(stringResource(R.string.retry))
+            }
+            if (m.engineReady && noticeSeen) {
+                TextButton(onClick = onWithout) { Text(stringResource(R.string.models_without), color = Palette.GoldText, textAlign = TextAlign.Center) }
+            }
+        }
+        ReciteModels.State.Ready -> ModelsLoading(null)
     }
 }
 
 @Composable
-private fun EngineLoading(fraction: Float?) {
+private fun ModelsLoading(fraction: Float?) {
     if (fraction == null || fraction >= 1f) {
         Text(stringResource(R.string.engine_loading), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
         LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
     } else {
-        Text(stringResource(R.string.engine_downloading, num((fraction * 100).toInt())), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+        Text(stringResource(R.string.models_downloading, num((fraction * 100).toInt())), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
         LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
     }
 }
@@ -1209,16 +1262,16 @@ private fun AccurateLive(ui: ReciteUi, modifier: Modifier = Modifier) {
  * last took; between takes, the model's download (or that it is missing, with a button to get it).
  */
 @Composable
-private fun HarakatStatus(ui: ReciteUi, busy: Boolean, tashkeel: Boolean, modifier: Modifier = Modifier) {
+private fun HarakatStatus(ui: ReciteUi, busy: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val model by com.hazem.itqan.harakat.HarakatModel.state.collectAsStateWithLifecycle()
     if (busy) {
         val on = ui.harakatOn ?: return
         val last = ui.harakatLastMs
         val text = when {
-            !on -> stringResource(if (tashkeel) R.string.harakat_live_off else R.string.tajweed_live_off)
-            last == null -> stringResource(if (tashkeel) R.string.harakat_live_wait else R.string.tajweed_live_wait)
-            else -> stringResource(if (tashkeel) R.string.harakat_live else R.string.tajweed_live, num(ui.harakatRuns), String.format(java.util.Locale.US, "%.1f", last / 1000f))
+            !on -> stringResource(R.string.aio_live_off)
+            last == null -> stringResource(R.string.aio_live_wait)
+            else -> stringResource(R.string.aio_live, num(ui.harakatRuns), String.format(java.util.Locale.US, "%.1f", last / 1000f))
         }
         Text(text, style = MaterialTheme.typography.labelSmall, color = if (on) Palette.Muted else Palette.GoldText, modifier = modifier.fillMaxWidth())
         return
