@@ -251,6 +251,47 @@ class LatencyBenchmark {
         rounds.forEach(::log)
     }
 
+    /**
+     * The three ayahs that gave false marks on a phone in 1.15.0 and its test build (2:13, 86:11-12, 87:1-2), read right
+     * by five reciters, with and without the basmala (the tashkeel model's package, src/test/resources/aio4/vectors,
+     * copied to assets/aio4 by the workflow): played through the whole app, with Tilawa and the tashkeel model, no mark of
+     * any kind may show.
+     */
+    @Test
+    fun rightRecordingsNoMarks() {
+        ReciteEngine.load(app)
+        waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
+        assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(aioNoticeSeen = true) }
+        HarakatModel.ensure(app)
+        waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
+        assertTrue("tashkeel model failed: ${HarakatModel.state.value}", HarakatModel.ready)
+        var vm: ReciteViewModel? = null
+        inst.runOnMainSync { vm = ReciteViewModel(app) }
+        val v = vm!!
+        v.testChecks = true to false
+        val cases = org.json.JSONArray(inst.context.assets.open("aio4/vectors.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        var marks = 0
+        var files = 0
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            if (c.getString("kind") != "right") continue
+            val name = c.getString("name")
+            val a = c.getJSONArray("ayahs")
+            val surah = a.getJSONArray(0).getInt(0)
+            val p = Passage(surah, a.getJSONArray(0).getInt(1), a.getJSONArray(a.length() - 1).getInt(1))
+            val b = java.nio.ByteBuffer.wrap(inst.context.assets.open("aio4/$name.s16").use { it.readBytes() }).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+            val pcm = FloatArray(b.capacity()) { b.get(it) / 32768f }
+            val t = take(v, p, pcm)
+            files++
+            marks += t.firstShown.size
+            log("$name: ${t.firstShown.size} mark(s) ${t.firstShown.values.map { it.second }}; ${stats()}")
+        }
+        v.testChecks = null
+        log("SUMMARY right recordings of 2:13, 86:11-12 and 87:1-2: $files played, $marks mark(s)")
+        assertTrue("$marks false mark(s) on right recitation", marks == 0)
+    }
+
     /** The last error line the take showed while [run] watched it, if any. */
     private var errorSeen: String? = null
 

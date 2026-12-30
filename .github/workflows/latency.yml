@@ -55,6 +55,9 @@ jobs:
             ffmpeg -loglevel error -y -i "/tmp/$name.mp3" -ac 1 -ar 16000 -f f32le "$out/$name.f32"
           done
           ls -l "$out"
+          # The tashkeel model's right recordings (2:13, 86:11-12, 87:1-2 by five reciters), for rightRecordingsNoMarks.
+          mkdir -p app/src/androidTest/assets/aio4
+          cp app/src/test/resources/aio4/vectors/vectors.json app/src/test/resources/aio4/vectors/right-*.s16 app/src/androidTest/assets/aio4/
 
       - name: Enable KVM
         run: |
