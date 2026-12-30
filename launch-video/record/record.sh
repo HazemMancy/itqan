@@ -24,7 +24,7 @@ adb shell dumpsys deviceidle whitelist +$PKG >/dev/null
 adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command $* >/dev/null; }
-demo enter; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4 -e fully true; demo network -e mobile hide; demo notifications -e visible false
+demo enter; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false; demo network -e mobile hide; demo notifications -e visible false
 adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 10
 for i in 1 2 3 4; do dump; at "الرئيسية" >/dev/null && break; adb shell input keyevent KEYCODE_BACK; sleep 2; done
 shot home
@@ -36,8 +36,9 @@ tap "التلاوة" $k; shot recite0
 tap "فهمت"; sleep 3; shot recite1
 for i in $(seq 1 40); do sleep 5; dump; at "ابدأ الاستماع" >/dev/null && break; done; shot recite-ready
 tap "اختر السورة"; shot picker
-for i in $(seq 1 30); do dump; at "سورة البلد" >/dev/null && break; at "البلد" >/dev/null && break; grep -q "البلد" /tmp/ui.xml && break; adb shell input swipe 540 1700 540 500 120; sleep 1; done; shot picker2
-tap "سورة البلد" || tap "البلد" || tap "٩٠. البلد"
+for i in $(seq 1 40); do dump; at "البلد" >/dev/null && break; if [ $i -le 5 ]; then adb shell input swipe 540 1650 540 700 150; sleep 2; else adb shell input swipe 540 1500 540 900 700; sleep 1; fi
+  grep -q 'text="الهمزة"' /tmp/ui.xml && { adb shell input swipe 540 800 540 1500 700; adb shell input swipe 540 800 540 1500 700; sleep 1; }; done; shot picker2
+tap "البلد"
 sleep 3; shot balad
 rec recite
 tap "ابدأ الاستماع"; sleep 5
@@ -47,11 +48,13 @@ tap "أوقف الاستماع"; sleep 4
 stop recite
 shot result
 adb logcat -d -s AndroidRuntime:E | tail -20 > $R/crash.txt
-# Home and tabs, moving
-adb shell input keyevent KEYCODE_BACK; sleep 2; shot back
+# Home and tabs, moving. Animations run at a third of their speed here and the video is sped up by three later, so the
+# emulator's slow drawing still gives smooth motion.
+for i in 1 2 3 4; do dump; at "الرئيسية" >/dev/null && break; adb shell input keyevent KEYCODE_BACK; sleep 2; done; shot back
+for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 3; done
 rec tour
-adb shell input swipe 540 1700 540 700 900; sleep 2; adb shell input swipe 540 1700 540 700 900; sleep 2; adb shell input swipe 540 700 540 1800 700; sleep 1
-for t in "القرآن" "الحديث" "الصلاة" "الأذكار"; do tap "$t"; sleep 2; done
+sleep 2; adb shell input swipe 540 1800 540 600 2600; sleep 3; adb shell input swipe 540 1800 540 600 2600; sleep 3; adb shell input swipe 540 600 540 1800 2200; adb shell input swipe 540 600 540 1800 2200; sleep 3
+for t in "القرآن" "الحديث" "الصلاة" "الأذكار"; do tap "$t"; sleep 3; adb shell input swipe 540 1700 540 900 2400; sleep 3; done
 stop tour
 adb shell dumpsys gfxinfo $PKG | grep -m6 'frames\|percentile' >> $R/log.txt
 exit 0

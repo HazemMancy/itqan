@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: launch-video-record
+  group: launch-video-record-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
