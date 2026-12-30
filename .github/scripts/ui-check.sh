@@ -131,7 +131,27 @@ walk() { # $1: name prefix; $2..: labels for Home Quran Mushafs Memorize Review 
   if tap "$mushaf"; then sleep 3; shot "${p}-mushaf"; swipe 15 50 85 50; sleep 2; shot "${p}-mushaf-swiped"; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
 }
 
-ENGINE_DL="$(sed -n 's/.*name="engine_download">\(.*\)<\/string>.*/\1/p' app/src/main/res/values-en/strings.xml)"
+# 1.17.0: the recitation models (Tilawa and the tashkeel/tajweed model) download together at the first recitation, after the
+# model's notice: by themselves on Wi-Fi, after a tap on "Download (N MB)" on mobile data. Before 1.17.0: "Download the model".
+models_dl() {
+  dump
+  local xy
+  python3 .github/scripts/find_node.py /tmp/ui.xml "I understand" >/dev/null && { tap "I understand"; sleep 3; dump; }
+  xy=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    t = n.get('text') or ''
+    if t.startswith('Download (') or t == 'Download the model':
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get('bounds', ''))
+        if m:
+            a, b, c, d = map(int, m.groups()); print((a + c) // 2, (b + d) // 2); break
+PY
+)
+  [ -n "$xy" ] && { adb shell input tap $xy; sleep 3; }
+  dump
+  python3 .github/scripts/find_node.py /tmp/ui.xml "Start listening" >/dev/null && return 1
+  return 0
+}
 EN=(Home Quran Mushafs Memorize Review Progress Settings Back Mushaf "Mistake history" Prayer Hadith Adhkar)
 AR=("الرئيسية" "القرآن" "المصاحف" "الحفظ" "المراجعة" "التقدم" "الإعدادات" "رجوع" "المصحف" "سجل الأخطاء" "الصلاة" "الحديث" "الأذكار")
 
@@ -675,7 +695,7 @@ to_tabs Home
 tap Home
 tap Recite
 # The recognition model downloads on the first visit to Recite, after a tap.
-if tap "$ENGINE_DL"; then
+if models_dl; then
   for i in $(seq 1 60); do
     sleep 5
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
