@@ -868,7 +868,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (e.id in preambleIds || isPreamble(e, at) || splitAtSameSounds(e, at)) preambleIds.add(e.id)
         if (e.id in preambleIds || afterPreamble(e, at)) {
             pending.remove(e.id)
-            if (_ui.value.mistakes.any { it.id == e.id }) _ui.update { u ->
+            // As below, a report the engine gives up ("uncertain", "resolved") also clears its ayah: the isti'adha may first have been
+            // taken for a place where it is part of the text (2:67), which had counted the ayah due as not recalled.
+            if (_ui.value.mistakes.any { it.id == e.id } || e.state != "suspected" && e.state != "confirmed") _ui.update { u ->
                 val left = u.mistakes.filterNot { it.id == e.id }
                 val clean = left.none { it.at.ayahRef == at.ayahRef && it.errorClass != TAJWEED }
                 u.copy(mistakes = left, mistakenAyahs = if (clean) u.mistakenAyahs - at.ayahRef else u.mistakenAyahs)

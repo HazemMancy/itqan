@@ -157,6 +157,27 @@ class DelayTrace {
         return FloatArray(b.capacity()) { b.get(it) / 32768f }
     }
 
+    /** Only the isti'adha before 2:255 and 67:1-2: none, short, long (part of [release1162]). */
+    @Test
+    fun istiadhaOnly() {
+        ReciteEngine.load(app)
+        waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
+        assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(aioNoticeSeen = true) }
+        HarakatModel.ensure(app)
+        waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
+        assertTrue("tashkeel model failed: ${HarakatModel.state.value}", HarakatModel.ready)
+        var vm: ReciteViewModel? = null
+        inst.runOnMainSync { vm = ReciteViewModel(app) }
+        val v = vm!!
+        v.testChecks = true to false
+        trace("warm-up 67:1", v, Passage(67, 1, 1), audio(67, 1))
+        for (pre in listOf("none", "short", "long")) {
+            trace("isti'adha $pre, then 2:255", v, Passage(2, 255, 255), s16("istiadha/c-$pre-2_255.s16"))
+            trace("isti'adha $pre, then the basmala and 67:1-2", v, Passage(67, 1, 2), s16("istiadha/c-$pre-67_1.s16"))
+        }
+    }
+
     /**
      * 1.16.2 as built (isti'adha fix, left-out words on suspicion, one mark per skip): the al-Anfal skips cut from Husary
      * for speed and single marks, the isti'adha (none, short, long) before 2:255 and 67:1-2, and every right recording
