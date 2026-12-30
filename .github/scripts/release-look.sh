@@ -21,7 +21,7 @@ dump() {
   local i
   for i in 1 2 3 4 5; do
     rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null && return 0
     sleep 2
@@ -90,7 +90,26 @@ photograph() { # side apk
       adb shell dumpsys notification --noredact | tr -d '\r' | grep -q "pkg=$PKG" && break
     done
     expand_shade
-    shot $name
+    # The picture is for people. What the check compares is the notification as Android keeps it: whether it has the
+    # app's own layouts (closed and open), and whether it asks to be shown as the system's own card. A screen dump of
+    # the shade is not used for this: the counter ticks every second, and a dump of a screen that keeps changing can
+    # miss it or take minutes.
+    sleep 2
+    adb exec-out screencap -p > "$OUT/$side/$name.png"
+    adb shell dumpsys notification --noredact | tr -d '\r' > /tmp/notif.txt
+    python3 - "$PKG" > "$OUT/$side/$name.notif" <<'PY'
+import re, sys
+text = open("/tmp/notif.txt", encoding="utf-8", errors="replace").read()
+blocks = [b for b in re.split(r"\n(?=\s*NotificationRecord\()", text) if "pkg=" + sys.argv[1] in b and "prayer_counter" in b]
+b = blocks[0] if blocks else ""
+def has(key):
+    m = re.search(key + r"=(\S+)", b)
+    return "none" if not m else ("null" if m.group(1).startswith("null") else "set")
+print("found" if b else "missing")
+print("contentView", has("contentView"))
+print("bigContentView", has("bigContentView"))
+print("promoted", "yes" if "requestPromotedOngoing" in b or "promotedongoing" in b.lower() else "no")
+PY
     collapse_shade
   done
   adb shell cmd notification cancel_all >/dev/null 2>&1 || true
@@ -161,10 +180,13 @@ for name in names:
     side.resize((side.size[0] // 2, h // 2)).save(f"{OUT}/{tag}-{name}.png")
     if name.startswith("notif-"):
         # In the shade the order and opening of the app's other notifications vary from run to run, so the counter is
-        # judged by its own views: the same layout in both, or not.
-        ib, inew = counter_ids(b[:-4] + ".xml"), counter_ids(n[:-4] + ".xml")
-        same = ib == inew and bool(ib)
-        detail = f"counter views {ib} / {inew}"
+        # judged as Android keeps it: found, with the app's own layouts, not asking to be the system's card.
+        def facts(p):
+            try: return open(p, encoding="utf-8").read().split("\n")
+            except Exception: return ["missing"]
+        ib, inew = facts(b[:-4] + ".notif"), facts(n[:-4] + ".notif")
+        same = ib == inew and ib[:1] == ["found"]
+        detail = f"counter {' '.join(ib).strip()} / {' '.join(inew).strip()}"
         if same:
             print(f"{name}: same counter layout ({detail})", file=report)
         elif name in allowed:

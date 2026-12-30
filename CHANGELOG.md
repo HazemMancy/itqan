@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.2
+
+- Saying the isti'adha (and the basmala) before reciting no longer gives false tashkeel marks on the first words: the tashkeel model follows them and judges only the ayahs. Nothing else changes.
+
 ## 1.16.1
 
 - A lock screen widget: the next prayer, its adhan time and the time left, in 1x1 and 2x1, with every word and digit in the app's language. On Samsung phones with One UI 8 and 9 it is in the lock screen's own widget list (Wallpaper and style, then the widget box under the clock); there One UI paints it in the lock screen clock's colour. On Android's own lock screen widgets it is white on dark glass. Each line takes the largest size that fits its box.
