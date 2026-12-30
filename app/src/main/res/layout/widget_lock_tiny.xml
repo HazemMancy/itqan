@@ -4,12 +4,12 @@
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="10dp"
+    android:paddingStart="6dp"
     android:paddingTop="4dp"
-    android:paddingEnd="10dp"
+    android:paddingEnd="6dp"
     android:paddingBottom="4dp">
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical">
-  <TextView android:id="@+id/lock_name" android:layout_width="match_parent" android:layout_height="0dp" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:gravity="center" android:textSize="20sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="11sp" android:autoSizeMaxTextSize="20sp" android:autoSizeStepGranularity="1sp" android:fontFamily="sans-serif-medium" android:layout_weight="1.1" android:fallbackLineSpacing="false"/>
+  <TextView android:id="@+id/lock_name" android:layout_width="match_parent" android:layout_height="0dp" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:gravity="center" android:textSize="20sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="20sp" android:autoSizeStepGranularity="1sp" android:fontFamily="sans-serif-medium" android:layout_weight="1.1" android:fallbackLineSpacing="false"/>
   <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layoutDirection="ltr">
       <Chronometer android:id="@+id/lock_countdown" android:layout_width="match_parent" android:layout_height="match_parent" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:gravity="center" android:textSize="18sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="18sp" android:autoSizeStepGranularity="1sp" android:fontFeatureSettings="tnum" android:fontFamily="sans-serif-medium" android:visibility="gone" android:fallbackLineSpacing="false" />
       <TextView android:id="@+id/lock_countdown_own" android:layout_width="match_parent" android:layout_height="match_parent" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:gravity="center" android:textSize="18sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="18sp" android:autoSizeStepGranularity="1sp" android:fontFeatureSettings="tnum" android:fontFamily="sans-serif-medium" android:visibility="gone" android:fallbackLineSpacing="false" />
