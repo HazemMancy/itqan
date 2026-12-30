@@ -945,7 +945,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (!basmala && !istiadha) return false
         return when (e.errorClass) {
             "added_word" -> Preamble.matches(e.observed, basmala, istiadha)
-            "wrong_word" -> Preamble.matches(e.observed, basmala, istiadha, minConsonants = 5)
+            "wrong_word" -> Preamble.matches(e.observed, basmala, istiadha, minConsonants = 5) ||
+                (istiadha && Preamble.opensWithIstiadha(e.observed))
             else -> false
         }
     }

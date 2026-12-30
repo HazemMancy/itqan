@@ -157,6 +157,34 @@ class DelayTrace {
         return FloatArray(b.capacity()) { b.get(it) / 32768f }
     }
 
+    /** The isti'adha (none, short, long) before 2:255 and 67:1-2, and the right recordings that open with it. */
+    @Test
+    fun istiadhaOnly() {
+        ReciteEngine.load(app)
+        waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
+        assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(aioNoticeSeen = true) }
+        HarakatModel.ensure(app)
+        waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
+        assertTrue("tashkeel model failed: ${HarakatModel.state.value}", HarakatModel.ready)
+        var vm: ReciteViewModel? = null
+        inst.runOnMainSync { vm = ReciteViewModel(app) }
+        val v = vm!!
+        trace("warm-up 8:10", v, Passage(8, 10, 10), audio(8, 10))
+        for (pre in listOf("none", "short", "long")) {
+            trace("isti'adha $pre, then 2:255", v, Passage(2, 255, 255), s16("istiadha/c-$pre-2_255.s16"))
+            trace("isti'adha $pre, then the basmala and 67:1-2", v, Passage(67, 1, 2), s16("istiadha/c-$pre-67_1.s16"))
+        }
+        val cases = org.json.JSONArray(inst.context.assets.open("aio4/vectors.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        for (k in 0 until cases.length()) {
+            val c = cases.getJSONObject(k)
+            val name = c.getString("name")
+            if (!name.startsWith("istiadha-")) continue
+            val a = c.getJSONArray("ayahs")
+            trace("right, with the isti'adha: $name", v, Passage(a.getJSONArray(0).getInt(0), a.getJSONArray(0).getInt(1), a.getJSONArray(a.length() - 1).getInt(1)), s16("aio4/$name.s16"))
+        }
+    }
+
     /**
      * 1.16.2 as built (isti'adha fix, left-out words on suspicion, one mark per skip): the al-Anfal skips cut from Husary
      * for speed and single marks, the isti'adha (none, short, long) before 2:255 and 67:1-2, and every right recording

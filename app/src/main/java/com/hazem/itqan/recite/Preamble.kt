@@ -43,6 +43,19 @@ object Preamble {
         return refs.any { within(sk, it) <= allowed }
     }
 
+    /**
+     * Whether [heard] opens with the isti'adha's first two words, «أعوذ بالله» (its consonants ءعذبله, the hamza or the
+     * lam that the engine may not write left out), with more after them. The engine doesn't know the longer isti'adha,
+     * «أعوذ بالله السميع العليم من الشيطان الرجيم», and writes its middle words as sounds that match nothing (Husary's
+     * words joined, Dec 30: "عUذuبiAهiءaءa" for the first word of 2:255), so only its opening is compared here; it is
+     * asked only of a "wrong" first word where the isti'adha may come ([accepted]).
+     */
+    fun opensWithIstiadha(heard: String?): Boolean {
+        val sk = skeleton(heard ?: return false)
+        if (sk.length < 5) return false
+        return listOf("ءعذبله", "عذبله", "ءعذبه", "عذبه").any { sk.startsWith(it) }
+    }
+
     /** Whether the basmala and the isti'adha may come before word [word] of [surah]:[ayah] when a take starts at [takeStart]. */
     fun accepted(surah: Int, ayah: Int, word: Int, takeStart: WordPos?): Pair<Boolean, Boolean> {
         if (word != 1) return false to false

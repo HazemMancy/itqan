@@ -32,6 +32,17 @@ class PreambleTest {
     }
 
     @Test
+    fun theLongIstiadhaByItsOpening() {
+        // Husary's «أعوذ بالله السميع العليم من الشيطان الرجيم» before 2:255, heard as its first word (Dec 30).
+        assertTrue(Preamble.opensWithIstiadha("عUذuبiAهiءaءa"))
+        assertTrue(Preamble.opensWithIstiadha("ءaعUذuبiللAهiسsaمIعi"))
+        assertFalse(Preamble.opensWithIstiadha("عUذuب")) // too short to tell
+        assertFalse(Preamble.opensWithIstiadha("ءaللAهu"))
+        assertFalse(Preamble.opensWithIstiadha("بiسمiلAهi"))
+        assertFalse(Preamble.opensWithIstiadha(null))
+    }
+
+    @Test
     fun whereTheyAreAccepted() {
         assertEquals(true to true, Preamble.accepted(67, 1, 1, null)) // a surah's start, free recitation
         assertEquals(false to true, Preamble.accepted(9, 1, 1, WordPos(9, 1, 1))) // at-Tawba: no basmala
