@@ -16,6 +16,9 @@ class Score:
         return (1-s.w)*a/len(s.n)+s.w*(x[:,0]-s.th[k])-s.off[k]
 SC=Score();PLAIN=Score({**NETS,"judge2_share":0.,"offsets":{}})
 TAJ=dict(A=(0,-2.),Q=(0,1.),H=(1,0.),I=(1,-3.5),W=(1,3.75))      # each rule's limit: 0 on the nets' own score, 1 on the plain doubt
+def silent_end(word,nextword):
+    """whether the word ends with a letter that is merged away when read on: written bare, or a tanween (not before hamzat wasl)"""
+    w=word.rstrip("\u06D6\u06D7\u06D8\u06D9\u06DA\u06DB\u06DC\u06DF\u06E1\u06ED\u06E2\u0652 ");return nextword[:1]!="\u0671" and (w[-1:] in J.CON or any(t in word[-4:] for t in "\u064B\u064C\u064D"))
 def taj(F,text,i,nxt,joined):
     """tajweed places of the word i done wrong: [(score over its limit, kind, symbols)], one a kind. nxt: the next word's sounds; joined: said on into it"""
     G=[z for z in F if z[2] in TAJ]
@@ -24,6 +27,7 @@ def taj(F,text,i,nxt,joined):
     for z,x in zip(G,wr):
         k=z[2];end=k in "IW" or k=="H" and p[-1]=="ں" and z[0]==lastH or k=="A" and not any(y[0]>z[0] and y[2] in "cgve" for y in F)
         if end and not joined:continue
+        if k=="A" and (not silent_end(text["w"][i],text["w"][i+1]) if end else J.V[z[3][0]]=="ق"):continue      # نخلقكم may keep some of its qaf
         if k=="A" and J.V[z[3][0]] in "هويء" and not (end and nxt[:1]==J.V[z[3][0]]):continue      # a taa marbuta or a long vowel, not a letter merged
         v=float((x,z[4][0])[TAJ[k][0]]-TAJ[k][1])
         if v>0 and (k not in out or v>out[k][0]):out[k]=(v,k,z[3])
@@ -100,14 +104,14 @@ class Session:
         new=[];cur={}
         for u,v in zip(seg,seg[1:]):
             if v[0]>u[0]+1 and not any(s.bas[u[0]:v[0]+1]):
-                o=next((x for x in s.jump.values() if not x["back"] and x["from"]==u[0] and x["to"]==v[0] and abs(x["at"]-v[1])<12),None) or dict(n=0,told=False,back=False);o.update({"from":u[0],"to":v[0],"at":v[1],"since":u[1]});o["n"]+=1;cur[u[0],v[0],v[1]]=o
-                if o["n"]>=2 and not o["told"] and s.fit(u[1])>=s.FIT:o["told"]=True;new.append(dict(word=s.idx[u[0]]+1,upto=s.idx[v[0]]-1,w=u[0]+1,at=s.now,end=s.tm[v[1]],late=False,score=0.,kind="S",sym=(0,0,0,0)))
-        for k,x in s.jump.items():
-            if any(x is y for y in cur.values()):continue
+                o=next((x for x in s.jump.values() if x["from"]==u[0] and x["to"]==v[0] and abs(x["at"]-v[1])<12),None) or dict(n=0,told=False,back=False);o.update({"from":u[0],"to":v[0],"at":v[1],"since":u[1]});o["n"]+=1;cur[u[0],v[0],v[1]]=o
+                if o["n"]>=2 and not o["told"] and not o["back"] and s.fit(u[1])>=s.FIT:o["told"]=True;new.append(dict(word=s.idx[u[0]]+1,upto=s.idx[v[0]]-1,w=u[0]+1,at=s.now,end=s.tm[v[1]],late=False,score=0.,kind="S",sym=(0,0,0,0)))
+        for k,x in list(s.jump.items())+[(k,x) for k,x in cur.items() if not any(x is y for y in s.jump.values())]:
+            on=any(x is y for y in cur.values())
             if x["told"] and not x["back"]:
-                gone=seg and seg[0][1]<=x["since"];said=any(x["from"]<z[0]<x["to"] and z[1]>x["at"] for z in seg)
+                gone=not on and seg and seg[0][1]<=x["since"];said=any(x["from"]<z[0]<x["to"] and z[1]>x["at"] for z in seg)
                 if gone or said:x["back"]=True;new.append(dict(word=s.idx[x["from"]]+1,upto=s.idx[x["to"]]-1,w=x["from"]+1,at=s.now,end=s.tm[x["at"]],late=False,score=0.,kind="s",sym=(0,0,0,0)))
-                else:cur[k]=x
+                elif not on:cur[k]=x
         s.jump=cur;return new
     def feed(s,rows):
         for r in rows:
