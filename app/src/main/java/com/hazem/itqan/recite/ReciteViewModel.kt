@@ -858,7 +858,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         // The engine confirming a skip already shown (and announced) here doesn't announce it twice.
-        if (_ui.value.mistakes.any { it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at }) alerted.add(e.id)
+        // The engine's skip covers the words it says were left out ([Checker.expected]); a local skip inside them is the
+        // same mistake (Hazem's 8:15 of Dec 30: the local skip at word 2, the engine's from word 1, gave two marks).
+        val span = if (e.errorClass in RECOVERABLE) (e.expected?.trim()?.split(Regex("\\s+"))?.size ?: 1).coerceAtLeast(1) else 1
+        fun covered(m: Mistake) = m.id.startsWith(SKIP_ID) && m.at.ayahRef == at.ayahRef && m.at.word <= at.word + span - 1
+        if (_ui.value.mistakes.any { covered(it) }) alerted.add(e.id)
         _ui.update { u ->
             val p = u.passage
             if (u.mode != ReciteMode.FREE && p != null && !p.contains(at.surah, at.ayah)) return@update u
@@ -866,7 +870,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             when {
                 shown -> u.copy(
                     // The engine's own report replaces a local skip at the same place.
-                    mistakes = u.mistakes.filterNot { it.id == e.id || (it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at) } +
+                    mistakes = u.mistakes.filterNot { it.id == e.id || covered(it) } +
                         Mistake(e.id, at, e.errorClass, heardText(e)),
                     mistakenAyahs = u.mistakenAyahs + at.ayahRef,
                 )
@@ -1704,12 +1708,14 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private val RECOVERABLE = setOf("omitted_word", "skipped_passage")
 
         /**
-         * Wrong words can be shown on suspicion; added words and omissions wait for the engine to confirm them. An added
+         * Wrong and left-out words can be shown on suspicion; added words wait for the engine to confirm them. A left-out
+         * word shows about 3 s sooner this way (the engine suspects it 1 to 1.5 s into the next word, and is "due" about
+         * 3 s later); on 40 right recordings it added no mark (study of Dec 30, DelayTrace#skipEarlyCheck). An added
          * word suspected early was nearly always dropped by the engine: on Hazem's correct tasmee' (Dec 26) all three
          * early marks were added words it took back, and on Husary's 67:2 with two words of another surah inserted it
          * confirmed none either way (the tashkeel check marked that word).
          */
-        private val EARLY_CLASSES = setOf("wrong_word")
+        private val EARLY_CLASSES = setOf("wrong_word", "omitted_word")
         private const val EARLY_CONFIDENCE = 0.6
         /** About one model step (320 ms of audio): a suspicion that survives it is rarely dropped. */
         private const val EARLY_HOLD_MS = 200L
