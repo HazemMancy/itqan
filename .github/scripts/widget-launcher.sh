@@ -1,0 +1,75 @@
+#!/bin/bash
+# The home screen widget on the emulator's real launcher, so the clock and countdown the launcher draws are seen as a
+# phone shows them: the app in Arabic with the phone in English, the app in English with the phone in English, then
+# the phone in Arabic with the app in English and in Arabic. Pictures go to /tmp/shots.
+set -u
+adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
+PKG=com.hazem.itqan.debug
+ACT=com.hazem.itqan.MainActivity
+OUT=/tmp/shots
+mkdir -p "$OUT"
+: > /tmp/ui.txt
+note() { echo "$*"; echo "$*" >> /tmp/ui.txt; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+tap() {
+  dump
+  local xy; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || return 1
+  adb shell input tap $xy; sleep 2
+}
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; note "shot $1"; }
+clear_dialogs() {
+  local i
+  for i in 1 2 3 4 5 6; do
+    dump
+    grep -q "t responding" /tmp/ui.xml && { tap "Close app" || adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
+    for b in "I understand" "OK" "Later" "Not now" "حسنًا" "لاحقًا" "ليس الآن"; do grep -q "text=\"$b\"" /tmp/ui.xml && { tap "$b"; continue 2; }; done
+    grep -q 'package="com.android.settings"\|permissioncontroller"' /tmp/ui.xml && { adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
+    break
+  done
+}
+open_app() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 6; clear_dialogs; }
+prefs_set() {
+  adb shell am force-stop $PKG
+  adb exec-out run-as $PKG cat shared_prefs/itqan.xml > /tmp/p.xml
+  python3 .github/scripts/adhan_prefs.py set /tmp/p.xml /tmp/p2.xml "$@"
+  adb push /tmp/p2.xml /data/local/tmp/itqan.xml >/dev/null && adb shell chmod 644 /data/local/tmp/itqan.xml
+  adb shell run-as $PKG cp /data/local/tmp/itqan.xml shared_prefs/itqan.xml
+}
+home() { adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard >/dev/null 2>&1; adb shell input keyevent KEYCODE_HOME; sleep 4; }
+
+adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Africa/Cairo
+adb install -g new.apk >/dev/null || { note "WRONG: install"; exit 1; }
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1
+open_app
+prefs_set 'lat=30.0444' 'lon=31.2357' 'place="Cairo"' 'placeEn="Cairo"' 'placeAr="القاهرة"' 'country="EG"' 'cityTz="Africa/Cairo"' 'fromGps=false' 'countdown=true'
+open_app
+# Put the widget on the home screen through the launcher's own "add" dialog.
+adb shell am start -W -n $PKG/com.hazem.itqan.widget.WidgetPinActivity >/dev/null; sleep 4
+dump; cp /tmp/ui.xml "$OUT/pin-dialog.xml"
+added=0
+for b in "Add automatically" "ADD AUTOMATICALLY" "Add to home screen" "ADD TO HOME SCREEN" "Add" "ADD"; do
+  if tap "$b"; then added=1; note "tapped: $b"; break; fi
+done
+[ $added = 1 ] || { note "WRONG: no add button in the launcher's dialog"; shot pin-dialog; }
+sleep 3
+home
+shot "1-app-ar-phone-en"
+adb shell cmd locale set-app-locales $PKG --locales en >/dev/null 2>&1; sleep 6
+home
+shot "2-app-en-phone-en-no-open"
+open_app; home
+shot "3-app-en-phone-en"
+# The phone in Arabic (a restart of the system's UI).
+adb shell setprop persist.sys.locale ar-EG
+adb shell stop; sleep 3; adb shell start
+adb wait-for-device; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 20
+home
+shot "4-app-en-phone-ar"
+adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1; sleep 6
+home
+shot "5-app-ar-phone-ar-no-open"
+open_app; home
+shot "6-app-ar-phone-ar"
+dump; cp /tmp/ui.xml "$OUT/home-ar.xml"
+cat /tmp/ui.txt

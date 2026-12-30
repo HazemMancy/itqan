@@ -32,7 +32,19 @@
                 android:maxLines="1"
                 android:textColor="@color/wg_text"
                 android:textSize="30sp"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="@font/itqan_digits_ar" />
+            <TextClock
+                android:visibility="gone"
+                android:id="@+id/widget_clock_latn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:format12Hour="h:mm"
+                android:format24Hour="HH:mm"
+                android:maxLines="1"
+                android:textColor="@color/wg_text"
+                android:textSize="30sp"
+                android:fontFamily="@font/itqan_digits_latn" />
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -168,7 +180,22 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/widget_pill"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/itqan_digits_ar"
+                    android:layoutDirection="ltr"
+                    android:paddingStart="14dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="4dp"
+                    android:textColor="@color/wg_on_container"
+                    android:textSize="17sp"
+                    android:visibility="gone" />
+                <Chronometer
+                    android:visibility="gone"
+                    android:id="@+id/widget_countdown_latn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_pill"
+                    android:fontFamily="@font/itqan_digits_latn"
                     android:layoutDirection="ltr"
                     android:paddingStart="14dp"
                     android:paddingTop="4dp"

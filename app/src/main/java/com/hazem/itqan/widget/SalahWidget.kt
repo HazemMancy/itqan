@@ -62,6 +62,20 @@ object SalahWidget {
         update(context)
     }
 
+    /**
+     * Draws the widget again when the app's language or the phone's has changed since it was last drawn, so a language
+     * chosen in Itqan's settings or in the phone's reaches the widget at once, not at the next prayer.
+     */
+    fun updateIfLanguageChanged(context: Context) {
+        if (!has(context)) return
+        val now = context.resources.configuration.locales[0].toLanguageTag() + "|" +
+            android.content.res.Resources.getSystem().configuration.locales[0].toLanguageTag()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString("drawnLang", null) == now) return
+        prefs.edit().putString("drawnLang", now).apply()
+        update(context)
+    }
+
     /** Asks the launcher to add the widget (Android 8+, on launchers that allow it). */
     fun requestPin(context: Context): Boolean {
         val m = AppWidgetManager.getInstance(context)
@@ -104,6 +118,15 @@ object SalahWidget {
         val arabic = context.resources.configuration.locales[0].language == "ar"
         val s = Store.get(context).current.settings.salah
         val v = RemoteViews(context.packageName, size.layout)
+        // The launcher draws the clock and the countdown itself, in the phone's language, so with the app in Arabic and
+        // the phone in English their digits came out Western beside the widget's Arabic ones (Hazem, Dec 30). Each has
+        // a twin in a font of ours whose digits are always the app's: Arabic-Indic shapes for Arabic, Western for
+        // English, whatever digits the launcher writes. The widget also takes the app's direction, not the phone's.
+        val countdownId = if (arabic) R.id.widget_countdown else R.id.widget_countdown_latn
+        v.setViewVisibility(R.id.widget_clock, if (arabic) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.widget_clock_latn, if (arabic) View.GONE else View.VISIBLE)
+        v.setViewVisibility(if (arabic) R.id.widget_countdown_latn else R.id.widget_countdown, View.GONE)
+        v.setInt(R.id.widget_root, "setLayoutDirection", if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
         val zone = Salah.zone(s)
         val today = now.atZone(zone).toLocalDate()
         v.setTextViewText(R.id.widget_hijri, localDigits(HijriDate.of(today).format(arabic), arabic))
@@ -117,15 +140,15 @@ object SalahWidget {
             v.setTextViewText(R.id.widget_next_name, context.getString(R.string.widget_no_place))
             v.setTextViewTextSize(R.id.widget_next_name, TypedValue.COMPLEX_UNIT_SP, 15f)
             v.setViewVisibility(R.id.widget_next_time, View.GONE)
-            v.setViewVisibility(R.id.widget_countdown, View.GONE)
+            v.setViewVisibility(countdownId, View.GONE)
             if (size != Size.SMALL) v.setViewVisibility(R.id.widget_next_label, View.GONE)
         } else {
             val (p, at) = next
             v.setTextViewText(R.id.widget_next_name, context.getString(Salah.NAMES[Salah.PRAYERS[p]]))
             v.setTextViewText(R.id.widget_next_time, SalahAlarms.timeText(context, at, zone, short = size == Size.SMALL))
-            v.setViewVisibility(R.id.widget_countdown, View.VISIBLE)
-            v.setChronometer(R.id.widget_countdown, SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli()), null, true)
-            v.setChronometerCountDown(R.id.widget_countdown, true)
+            v.setViewVisibility(countdownId, View.VISIBLE)
+            v.setChronometer(countdownId, SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli()), null, true)
+            v.setChronometerCountDown(countdownId, true)
             if (size != Size.SMALL) {
                 // The five times of the day the next prayer is on, with that prayer's cell filled.
                 val lat = s.lat

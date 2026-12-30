@@ -25,7 +25,7 @@ class ItqanApp : Application() {
         // The newest announced Hijri months, from our repository; the widget and the counter show the new date at once.
         HijriMonths.refresh(this) { SalahWidget.update(this); SalahAlarms.schedule(this) }
         // Re-arms the next prayer or adhkar reminder (one alarm at a time), off the main thread.
-        Thread { runCatching { SalahAlarms.schedule(this) } }.start()
+        Thread { runCatching { SalahAlarms.schedule(this) }; runCatching { SalahWidget.updateIfLanguageChanged(this) } }.start()
         Updater.restore(this)
         // The listening model loads when a screen opens (MainActivity), not here: Android also starts the app without a
         // screen for each reminder, and loading it then only costs memory and battery.
@@ -35,6 +35,8 @@ class ItqanApp : Application() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         AppLanguage.apply(this)
+        // The app's language or the phone's changed: the widget is drawn again in the app's language at once.
+        runCatching { SalahWidget.updateIfLanguageChanged(this) }
     }
 
     /**
