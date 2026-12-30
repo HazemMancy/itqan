@@ -74,7 +74,7 @@ object LockWidget {
     private const val AppWidgetProviderInfoKeyguard = 2 // AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD
 
     /** The widget's views: 1x1 ([tiny]) or 2x1, white text, on a dark glass only on Android's own lock screen ([keyguard]). */
-    fun views(context: Context, tiny: Boolean, keyguard: Boolean = false, now: Instant = Instant.now(), layout: Int? = null): RemoteViews {
+    fun views(context: Context, tiny: Boolean, keyguard: Boolean = false, now: Instant = Instant.now(), layout: Int? = null, joined: Boolean = true): RemoteViews {
         val arabic = context.resources.configuration.locales[0].language == "ar"
         val s = Store.get(context).current.settings.salah
         val v = RemoteViews(context.packageName, layout ?: if (tiny) R.layout.widget_lock_tiny else R.layout.widget_lock_small)
@@ -96,12 +96,15 @@ object LockWidget {
         val zone = Salah.zone(s)
         val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
         v.setTextViewText(R.id.lock_name, name)
-        if (!tiny) {
+        val time = SalahAlarms.timeText(context, at, zone)
+        if (!tiny && !joined) {
             v.setViewVisibility(R.id.lock_time, View.VISIBLE)
-            v.setTextViewText(R.id.lock_time, SalahAlarms.timeText(context, at, zone))
+            v.setTextViewText(R.id.lock_time, time)
         }
-        // 2x1: the time left with its "in" in the same line, so the two never drift apart.
-        val prefix = if (tiny) "" else context.getString(R.string.widget_lock_in) + " "
+        // 2x1: the adhan time and the time left in one line written whole ("14:46 · in 1:29"), so its parts never drift
+        // apart; 1x1: the time left alone.
+        val inWord = context.getString(R.string.widget_lock_in) + " "
+        val prefix = when { tiny -> ""; joined -> "$time · $inWord"; else -> inWord }
         // The time left: Android's own countdown when the phone writes the app's digits, else the app's own, each minute.
         val own = SalahWidget.ownDigits(context)
         v.setViewVisibility(R.id.lock_countdown, if (own) View.GONE else View.VISIBLE)

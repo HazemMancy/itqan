@@ -532,7 +532,7 @@
     <string name="widget_lock_in">بعد</string>
     <string name="widget_lock_sample_name">العصر</string>
     <string name="widget_lock_sample_time">٢:٤٦ م</string>
-    <string name="widget_lock_sample_in_left">بعد ١:١٤</string>
+    <string name="widget_lock_sample_line">٢:٤٦ م · بعد ١:١٤</string>
     <string name="widget_lock_sample_left">١:١٤</string>
     <string name="widget_wird">ورد اليوم: %1$s</string>
     <string name="widget_wird_none">افتح إتقان لورد اليوم</string>

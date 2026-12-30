@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Design C (debug only): the name centred, the adhan time and the time left on one line under it. -->
+<!-- Design F (debug only): the name at the start, the adhan time over the time left at the end. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="14dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="6dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical">
-  <TextView android:id="@+id/lock_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:textSize="22sp" android:fontFamily="sans-serif-medium" />
-  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:gravity="center_vertical" android:orientation="horizontal">
-    <TextView android:id="@+id/lock_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:textSize="15sp" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:text="·" android:textSize="15sp" android:layout_marginStart="6dp" android:layout_marginEnd="6dp" />
-    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" >
-      <Chronometer android:id="@+id/lock_countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="center" android:textSize="15sp" android:visibility="gone" />
-      <TextView android:id="@+id/lock_countdown_own" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="center" android:textSize="15sp" android:visibility="gone" />
+    android:paddingStart="10dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="4dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal">
+  <TextView android:id="@+id/lock_name" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="center_vertical|start" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="26sp" android:autoSizeStepGranularity="1sp" android:textSize="26sp" android:fontFamily="sans-serif-medium" />
+  <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.1" android:layout_marginStart="6dp" android:orientation="vertical">
+    <TextView android:id="@+id/lock_time" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="end|bottom" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="1sp" android:textSize="16sp" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+      <Chronometer android:id="@+id/lock_countdown" android:layout_width="match_parent" android:layout_height="match_parent" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="end|top" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="1sp" android:textSize="16sp" android:visibility="gone" />
+      <TextView android:id="@+id/lock_countdown_own" android:layout_width="match_parent" android:layout_height="match_parent" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="end|top" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="1sp" android:textSize="16sp" android:visibility="gone" />
     </FrameLayout>
   </LinearLayout>
 </LinearLayout>

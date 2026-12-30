@@ -75,9 +75,9 @@ class WidgetGalleryActivity : Activity() {
                 Triple(if (ar) "العشاء" else "Isha", if (ar) "١٩:٢٢" else "19:22", if (ar) "٠:٠٥" else "0:05"),
             )
             val designs = listOf(
-                "A" to resources.getIdentifier("widget_lock_small_a", "layout", packageName),
-                "B" to R.layout.widget_lock_small,
-                "C" to resources.getIdentifier("widget_lock_small_c", "layout", packageName),
+                "D (centred)" to R.layout.widget_lock_small,
+                "E (start edge)" to resources.getIdentifier("widget_lock_small_a", "layout", packageName),
+                "F (name beside the times)" to resources.getIdentifier("widget_lock_small_c", "layout", packageName),
                 "1x1" to R.layout.widget_lock_tiny,
             )
             for ((name, layout) in designs) {
@@ -92,11 +92,12 @@ class WidgetGalleryActivity : Activity() {
                         background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(Color.argb(110, 40, 40, 40)) }
                     }
                     val tiny = name == "1x1"
-                    val drawn = LockWidget.views(themed, tiny, false, layout = layout).apply(themed, holder)
+                    val joined = !name.startsWith("F")
+                    val drawn = LockWidget.views(themed, tiny, false, layout = layout, joined = joined).apply(themed, holder)
                     if (n != null) {
                         drawn.findViewById<TextView>(R.id.lock_name)?.text = n
                         drawn.findViewById<TextView>(R.id.lock_time)?.text = t
-                        drawn.findViewById<TextView>(R.id.lock_countdown_own)?.let { it.text = (if (tiny) "" else inWord) + left; it.visibility = android.view.View.VISIBLE }
+                        drawn.findViewById<TextView>(R.id.lock_countdown_own)?.let { it.text = when { tiny -> left; joined -> "$t · $inWord$left"; else -> inWord + left }; it.visibility = android.view.View.VISIBLE }
                         drawn.findViewById<android.view.View>(R.id.lock_countdown)?.visibility = android.view.View.GONE
                     }
                     paint(drawn, Color.rgb(246, 240, 226))
@@ -134,7 +135,7 @@ class WidgetGalleryActivity : Activity() {
                         val ar = themed.resources.configuration.locales[0].language == "ar"
                         drawn.findViewById<TextView>(R.id.lock_name)?.text = if (ar) "المغرب" else "Maghrib"
                         drawn.findViewById<TextView>(R.id.lock_time)?.text = if (ar) "١٢:٥٨ م" else "12:58 PM"
-                        drawn.findViewById<TextView>(R.id.lock_countdown_own)?.let { it.text = (if (tiny) "" else if (ar) "بعد " else "in ") + (if (ar) "١٠:٥٩" else "10:59"); it.visibility = android.view.View.VISIBLE }
+                        drawn.findViewById<TextView>(R.id.lock_countdown_own)?.let { it.text = (if (tiny) "" else if (ar) "١٢:٥٨ م · بعد " else "12:58 PM · in ") + (if (ar) "١٠:٥٩" else "10:59"); it.visibility = android.view.View.VISIBLE }
                         drawn.findViewById<android.view.View>(R.id.lock_countdown)?.visibility = android.view.View.GONE
                     }
                     if (colour != Color.WHITE) paint(drawn, colour)

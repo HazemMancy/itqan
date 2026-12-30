@@ -1,23 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Design A (debug only): the name and the adhan time on one line, the time left under the time. -->
+<!-- Design E (debug only): as the widget, both lines at the start edge. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:paddingStart="14dp"
-    android:paddingTop="6dp"
+    android:paddingTop="4dp"
     android:paddingEnd="14dp"
-    android:paddingBottom="6dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="true">
-    <TextView android:id="@+id/lock_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="start" android:textSize="22sp" android:fontFamily="sans-serif-medium" />
-    <TextView android:id="@+id/lock_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:textSize="16sp" />
-  </LinearLayout>
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:layout_marginTop="2dp">
-    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" >
-      <Chronometer android:id="@+id/lock_countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="end" android:textSize="16sp" android:visibility="gone" />
-      <TextView android:id="@+id/lock_countdown_own" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="end" android:textSize="16sp" android:visibility="gone" />
+    android:paddingBottom="4dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+  <TextView android:id="@+id/lock_name" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.3" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="start|bottom" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="26sp" android:autoSizeStepGranularity="1sp" android:textSize="26sp" android:fontFamily="sans-serif-medium" />
+  <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+      <Chronometer android:id="@+id/lock_countdown" android:layout_width="match_parent" android:layout_height="match_parent" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="start|top" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="17sp" android:autoSizeStepGranularity="1sp" android:textSize="17sp" android:visibility="gone" />
+      <TextView android:id="@+id/lock_countdown_own" android:layout_width="match_parent" android:layout_height="match_parent" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="start|top" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="17sp" android:autoSizeStepGranularity="1sp" android:textSize="17sp" android:visibility="gone" />
     </FrameLayout>
-  </LinearLayout>
 </LinearLayout>
 </FrameLayout>

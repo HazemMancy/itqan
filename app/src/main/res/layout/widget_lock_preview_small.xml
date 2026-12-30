@@ -1,20 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Picker preview of the 2x1 lock screen widget (sample times), as the widget: the prayer's name at the start, as large as fits; at the end the adhan time over the time left (written with its "in"), both the same size, on one edge, with digits of even width. White on nothing: One UI paints it in the lock screen clock's colour, on its own glass. Every word is set from code in the app's language. -->
+<!-- Picker preview of the 2x1 lock screen widget (sample times), as the widget: the prayer's name, and under it one line with its adhan time and the time left ("14:46 · in 1:29"), written whole so its parts never drift apart; each line as large as its box allows, digits of even width. White on nothing: One UI paints it in the lock screen clock's colour, on its own glass. Every word is set from code in the app's language. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="14dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="6dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal">
-  <TextView android:id="@+id/lock_name" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="center_vertical|start" android:textSize="30sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14sp" android:autoSizeMaxTextSize="30sp" android:autoSizeStepGranularity="1sp" android:fontFamily="sans-serif-medium" android:text="@string/widget_lock_sample_name" />
-  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:gravity="end" android:orientation="vertical">
-    <TextView android:id="@+id/lock_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="end" android:textSize="17sp" android:text="@string/widget_lock_sample_time" />
-    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp">
-      <TextView android:id="@+id/lock_countdown_own" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="end" android:textSize="17sp" android:text="@string/widget_lock_sample_in_left" />
+    android:paddingStart="12dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="4dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+  <TextView android:id="@+id/lock_name" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.3" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="center_horizontal|bottom" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="26sp" android:autoSizeStepGranularity="1sp" android:textSize="26sp" android:fontFamily="sans-serif-medium" android:text="@string/widget_lock_sample_name" />
+  <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+      <TextView android:id="@+id/lock_countdown_own" android:layout_width="match_parent" android:layout_height="match_parent" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:fontFeatureSettings="tnum" android:gravity="center_horizontal|top" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="17sp" android:autoSizeStepGranularity="1sp" android:textSize="17sp" android:text="@string/widget_lock_sample_line" />
     </FrameLayout>
-  </LinearLayout>
 </LinearLayout>
 </FrameLayout>
