@@ -14,7 +14,20 @@ class Score:
             for q in"ab":z=np.maximum(z@n[q+".weight"].T+n[q+".bias"],0)
             a=a+(z@n["c.weight"].T+n["c.bias"])[:,0]
         return (1-s.w)*a/len(s.n)+s.w*(x[:,0]-s.th[k])-s.off[k]
-SC=Score()
+SC=Score();PLAIN=Score({**NETS,"judge2_share":0.,"offsets":{}})
+TAJ=dict(A=(0,-2.),Q=(0,1.),H=(1,0.),I=(1,-3.5),W=(1,3.75))      # each rule's limit: 0 on the nets' own score, 1 on the plain doubt
+def taj(F,text,i,nxt,joined):
+    """tajweed places of the word i done wrong: [(score over its limit, kind, symbols)], one a kind. nxt: the next word's sounds; joined: said on into it"""
+    G=[z for z in F if z[2] in TAJ]
+    if not G:return []
+    p=text["p"].split("|")[i];lastH=max((z[0] for z in G if z[2]=="H"),default=-1);wr=PLAIN(G);out={}
+    for z,x in zip(G,wr):
+        k=z[2];end=k in "IW" or k=="H" and p[-1]=="ں" and z[0]==lastH or k=="A" and not any(y[0]>z[0] and y[2] in "cgve" for y in F)
+        if end and not joined:continue
+        if k=="A" and J.V[z[3][0]] in "هويء" and not (end and nxt[:1]==J.V[z[3][0]]):continue      # a taa marbuta or a long vowel, not a letter merged
+        v=float((x,z[4][0])[TAJ[k][0]]-TAJ[k][1])
+        if v>0 and (k not in out or v>out[k][0]):out[k]=(v,k,z[3])
+    return [out[k] for k in "AQHIW" if k in out]
 J.REF[0,1]=dict(w="أعوذ بالله من الشيطان الرجيم".split(),p="ءaعUذu|بiلAهi|مiنa|شaيطAنi|رaجIم")
 class Inc(fol.Fol):
     """the follower fed a row at a time"""
@@ -49,9 +62,10 @@ def slots(s,a,lo,hi):
         S=[("x",z[1],{k:v*.6 for k,v in z[2].items()},.4,0,z[5]) if i<2 else z for i,z in enumerate(S)]
     return S
 class Session:
-    FIRST,SECOND,PAUSE,PLIM,BACK,AHEAD=1.,0.,12,0.,12,60;FIT=-.4;STILL=75
-    def __init__(s,ayahs,start=0,end=None):
+    FIRST,SECOND,PAUSE,PLIM,BACK,AHEAD=1.,0.,12,0.,12,60;FIT=-.4;STILL=75;JOIN=12
+    def __init__(s,ayahs,start=0,end=None,tajweed=False,skips=False):
         """ayahs: [(surah, ayah)] in order; start: the first word to be said, counted from the first ayah's first word"""
+        s.taj,s.skips,s.found,s.jump=tajweed,skips,[],{}
         t=[]                                             # the basmala before each surah: said or not, never judged
         if start<=0:t=[(0,1,True)]+([(1,1,True)] if ayahs[0][1]!=1 else [])      # isti'adha (and basmala) before the first word: the same
         s.pre=len(t)
@@ -70,9 +84,10 @@ class Session:
         """run: the words said one after the other up to w; hi: the text goes to here; f1: the sound goes to here"""
         if s.bas[w]:return None
         a,b,i=s.W[w];r=[q for q in run if s.turn[q[0]]==s.turn[w] and w-3<=q[0]<=w];lo=r[0][0];f=max(0,r[0][1]-6)
-        L=np.array(s.L[f:f1])
+        L=np.array(s.L[f:f1]);s.found=[]
         if len(L)<4:return None
         F=[z for z in K.feats(L,slots(a,b,i-(w-lo),i+(hi-w))) if z[1]==i]
+        s.found=taj(F,J.REF[a,b],i,s.P[w+1] if hi>w+1 else "",s.join) if s.taj else []
         if not F:return None
         v=SC(F);m=[j for j,z in enumerate(F) if z[2] in"cvogdmle"]
         if not m:return None
@@ -80,6 +95,20 @@ class Session:
     def fit(s,a):
         """how well the known text follows what was heard, a row (0: as well as any text could), over the last 60 rows or from the word's start"""
         f=s.f;T=len(f.best);u=max(0,min(T-61,a-s.f0));n=T-1-u;return 0. if n<5 else (f.best[T-1]-f.best[u]-f.free[T-1]+f.free[u])/n
+    def left_out(s,seg):
+        """words left out: the path goes on from one word to a word further on, two looks running. S: told; s: taken back (they were said after all, or are now)"""
+        new=[];cur={}
+        for u,v in zip(seg,seg[1:]):
+            if v[0]>u[0]+1 and not any(s.bas[u[0]:v[0]+1]):
+                o=next((x for x in s.jump.values() if not x["back"] and x["from"]==u[0] and x["to"]==v[0] and abs(x["at"]-v[1])<12),None) or dict(n=0,told=False,back=False);o.update({"from":u[0],"to":v[0],"at":v[1],"since":u[1]});o["n"]+=1;cur[u[0],v[0],v[1]]=o
+                if o["n"]>=2 and not o["told"] and s.fit(u[1])>=s.FIT:o["told"]=True;new.append(dict(word=s.idx[u[0]]+1,upto=s.idx[v[0]]-1,w=u[0]+1,at=s.now,end=s.tm[v[1]],late=False,score=0.,kind="S",sym=(0,0,0,0)))
+        for k,x in s.jump.items():
+            if any(x is y for y in cur.values()):continue
+            if x["told"] and not x["back"]:
+                gone=seg and seg[0][1]<=x["since"];said=any(x["from"]<z[0]<x["to"] and z[1]>x["at"] for z in seg)
+                if gone or said:x["back"]=True;new.append(dict(word=s.idx[x["from"]]+1,upto=s.idx[x["to"]]-1,w=x["from"]+1,at=s.now,end=s.tm[x["at"]],late=False,score=0.,kind="s",sym=(0,0,0,0)))
+                else:cur[k]=x
+        s.jump=cur;return new
     def feed(s,rows):
         for r in rows:
             s.now+=1;s.still=s.still+1 if r[0]>-.1 else 0
@@ -91,7 +120,7 @@ class Session:
                 if z[0]==run[0][0]-1:run.insert(0,z)
                 else:break
             key=(w,a//25);d=next((v for (x,y),v in s.done.items() if x==w and abs(y-a)<25),None)
-            if d is None:d=s.done[w,a]=[0,None,0]
+            if d is None:d=s.done[w,a]=[0,None,0,set()]
             if d[0]==2:continue
             nx=seg[q+1] if q+1<len(seg) else None;full=i>=s.f.last[w-s.base];same=w+1<len(s.W) and s.turn[w+1]==s.turn[w]
             gap=T-1-b
@@ -99,13 +128,19 @@ class Session:
             if not over:continue
             def say(x,late):
                 if x and not s.bas[w] and s.fit(a)>=s.FIT and x[0]>(s.SECOND if late else s.FIRST) and not d[1]:d[1]=x;new.append(dict(word=s.idx[w],w=w,fit=s.fit(a),at=s.now,end=s.tm[b],late=late,score=x[0],kind=x[1],sym=x[2]))
+            def rules():
+                if s.bas[w] or d[1] or s.fit(a)<s.FIT:return
+                for x in s.found:
+                    if x[1] not in d[3]:d[3].add(x[1]);new.append(dict(word=s.idx[w],w=w,fit=s.fit(a),at=s.now,end=s.tm[b],late=True,score=x[0],kind=x[1],sym=x[2]))
+            s.join=nx is not None and nx[0]==w+1 and same and nx[1]-b<=s.JOIN
             if d[0]==0:
                 j=nx is not None and nx[0]==w+1 and same;x=s.judge(run+([nx] if j else []),w,w+2 if j else w+1,T if j or nx is None else min(T,b+4))
                 say(x,0);d[0]=1
             nf=nx is not None and (q+2<len(seg) or nx[3]>=s.f.last[nx[0]-s.base] and T-1-nx[2]>=6 or T-1-nx[2]>=12)
             if nf:
-                j=nx[0]==w+1 and same;say(s.judge(run+([nx] if j else []),w,w+2 if j else w+1,min(T,(nx[2] if j else b)+7)),1);d[0]=2
-            elif nx is None and gap>=s.PAUSE and d[0]<1.5:say(s.judge(run,w,w+1,min(T,b+13)),1);d[0]=2 if w==s.end-1 else 1.5 if d[0]==1 else d[0]
+                j=nx[0]==w+1 and same;say(s.judge(run+([nx] if j else []),w,w+2 if j else w+1,min(T,(nx[2] if j else b)+7)),1);rules();d[0]=2
+            elif nx is None and gap>=s.PAUSE and d[0]<1.5:say(s.judge(run,w,w+1,min(T,b+13)),1);rules();d[0]=2 if w==s.end-1 else 1.5 if d[0]==1 else d[0]
+        if s.skips:new+=s.left_out(seg)
         s.seg=seg;s.out+=new
         # move the window on: from the start of the word before, said in order
         if len(seg)>3 and (s.top-seg[-1][0]<36 and s.top<len(s.P) or T-s.f0>1500) and seg[-1][0]==seg[-2][0]+1==seg[-3][0]+2:s.open(seg[-3][0],max(0,seg[-3][1]-2))
