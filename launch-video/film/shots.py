@@ -6,7 +6,8 @@ PH=((.108,-.015,0),R(-16)); FPS=24  # on the student's side, beside the mushaf; 
 OLD=Matrix.Translation((0,.03,0))@Matrix.Rotation(R(-6),4,'Z'); NEW=Matrix.Translation(PH[0])@Matrix.Rotation(PH[1],4,'Z'); REL=NEW@OLD.inverted()  # phone shots are written around the phone
 # name, seconds, look a->b (0 fajr .. 1 first light), (camera, aim, lens, focus uv, f) from -> to
 SHOTS=[ # a third camera place: the move settles there halfway, then goes on very slowly to the last
- ('chair',4.0,(0,.05),((-.02,-.86,.27),(.005,.35,.10),42,(-.10,.05,.03),5),((-.005,-.74,.235),(.02,.3,.09),42,(-.08,.03,.03),5)),
+ ('mushaf',3.9,(0,.02),((-.30,-.40,.17),(-.105,.02,.03),56,(-.12,.0,.034),3.2),((-.235,-.40,.155),(-.09,.02,.034),56,(-.12,.0,.034),3.2)),
+ ('chair',7.0,(.02,.05),((-.02,-.88,.275),(.005,.35,.10),42,(-.02,.86,.2),3.6),((-.005,-.72,.23),(.022,.3,.088),42,(.108,-.015,.08),4.5)),
  ('listen',8.4,(.05,.12),((-.085,-.43,.13),(.006,.03,.0805),58,(.5,.6),8),((-.045,-.375,.12),(.003,.03,.080),58,(.5,.6),8)),
  ('follow',9.5,(.12,.2),((-.052,-.085,.050),(-.014,.03,.0715),52,(.36,.63),13),((.050,-.074,.051),(.0175,.03,.0685),54,(.85,.66),13),((.054,-.062,.053),(.0195,.03,.0675),54,(.87,.66),13)),
  ('note',5.3,(.2,.24),((-.034,-.175,.036),(.001,.02,.052),54,(.55,.78),9),((-.022,-.164,.038),(.000,.02,.051),54,(.55,.78),9)),
@@ -29,7 +30,7 @@ def dawn(S,x):  # from the last of the night to first light
     for i in(0,1): e[i].color=mix(lin(a[i]),lin(b[i]),x)
 def arrange(S):
     S['mushaf'].location=(-.13,.05,0); S['mushaf'].rotation_euler=(0,0,R(-6)); S['beads'].location=(-.06,-.13,0); S['cup'].location=(.31,.08,0); S['chair'].location=(-.02,.86,0); S['chair'].rotation_euler=(0,0,R(-3)); S['lamp'].location=(.42,.32,0)
-SIZE=dict(chair=1,listen=.72,follow=.56,note=.56,again=.8,green=.56,rest=1)  # softly focused shots need fewer pixels; the screen is laid over at full size later
+SIZE=dict(mushaf=1,chair=1,listen=.72,follow=.56,note=.56,again=.8,green=.56,rest=1)  # softly focused shots need fewer pixels; the screen is laid over at full size later
 TOTAL=round(sum(s[1] for s in SHOTS)*FPS)
 if __name__=='__main__':
     out,h,sm,f0,f1=sys.argv[1],*map(int,sys.argv[2:6]); st=int(sys.argv[6]) if len(sys.argv)>6 else 1; os.makedirs(out,exist_ok=True); w=h*9//16; sc,cam=setup(w,h,sm); S=room(); arrange(S); seat_phone(S,*PH); bpy.context.view_layer.update(); screen_glow(S,.10,(1,.93,.8)); sc.cycles.seed=0
