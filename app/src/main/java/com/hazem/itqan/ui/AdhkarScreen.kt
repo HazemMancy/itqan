@@ -69,8 +69,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * One chapter of the adhkar: each dhikr with its count. A tap on the card counts one; when its count is reached the card
- * folds away to a tick. The virtue and the book's reference are under each. A long press copies or shares it.
+ * One chapter of the adhkar: each dhikr with its count. A tap on the card counts one, down to its number in gold; when it
+ * is reached the card turns green with a tick and stays open, whole (Hazem, Dec 30: the card folded and couldn't go on).
+ * Taps after that go on counting up, in green, and a small button says the dhikr again from its number, alone («من
+ * البداية» starts the whole page again). The virtue and the book's reference are under each. A long press copies or
+ * shares it.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -85,10 +88,20 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit, onAllSaid: () -> Unit = 
         chapterId,
         saver = listSaver<SnapshotStateList<Int>, Int>(save = { it.toList() }, restore = { mutableStateListOf<Int>().apply { addAll(it) } }),
     ) { mutableStateListOf() }
+    // Each dhikr whose number was reached in this sitting: it stays counted for the page when the reader goes past it or says
+    // it again, so the page's completion is told once.
+    val reached: SnapshotStateList<Boolean> = rememberSaveable(
+        chapterId,
+        saver = listSaver<SnapshotStateList<Boolean>, Boolean>(save = { it.toList() }, restore = { mutableStateListOf<Boolean>().apply { addAll(it) } }),
+    ) { mutableStateListOf() }
     LaunchedEffect(c) {
         if (c != null && said.size != c.items.size) {
             said.clear()
             said.addAll(List(c.items.size) { 0 })
+        }
+        if (c != null && reached.size != c.items.size) {
+            reached.clear()
+            reached.addAll(List(c.items.size) { said.getOrElse(it) { 0 } >= c.items[it].count })
         }
     }
     var menuFor by remember { mutableStateOf<Dhikr?>(null) }
@@ -98,11 +111,11 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit, onAllSaid: () -> Unit = 
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
             Text(c?.title ?: "", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 2)
             if (c != null && said.any { it > 0 }) {
-                TextButton(onClick = { for (i in said.indices) said[i] = 0 }) { Text(stringResource(R.string.adhkar_restart), color = Palette.GreenText) }
+                TextButton(onClick = { for (i in said.indices) said[i] = 0; for (i in reached.indices) reached[i] = false }) { Text(stringResource(R.string.adhkar_restart), color = Palette.GreenText) }
             }
         }
         if (c == null) return@Column
-        val done = c.items.indices.count { said.getOrElse(it) { 0 } >= c.items[it].count }
+        val done = c.items.indices.count { reached.getOrElse(it) { false } || said.getOrElse(it) { 0 } >= c.items[it].count }
         LaunchedEffect(done, c) { if (c.items.isNotEmpty() && done == c.items.size) onAllSaid() }
         LinearProgressIndicator(
             progress = { if (c.items.isEmpty()) 0f else done.toFloat() / c.items.size },
@@ -129,10 +142,12 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit, onAllSaid: () -> Unit = 
                         .border(1.dp, Palette.Line, RoundedCornerShape(20.dp))
                         .combinedClickable(
                             onClick = {
-                                if (!finished && i < said.size) {
+                                if (i < said.size) {
                                     said[i] = n + 1
+                                    if (n + 1 >= d.count && i < reached.size) reached[i] = true
                                     DhikrLog.add(context, d.text)
-                                    haptic.performHapticFeedback(if (n + 1 >= d.count) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
+                                    // The firm buzz when its number is reached; a light tap for every other count, past it too.
+                                    haptic.performHapticFeedback(if (n + 1 == d.count) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
                                 }
                             },
                             onLongClick = { menuFor = d },
@@ -141,12 +156,10 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit, onAllSaid: () -> Unit = 
                 ) {
                     Text(
                         d.text,
-                        style = TextStyle(fontFamily = Mushaf, fontSize = if (finished) 18.sp else 22.sp, lineHeight = if (finished) 36.sp else 44.sp, textAlign = TextAlign.Start),
-                        color = if (finished) Palette.Muted else Palette.Ink,
-                        maxLines = if (finished) 2 else Int.MAX_VALUE,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = TextStyle(fontFamily = Mushaf, fontSize = 22.sp, lineHeight = 44.sp, textAlign = TextAlign.Start),
+                        color = Palette.Ink,
                     )
-                    if (!finished && d.virtue.isNotBlank()) {
+                    if (d.virtue.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
                         Text(d.virtue, style = MaterialTheme.typography.bodySmall, color = Palette.GreenText)
                     }
@@ -156,16 +169,30 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit, onAllSaid: () -> Unit = 
                             d.ref,
                             style = MaterialTheme.typography.labelSmall, color = Palette.GoldText,
                             modifier = Modifier.weight(1f),
-                            maxLines = if (finished) 1 else 4,
+                            maxLines = 4,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
+                        if (finished) {
+                            // Say this dhikr again from its number, alone.
+                            IconButton(onClick = { if (i < said.size) said[i] = 0 }, modifier = Modifier.size(40.dp)) {
+                                Icon(ItqanIcons.Review, contentDescription = stringResource(R.string.adhkar_again), tint = Palette.GreenText, modifier = Modifier.size(20.dp))
+                            }
+                        }
                         Spacer(Modifier.width(10.dp))
+                        // Gold while it counts down to its number, green from the tick on (Hazem, Dec 30: «دهبي ثم أخضر»).
                         Box(
-                            Modifier.size(44.dp).background(if (finished) Palette.Green else Palette.GreenTint, CircleShape),
+                            Modifier.size(44.dp).background(if (finished) Palette.Green else Palette.NextBg, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (finished) Icon(ItqanIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                            else Text(num(d.count - n), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText)
+                            when {
+                                !finished -> Text(num(d.count - n), style = MaterialTheme.typography.titleMedium, color = Palette.GoldText)
+                                n == d.count -> Icon(ItqanIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                                // Past its number: how many times it was said, counting up, under a small tick.
+                                else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(ItqanIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                                    Text(num(n), style = MaterialTheme.typography.labelLarge.copy(lineHeight = 14.sp), color = Color.White)
+                                }
+                            }
                         }
                     }
                 }

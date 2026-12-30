@@ -72,6 +72,49 @@ wait_ready() { # seconds
 adb shell settings put system accelerometer_rotation 0
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 
+# ---------- 0. Adhkar (Hazem, Dec 30 15:45): a dhikr no longer folds when its number is reached ----------
+# The first dhikr of the morning adhkar, tapped past its number, then said again alone. 1.16.2 first, then this build.
+tap_card() { # the Nth long text on screen (a dhikr)
+  dump
+  local xy
+  xy=$(python3 - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+k = int(sys.argv[1])
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    t = n.get('text') or ''
+    if len(t) > 40 and 'اضغط' not in t:
+        k -= 1
+        if k: continue
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get('bounds', ''))
+        if m:
+            a, b, c, d = map(int, m.groups()); print((a + c) // 2, (b + d) // 2); break
+else:
+    sys.exit(1)
+PY
+) || { note "no dhikr on screen"; return 1; }
+  adb shell input tap $xy; sleep 1
+}
+adhkar() { # side
+  open_app; clear_start
+  dump; grep -q 'text="أوقف فحص التشكيل"' /tmp/ui.xml && tap "فهمت"
+  tap "الأذكار"; tap "أذكار الصباح"; sleep 3
+  shot "0-$1-adhkar-start"
+  tap_card 1; sleep 2; shot "0-$1-adhkar-said"
+  tap_card 1; tap_card 1; sleep 2; shot "0-$1-adhkar-past"
+  if [ "$1" = new ]; then
+    tap "الذكر مرة أخرى" && sleep 2 && shot "0-new-adhkar-again"
+    tap "من البداية" && sleep 2 && shot "0-new-adhkar-restart"
+  fi
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+}
+net on on
+adb uninstall $PKG >/dev/null 2>&1
+install old.apk; adhkar old
+adb uninstall $PKG >/dev/null 2>&1
+install new.apk; adhkar new
+grep -q 'content-desc="الذكر مرة أخرى"' "$OUT/0-new-adhkar-past.xml" && note "adhkar: the finished dhikr stays open with its repeat button" || { note "WRONG: no repeat button on a finished dhikr"; bad=1; }
+adb uninstall $PKG >/dev/null 2>&1
+
 # ---------- 1. A 1.16.2 reader with the check off and Tilawa on the phone updates ----------
 net on on
 install old.apk
