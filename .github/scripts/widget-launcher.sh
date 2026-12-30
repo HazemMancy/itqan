@@ -79,6 +79,7 @@ shot "5-app-ar-phone-ar-no-open"
 open_app; home
 shot "6-app-ar-phone-ar"
 dump; cp /tmp/ui.xml "$OUT/home-ar.xml"
+adb logcat -c
 # The three looks in the app's own gallery (the same views), Arabic and English.
 for lang in ar en; do
   adb shell cmd locale set-app-locales $PKG --locales $lang >/dev/null 2>&1; sleep 3
@@ -91,4 +92,6 @@ for lang in ar en; do
     done
   done
 done
+adb logcat -d -b crash > "$OUT/crash.txt" 2>&1
+adb logcat -d -s AndroidRuntime:E ItqanGallery:I > "$OUT/gallery-log.txt" 2>&1
 cat /tmp/ui.txt
