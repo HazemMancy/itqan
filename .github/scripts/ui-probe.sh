@@ -150,10 +150,11 @@ shot 1-new-without
 if tap "ابدأ الاستماع"; then sleep 6; shot 1-new-without-listening; tap "أوقف الاستماع"; sleep 2; fi
 if grep -q "متوقف في هذا التسميع" "$OUT/1-new-without-listening.xml" 2>/dev/null; then note "without the check: the status line says it is off"; else note "WRONG: nothing says the check is off"; bad=1; fi
 net on on
-adb shell input keyevent KEYCODE_BACK; sleep 2; to_recite
+# Back online, between takes: the line above the page offers Try again; the next take has the check.
 shot 1-new-back-online
-tap "حاول مجددًا" && sleep 4 && shot 1-new-downloading
-wait_ready 300
+tap "إعادة المحاولة" && sleep 4 && shot 1-new-downloading
+for i in $(seq 1 60); do sleep 5; dump; grep -q 'text="جارٍ تنزيل\|text="إعادة المحاولة"' /tmp/ui.xml || { note "the model came after about $((i * 5)) s"; break; }; done
+dump; python3 .github/scripts/find_node.py /tmp/ui.xml "ابدأ الاستماع" >/dev/null || tap "سمّع مرة أخرى"
 shot 1-new-ready
 if tap "ابدأ الاستماع"; then sleep 6; shot 1-new-listening; tap "أوقف الاستماع"; sleep 2; fi
 if grep -q "فحص التشكيل والتجويد يعمل" "$OUT/1-new-listening.xml" 2>/dev/null; then note "update: the check runs after the download"; else note "WRONG: the check isn't running"; bad=1; fi
