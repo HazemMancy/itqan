@@ -40,8 +40,8 @@ class LeftOutTest {
 
     @Test fun lightMarksOfTheSamePlaceGo() {
         val far = m("h", 3, 4, HARAKA)
-        val left = LeftOut.add(listOf(m("t", 1, 4, TAJWEED), m("x", 3, 1, HARAKA), far), place(4, 5)!!)
-        assertEquals(listOf(far, place(4, 5)!!.mistake), left)
+        val left = LeftOut.add(listOf(m("t", 1, 4, TAJWEED), m("x", 2, 2, HARAKA), far), place(4, 5)!!)
+        assertEquals(listOf(m("t", 1, 4, TAJWEED), far, place(4, 5)!!.mistake), left)
     }
 
     @Test fun tajweedIsLightAndNotCounted() {

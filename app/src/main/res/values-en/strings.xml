@@ -1128,4 +1128,7 @@
     <string name="tajweed_ikhfa_shafawi">In «%1$s» the meem was said clearly; before a baa it is hidden (ikhfa shafawi).</string>
     <string name="tajweed_idgham_noon">In «%1$s» the noon or tanween was said clearly; it should merge into the next letter (idgham).</string>
     <string name="tajweed_idgham">In «%1$s» the letter «%2$s» was said clearly; it should merge into the next letter (idgham).</string>
+    <string name="tajweed_live">Tajweed check on · %1$s checks · last %2$s s</string>
+    <string name="tajweed_live_wait">Tajweed check on · waiting for the first words</string>
+    <string name="tajweed_live_off">Tajweed check off in this take (model not ready)</string>
 </resources>

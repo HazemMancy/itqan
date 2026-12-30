@@ -242,7 +242,7 @@ object HarakatModel {
      * fed and asked only there. [onStep] gets each 0.24 s step's time in milliseconds. Null when the model isn't ready or
      * its notice wasn't seen.
      */
-    suspend fun listener(context: Context, ayahs: List<Pair<Int, Int>>, start: Int, tajweed: Boolean = false, onStep: (Long) -> Unit): Aio4.Listener? = withContext(worker) {
+    suspend fun listener(context: Context, ayahs: List<Pair<Int, Int>>, start: Int, tajweed: Boolean = false, tashkeel: Boolean = true, onStep: (Long) -> Unit): Aio4.Listener? = withContext(worker) {
         if (!ready || !noticeSeen(context) || ayahs.isEmpty()) return@withContext null
         runCatching {
             val e = openEar(context)
@@ -254,7 +254,7 @@ object HarakatModel {
                 }
                 override fun reset() = e.reset()
             }
-            Aio4.Listener(timed, Aio4.Session(r, n, ayahs, start, tajweed = tajweed, leftOut = true))
+            Aio4.Listener(timed, Aio4.Session(r, n, ayahs, start, tajweed = tajweed, leftOut = true, rulesAlways = !tashkeel))
         }.getOrNull()
     }
 

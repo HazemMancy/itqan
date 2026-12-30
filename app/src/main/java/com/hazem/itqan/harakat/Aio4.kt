@@ -519,12 +519,14 @@ object Aio4 {
      * One recitation of [ayahs] in order, from word [start] (counted from the first ayah's first word). The basmala before a surah's
      * first ayah, and the isti'adha and basmala before the first word of the recitation, may be said or not; they are never judged and
      * have no index. [strict] moves both limits: 0 is as measured; 0.5 has about a
-     * third fewer false alerts and catches a little less. [tajweed] and [leftOut]: tell those too (see [Alert]); what is told of the
+     * third fewer false alerts and catches a little less. [tajweed] and [leftOut]: tell those too (see [Alert]);
+     * a word with a mistake of its own isn't told a rule as well, unless [rulesAlways] (when the caller shows no mistakes of words); what is told of the
      * words themselves is the same with and without them. Not thread-safe: one thread at a time.
      */
     class Session(
         ref: Reference, private val nets: Nets, ayahs: List<Pair<Int, Int>>, start: Int = 0, private val strict: Double = 0.0,
         private val tajweed: Boolean = false, private val leftOut: Boolean = false,
+        private val rulesAlways: Boolean = false,
     ) {
         private class Mark(val word: Int, val at: Int) { var stage = 0; var told = false; var paused = false; var rules = "" }
         /** The path goes from word [from] on to word [to], further on: seen how many looks, told, and since when. */
@@ -587,6 +589,10 @@ object Aio4 {
         /** The rules broken in the word judged last ([judge]). */
         private var broken: List<Found> = emptyList()
 
+        /** Whether [word] ends with a letter that is merged away when read on: written bare, or a tanween (not before hamzat wasl). */
+        private fun merges(word: String, next: String): Boolean =
+            !next.startsWith('\u0671') && (word.trimEnd { it in REST }.lastOrNull()?.let { it in CON } == true || word.takeLast(4).any { it in "\u064B\u064C\u064D" })
+
         /** The tajweed places of word [i] of [text] done wrong, the clearest of each rule. [next]: the next word's sounds, [joined]: said on into it. */
         private fun rules(here: List<Place>, text: Ayah, i: Int, next: String?, joined: Boolean): List<Found> {
             val p = text.sounds[i]
@@ -598,6 +604,7 @@ object Aio4 {
                 val e = SYMBOLS[z.sym[0]]
                 val end = z.kind == 'I' || z.kind == 'W' || z.kind == 'H' && p.last() == NG && z.at == lastHidden || z.kind == 'A' && here.none { it.at > z.at && it.kind in "cgve" }
                 if (end && !joined) continue
+                if (z.kind == 'A' && (if (end) !merges(text.words[i], text.words[i + 1]) else e == 'ق')) continue          // نخلقكم may keep some of its qaf
                 // A taa marbuta read as at a stop, or a long vowel, isn't a letter merged into the next.
                 if (z.kind == 'A' && e in "هويء" && !(end && next?.firstOrNull() == e)) continue
                 val v = (if (z.kind == 'A' || z.kind == 'Q') nets.plain(z) else z.x[0]) - TAJWEED_LIMIT[k]
@@ -665,7 +672,7 @@ object Aio4 {
                     out += Alert(where[w].index, t.surah, t.ayah, where[w].word, x.p.kind, SYMBOLS[x.p.sym[0]], x.p.sym[3].takeIf { it > 0 }?.let { SYMBOLS[it] }, x.score, (times[s.last] + 1) * ROW_MS, late)
                 }
                 fun tellRules() {
-                    if (broken.isEmpty() || m.told || fol.fit(s.first - f0) < FIT) return
+                    if (broken.isEmpty() || m.told && !rulesAlways || fol.fit(s.first - f0) < FIT) return
                     val t = where[w].part.text
                     for (x in broken) if (x.p.kind !in m.rules) {
                         m.rules += x.p.kind
@@ -707,17 +714,18 @@ object Aio4 {
             }
             for ((u, v) in seg.zipWithNext()) {
                 if (v.word <= u.word + 1 || (u.word..v.word).any { where[it].index < 0 }) continue
-                val j = jumps.firstOrNull { !it.back && it.from == u.word && it.to == v.word && abs(it.at - v.first) < 12 } ?: Jump(u.word, v.word)
+                val j = jumps.firstOrNull { it.from == u.word && it.to == v.word && abs(it.at - v.first) < 12 } ?: Jump(u.word, v.word)
                 j.at = v.first
                 j.since = u.first
                 j.looks++
                 if (j !in now) now += j
-                if (j.looks >= 2 && !j.told && fol.fit(u.first - f0) >= FIT) { j.told = true; out += alert(j, 'S') }
+                if (j.looks >= 2 && !j.told && !j.back && fol.fit(u.first - f0) >= FIT) { j.told = true; out += alert(j, 'S') }
             }
-            for (j in jumps) {
-                if (j in now || !j.told || j.back) continue
-                val gone = seg.isNotEmpty() && seg[0].first <= j.since
-                if (gone || seg.any { it.word > j.from && it.word < j.to && it.first > j.at }) { j.back = true; out += alert(j, 's') } else now += j
+            for (j in jumps + now.filter { it !in jumps }) {
+                if (!j.told || j.back) continue
+                val on = j in now
+                val gone = !on && seg.isNotEmpty() && seg[0].first <= j.since
+                if (gone || seg.any { it.word > j.from && it.word < j.to && it.first > j.at }) { j.back = true; out += alert(j, 's') } else if (!on) now += j
             }
             jumps = now
             return out
@@ -727,6 +735,8 @@ object Aio4 {
             /** Only followed: its letters' lengths and stops are not needed. */
             val ISTIADHA = Ayah(0, 1, listOf("أعوذ", "بالله", "من", "الشيطان", "الرجيم"), listOf("ءaعUذu", "بiلAهi", "مiنa", "شaيطAنi", "رaجIم"), "", "", emptyList())
             const val FIRST = 1.0; const val LATE = 0.0; const val PAUSE = 12; const val STILL = 75; const val FIT = -.4; const val BACK = 12; const val AHEAD = 60; const val JOIN = 12
+            /** Pause marks and small signs that may follow a word's last letter. */
+            const val REST = "\u06D6\u06D7\u06D8\u06D9\u06DA\u06DB\u06DC\u06DF\u06E1\u06ED\u06E2\u0652 "
         }
     }
 

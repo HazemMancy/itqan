@@ -1151,4 +1151,7 @@
     <string name="tajweed_ikhfa_shafawi">في كلمة «%1$s» أُظهرت الميم، وحكمها الإخفاء قبل الباء.</string>
     <string name="tajweed_idgham_noon">في كلمة «%1$s» أُظهرت النون أو التنوين، وحكمها الإدغام فيما بعدها.</string>
     <string name="tajweed_idgham">في كلمة «%1$s» أُظهر حرف «%2$s»، وحكمه الإدغام فيما بعده.</string>
+    <string name="tajweed_live">فحص التجويد يعمل · %1$s فحص · آخرها %2$s ث</string>
+    <string name="tajweed_live_wait">فحص التجويد يعمل · ينتظر أول كلمات</string>
+    <string name="tajweed_live_off">فحص التجويد متوقف في هذا التسميع (النموذج غير جاهز)</string>
 </resources>

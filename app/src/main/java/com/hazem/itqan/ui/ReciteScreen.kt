@@ -339,7 +339,7 @@ fun ReciteScreen(
     }
     val tools: @Composable () -> Unit = {
         ListenBar(quran, store, showSurah = false, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        if (data.settings.aioCheck && !free) HarakatStatus(ui, busy, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        if (data.settings.aioCheck && !free) HarakatStatus(ui, busy, data.settings.harakatCheck, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
         if (ui.accurateOn && busy && !free) AccurateLive(ui, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
     }
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
@@ -933,7 +933,7 @@ private fun MistakeDialog(
         containerColor = Palette.Card,
         title = {
             Text(
-                stringResource(if (list.all { it.errorClass == TAJWEED }) R.string.explain_title_tajweed else if (haraka) R.string.explain_title_haraka else R.string.explain_title_word),
+                stringResource(if (list.all { it.errorClass == TAJWEED }) R.string.explain_title_tajweed else if (haraka && list.any { it.errorClass == TAJWEED }) R.string.legend_haraka_tajweed else if (haraka) R.string.explain_title_haraka else R.string.explain_title_word),
                 color = if (haraka) Palette.Haraka else MistakeRed,
                 style = MaterialTheme.typography.titleMedium,
             )
@@ -1209,16 +1209,16 @@ private fun AccurateLive(ui: ReciteUi, modifier: Modifier = Modifier) {
  * last took; between takes, the model's download (or that it is missing, with a button to get it).
  */
 @Composable
-private fun HarakatStatus(ui: ReciteUi, busy: Boolean, modifier: Modifier = Modifier) {
+private fun HarakatStatus(ui: ReciteUi, busy: Boolean, tashkeel: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val model by com.hazem.itqan.harakat.HarakatModel.state.collectAsStateWithLifecycle()
     if (busy) {
         val on = ui.harakatOn ?: return
         val last = ui.harakatLastMs
         val text = when {
-            !on -> stringResource(R.string.harakat_live_off)
-            last == null -> stringResource(R.string.harakat_live_wait)
-            else -> stringResource(R.string.harakat_live, num(ui.harakatRuns), String.format(java.util.Locale.US, "%.1f", last / 1000f))
+            !on -> stringResource(if (tashkeel) R.string.harakat_live_off else R.string.tajweed_live_off)
+            last == null -> stringResource(if (tashkeel) R.string.harakat_live_wait else R.string.tajweed_live_wait)
+            else -> stringResource(if (tashkeel) R.string.harakat_live else R.string.tajweed_live, num(ui.harakatRuns), String.format(java.util.Locale.US, "%.1f", last / 1000f))
         }
         Text(text, style = MaterialTheme.typography.labelSmall, color = if (on) Palette.Muted else Palette.GoldText, modifier = modifier.fillMaxWidth())
         return

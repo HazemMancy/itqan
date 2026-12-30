@@ -653,10 +653,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     val skipped = skippedBefore(q, start, recited, firstLock = takeStart.let { t -> t == null || u.recited.none { it >= t } })
                     // A local skip whose words were heard after all (the engine placed them late) comes off, and its ayah
                     // counts as clean again when nothing else is marked in it.
-                    val gone = u.mistakes.filter { it.id.startsWith(SKIP_ID) && it.at in recited }
+                    // (itqan-aio takes its own back; here when it was started again since, and the reader is now on that word.)
+                    val gone = u.mistakes.filter { it.id.startsWith(SKIP_ID) && it.at in recited || it.id.startsWith(LeftOut.ID) && it.at == word }
                     val mistakes = u.mistakes - gone.toSet()
-                    val mistaken = u.mistakenAyahs - gone.map { it.at.ayahRef }.filter { ref -> mistakes.none { it.at.ayahRef == ref } }.toSet()
-                    if (skipped != null && mistakes.none { it.at == skipped.at } && LeftOut.covered(leftOnScreen(mistakes), skipped.at).isEmpty()) {
+                    val mistaken = u.mistakenAyahs - gone.map { it.at.ayahRef }.filter { ref -> mistakes.none { it.at.ayahRef == ref && it.errorClass != TAJWEED } }.toSet()
+                    if (skipped != null && mistakes.none { it.at == skipped.at } && LeftOut.covered(leftOut.values, skipped.at).isEmpty()) {
                         u.copy(
                             tracking = e.state, current = word, recited = recited, offPassage = null,
                             mistakes = mistakes + skipped, mistakenAyahs = mistaken + skipped.at.ayahRef,
@@ -757,7 +758,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         // A word mistake (or leaving the passage) gets the full alert; a tashkeel mistake alone a lighter one.
         if (off || fresh.any { !it.light }) {
             if (s.mistakeVibrate || s.mistakeSound) alert.fire(s.mistakeVibrate, s.mistakeSound, s.alertStrength)
-        } else if (s.harakatAlert != HarakatAlert.SCREEN) {
+        } else if (s.harakatAlert != HarakatAlert.SCREEN && (u.mode != ReciteMode.HIDE || counted.isNotEmpty())) {
             alert.fireLight(vibrate = true, sound = s.harakatAlert == HarakatAlert.VIBRATE_SOUND)
         }
         val now = SystemClock.elapsedRealtime()
@@ -830,9 +831,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.phase != Phase.LISTENING) return
         val at = e.location.toPos()
         shownEarly += e.id
-        val same = LeftOut.covered(leftOnScreen(_ui.value.mistakes), at)
-        if (same.isNotEmpty()) alerted.add(e.id)
-        _ui.update { u -> if (u.mistakes.any { it.id == e.id }) u else u.copy(mistakes = u.mistakes.filterNot { it.id in same } + Mistake(e.id, at, e.errorClass, heardText(e))) }
+        _ui.update { u -> if (u.mistakes.any { it.id == e.id }) u else u.copy(mistakes = u.mistakes + Mistake(e.id, at, e.errorClass, heardText(e))) }
         announce(_ui.value)
     }
 
@@ -884,7 +883,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         // The engine confirming a skip already shown (and announced) here doesn't announce it twice.
         if (_ui.value.mistakes.any { it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at }) alerted.add(e.id)
         // The same for words left out that itqan-aio told first: the engine's report takes that mark's place, with no second alert.
-        val told = LeftOut.covered(leftOnScreen(_ui.value.mistakes), at)
+        // Told once even when the mark is gone (the reader went back and said them): [leftOut] keeps the take's places.
+        val told = if (e.errorClass in RECOVERABLE) LeftOut.covered(leftOut.values, at) else emptySet()
         if (told.isNotEmpty() && (e.state == "confirmed" || e.state == "suspected")) alerted.add(e.id)
         _ui.update { u ->
             val p = u.passage
@@ -902,7 +902,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                 // Unclear, or a skip that was recovered (the words were heard after all): it never happened.
                 e.state == "uncertain" || e.state == "resolved" -> {
                     val left = u.mistakes.filterNot { it.id == e.id }
-                    val ayahs = if (left.any { it.at.ayahRef == at.ayahRef }) u.mistakenAyahs else u.mistakenAyahs - at.ayahRef
+                    val ayahs = if (left.any { it.at.ayahRef == at.ayahRef && it.errorClass != TAJWEED }) u.mistakenAyahs else u.mistakenAyahs - at.ayahRef
                     u.copy(mistakes = left, mistakenAyahs = ayahs)
                 }
                 else -> u
@@ -1435,7 +1435,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             aioCmds = ch
         }
         viewModelScope.launch(HarakatModel.worker) {
-            val l = HarakatModel.listener(app, ayahs.map { it.surah to it.ayah }, word, tajweed = tajweedOn) { ms -> LatencyLog.aioStep(ms) }
+            val l = HarakatModel.listener(app, ayahs.map { it.surah to it.ayah }, word, tajweed = tajweedOn, tashkeel = tashkeelOn) { ms -> LatencyLog.aioStep(ms) }
             if (l == null) {
                 ch.close()
                 for (c in ch) if (c is AioCmd.Flush) c.done.complete(Unit)
@@ -1532,7 +1532,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val keep = alerts.filter { a -> a.kind != 'S' && a.kind != 's' && (if (a.tajweed) tajweedOn else tashkeelOn) }.filter { a ->
             val pos = WordPos(a.surah, a.ayah, a.word + 1)
             (here == null || (here.surah == a.surah && kotlin.math.abs(here.ayah - a.ayah) <= 1)) &&
-                u.mistakes.none { it.at == pos && !it.light } && LeftOut.covered(leftOnScreen(_ui.value.mistakes), pos).isEmpty()
+                u.mistakes.none { it.at == pos && !it.light } && leftOnScreen(u.mistakes).none { pos in it.words }
         }
         if (keep.isEmpty()) return
         _ui.update { it.copy(harakatRuns = it.harakatRuns + 1) }
@@ -1560,7 +1560,6 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val p = u0.passage
         if (a.kind == 's') {
             if (u0.mistakes.none { it.id == m.id }) return
-            leftOut.remove(m.id)
             _ui.update { s ->
                 val left = s.mistakes.filterNot { it.id == m.id }
                 val clean = left.none { it.at.ayahRef == m.at.ayahRef && it.errorClass != TAJWEED }
@@ -1629,7 +1628,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { s ->
             val left = s.mistakes.filterNot { it.at == pos && it.errorClass == HARAKA }
             if (left.size == s.mistakes.size) s
-            else s.copy(mistakes = left, mistakenAyahs = if (left.any { it.at.ayahRef == pos.ayahRef }) s.mistakenAyahs else s.mistakenAyahs - pos.ayahRef)
+            else s.copy(mistakes = left, mistakenAyahs = if (left.any { it.at.ayahRef == pos.ayahRef && it.errorClass != TAJWEED }) s.mistakenAyahs else s.mistakenAyahs - pos.ayahRef)
         }
     }
 
