@@ -35,12 +35,12 @@ home() { for i in 1 2 3 4 5; do dump; at "الرئيسية" >/dev/null && { adb 
 waitfor() { for i in $(seq 1 ${2:-30}); do dump; at "$1" >/dev/null && return 0; sleep 4; done; note "waited for $1"; return 1; }
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION
 for i in 1 2 3 4 5 6; do dump; grep -q "t responding" /tmp/ui.xml && { adb shell input tap $(at Wait); sleep 3; continue; }; at "الرئيسية" >/dev/null && break; sleep 2; done
-tap "الصلاة"; shot prayer0; tap "استخدم موقعي"; sleep 12; shot prayer1; sw 540 1700 540 700 600; sleep 2; shot prayer2; sw 540 1700 540 700 600; sleep 2; shot prayer3
-home; tap "القبلة"; shot qibla; home; tap "المسبحة"; shot tasbih; home
-tap "الأذكار"; shot adhkar0; tap "أذكار المساء"; shot adhkar1; for i in 1 2 3; do adb shell input tap 540 900; sleep 1; done; shot adhkar2; home
-tap "الحديث"; shot hadith0; D=$(grep -o 'text="[^"]*تنزيل[^"]*"' /tmp/ui.xml | head -1 | cut -d'"' -f2); note "download: $D"; [ -n "$D" ] && tap "$D"; waitfor "صحيح البخاري" 40; sleep 5; shot hadith1; tap "صحيح البخاري"; sleep 4; shot hadith2; sw 540 1700 540 900 500; shot hadith3; home
-tap "القرآن"; shot quran0; sw 540 1700 540 700 600; sleep 1; shot quran1; home; tap "المصحف"; sleep 3; shot mushaf0; adb shell input swipe 540 1100 540 1100 900; sleep 3; shot mushaf-ayah; adb shell input keyevent KEYCODE_BACK; sleep 1; shot mushaf1; home
-tap "ضع هدفًا"; shot goal0; home; tap "الإعدادات"; shot settings0; sw 540 1900 540 500 600; sleep 1; shot settings1; sw 540 1900 540 500 600; sleep 1; shot settings2; home; shot home-end
-adb shell input keyevent KEYCODE_HOME; sleep 2; shot launcher
+any() { for x in "$@"; do dump; at "$x" >/dev/null && { tap "$x"; return 0; }; done; note "none of: $*"; return 1; }
+tap "الصلاة"; tap "تحديد المكان"; shot place0; any "استخدم موقعي" "استخدم موقعي الحالي" "موقعي الحالي"; sleep 15; shot place1; at "٠" ; home; tap "الصلاة"; shot prayer1; sw 540 1700 540 700 600; sleep 2; shot prayer2
+home; tap "القبلة"; sleep 2; shot qibla
+home; tap "الحديث"; tap "تنزيل كتب الحديث"; waitfor "صحيح البخاري" 60; sleep 4; shot hadith1; tap "صحيح البخاري"; sleep 4; shot hadith2; adb shell input tap 540 700; sleep 4; shot hadith3; any "الشرح والتخريج"; sleep 5; shot hadith4; home
+tap "المصحف"; sleep 3; adb shell input swipe 540 1100 540 1100 900; sleep 3; tap "تنزيل السعدي"; sleep 25; shot tafsir; any "الإعراب"; sleep 3; shot irab; adb shell input keyevent KEYCODE_BACK; sleep 1; home
+tap "ضع هدفًا"; tap "ابدأ"; sleep 2; shot goal1; home; shot home1; tap "القرآن"; tap "الحفظ"; shot hifz; tap "التقدم"; shot progress; home
+tap "الأذكار"; tap "إحصاء الأذكار"; shot stats; home; tap "الإعدادات"; for i in 1 2 3 4 5 6 7; do sw 540 1900 540 500 600; sleep 1; shot set$i; done
 note END; adb logcat -d -s AndroidRuntime:E | tail -20 > $R/crash.txt
 exit 0
