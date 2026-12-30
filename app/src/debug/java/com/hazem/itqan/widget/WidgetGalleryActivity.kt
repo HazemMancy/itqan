@@ -55,7 +55,7 @@ class WidgetGalleryActivity : Activity() {
                 if (night) intArrayOf(Color.rgb(20, 24, 33), Color.rgb(40, 34, 52)) else intArrayOf(Color.rgb(120, 160, 205), Color.rgb(222, 190, 160)),
             )
         }
-        for ((size, w, h) in listOf(Triple(SalahWidget.Size.SMALL, 170, 110), Triple(SalahWidget.Size.MEDIUM, 340, 170), Triple(SalahWidget.Size.LARGE, 340, 330))) {
+        for ((size, w, h) in listOf(Triple(SalahWidget.Size.SMALL, 170, 110), Triple(SalahWidget.Size.COMPACT, 340, 120), Triple(SalahWidget.Size.MEDIUM, 340, 190), Triple(SalahWidget.Size.LARGE, 340, 370))) {
             column.addView(TextView(this).apply {
                 text = "${size.name.lowercase()} ${w}x$h dp"
                 setTextColor(Color.WHITE)

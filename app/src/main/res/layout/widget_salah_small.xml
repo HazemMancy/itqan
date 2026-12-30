@@ -12,7 +12,7 @@
   <TextClock android:id="@+id/widget_clock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="h:mm" android:format24Hour="HH:mm" android:maxLines="1" android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="20sp" android:fontFamily="sans-serif-medium" />
   <TextView android:id="@+id/widget_clock_own" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textSize="20sp" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium" android:visibility="gone" />
 </FrameLayout>
-  <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+  <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
   <LinearLayout android:id="@+id/widget_wx" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
   <ImageView android:id="@+id/widget_wx_icon" android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" />
   <TextView android:id="@+id/widget_wx_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textSize="15sp" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium" android:layout_marginStart="4dp"/>

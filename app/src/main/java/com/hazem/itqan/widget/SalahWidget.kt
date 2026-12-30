@@ -91,8 +91,13 @@ object SalahWidget {
         runCatching { Weather.schedule(context) }
     }
 
-    /** The three layouts by size: 2x1/2x2 shows the next prayer; 4x2 adds the five times; 4x3 and up the wird. */
-    enum class Size(val layout: Int) { SMALL(R.layout.widget_salah_small), MEDIUM(R.layout.widget_salah), LARGE(R.layout.widget_salah_large) }
+    /**
+     * The layouts by size: 2x1/2x2 shows the next prayer; a short 4x2 adds the dates and place ([COMPACT], the medium
+     * layout without the day bar and the five times); 4x2 adds those; 4x4 and up the wird and the adhkar. Each needs
+     * the height it is mapped to: on the Pixel launcher a 4x2 widget (about 228 dp high) showed the large layout cut
+     * off below the next prayer's name before these heights.
+     */
+    enum class Size(val layout: Int) { SMALL(R.layout.widget_salah_small), COMPACT(R.layout.widget_salah), MEDIUM(R.layout.widget_salah), LARGE(R.layout.widget_salah_large) }
 
     fun update(context: Context, manager: AppWidgetManager, id: Int) {
         val views = if (Build.VERSION.SDK_INT >= 31) {
@@ -100,18 +105,23 @@ object SalahWidget {
             RemoteViews(
                 mapOf(
                     SizeF(100f, 40f) to views(context, Size.SMALL),
-                    SizeF(220f, 100f) to views(context, Size.MEDIUM),
-                    SizeF(220f, 190f) to views(context, Size.LARGE),
+                    SizeF(220f, 110f) to views(context, Size.COMPACT),
+                    SizeF(220f, MEDIUM_DP) to views(context, Size.MEDIUM),
+                    SizeF(220f, LARGE_DP) to views(context, Size.LARGE),
                 ),
             )
         } else {
             val o = manager.getAppWidgetOptions(id)
             val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
             val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110)
-            views(context, if (w < 220) Size.SMALL else if (h >= 190) Size.LARGE else Size.MEDIUM)
+            views(context, if (w < 220) Size.SMALL else if (h >= LARGE_DP) Size.LARGE else if (h >= MEDIUM_DP) Size.MEDIUM else Size.COMPACT)
         }
         manager.updateAppWidget(id, views)
     }
+
+    /** The heights (dp) the medium and large layouts need to show whole. */
+    private const val MEDIUM_DP = 185f
+    private const val LARGE_DP = 365f
 
     /** The three looks (1.16.0): glass in the wallpaper's colours (Android 12+), dark glass and light glass. */
     enum class Look { YOU, DARK, LIGHT }
@@ -247,6 +257,10 @@ object SalahWidget {
             }
         }
         if (size == Size.LARGE) rows(context, v, s, now, zone, pal)
+        if (size == Size.COMPACT) {
+            v.setViewVisibility(R.id.widget_bar, View.GONE)
+            v.setViewVisibility(R.id.widget_cells, View.GONE)
+        }
         weather(context, v, size, zone, now, arabic)
         pal.tint(v, R.id.widget_wx_icon, Role.GOLD)
         pal.text(v, R.id.widget_wx_temp, Role.TEXT)
@@ -255,7 +269,7 @@ object SalahWidget {
         return v
     }
 
-    private val NAME_DP = intArrayOf(28, 32, 42)
+    private val NAME_DP = intArrayOf(28, 32, 32, 42)
 
     /** The clock: the launcher's own, or written by the widget in the app's digits ([ownDigits]). */
     private fun clock(context: Context, v: RemoteViews, own: Boolean, now: Instant, zone: java.time.ZoneId, arabic: Boolean, pal: Pal) {

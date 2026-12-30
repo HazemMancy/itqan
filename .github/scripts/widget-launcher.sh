@@ -16,13 +16,18 @@ tap() {
   local xy; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || return 1
   adb shell input tap $xy; sleep 2
 }
-# The launcher puts the widget where there is room, often on the second page: both pages are photographed.
+# The launcher puts the widget where there is room, often on another page, and an Arabic phone turns the pages the
+# other way: the page shown and the pages on both sides are photographed, each noted with whether the widget is on it.
+onpage() { adb shell uiautomator dump /sdcard/p.xml >/dev/null 2>&1; adb shell cat /sdcard/p.xml 2>/dev/null | grep -q 'widget_root\|widget_next_card' && echo widget || echo no-widget; }
 shot() {
-  adb exec-out screencap -p > "$OUT/$1-p1.png"
+  adb exec-out screencap -p > "$OUT/$1-p1.png"; local a=$(onpage)
   adb shell input swipe 950 1300 120 1300 250; sleep 3
-  adb exec-out screencap -p > "$OUT/$1-p2.png"
+  adb exec-out screencap -p > "$OUT/$1-p2.png"; local b=$(onpage)
   adb shell input swipe 120 1300 950 1300 250; sleep 2
-  note "shot $1"
+  adb shell input swipe 120 1300 950 1300 250; sleep 3
+  adb exec-out screencap -p > "$OUT/$1-p3.png"; local c=$(onpage)
+  adb shell input swipe 950 1300 120 1300 250; sleep 2
+  note "shot $1: p1 $a, p2 $b, p3 $c"
 }
 clear_dialogs() {
   local i
