@@ -1,0 +1,30 @@
+174 abi x86_64,arm64-v8a android 16
+10643 install 0
+    primaryCpuAbi=x86_64
+    versionName=1.17.0
+36475 shot home: text="السلام عليكم" text="الأربعاء ٢١ رجب ١٤٤٨ هـ" text="٣٠ ديسمبر ٢٠٢٦ م" text="تحديد المكان" text="أوراد اليوم" text="أورادي" text="التلاوة" text="ضع هدفًا" text="المراجعة" text="ضع هدفًا" text="الحفظ" text="الفاتحة ١–٧" 
+42483 tap التلاوة (540 1774)
+47588 shot recite0: text="فحص التشكيل والتجويد بنموذج itqan-aio" text="يعمل فحص التشكيل والتجويد بنموذج itqan-aio، نموذج إتقان الخاص، المبنيّ على «المعلّم القرآني»، وشرطه أن تقرأ هذا التنبيه قبل استعماله:" text="هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة." text="ليس الآن" text="فهمت" 
+50015 tap فهمت (263 1545)
+58458 shot recite1: text="التلاوة" text="عرض" text="إخفاء" text="حرة" text="سورة الفاتحة" text="١" text="جارٍ تنزيل نماذج التسميع ١٠٪" 
+90483 shot recite-ready: text="التلاوة" text="عرض" text="إخفاء" text="حرة" text="سورة الفاتحة" text="١" text="اضغط الميكروفون وابدأ التلاوة" 
+92482 tap اختر السورة (767 331)
+97694 shot picker: text="اختر السورة" text="١" text="الفاتحة" text="٧" text="٢" text="البقرة" text="٢٨٦" text="٣" text="آل عمران" text="٢٠٠" text="٤" text="النساء" 
+145617 shot picker2: text="اختر السورة" text="٨٤" text="الانشقاق" text="٢٥" text="٨٥" text="البروج" text="٢٢" text="٨٦" text="الطارق" text="١٧" text="٨٧" text="الأعلى" 
+147628 tap البلد (768 1362)
+154912 shot balad: text="التلاوة" text="عرض" text="إخفاء" text="حرة" text="سورة البلد" text="ص ٥٩٤" text="ص ٥٩٥" text="٥٩٤" text="اضغط الميكروفون وابدأ التلاوة" 
+154917 REC recite
+154922 LISTEN
+158472 tap ابدأ الاستماع (121 2242)
+165519 PLAY incorrect
+171304 PLAYED incorrect
+178665 shot after-wrong: text="التلاوة" text="عرض" text="إخفاء" text="حرة" text="فحص التشكيل والتجويد يعمل · ينتظر أول كلمات" text="٥٩٤" text="لا يصل صوت من الميكروفون. تأكد أنه غير مكتوم واقترب من الهاتف." 
+178672 PLAY correct
+185474 PLAYED correct
+194523 shot after-right: text="التلاوة" text="عرض" text="إخفاء" text="حرة" text="فحص التشكيل والتجويد يعمل · ينتظر أول كلمات" text="٥٩٤" text="لا يصل صوت من الميكروفون. تأكد أنه غير مكتوم واقترب من الهاتف." 
+195844 tap أوقف الاستماع (121 2242)
+204147 END recite
+--------- beginning of main
+         1798662010.926  5651  5656 E screenrecord: Failed to query component interface for required system resources: 6
+206586 shot result: text="التلاوة" text="عرض" text="إخفاء" text="حرة" text="سورة البلد" text="ص ٥٩٤" text="ص ٥٩٥" text="٥٩٤" text="حُفظ تقدّمك" text="ثبتت ٠ من ٠ آيات" text="سمّع مرة أخرى" 
+215056 shot back: text="السلام عليكم" text="الأربعاء ٢١ رجب ١٤٤٨ هـ" text="٣٠ ديسمبر ٢٠٢٦ م" text="تحديد المكان" text="أوراد اليوم" text="أورادي" text="التلاوة" text="ضع هدفًا" text="المراجعة" text="ضع هدفًا" text="الحفظ" text="الفاتحة ١–٧" 
