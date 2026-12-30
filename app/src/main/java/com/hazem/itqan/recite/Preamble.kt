@@ -53,9 +53,9 @@ object Preamble {
     fun opensWithIstiadha(heard: String?): Boolean {
         // A doubled letter once (the engine may write «بالله» with one lam or two).
         val sk = skeleton(heard ?: return false).fold(StringBuilder()) { b, c -> if (b.isEmpty() || b.last() != c) b.append(c); b }.toString()
-        if (sk.length < 5) return false
         // Its first sounds may be cut off when the engine starts listening late (Husary before the basmala and 67:1: "ذuبiAهiءaءa").
-        return listOf("ءعذبله", "عذبله", "ذبله", "ءعذبه", "عذبه", "ذبه").any { sk.startsWith(it) }
+        // ...with more heard after them.
+        return listOf("ءعذبله", "عذبله", "ذبله", "ءعذبه", "عذبه", "ذبه").any { sk.startsWith(it) && sk.length > it.length }
     }
 
     /** Whether the basmala and the isti'adha may come before word [word] of [surah]:[ayah] when a take starts at [takeStart]. */
