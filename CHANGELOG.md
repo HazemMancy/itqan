@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.17.0
+
+- The tashkeel and tajweed check is always on while you recite: Settings no longer has switches for them, and says what the check does and the state of its model. Readers who had either check off get both on.
+- The first recitation downloads its models together, Tilawa and the tashkeel and tajweed model (about 146 MB, or 111 MB when Tilawa is already on the phone), with one size and one progress. The model's notice shows first, once, as its licence asks. On Wi-Fi the download then starts by itself; on mobile data it waits for a tap on Download. If it fails, the screen says so and offers Try again and, where Tilawa is ready, reciting now without the check, and the line under the page says the check is off in that recitation.
+- Tajweed mistakes are marked as you recite, in the tashkeel colour with its lighter alert, and don't count in the result: idgham (with and without ghunna, mutajanisain, mutaqaribain, meem in meem), ikhfa, ikhfa shafawi, iqlab, qalqalah, the natural madd drawn out, and the obligatory madd (muttasil) and the lazim madd cut short. Each mark says which rule was left.
+- The tashkeel check catches more mistakes with fewer false marks: each place in the Quran has its own limit, from four professional readers, and stops inside an ayah are known.
+- Words left out are also told by Itqan's own model, about a second after you go on, once per place; a word said after all takes its mark off. The first word left out right after the isti'adha is now told.
+- The long isti'adha («أعوذ بالله السميع العليم من الشيطان الرجيم») before the first ayah no longer marks its first word.
+- Adhkar: a dhikr no longer folds away when its number is reached. It stays open with the tick, and taps go on counting, upward, under a small tick; a small button says that dhikr again from its number, alone. The count is gold while it counts down and green from the tick on. «Start over» still starts the whole page again, and the page's progress counts each dhikr once.
+
 ## 1.16.2
 
 - Saying the isti'adha (and the basmala) before reciting no longer gives false tashkeel marks on the first words: the tashkeel model follows them and judges only the ayahs.
