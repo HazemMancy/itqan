@@ -1,0 +1,41 @@
+name: aio places
+# The streaming ear's rows for the whole Quran by four professional readers (for the limits of each place), kept on a branch of its own.
+on:
+  push:
+    branches: [claude/aio-places]
+permissions:
+  contents: write
+jobs:
+  rows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q numpy librosa onnxruntime av
+          B=https://raw.githubusercontent.com/${{ github.repository }}/resources/harakat/aio-run4
+          for p in 1 2; do curl -fsSL --retry 5 $B/aio-run4-stream-int8.onnx.part$p; done > /tmp/q.onnx
+          curl -fsSL $B/SHA256SUMS; sha256sum /tmp/q.onnx
+          python tools/aio/places/rows.py ${{ matrix.k }} 20 out /tmp/q.onnx
+          du -sh out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'rows-${{ matrix.k }}', path: out, retention-days: 3}
+  keep:
+    needs: rows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: rows, merge-multiple: true}
+      - run: |
+          cd rows; ls | wc -l; du -sh .
+          git init -q -b aio-places-rows; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for r in husary alafasy minshawi muhammadayyoub; do tar cf $r.tar $r-*.npz; split -b 45M $r.tar $r.tar.; done
+          rm -f *.npz *.tar; ls -l; git add -A; git commit -qm "Rows of the streaming ear, four readers"
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} aio-places-rows
