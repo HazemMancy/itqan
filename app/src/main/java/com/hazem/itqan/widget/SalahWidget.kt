@@ -110,7 +110,7 @@ object SalahWidget {
             RemoteViews(
                 mapOf(
                     SizeF(100f, 40f) to views(context, Size.SMALL, lookOverride = look),
-                    SizeF(220f, 110f) to views(context, Size.COMPACT, lookOverride = look),
+                    SizeF(220f, COMPACT_DP) to views(context, Size.COMPACT, lookOverride = look),
                     SizeF(220f, MEDIUM_DP) to views(context, Size.MEDIUM, lookOverride = look),
                     SizeF(220f, LARGE_DP) to views(context, Size.LARGE, lookOverride = look),
                 ),
@@ -119,14 +119,15 @@ object SalahWidget {
             val o = manager.getAppWidgetOptions(id)
             val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
             val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110)
-            views(context, if (w < 220) Size.SMALL else if (h >= LARGE_DP) Size.LARGE else if (h >= MEDIUM_DP) Size.MEDIUM else Size.COMPACT, lookOverride = look)
+            views(context, if (w < 220 || h < COMPACT_DP) Size.SMALL else if (h >= LARGE_DP) Size.LARGE else if (h >= MEDIUM_DP) Size.MEDIUM else Size.COMPACT, lookOverride = look)
         }
         manager.updateAppWidget(id, views)
     }
 
-    /** The heights (dp) the medium and large layouts need to show whole. */
-    private const val MEDIUM_DP = 185f
-    private const val LARGE_DP = 365f
+    /** The heights (dp) the compact, medium and large layouts need to show whole (measured in the launcher check's gallery). */
+    private const val COMPACT_DP = 150f
+    private const val MEDIUM_DP = 210f
+    private const val LARGE_DP = 395f
 
     /** The three looks (1.16.0): glass in the wallpaper's colours (Android 12+), dark glass and light glass. */
     enum class Look { YOU, DARK, LIGHT }
