@@ -52,11 +52,12 @@ tap "$S"; sleep 3
 [ $1 = hide ] && { tap "إخفاء"; sleep 2; }
 shot ready
 D=/sdcard/Android/data/$PKG/files; adb shell mkdir -p $D; adb root; sleep 3; for f in /tmp/mic?.s16; do adb push $f $D/ >/dev/null; done; adb shell "chown \$(stat -c %u:%g /data/data/$PKG) $D $D/mic*.s16; chmod 666 $D/mic*.s16; ls -la $D" | tee -a $R/log.txt
-[ -z "$BIG" ] && for z in 1; do adb shell screenrecord --bit-rate 20000000 --time-limit 175 /sdcard/take.mp4 & RP=$!; note "REC"; sleep 2; done
+[ -z "$BIG" ] && for z in 1; do adb shell screenrecord --bit-rate 20000000 --time-limit 180 /sdcard/take.mp4 & RP=$!; note "REC"; sleep 2; done
+for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 3; done; sleep 1
 tap "ابدأ الاستماع"
-case $1 in iqlab) W=9;; forgot) W=22;; hide) W=50;; esac
+case $1 in iqlab) W=24;; forgot) W=58;; hide) W=140;; esac
 if [ $1 = hide ]; then sleep $W; dump; cp /tmp/ui.xml $R/a.xml; else
-  sleep 4; for i in $(seq 1 20); do dump; RT=$(grep -o 'text="أعد[^"]*"' /tmp/ui.xml | head -1 | cut -d'"' -f2); [ -n "$RT" ] && break; done
+  sleep 8; for i in $(seq 1 40); do dump; RT=$(grep -o 'text="أعد[^"]*"' /tmp/ui.xml | head -1 | cut -d'"' -f2); [ -n "$RT" ] && break; done
   note "button: $RT"; [ $BIG ] && adb exec-out screencap -p > $R/a.png; cp /tmp/ui.xml $R/a.xml; adb shell input tap $(at "$RT"); note "tapped"
   sleep $W; for i in 1 2 3 4; do [ $BIG ] && adb exec-out screencap -p > $R/b$i.png; sleep 1; done; dump; cp /tmp/ui.xml $R/b.xml
 fi
