@@ -129,6 +129,10 @@
     <string name="alert_soft">خفيف</string>
     <string name="alert_medium">متوسط</string>
     <string name="alert_strong">قوي</string>
+    <string name="latency_all_title">كل الأرقام</string>
+    <string name="latency_all_sub">الهاتف والنموذجان معًا أثناء التسميع الحقيقي والذاكرة، في نص واحد للإرسال. سمِّع صفحة أو أكثر أولًا.</string>
+    <string name="latency_all_copy">نسخ كل الأرقام</string>
+    <string name="latency_all_copied">نُسخت</string>
     <string name="latency_title">قياس السرعة</string>
     <string name="latency_clear">مسح</string>
     <string name="latency_note">للتجربة: أرقام هذا الهاتف بالمللي ثانية. تبقى في الذاكرة فقط ولا تُرسل.</string>

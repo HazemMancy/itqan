@@ -346,7 +346,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
             // Updates
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.settings_updates), style = MaterialTheme.typography.titleSmall)
-                // Tapping the version seven times opens the hidden speed-measurement screen.
+                // Tapping the version three times opens the hidden speed-measurement screen (Hazem, Dec 30).
                 var taps by remember { mutableIntStateOf(0) }
                 Text(
                     stringResource(R.string.settings_version, localDigits(Updater.currentVersion, arabic)),
@@ -354,7 +354,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     color = Palette.Muted,
                     modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         taps++
-                        if (taps >= 7) {
+                        if (taps >= 3) {
                             taps = 0
                             onLatency()
                         }

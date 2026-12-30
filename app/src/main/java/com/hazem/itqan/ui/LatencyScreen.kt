@@ -41,7 +41,7 @@ import com.hazem.itqan.recite.LatencyLog
 import com.hazem.itqan.ui.theme.Palette
 
 /**
- * Hidden screen (tap the version in Settings seven times): how quickly this phone's engine answers and how long each
+ * Hidden screen (tap the version in Settings three times): how quickly this phone's engine answers and how long each
  * mistake alert took, so a "still slow" can be put in numbers. Figures are in milliseconds and kept in memory only.
  */
 @Composable
@@ -61,6 +61,7 @@ fun LatencyScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(stringResource(R.string.latency_note), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+            CopyAllCard(st)
             AioBenchCard()
             ItqanCard(padding = 16.dp) {
                 Text(stringResource(R.string.latency_engine), style = MaterialTheme.typography.titleSmall)
@@ -101,6 +102,43 @@ fun LatencyScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+/**
+ * Every figure of this phone in one text to copy and send: the phone, the two models, how far listening trails the
+ * microphone during the takes since the screen was cleared, the tashkeel checks' times, the app's memory now, and the
+ * delay record of the last takes (both models working together during real recitation).
+ */
+@Composable
+private fun CopyAllCard(st: LatencyLog.Stats) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+    ItqanCard(padding = 16.dp) {
+        Text(stringResource(R.string.latency_all_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.latency_all_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+        TextButton(onClick = {
+            val text = allFigures(context, st)
+            (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("itqan-speed", text))
+            copied = true
+        }) { Text(stringResource(if (copied) R.string.latency_all_copied else R.string.latency_all_copy), color = Palette.GreenText) }
+    }
+}
+
+private fun allFigures(context: Context, st: LatencyLog.Stats): String {
+    val mi = android.os.Debug.MemoryInfo()
+    android.os.Debug.getMemoryInfo(mi)
+    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+    val sys = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+    return buildString {
+        appendLine("Itqan ${com.hazem.itqan.BuildConfig.VERSION_NAME} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE} · cores ${Runtime.getRuntime().availableProcessors()}")
+        appendLine("listening model: ${st.model ?: "-"} · threads ${st.threads}")
+        appendLine("listening lag ms: last ${st.lagLastMs ?: "-"} avg ${st.lagAvgMs ?: "-"} max ${st.lagMaxMs ?: "-"} · events ${st.events}")
+        appendLine("tashkeel check ms: avg ${st.harakatAvgMs ?: "-"} max ${st.harakatMaxMs ?: "-"} · runs ${st.harakatRuns}")
+        appendLine("alerts ${st.all.size} · withdrawn ${st.withdrawn.values.sum()}")
+        appendLine("memory now MB: app ${mi.totalPss / 1024} · phone free ${sys.availMem / 1_048_576} of ${sys.totalMem / 1_048_576}")
+        appendLine()
+        append(com.hazem.itqan.recite.DelayLog.text(context))
     }
 }
 

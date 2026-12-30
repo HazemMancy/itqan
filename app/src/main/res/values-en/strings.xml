@@ -123,6 +123,10 @@
     <string name="alert_soft">Soft</string>
     <string name="alert_medium">Medium</string>
     <string name="alert_strong">Strong</string>
+    <string name="latency_all_title">All the figures</string>
+    <string name="latency_all_sub">The phone, both models working together during real recitation, and memory, in one text to send. Recite a page or more first.</string>
+    <string name="latency_all_copy">Copy all the figures</string>
+    <string name="latency_all_copied">Copied</string>
     <string name="latency_title">Speed measurements</string>
     <string name="latency_clear">Clear</string>
     <string name="latency_note">For testing: this phone\'s figures in milliseconds. Kept in memory only, never sent.</string>
