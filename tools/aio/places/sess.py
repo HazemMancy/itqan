@@ -58,7 +58,8 @@ def madd(x,w):
             continue
         if r[0]=="ء":
             if not(i<=3 and i and p[i-1] in "يه" and ("\u064A\u064E\u0640\u0670\u0653" in t or "\u0647\u064E\u0640\u0670\u0653" in t)):D[i]="T"     # يا and ها are words of their own
-        elif g[k+i+1]=="1" or len(r)>1 and r[1] not in V:D[i]="L"
+        elif g[k+i+1]=="1" or len(r)>1 and r[1] not in V:
+            if p[:2]!="ءA":D[i]="L"                                # ءالذكرين and its like are read in two ways
         elif len(r)==1:continue                                    # one still letter left: a stop
         else:D[i]="N"
     return D
@@ -114,7 +115,7 @@ def slots(s,a,lo,hi):
         S=[("x",z[1],{k:v*.6 for k,v in z[2].items()},.4,0,z[5]) if i<2 else z for i,z in enumerate(S)]
     return S
 class Session:
-    FIRST,SECOND,PAUSE,PLIM,BACK,AHEAD=1.,0.,12,0.,12,60;FIT=-.4;STILL=75;JOIN=12;STOP=18
+    FIRST,SECOND,PAUSE,PLIM,BACK,AHEAD=1.,0.,12,0.,12,60;FIT=-.4;STILL=75;JOIN=12;STOP=18;HELD=45
     def __init__(s,ayahs,start=0,end=None,tajweed=False,skips=False):
         """ayahs: [(surah, ayah)] in order; start: the first word to be said, counted from the first ayah's first word"""
         s.taj,s.skips,s.found,s.jump,s.nat,s.long=tajweed,skips,[],{},[],[];s.log=None
@@ -135,28 +136,35 @@ class Session:
     def look(s,run,w,hi,f1):
         """run: the words said one after the other up to w; hi: the text goes to here; f1: the sound goes to here. The judged places' (score, kind, symbols)"""
         a,b,i=s.W[w];r=[q for q in run if s.turn[q[0]]==s.turn[w] and w-3<=q[0]<=w];lo=r[0][0];f=max(0,r[0][1]-6)
-        L=np.array(s.L[f:f1]);s.found=[];s.long=[]
+        L=np.array(s.L[f:f1]);s.found=[];s.long=[];s.part=(1,1)
         if len(L)<4:return []
         S=slots(a,b,i-(w-lo),i+(hi-w));PO=K.post(L,S);F=[z for z in K.feats(L,S,PO) if z[1]==i]
         if s.taj:s.found=taj(F,J.REF[a,b],i,s.P[w+1] if hi>w+1 else "",s.join);s.long=lengths(S,PO,J.REF[a,b],i)
+        if s.skips:h=[float(PO[0][j].sum()) for j,z in enumerate(S) if z[1]==i and z[0] in "cvHIW"];s.part=(sum(x>.5 for x in h),len(h))
         if not F:return []
         v=SC(F);return [(float(v[j])-s.off(w,z[2]),z[2],z[3]) for j,z in enumerate(F) if z[2] in"cvogdmle"]
+    def stop(s,w):
+        """how many rows of nothing before the word w are a stop: more where its first letter is held through the nose, merged with the word before"""
+        a,b,i=s.W[w]
+        if not i:return s.STOP
+        x=J.REF[a,b];p=x["p"].split("|");t=x["w"][i-1].rstrip("\u06D6\u06D7\u06D8\u06D9\u06DA\u06DB\u06DC\u06DF\u06E1\u06ED\u06E2\u0652 ")
+        return s.HELD if x["aux"]["gem"][sum(len(z)+1 for z in p[:i])]=="1" and (p[i][0] in "من" or p[i][0] in "يو" and (t[-1:]=="ن" or any(c in t[-3:] for c in "\u064B\u064C\u064D"))) else s.STOP
     def off(s,w,k):return 0.
     def judge(s,run,w,hi,f1):
         """as look, the clearest place; what was said before a stop is not joined to this word, and before a stop the stopped form is as good"""
         if s.bas[w]:return None
         k=next(i for i,q in enumerate(run) if q[0]==w);b=k
-        while b>0 and run[b][1]-run[b-1][2]<s.STOP and not s.bas[run[b-1][0]]:b-=1
-        run=run[b:];k-=b;nx=run[k+1] if k+1<len(run) else None;O=[s.look(run,w,hi,f1)];found,long=s.found,s.long
-        if nx is not None and nx[1]-run[k][2]>=s.STOP:
+        while b>0 and run[b][1]-run[b-1][2]<s.stop(run[b][0]) and not s.bas[run[b-1][0]]:b-=1
+        run=run[b:];k-=b;nx=run[k+1] if k+1<len(run) else None;O=[s.look(run,w,hi,f1)];found,long,part=s.found,s.long,s.part
+        if nx is not None and nx[1]-run[k][2]>=s.stop(nx[0]):
             f2=min(f1,nx[1]-1);sa,ay,i=s.W[w];X=J.REF[sa,ay];q=X["waqf"][i][0];P=X["p"].split("|");c=s.look(run[:k+1],w,w+1,f2);e=None
             if q!=P[i]:P[i]=q;J.REF[sa,ay]={**X,"p":"|".join(P)};e=s.look(run[:k+1],w,w+1,f2);J.REF[sa,ay]=X
             if q[-1:] in "AIU":O+=[e] if e is not None else []             # stopped on a long vowel: its own form is judged in full
             else:                                                          # the ending may be dropped; a vowel sounded after the last letter is judged as joined
                 L=np.exp(np.array(s.L[run[k][1]:run[k][2]+1]));lc=np.where(L[:,J.CI].sum(1)>.4)[0];z=np.exp(np.array(s.L[run[k][1]+(int(lc[-1])+1 if len(lc) else 0):f2]))[:,VOW]
                 if not(len(z) and z.sum(1).max()>.1):O+=[c]+([e] if e is not None else [])
-        s.found,s.long=found,long
-        if s.log is not None:s.log.append((s.idx[w],w,s.now,s.fit(run[k][1])>=s.FIT,O,[(z[1],float(z[0])) for z in s.found],list(s.long),nx[1]-run[k][2] if nx is not None else None))
+        s.found,s.long,s.part=found,long,part
+        if s.log is not None:s.log.append((s.idx[w],w,s.now,s.fit(run[k][1])>=s.FIT,O,[(z[1],float(z[0])) for z in s.found],list(s.long),nx[1]-run[k][2] if nx is not None else None,part))
         v=min([[max(o,default=None,key=lambda x:x[0])] for o in O if o] or [[None]],key=lambda o:o[0][0] if o[0] else -99)[0];return v
     def held(s,gap):
         """the lengths of the word just judged against this reader's own natural long vowels before it"""
