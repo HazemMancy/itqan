@@ -128,6 +128,18 @@ class LatencyBenchmark {
         return hold + "engine lag avg ${s.lagAvgMs} max ${s.lagMaxMs} ms; tashkeel model avg ${s.harakatAvgMs} max ${s.harakatMaxMs} ms over ${s.harakatRuns} checks" + acc + link
     }
 
+    /**
+     * Each mistake [t] showed, in order: its class, milliseconds from [refAudioMs], and whether it was still on screen at
+     * the end (or taken back: an early mark the engine dropped); and the first tashkeel mark after [refAudioMs].
+     */
+    private fun shownDetail(t: Take, refAudioMs: Long): String {
+        val kept = t.log?.all?.map { it.word }.orEmpty()
+        val marks = t.firstShown.values.sortedBy { it.first }.joinToString(", ") { (at, cls) -> "$cls at ${at - (t.audioStart + refAudioMs)} ms" }
+        val dropped = t.log?.withdrawn?.values?.sum() ?: 0
+        val haraka = t.haraka.values.filter { it >= t.audioStart + refAudioMs }.minOrNull()?.let { it - (t.audioStart + refAudioMs) }
+        return "[$marks]; early marks taken back $dropped; first tashkeel mark ${haraka ?: "none"} ms; word alerts ${kept.size}"
+    }
+
     /** Milliseconds from [refAudioMs] (audio time) to the first mistake shown that [match] accepts, or null. */
     private fun latency(t: Take, refAudioMs: Long, match: (String) -> Boolean): Long? =
         t.firstShown.values.filter { match(it.second) }.minOfOrNull { it.first }?.let { it - (t.audioStart + refAudioMs) }
@@ -187,6 +199,7 @@ class LatencyBenchmark {
                 val l = latency(t, ms(samples), word)
                 if (l == null) missed++ else wordLat += l
                 log("67:$ayah wrong words from ${ms(samples)} ms: ${l ?: "not caught"} ms; ${stats()}")
+                log("67:$ayah wrong words, what showed: ${shownDetail(t, ms(samples))}")
             } else {
                 log("67:$ayah: word $K was not placed on the clean take, wrong-words case skipped")
             }

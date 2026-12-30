@@ -259,6 +259,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     internal var testWords: ((AyahRef, List<String>) -> List<String>)? = null
     /** Test only: the wall-clock time of the take's audio time 0, and when the engine first placed the reader on each word. */
     internal val testAudioStart: Long get() = audioStart
+    /** Test only: every engine event as it arrives, with the audio time it arrived at (ms since the take's audio began). */
+    internal var testOnEvent: ((Long, TilawaEvent) -> Unit)? = null
+    /** Test only: the word mistakes that may show on suspicion, in place of [EARLY_CLASSES]. */
+    internal var testEarlyClasses: Set<String>? = null
 
     /** For tests: how many engine reports of the last take were the basmala or the isti'adha. */
     internal val testPreamble: Int get() = preambleIds.size
@@ -329,6 +333,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         preambleIds.clear()
         speed = store.current.settings.detectSpeed
         ring.clear()
+        // Each take's own figures, for the delay record kept on the phone (DelayLog).
+        if (testAudio == null) LatencyLog.clear()
+        DelayLog.begin()
         HarakatModel.refresh(getApplication())
         harakatOn = (testChecks?.first ?: store.current.settings.harakatCheck) && HarakatModel.ready
         _ui.update { it.copy(harakatOn = if (store.current.settings.harakatCheck) harakatOn else null, harakatRuns = 0, harakatLastMs = null, pagesDone = 0) }
@@ -537,6 +544,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             else -> null
         }
         if (t != null && audioStart != 0L && !finishing && _ui.value.phase == Phase.LISTENING) LatencyLog.lag(audioNow() - t)
+        testOnEvent?.invoke(if (audioStart != 0L) audioNow() else -1L, e)
         when (e) {
             is TilawaEvent.Position -> onPosition(e)
             is TilawaEvent.Checker -> onChecker(e)
@@ -705,7 +713,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         }
         val now = SystemClock.elapsedRealtime()
         for (m in fresh) {
-            if (m.errorClass == HARAKA) continue // found after the ayah: not a detection-speed measure
+            if (m.errorClass == HARAKA) {
+                // From the end of the word: when the engine placed the next one (the next ayah's first word for a last word).
+                val next = firstSeen[WordPos(m.at.surah, m.at.ayah, m.at.word + 1)]
+                    ?: firstSeen.filterKeys { it > m.at }.minByOrNull { it.key }?.value
+                DelayLog.mark(DelayLog.Mark(HARAKA, m.at, if (next != null && audioStart != 0L) audioNow(now) - next else null, m.detail == Harakat.DETAIL_LIVE))
+                continue // found after the ayah: not a detection-speed measure for the latency screen
+            }
             val start = firstSeen.filterKeys { it < m.at }.maxByOrNull { it.key }?.value
             LatencyLog.alert(
                 LatencyLog.Alert(
@@ -717,6 +731,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     fromSuspectMs = suspectedAt[m.id]?.let { now - it },
                 ),
             )
+            DelayLog.mark(DelayLog.Mark(m.errorClass, m.at, if (start != null && audioStart != 0L) audioNow(now) - start else null, live = true))
         }
     }
 
@@ -795,7 +810,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     // Already shown early: the engine changed its mind about the kind of mistake, not about the place.
                     u0.mistakes.any { it.id == e.id } ->
                         _ui.update { u -> u.copy(mistakes = u.mistakes.map { if (it.id == e.id) it.copy(errorClass = e.errorClass) else it }) }
-                    speed == DetectSpeed.CONFIRMED || e.errorClass !in EARLY_CLASSES || e.confidence < EARLY_CONFIDENCE -> pending.remove(e.id)
+                    speed == DetectSpeed.CONFIRMED || e.errorClass !in (testEarlyClasses ?: EARLY_CLASSES) || e.confidence < EARLY_CONFIDENCE -> pending.remove(e.id)
+                    // Where the basmala or the isti'adha may come first, nothing shows on suspicion before the ayah's first
+                    // word is placed: the engine hears their start as a wrong first word (Husary's "bismillahi" before
+                    // al-A'la 1 showed red on its first word for 4.5 s) and only knows them once it has heard more.
+                    beforePreambleEnds(at, u0) -> pending.remove(e.id)
                     // A clear divergence from the expected sounds shows at once; a less clear one waits one model step.
                     speed == DetectSpeed.INSTANT && e.confidence >= INSTANT_CONFIDENCE -> showEarly(e)
                     else -> holdThenShow(e)
@@ -838,6 +857,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun WordRef.toPos() = WordPos(surah, ayah, word)
+
+    /** Whether [at] is in an ayah that may follow the basmala or the isti'adha ([Preamble.accepted]) and none of its words is placed yet. */
+    private fun beforePreambleEnds(at: WordPos, u: ReciteUi): Boolean {
+        val (basmala, istiadha) = Preamble.accepted(at.surah, at.ayah, 1, takeStart)
+        return (basmala || istiadha) && u.recited.none { it.surah == at.surah && it.ayah == at.ayah }
+    }
 
     /**
      * Whether [e] is the basmala or the isti'adha said before the ayah that opens a surah or the take ([Preamble]): an
@@ -1600,6 +1625,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun record() {
         val u = _ui.value
+        if (testAudio == null) {
+            val model = if (harakatOn) HarakatModel.inUse(getApplication()).key else "off"
+            DelayLog.end(getApplication(), LatencyLog.stats.value, model, u.mode.name.lowercase())
+        }
         val p = u.passage
         if (u.mode == ReciteMode.FREE || p == null) {
             val q = quran
@@ -1723,8 +1752,13 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         /** Mistakes that end `resolved` when the words were heard after all, not because the reader corrected one. */
         private val RECOVERABLE = setOf("omitted_word", "skipped_passage")
 
-        /** Wrong and added words can be shown on suspicion; omissions wait for the engine (it needs to hear what follows). */
-        private val EARLY_CLASSES = setOf("wrong_word", "added_word")
+        /**
+         * Wrong words can be shown on suspicion; added words and omissions wait for the engine to confirm them. An added
+         * word suspected early was nearly always dropped by the engine: on Hazem's correct tasmee' (Dec 26) all three
+         * early marks were added words it took back, and on Husary's 67:2 with two words of another surah inserted it
+         * confirmed none either way (the tashkeel check marked that word).
+         */
+        private val EARLY_CLASSES = setOf("wrong_word")
         private const val EARLY_CONFIDENCE = 0.6
         /** About one model step (320 ms of audio): a suspicion that survives it is rarely dropped. */
         private const val EARLY_HOLD_MS = 200L

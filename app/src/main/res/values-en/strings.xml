@@ -1091,4 +1091,10 @@
     <string name="mistake_haraka_or_letter">In «%1$s» a haraka or a letter wasn\'t heard as written.</string>
     <string name="dl_harakat_aio">The new tashkeel model (fast check)</string>
     <string name="harakat_fallback">The chosen model is downloading; until it is done, the check uses the model already on the phone.</string>
+    <string name="settings_delay_title">How quickly mistakes show on your phone</string>
+    <string name="settings_delay_none">It is recorded by itself while you recite, and stays on your phone. Recite once and come back here.</string>
+    <string name="settings_delay_no_marks">No mistakes showed in your last %1$d takes. The record stays on your phone.</string>
+    <string name="settings_delay_some">Last %1$d takes: %2$d marks, half of them shown within %3$s seconds. The record stays on your phone.</string>
+    <string name="settings_delay_copy">Copy the record</string>
+    <string name="settings_delay_copied">Record copied</string>
 </resources>

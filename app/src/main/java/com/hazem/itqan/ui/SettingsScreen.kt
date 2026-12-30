@@ -305,6 +305,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 if (com.hazem.itqan.BuildConfig.DEBUG && s.harakatCheck) {
                     TextButton(onClick = onLatency) { Text(stringResource(R.string.settings_aio_bench), color = Palette.GreenText) }
                 }
+                DelayRow()
                 if (s.harakatCheck) {
                     // A tashkeel mistake is announced more lightly than a word mistake (1.10.0).
                     Spacer(Modifier.height(8.dp))
@@ -942,5 +943,32 @@ private fun CrashCard() {
                 Text(stringResource(R.string.crash_delete), color = Palette.Muted)
             }
         }
+    }
+}
+
+/**
+ * How quickly mistakes showed in the reader's own takes, recorded by itself and kept on the phone (DelayLog): one line
+ * on it, and a button that copies the whole record to send.
+ */
+@Composable
+private fun DelayRow() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.hazem.itqan.recite.DelayLog.refresh(context) }
+    val sum by com.hazem.itqan.recite.DelayLog.summary.collectAsStateWithLifecycle()
+    Spacer(Modifier.height(8.dp))
+    Text(stringResource(R.string.settings_delay_title), style = MaterialTheme.typography.bodyLarge)
+    val parts = sum?.split('|')
+    val line = when {
+        parts == null -> stringResource(R.string.settings_delay_none)
+        parts.size < 3 -> stringResource(R.string.settings_delay_no_marks, parts[0].toInt())
+        else -> stringResource(R.string.settings_delay_some, parts[0].toInt(), parts[1].toInt(), "%.1f".format(java.util.Locale.US, parts[2].toLong() / 1000.0))
+    }
+    Text(line, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+    if (sum != null) {
+        TextButton(onClick = {
+            val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+            cm?.setPrimaryClip(android.content.ClipData.newPlainText("Itqan delays", com.hazem.itqan.recite.DelayLog.text(context)))
+            android.widget.Toast.makeText(context, context.getString(R.string.settings_delay_copied), android.widget.Toast.LENGTH_SHORT).show()
+        }) { Text(stringResource(R.string.settings_delay_copy), color = Palette.GreenText) }
     }
 }
