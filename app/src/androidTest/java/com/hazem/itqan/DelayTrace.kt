@@ -152,6 +152,46 @@ class DelayTrace {
         v.testChecks = null
     }
 
+    private fun s16(path: String): FloatArray {
+        val b = ByteBuffer.wrap(inst.context.assets.open(path).use { it.readBytes() }).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        return FloatArray(b.capacity()) { b.get(it) / 32768f }
+    }
+
+    /**
+     * 1.16.2: the isti'adha before a recitation, through the whole app (Tilawa and the tashkeel model). Husary's 2:255 and
+     * 67:1-2 with no isti'adha, the short one and the long one («أعوذ بالله السميع العليم من الشيطان الرجيم»), built from
+     * his own words in 2:67, 41:36 and 16:98; and five real recitations that begin with it (nurlingo, CC BY 4.0).
+     */
+    @Test
+    fun traceIstiadha() {
+        ReciteEngine.load(app)
+        waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
+        assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(aioNoticeSeen = true) }
+        HarakatModel.ensure(app)
+        waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
+        assertTrue("tashkeel model failed: ${HarakatModel.state.value}", HarakatModel.ready)
+        var vm: ReciteViewModel? = null
+        inst.runOnMainSync { vm = ReciteViewModel(app) }
+        val v = vm!!
+        v.testChecks = true to false
+        trace("warm-up 67:1", v, Passage(67, 1, 1), audio(67, 1))
+        for (pre in listOf("none", "short", "long")) {
+            trace("isti'adha $pre, then 2:255", v, Passage(2, 255, 255), s16("istiadha/c-$pre-2_255.s16"))
+            trace("isti'adha $pre, then the basmala and 67:1-2", v, Passage(67, 1, 2), s16("istiadha/c-$pre-67_1.s16"))
+        }
+        val cases = org.json.JSONArray(inst.context.assets.open("aio4/vectors.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val name = c.getString("name")
+            if (!name.startsWith("istiadha-")) continue
+            val a = c.getJSONArray("ayahs")
+            val p = Passage(a.getJSONArray(0).getInt(0), a.getJSONArray(0).getInt(1), a.getJSONArray(a.length() - 1).getInt(1))
+            trace("real recitation $name (${p.surah}:${p.fromAyah}-${p.toAyah})", v, p, s16("aio4/$name.s16"))
+        }
+        v.testChecks = null
+    }
+
     /** The delay record kept on the phone: a take with two marks is written, summed up and copied whole. */
     @Test
     fun delayRecordKeepsTakes() {
