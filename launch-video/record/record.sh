@@ -8,9 +8,9 @@ dump() { rm -f /tmp/ui.xml; timeout 25 adb shell uiautomator dump /sdcard/ui.xml
 at() { python3 $HERE/find_node.py /tmp/ui.xml "$@"; }
 tap() { dump; if grep -q "t responding" /tmp/ui.xml; then local c; c=$(at Wait) && adb shell input tap $c; sleep 3; dump; fi; local xy; xy=$(at "$@") || { note "not found: $*: $(grep -o 'text="[^"]\+"' /tmp/ui.xml | head -8 | tr '\n' ' ')"; return 1; }; note "tap $1 ($xy)"; adb shell input tap $xy; sleep 2; }
 shot() { adb exec-out screencap -p > $R/$1.png; dump; cp /tmp/ui.xml $R/$1.xml; note "shot $1: $(grep -o 'text="[^"]\+"' /tmp/ui.xml | head -12 | tr '\n' ' ')"; }
-rec() { adb shell screenrecord --bit-rate 16000000 --time-limit 170 /sdcard/$1.mp4 & RP=$!; note "REC $1"; (timeout 175 parec -d out.monitor --format=s16le --rate=48000 --channels=1 > /tmp/$1.pcm) & AP=$!; sleep 1.5; }
-stop() { adb shell pkill -2 screenrecord; wait $RP; sleep 1; kill $AP 2>/dev/null; pkill parec; note "END $1"; adb pull /sdcard/$1.mp4 $R/$1.mp4 >/dev/null; ffmpeg -loglevel error -y -f s16le -ar 48000 -ac 1 -i /tmp/$1.pcm $R/$1-appsound.flac; }
-play() { note "PLAY $1"; paplay -d mic /tmp/$1.wav; note "PLAYED $1"; }
+rec() { adb shell screenrecord --bit-rate 16000000 --time-limit 170 /sdcard/$1.mp4 & RP=$!; note "REC $1"; (timeout 175 python3 $HERE/listen.py /tmp/$1.pcm 2>>$R/log.txt) & AP=$!; note "LISTEN"; sleep 1.5; }
+stop() { adb shell pkill -2 screenrecord; wait $RP; sleep 1; pkill -f listen.py; sleep 1; note "END $1"; adb pull /sdcard/$1.mp4 $R/$1.mp4 >/dev/null; ffmpeg -loglevel error -y -f s16le -ar 48000 -ac 1 -i /tmp/$1.pcm $R/$1-appsound.flac; }
+play() { note "PLAY $1"; python3 $HERE/inject.py /tmp/$1.wav 2>&1 | tail -3 | tee -a $R/log.txt; note "PLAYED $1"; }
 
 note "abi $(adb shell getprop ro.product.cpu.abilist) android $(adb shell getprop ro.build.version.release)"
 adb shell settings put system accelerometer_rotation 0
@@ -24,7 +24,7 @@ adb shell dumpsys deviceidle whitelist +$PKG >/dev/null
 adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command $* >/dev/null; }
-demo enter; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false; demo network -e mobile hide; demo notifications -e visible false
+demo enter; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false; demo notifications -e visible false
 adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 10
 for i in 1 2 3 4; do dump; at "الرئيسية" >/dev/null && break; adb shell input keyevent KEYCODE_BACK; sleep 2; done
 shot home
@@ -43,9 +43,7 @@ sleep 3; shot balad
 adb emu avd hostmicon; note "hostmicon $?"
 rec recite
 tap "ابدأ الاستماع"; sleep 5
-pactl list short source-outputs | tee -a $R/log.txt; pactl list short sink-inputs | tee -a $R/log.txt
 play incorrect; sleep 5; shot after-wrong
-if grep -q 'لا يصل صوت\|ينتظر أول كلمات' /tmp/ui.xml; then note "mic silent: second way"; adb emu help-verbose 2>/dev/null | grep -i -A1 mic | tee -a $R/log.txt; pactl list sources | grep -E 'Name|State' | tee -a $R/log.txt; ps aux | grep -o 'qemu-system.*' | head -1 | cut -c1-600 >> $R/log.txt; adb emu avd hostmicoff; sleep 1; adb emu avd hostmicon; play incorrect; sleep 5; shot after-wrong2; fi
 play correct; sleep 6; shot after-right
 tap "أوقف الاستماع"; sleep 4
 stop recite
