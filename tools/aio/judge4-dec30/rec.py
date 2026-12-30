@@ -3,6 +3,7 @@ import sys;sys.path[:0]=["/home/user/w/s"];import sess,glob,numpy as np,multipro
 os.environ["FULL"]="1";W="/home/user/w/";K,J,SC=sess.K,sess.J,sess.SC;EAR=os.environ.get("EAR","fr4")
 class Rec(sess.Session):
     def judge(s,run,w,hi,f1):
+        if s.bas[w]:return None
         a,b,i=s.W[w];r=[q for q in run if s.turn[q[0]]==s.turn[w] and w-3<=q[0]<=w];lo=r[0][0];f=max(0,r[0][1]-6);L=np.array(s.L[f:f1]);s.R=getattr(s,"R",[]);s.C=getattr(s,"C",[]);at=next(q[1] for q in run if q[0]==w)
         n=sum(x==w and abs(y-at)<25 for x,y in s.C);s.C.append((w,at));m=[]
         if len(L)>=4:

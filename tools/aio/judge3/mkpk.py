@@ -3,7 +3,7 @@ from three import pcm
 W="/home/user/w/";D=W+"pkgx/";J=sess.J
 assert J.V[1:]==list("ءبتثجحخدذرزسشصضطظعغفقكلمنهويا")+list("\u06E6\u06E5\u064E\u064F\u0650\u06EA\u0640\u0672\u0687\u06BA\u06FE\u06DC\u0619"),J.V
 with open(D+"aio4-ref.tsv","w") as f:
-    for (s,a),x in sorted(J.REF.items()):
+    for (s,a),x in sorted((k,v) for k,v in J.REF.items() if k[0]):
         assert not any(" " in w or "\t" in w for w in x["w"]) and all(len(z)>0 for z in x["waqf"])
         f.write("\t".join([str(s),str(a)," ".join(x["w"]),x["p"],x["aux"]["gem"],x["aux"]["qalqalah"],"|".join(z[0] for z in x["waqf"])])+"\n")
 O=xp.Ort(W+"x4/q.onnx",4);V=[]
@@ -23,4 +23,7 @@ if __name__=="__main__":
     L={str(o["n"]):o for o in json.load(open(W+"wa/list.json"))};c=0
     for n,o in L.items():
         if o["wrong"] and o["cat"]!="Tajweed" and o["hi"]-o["lo"]>=3 and int(n)%7==0 and c<10:c+=1;add(f"people-{n}",np.fromfile(W+f"wa/{n}.f16",np.float16).astype(np.float32),[(o["s"],o["a"])],o["lo"],o["hi"],"mistake",f"a person's recitation with a mistake at word(s) {[b for b in o['bad'] if b is not None]} of the ayah","WalawAya, CC BY 4.0")
+    json.dump(V,open(D+"vectors/vectors.json","w"),ensure_ascii=False,indent=0)
+    import mkisti
+    for c in("test-064","test-071","test-106","train-083","train-107"):add("istiadha-"+c,mkisti.cut(mkisti.X[c],dict(mkisti.C)[c]),mkisti.ay(c)[:8],0,None,"right","the isti'adha (and basmala), then read right: must give no alert","nurlingo/quran-recitation-events, CC BY 4.0")
     json.dump(V,open(D+"vectors/vectors.json","w"),ensure_ascii=False,indent=0)

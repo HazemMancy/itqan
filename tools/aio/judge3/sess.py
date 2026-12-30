@@ -15,6 +15,7 @@ class Score:
             a=a+(z@n["c.weight"].T+n["c.bias"])[:,0]
         return (1-s.w)*a/len(s.n)+s.w*(x[:,0]-s.th[k])-s.off[k]
 SC=Score()
+J.REF[0,1]=dict(w="أعوذ بالله من الشيطان الرجيم".split(),p="ءaعUذu|بiلAهi|مiنa|شaيطAنi|رaجIم")
 class Inc(fol.Fol):
     """the follower fed a row at a time"""
     def begin(s,start,skipsym=2.5):
@@ -52,17 +53,22 @@ class Session:
     def __init__(s,ayahs,start=0,end=None):
         """ayahs: [(surah, ayah)] in order; start: the first word to be said, counted from the first ayah's first word"""
         t=[]                                             # the basmala before each surah: said or not, never judged
+        if start<=0:t=[(0,1,True)]+([(1,1,True)] if ayahs[0][1]!=1 else [])      # isti'adha (and basmala) before the first word: the same
+        s.pre=len(t)
         for a,b in ayahs:t+=([(1,1,True)] if b==1 and a not in(1,9) else [])+[(a,b,False)]
         s.W=[(a,b,w) for a,b,_ in t for w in range(len(J.REF[a,b]["w"]))];s.turn=[k for k,(a,b,_) in enumerate(t) for w in J.REF[a,b]["w"]];s.bas=[z for a,b,z in t for w in J.REF[a,b]["w"]]
         s.P=[J.REF[a,b]["p"].split("|")[w] for a,b,w in s.W];s.idx=[];n=0
         for z in s.bas:s.idx.append(-1 if z else n);n+=not z
         inn=[k for k,z in enumerate(s.bas) if not z];s.L=[];s.tm=[];s.now=0;s.still=0;s.f0=0;s.done={};s.out=[];s.end=inn[end-1]+1 if end else len(s.W)
-        s.open(0 if start<=0 and s.bas[0] else inn[min(max(start,0),len(inn)-1)],0)
+        s.open(0 if start<=0 else inn[min(start,len(inn)-1)],0)
+        if start<=0:                                     # it may begin at the isti'adha, at the basmala or at the ayah itself
+            for q in(next(i for i,z in enumerate(s.W) if z[:2]!=(0,1)),inn[0]):s.f.st0[q]=0
     def open(s,w,f):
         s.base=max(0,min(w-s.BACK,w-s.W[w][2]));s.top=min(len(s.P),w+s.AHEAD);s.f=Inc(s.P[s.base:s.top]).begin(w-s.base);s.f0=f
         for r in s.L[f:]:s.f.step(r)
     def judge(s,run,w,hi,f1):
         """run: the words said one after the other up to w; hi: the text goes to here; f1: the sound goes to here"""
+        if s.bas[w]:return None
         a,b,i=s.W[w];r=[q for q in run if s.turn[q[0]]==s.turn[w] and w-3<=q[0]<=w];lo=r[0][0];f=max(0,r[0][1]-6)
         L=np.array(s.L[f:f1])
         if len(L)<4:return None
