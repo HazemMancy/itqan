@@ -51,7 +51,8 @@ object Preamble {
      * asked only of a "wrong" first word where the isti'adha may come ([accepted]).
      */
     fun opensWithIstiadha(heard: String?): Boolean {
-        val sk = skeleton(heard ?: return false)
+        // A doubled letter once (the engine may write «بالله» with one lam or two).
+        val sk = skeleton(heard ?: return false).fold(StringBuilder()) { b, c -> if (b.isEmpty() || b.last() != c) b.append(c); b }.toString()
         if (sk.length < 5) return false
         return listOf("ءعذبله", "عذبله", "ءعذبه", "عذبه").any { sk.startsWith(it) }
     }
