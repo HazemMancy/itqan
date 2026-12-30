@@ -6,3 +6,4 @@
 1.16.1 notif-before-45 * Hazem, Dec 30 09:28: the counter back as it was in 1.15.0 (1.16.0 showed the system's card on Android 16)
 1.16.1 notif-before-27 * Hazem, Dec 30 09:28: the counter back as it was in 1.15.0 (1.16.0 showed the system's card on Android 16)
 1.16.1 notif-after-5 * Hazem, Dec 30 09:28: the counter back as it was in 1.15.0 (1.16.0 wrote its count itself when the phone's digits differ from the app's)
+1.17.0 settings * Hazem, Dec 30 15:31: «وادمج تفعيلهم افتراضيا مع نموذج تلاوة بدون أزرار تفعيل» (the tashkeel and tajweed switches leave Settings; the check is said always on)
