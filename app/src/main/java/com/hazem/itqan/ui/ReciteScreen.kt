@@ -370,7 +370,7 @@ fun ReciteScreen(
     }
     val tools: @Composable () -> Unit = {
         ListenBar(quran, store, showSurah = false, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        if (!free) HarakatStatus(ui, busy, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        if (!free && canRecite) HarakatStatus(ui, busy, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
         if (ui.accurateOn && busy && !free) AccurateLive(ui, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
     }
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
@@ -1180,7 +1180,12 @@ private fun ModelsCard(m: ReciteModels.State, noticeSeen: Boolean, onDownload: (
             ModelsLoading(null)
         } else {
             Text(
-                if (m.mb == 0) stringResource(R.string.models_notice_first) else stringResource(R.string.models_first_download, num(m.mb)),
+                when {
+                    m.mb == 0 -> stringResource(R.string.models_notice_first)
+                    // A reader who has Tilawa from an earlier version: only the tashkeel and tajweed model is left.
+                    m.mb <= com.hazem.itqan.harakat.HarakatModel.SIZE_MB && ReciteEngine.isDownloaded(LocalContext.current) -> stringResource(R.string.models_aio_download, num(m.mb))
+                    else -> stringResource(R.string.models_first_download, num(m.mb))
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.Muted,
                 textAlign = TextAlign.Center,

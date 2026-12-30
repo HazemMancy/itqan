@@ -1119,6 +1119,7 @@
     <string name="tajweed_idgham">In «%1$s» the letter «%2$s» was said clearly; it should merge into the next letter (idgham).</string>
     <!-- 1.17.0: one set of recitation models, the tashkeel and tajweed check always on -->
     <string name="models_first_download">Your first recitation downloads the recitation tracking and the tashkeel and tajweed check models (about %1$s MB) once; then they work offline.</string>
+    <string name="models_aio_download">Recitation now needs the tashkeel and tajweed check model (about %1$s MB), downloaded once; then it works offline.</string>
     <string name="models_download">Download (%1$s MB)</string>
     <string name="models_continue">Continue</string>
     <string name="models_notice_first">Read the tashkeel and tajweed model\'s notice before your first recitation.</string>

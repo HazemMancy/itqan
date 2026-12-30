@@ -140,7 +140,9 @@ to_recite
 shot 1-new-notice
 if has "فهمت"; then note "update: the notice shows before the first recitation"; else note "WRONG: no notice on the recitation screen"; bad=1; fi
 net off off
-tap "فهمت"; sleep 20
+tap "فهمت"; sleep 5
+shot 1-new-offline-card
+tap_prefix "تنزيل (" ; sleep 20
 shot 1-new-offline
 if has "التسميع الآن دون فحص التشكيل والتجويد"; then note "offline: the error and reciting without the check are offered"; else note "WRONG: no way to recite without the check offline"; bad=1; fi
 tap "التسميع الآن دون فحص التشكيل والتجويد"

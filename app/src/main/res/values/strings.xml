@@ -1142,6 +1142,7 @@
     <string name="tajweed_idgham">في كلمة «%1$s» أُظهر حرف «%2$s»، وحكمه الإدغام فيما بعده.</string>
     <!-- 1.17.0: one set of recitation models, the tashkeel and tajweed check always on -->
     <string name="models_first_download">في أول تسميع تُنزَّل نماذج التعرّف على التلاوة وفحص التشكيل والتجويد (نحو %1$s ميجابايت) مرة واحدة، ثم تعمل دون إنترنت.</string>
+    <string name="models_aio_download">يحتاج التسميع الآن نموذج فحص التشكيل والتجويد (نحو %1$s ميجابايت)، يُنزَّل مرة واحدة ثم يعمل دون إنترنت.</string>
     <string name="models_download">تنزيل (%1$s ميجابايت)</string>
     <string name="models_continue">متابعة</string>
     <string name="models_notice_first">اقرأ تنبيه نموذج فحص التشكيل والتجويد قبل أول تسميع.</string>
