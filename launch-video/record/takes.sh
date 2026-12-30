@@ -53,16 +53,18 @@ tap "$S"; sleep 3
 shot ready
 D=/sdcard/Android/data/$PKG/files; adb shell mkdir -p $D; adb root; sleep 3; for f in /tmp/mic?.s16; do adb push $f $D/ >/dev/null; done; adb shell "chown \$(stat -c %u:%g /data/data/$PKG) $D $D/mic*.s16; chmod 666 $D/mic*.s16; ls -la $D" | tee -a $R/log.txt
 [ -z "$BIG" ] && for z in 1; do adb shell screenrecord --bit-rate 20000000 --time-limit 180 /sdcard/take.mp4 & RP=$!; note "REC"; sleep 2; done
+[ $BIG ] && { pip install -q pillow; python3 $HERE/grab.py $R/f $T0 & GP=$!; }
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 3; done; sleep 1
 tap "ابدأ الاستماع"
 case $1 in iqlab) W=24;; forgot) W=58;; hide) W=140;; esac
 if [ $1 = hide ]; then sleep $W; dump; cp /tmp/ui.xml $R/a.xml; else
   sleep 8; for i in $(seq 1 40); do dump; RT=$(grep -o 'text="أعد[^"]*"' /tmp/ui.xml | head -1 | cut -d'"' -f2); [ -n "$RT" ] && break; done
-  note "button: $RT"; [ $BIG ] && adb exec-out screencap -p > $R/a.png; cp /tmp/ui.xml $R/a.xml; adb shell input tap $(at "$RT"); note "tapped"
-  sleep $W; for i in 1 2 3 4; do [ $BIG ] && adb exec-out screencap -p > $R/b$i.png; sleep 1; done; dump; cp /tmp/ui.xml $R/b.xml
+  note "button: $RT"; cp /tmp/ui.xml $R/a.xml; adb shell input tap $(at "$RT"); note "tapped"
+  sleep $W; dump; cp /tmp/ui.xml $R/b.xml
 fi
 adb shell input tap $((121*X)) $((2242*X)); sleep 6; adb exec-out screencap -p > $R/c.png
+[ $BIG ] && { touch $R/f/stop; wait $GP; rm $R/f/stop; ls $R/f | wc -l; }
 [ -z "$BIG" ] && { adb shell pkill -2 screenrecord; wait $RP; sleep 1; adb pull /sdcard/take.mp4 $R/take.mp4 >/dev/null; }; note END
 for x in a b; do [ -f $R/$x.xml ] && note "$x: $(grep -o 'text="[^"]\+"' $R/$x.xml | tr '\n' ' ')"; done
-adb logcat -d -v epoch -s ItqanFeed:I screenrecord:V | tail -5 | tee -a $R/log.txt; adb logcat -d -s AndroidRuntime:E | tail -20 > $R/crash.txt
+adb logcat -d -v epoch -s ItqanFeed:I screenrecord:V | tail -5 | tee -a $R/log.txt; note "epoch0 $T0"; adb logcat -d -s AndroidRuntime:E | tail -20 > $R/crash.txt
 exit 0
