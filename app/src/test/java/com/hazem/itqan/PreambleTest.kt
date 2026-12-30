@@ -36,7 +36,9 @@ class PreambleTest {
         // Husary's «أعوذ بالله السميع العليم من الشيطان الرجيم» before 2:255, heard as its first word (Dec 30).
         assertTrue(Preamble.opensWithIstiadha("عUذuبiAهiءaءa"))
         assertTrue(Preamble.opensWithIstiadha("ءaعUذuبiللAهiسsaمIعi"))
+        assertTrue(Preamble.opensWithIstiadha("ذuبiAهiءaءa")) // its first sounds cut off
         assertFalse(Preamble.opensWithIstiadha("عUذuب")) // too short to tell
+        assertFalse(Preamble.opensWithIstiadha("ذaلiكa"))
         assertFalse(Preamble.opensWithIstiadha("ءaللAهu"))
         assertFalse(Preamble.opensWithIstiadha("بiسمiلAهi"))
         assertFalse(Preamble.opensWithIstiadha(null))
