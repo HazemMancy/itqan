@@ -63,17 +63,6 @@ object Preamble {
         return listOf("ءعذبله", "عذبله", "ذبله", "ءعذبه", "عذبه", "ذبه").any { sk.startsWith(it) && sk.length > it.length }
     }
 
-    /**
-     * True when [heard] begins with a piece of the isti'adha or, where it may be said, the basmala: its first three consonants
-     * follow one another there (laam aside, which the engine often leaves out: "ذُ بِاهِ"). Too little by itself: only where they are known to have been said.
-     */
-    fun begins(heard: String?, basmala: Boolean, istiadha: Boolean): Boolean {
-        val first = skeleton(heard ?: return false).replace("ل", "").take(3)
-        if (first.length < 3) return false
-        val said = listOfNotNull(ISTIADHA.takeIf { istiadha }, ISTIADHA_LONG.takeIf { istiadha }, BASMALA.takeIf { basmala })
-        return said.any { first in it.replace("ل", "") }
-    }
-
     /** Whether the basmala and the isti'adha may come before word [word] of [surah]:[ayah] when a take starts at [takeStart]. */
     fun accepted(surah: Int, ayah: Int, word: Int, takeStart: WordPos?): Pair<Boolean, Boolean> {
         if (word != 1) return false to false

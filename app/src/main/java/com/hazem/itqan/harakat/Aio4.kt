@@ -655,8 +655,6 @@ object Aio4 {
         private lateinit var fol: Follower
         /** The last words said: numbers and rows inside this session (for the tests); see [position]. */
         internal var said: List<Said> = emptyList(); private set
-        /** Whether the isti'adha or the basmala was heard before the recitation's first word (two of its words). */
-        var prelude = false; private set
         /** How many words the ayahs have. */
         val words: Int
         /** The word being said or just said, -1 in a surah's basmala; null before a word of the ayahs (or that basmala) is heard. */
@@ -894,7 +892,6 @@ object Aio4 {
             }
             if (leftOut) out += jumped(seg)
             said = seg
-            if (!prelude && seg.count { where[it.word].part.before } >= 2) prelude = true
             if (seg.size > 3 && (top - seg.last().word < 36 && top < sounds.size || T - f0 > 1500) &&
                 seg[seg.size - 1].word == seg[seg.size - 2].word + 1 && seg[seg.size - 2].word == seg[seg.size - 3].word + 1
             ) {
