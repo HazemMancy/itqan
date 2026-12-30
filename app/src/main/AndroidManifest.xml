@@ -79,6 +79,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- The widget's own settings: its look, from a long press on it. -->
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/widget_look"
+            android:theme="@style/Theme.Itqan">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".widget.SalahWidgetProvider"
             android:exported="true"

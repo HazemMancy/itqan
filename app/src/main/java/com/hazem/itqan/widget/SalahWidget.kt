@@ -40,6 +40,10 @@ class SalahWidgetProvider : AppWidgetProvider() {
         SalahAlarms.schedule(context)
     }
 
+    override fun onDeleted(context: Context, ids: IntArray) {
+        ids.forEach { SalahWidget.forget(context, it) }
+    }
+
     override fun onDisabled(context: Context) {
         SalahAlarms.schedule(context)
         runCatching { Weather.schedule(context) }
@@ -100,21 +104,22 @@ object SalahWidget {
     enum class Size(val layout: Int) { SMALL(R.layout.widget_salah_small), COMPACT(R.layout.widget_salah), MEDIUM(R.layout.widget_salah), LARGE(R.layout.widget_salah_large) }
 
     fun update(context: Context, manager: AppWidgetManager, id: Int) {
+        val look = lookSet(context, id)
         val views = if (Build.VERSION.SDK_INT >= 31) {
             // Android 12+: the launcher picks the layout that fits as the reader resizes the widget, with no redraw.
             RemoteViews(
                 mapOf(
-                    SizeF(100f, 40f) to views(context, Size.SMALL),
-                    SizeF(220f, 110f) to views(context, Size.COMPACT),
-                    SizeF(220f, MEDIUM_DP) to views(context, Size.MEDIUM),
-                    SizeF(220f, LARGE_DP) to views(context, Size.LARGE),
+                    SizeF(100f, 40f) to views(context, Size.SMALL, lookOverride = look),
+                    SizeF(220f, 110f) to views(context, Size.COMPACT, lookOverride = look),
+                    SizeF(220f, MEDIUM_DP) to views(context, Size.MEDIUM, lookOverride = look),
+                    SizeF(220f, LARGE_DP) to views(context, Size.LARGE, lookOverride = look),
                 ),
             )
         } else {
             val o = manager.getAppWidgetOptions(id)
             val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
             val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110)
-            views(context, if (w < 220) Size.SMALL else if (h >= LARGE_DP) Size.LARGE else if (h >= MEDIUM_DP) Size.MEDIUM else Size.COMPACT)
+            views(context, if (w < 220) Size.SMALL else if (h >= LARGE_DP) Size.LARGE else if (h >= MEDIUM_DP) Size.MEDIUM else Size.COMPACT, lookOverride = look)
         }
         manager.updateAppWidget(id, views)
     }
@@ -130,6 +135,22 @@ object SalahWidget {
     private fun phoneNight(): Boolean =
         android.content.res.Resources.getSystem().configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    /** The look set for widget [id] in its own settings ([WidgetConfigActivity]), or null to follow the prayer settings. */
+    private fun lookSet(context: Context, id: Int): Look? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("look_$id", null)?.let { k -> Look.entries.firstOrNull { it.name == k } }
+            ?.takeIf { it != Look.YOU || Build.VERSION.SDK_INT >= 31 }
+
+    /** Widget [id]'s look as it shows now. */
+    fun lookFor(context: Context, id: Int): Look = lookSet(context, id) ?: look(Store.get(context).current.settings.salah)
+
+    fun setLookFor(context: Context, id: Int, look: Look) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("look_$id", look.name).apply()
+    }
+
+    fun forget(context: Context, id: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("look_$id").apply()
+    }
 
     fun look(s: com.hazem.itqan.data.SalahSettings): Look = when (s.widgetLook) {
         "dark" -> Look.DARK

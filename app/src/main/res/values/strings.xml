@@ -520,6 +520,7 @@
     <string name="widget_look_you">ألوان الخلفية</string>
     <string name="widget_look_dark">زجاج داكن</string>
     <string name="widget_look_light">زجاج فاتح</string>
+    <string name="widget_look_done">تم</string>
     <string name="widget_look_auto">حسب وضع الهاتف</string>
     <string name="widget_title">إتقان: الصلاة والورد</string>
     <string name="widget_add">إضافة إلى الشاشة الرئيسية</string>
