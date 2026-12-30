@@ -42,25 +42,28 @@ object Adhans {
     private const val BASE = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/adhan/v1"
     private const val BASE2 = "https://raw.githubusercontent.com/HazemMancy/itqan/resources/adhan/v2"
 
-    /** The defaults first, and the list in the sound picker follows this order. */
+    /**
+     * The defaults first, and the list in the sound picker follows this order. The muezzins, as Hazem named them (Dec 27):
+     * the earlier adhans (v1) are Sheikh Mohamed Omran's, the newer ones (v2) Sheikh Mohamed Gazy's.
+     */
     val ALL: List<Adhan> = listOf(
         Adhan(
-            "fajr-v1", "أذان الفجر", "Fajr adhan", fajr = true,
+            "fajr-v1", "أذان الفجر · الشيخ محمد عمران", "Fajr adhan · Sheikh Mohamed Omran", fajr = true,
             url = "$BASE/adhan-fajr.mp3", bytes = 4_046_637,
             sha256 = "7b80930fa52861fafe56d6920eacd979b86e427eece250f236369f4bae3a428e",
         ),
         Adhan(
-            "salawat-v2", "أذان الصلوات", "Adhan for the other prayers", fajr = false,
+            "salawat-v2", "أذان الصلوات · الشيخ محمد جازي", "Adhan for the other prayers · Sheikh Mohamed Gazy", fajr = false,
             url = "$BASE2/adhan-salawat.mp3", bytes = 3_694_046,
             sha256 = "cfdfc89c07ce9bfecde27e971040934f29dabfc30df566626b42713c197d4d48",
         ),
         Adhan(
-            "fajr-v2", "أذان الفجر الثاني", "Second Fajr adhan", fajr = true,
+            "fajr-v2", "أذان الفجر · الشيخ محمد جازي", "Fajr adhan · Sheikh Mohamed Gazy", fajr = true,
             url = "$BASE2/adhan-fajr.mp3", bytes = 3_974_421,
             sha256 = "e383fd6b6edf7fc6abea0a43818f0584f7d0e8ac1d0b5b7f76fc532f9e210b5b",
         ),
         Adhan(
-            "salawat-v1", "أذان الصلوات (السابق)", "Adhan for the other prayers (earlier)", fajr = false,
+            "salawat-v1", "أذان الصلوات · الشيخ محمد عمران", "Adhan for the other prayers · Sheikh Mohamed Omran", fajr = false,
             url = "$BASE/adhan-salawat.mp3", bytes = 1_735_365,
             sha256 = "b6c08603b69b27eb821b7e0350da73d6c6c22c773a5dbd3a09683d6e5085fbcb",
         ),

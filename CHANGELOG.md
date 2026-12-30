@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The adhans carry their muezzins' names: the earlier ones are Sheikh Mohamed Omran's and the newer ones Sheikh Mohamed Gazy's. By default Fajr has Sheikh Mohamed Omran's adhan and the other prayers Sheikh Mohamed Gazy's, as before.
+
 ## 1.15.0
 
 - The riwayat Mushafs are out of the app until each has had its full review; only the Hafs Mushaf is in it. The Mushaf has no riwaya button any more, and the Quran tab, the Downloads page and the sources page no longer list them.
