@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The next prayer on the lock screen: Samsung One UI's lock screen widgets (category 0x2000, with lock_widget_info_oneui)
+     and Android's own lock screen widgets (keyguard). Not offered on the home screen, which has its own widget. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:description="@string/widget_lock_description"
+    android:initialLayout="@layout/widget_lock_small"
+    android:previewLayout="@layout/widget_lock_preview_small"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="0x2002"
+    app:targetHost="6"
+    app:widgetStyle="2" />

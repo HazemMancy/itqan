@@ -130,7 +130,7 @@ object SalahAlarms {
         val now = Instant.now()
         val handled = handledUntil(context, now)
         val from = if (handled.isAfter(now)) handled else now
-        val first = Events.upcoming(s, from, SalahWidget.has(context), ramadan = isRamadan, awrad = data.awrad).firstOrNull()
+        val first = Events.upcoming(s, from, SalahWidget.has(context) || com.hazem.itqan.widget.LockWidget.has(context), ramadan = isRamadan, awrad = data.awrad).firstOrNull()
         // The counter's own moments (start, the adhan, end) are never skipped, even when a reminder up to a minute before
         // one of them already counted that minute as shown.
         val counter = Events.upcoming(s, now, widget = false, ramadan = isRamadan).firstOrNull { it.kind == EventKind.COUNTER }

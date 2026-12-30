@@ -6,13 +6,14 @@ name: Widget on a real home screen
 
 on:
   push:
-    branches: ['claude/widget-*']
+    branches: ['claude/widget-*', 'claude/lock-widget']
     paths:
       - '.github/workflows/widget-launcher.yml'
       - '.github/scripts/widget-launcher.sh'
       - 'app/src/main/java/com/hazem/itqan/widget/**'
       - 'app/src/main/res/layout/widget_*'
       - 'app/src/main/res/drawable/widget_*'
+      - 'app/src/main/res/xml/**'
   workflow_dispatch:
 
 permissions:
@@ -43,6 +44,11 @@ jobs:
           set -o pipefail
           ./gradlew -q -Pitqan.x86=true assembleDebug 2>&1 | tail -n 40
           cp "$(ls app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || ls app/build/outputs/apk/debug/*.apk | head -n 1)" new.apk
+          # The lock screen widget's declarations as they are in the APK (Samsung reads them from there).
+          A=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/aapt2
+          mkdir -p /tmp/shots
+          for x in res/xml/lock_widget_info.xml res/xml/lock_widget_info_oneui.xml; do echo "== $x"; "$A" dump xmltree new.apk --file $x; done | tee /tmp/shots/lock-widget-xml.txt
+          "$A" dump xmltree new.apk --file AndroidManifest.xml | grep -B3 -A14 "LockWidgetProvider" | tee -a /tmp/shots/lock-widget-xml.txt
       - name: Photograph the widget on the launcher
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2

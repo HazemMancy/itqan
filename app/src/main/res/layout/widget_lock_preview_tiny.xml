@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker preview of the 1x1 lock screen widget (sample times). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/lock_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
+<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center_horizontal" android:orientation="vertical">
+  <TextView android:id="@+id/lock_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="16sp" android:fontFamily="sans-serif-medium" android:text="@string/widget_lock_sample_name" />
+  <TextView android:id="@+id/lock_countdown_own" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:text="@string/widget_lock_sample_left" />
+</LinearLayout>
+</FrameLayout>

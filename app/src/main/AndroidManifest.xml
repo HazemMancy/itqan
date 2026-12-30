@@ -103,6 +103,23 @@
                 android:resource="@xml/salah_widget_info" />
         </receiver>
 
+        <!-- The next prayer on the lock screen: Samsung One UI's lock screen widgets (its own meta-data, which Samsung
+             has not documented) and Android's own lock screen widgets. -->
+        <receiver
+            android:name=".widget.LockWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_lock_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lock_widget_info" />
+            <meta-data
+                android:name="samsung.appwidget.monotone.info"
+                android:resource="@xml/lock_widget_info_oneui" />
+        </receiver>
+
         <!-- Lets Android's installer app read a downloaded update, when Android's update screen doesn't come up. -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Samsung One UI's lock screen widgets (One UI 8 and 9). Samsung has not documented them; these names and flags are as
+  developers report them working on One UI 9 / Android 17 (Dec 2026). They are read by Samsung's lock screen only, from
+  the app's own namespace; other phones ignore them.
+  widgetSize: 1 = tiny (1x1), 2 = small (2x1), added together for both. widgetStyle: 2 = monotone (one colour, which
+  One UI sets to the lock screen clock's). targetHost: 6 = the lock screen (and Always On Display).
+-->
+<resources>
+    <attr name="targetHost" format="integer" />
+    <attr name="widgetSize" format="integer" />
+    <attr name="widgetStyle" format="integer" />
+    <attr name="initialLayoutTiny" format="reference" />
+    <attr name="initialLayoutSmall" format="reference" />
+    <attr name="previewLayoutTiny" format="reference" />
+    <attr name="previewLayoutSmall" format="reference" />
+</resources>

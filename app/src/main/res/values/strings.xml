@@ -527,6 +527,12 @@
     <string name="widget_added_note">وافق على الإضافة في النافذة التي تظهر. إن لم تظهر، اضغط مطولاً على الشاشة الرئيسية واختر الأدوات (Widgets).</string>
     <string name="widget_description">الساعة، والتاريخ الهجري، والطقس الآن، والصلاة القادمة مع العد التنازلي، وورد اليوم</string>
     <string name="widget_no_place">افتح إتقان وحدّد مكانك</string>
+    <string name="widget_lock_label">إتقان: الصلاة القادمة</string>
+    <string name="widget_lock_description">الصلاة القادمة ووقت أذانها والوقت الباقي عليها، لشاشة القفل</string>
+    <string name="widget_lock_in">بعد</string>
+    <string name="widget_lock_sample_name">العصر</string>
+    <string name="widget_lock_sample_time">٢:٤٦ م</string>
+    <string name="widget_lock_sample_left">١:١٤</string>
     <string name="widget_wird">ورد اليوم: %1$s</string>
     <string name="widget_wird_none">افتح إتقان لورد اليوم</string>
     <string name="widget_preview_hijri">٤ رجب ١٤٤٨ هـ</string>

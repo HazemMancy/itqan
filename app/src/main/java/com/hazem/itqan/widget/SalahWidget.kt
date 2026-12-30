@@ -71,7 +71,7 @@ object SalahWidget {
      * chosen in Itqan's settings or in the phone's reaches the widget at once, not at the next prayer.
      */
     fun updateIfLanguageChanged(context: Context) {
-        if (!has(context)) return
+        if (!has(context) && !LockWidget.has(context)) return
         val now = context.resources.configuration.locales[0].toLanguageTag() + "|" + phoneLocale(context).toLanguageTag()
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getString("drawnLang", null) == now) return
@@ -90,6 +90,8 @@ object SalahWidget {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, SalahWidgetProvider::class.java))
         for (id in ids) update(context, manager, id)
+        // The lock screen widget is drawn with it, at the same moments.
+        runCatching { LockWidget.update(context) }
         runCatching { scheduleTick(context) }
         // Starts, keeps or stops the hourly weather read, and reads it now when the place changed (1.12.1).
         runCatching { Weather.schedule(context) }
@@ -478,7 +480,7 @@ object SalahWidget {
     fun tick(context: Context) {
         if (!ownDigits(context)) { scheduleTick(context); return }
         if (com.hazem.itqan.salah.PrayerCounter.showing(context)) runCatching { com.hazem.itqan.salah.PrayerCounter.refresh(context, quiet = true) }
-        if (has(context)) update(context) else scheduleTick(context)
+        if (has(context) || LockWidget.has(context)) update(context) else scheduleTick(context)
     }
 
     private const val ACTION_TICK = "com.hazem.itqan.WIDGET_TICK"
@@ -495,7 +497,7 @@ object SalahWidget {
     fun scheduleTick(context: Context) {
         val am = context.getSystemService(android.app.AlarmManager::class.java) ?: return
         val pi = tickIntent(context)
-        if (!ownDigits(context) || !(has(context) || com.hazem.itqan.salah.PrayerCounter.showing(context))) { am.cancel(pi); return }
+        if (!ownDigits(context) || !(has(context) || LockWidget.has(context) || com.hazem.itqan.salah.PrayerCounter.showing(context))) { am.cancel(pi); return }
         val now = System.currentTimeMillis()
         val next = now - now % 60_000L + 60_000L + 300L
         val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()

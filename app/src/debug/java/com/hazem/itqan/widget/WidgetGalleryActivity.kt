@@ -57,6 +57,37 @@ class WidgetGalleryActivity : Activity() {
                 if (night) intArrayOf(Color.rgb(20, 24, 33), Color.rgb(40, 34, 52)) else intArrayOf(Color.rgb(120, 160, 205), Color.rgb(222, 190, 160)),
             )
         }
+        // "lock": the lock screen widget (1x1 and 2x1) as One UI shows it, white, then painted in a lock screen clock's
+        // colour as One UI does, and on Android's own lock screen with its dark glass. Lock screen cells are about 72 dp.
+        if (intent.getBooleanExtra("lock", false)) {
+            fun paint(v: android.view.View, c: Int) {
+                if (v is TextView) v.setTextColor(c)
+                if (v is ViewGroup) for (i in 0 until v.childCount) paint(v.getChildAt(i), c)
+            }
+            for ((label, keyguard, colour) in listOf(
+                Triple("One UI lock screen (white)", false, Color.WHITE),
+                Triple("One UI lock screen (clock colour)", false, Color.rgb(220, 231, 117)),
+                Triple("Android's own lock screen", true, Color.WHITE),
+            )) {
+                for ((tiny, w) in listOf(true to 72, false to 150)) {
+                    column.addView(TextView(this).apply {
+                        text = "$label, ${if (tiny) "1x1" else "2x1"}"
+                        setTextColor(Color.WHITE)
+                        setShadowLayer(4f, 0f, 0f, Color.BLACK)
+                        textSize = 12f
+                        setPadding(0, dp(12), 0, dp(4))
+                    })
+                    val holder = FrameLayout(this)
+                    val drawn = LockWidget.views(themed, tiny, keyguard).apply(themed, holder)
+                    if (colour != Color.WHITE) paint(drawn, colour)
+                    holder.addView(drawn, FrameLayout.LayoutParams(dp(w), dp(72)))
+                    column.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
+                }
+            }
+            Log.i("ItqanGallery", "drew lock widget")
+            setContentView(ScrollView(this).apply { addView(column) })
+            return
+        }
         for ((size, w, h) in listOf(Triple(SalahWidget.Size.MINI, 170, 0), Triple(SalahWidget.Size.SMALL, 170, 0), Triple(SalahWidget.Size.SHORT, 320, 0), Triple(SalahWidget.Size.COMPACT, 320, 0), Triple(SalahWidget.Size.MEDIUM, 320, 0), Triple(SalahWidget.Size.LARGE, 320, 0))) {
             column.addView(TextView(this).apply {
                 text = "${size.name.lowercase()} ${w}x${if (h > 0) h else SalahWidget.needs(themed, size).toInt()} dp"

@@ -110,6 +110,15 @@ for lang in ar; do
     done
   done
 done
+# The lock screen widget (1x1 and 2x1) as One UI and Android's own lock screen draw it, Arabic then English.
+for lang in ar en; do
+  adb shell cmd locale set-app-locales $PKG --locales $lang >/dev/null 2>&1; sleep 3
+  adb shell am start -W -n $PKG/com.hazem.itqan.widget.WidgetGalleryActivity --ez lock true --ei wx 2 --ei wxTemp 19 >/dev/null; sleep 4
+  adb exec-out screencap -p > "$OUT/LOCK-$lang.png"
+done
+adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1
+# Is the lock screen widget offered to lock screens (and not to the home screen)? The provider as Android lists it.
+adb shell dumpsys appwidget | tr -d '\r' | grep -A6 "LockWidgetProvider" | head -n 14 >> /tmp/ui.txt
 adb logcat -d -b crash > "$OUT/crash.txt" 2>&1
 adb logcat -d -s AndroidRuntime:E ItqanGallery:I > "$OUT/gallery-log.txt" 2>&1
 cat /tmp/ui.txt
