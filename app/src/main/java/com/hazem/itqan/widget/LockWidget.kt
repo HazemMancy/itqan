@@ -79,7 +79,17 @@ object LockWidget {
         val s = Store.get(context).current.settings.salah
         val v = RemoteViews(context.packageName, if (tiny) R.layout.widget_lock_tiny else R.layout.widget_lock_small)
         v.setInt(R.id.lock_root, "setLayoutDirection", if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
-        v.setInt(R.id.lock_root, "setBackgroundResource", if (keyguard) R.drawable.widget_glass_dark else 0)
+        // One UI's lock screen paints the widget in its clock's colour, which it takes from the wallpaper (and changes
+        // with it), on a glass of its own: the widget is white on nothing there. Android's own lock screen paints nothing,
+        // so there the widget is glass in the wallpaper's colours from Android 12 (looked up as it is drawn, so a new
+        // wallpaper changes them at once), dark glass before.
+        val dynamic = keyguard && Build.VERSION.SDK_INT >= 31
+        v.setInt(R.id.lock_root, "setBackgroundResource", if (dynamic) R.drawable.widget_glass_you else if (keyguard) R.drawable.widget_glass_dark else 0)
+        val text = intArrayOf(R.id.lock_name, R.id.lock_countdown, R.id.lock_countdown_own) + if (tiny) intArrayOf() else intArrayOf(R.id.lock_time, R.id.lock_left)
+        for (id in text) {
+            val role = if (id == R.id.lock_countdown || id == R.id.lock_countdown_own) R.color.wgy_gold else if (id == R.id.lock_left || id == R.id.lock_time) R.color.wgy_muted else R.color.wgy_text
+            if (dynamic) v.setColorStateList(id, "setTextColor", role) else v.setTextColor(id, android.graphics.Color.WHITE)
+        }
         v.setOnClickPendingIntent(R.id.lock_root, SalahAlarms.openIntent(context, "salah", 210))
         val next = Events.nextPrayer(s, now, SalahAlarms.isRamadan)
         // Every view either branch changes is set in both (a launcher applies an update on top of what it shows).

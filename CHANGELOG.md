@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.1
+
+- A lock screen widget: the next prayer, its adhan time and the time left, in 1x1 and 2x1, with every word and digit in the app's language. On Samsung phones with One UI 8 and 9 it is in the lock screen's own widget list (Wallpaper and style, then the widget box under the clock); there One UI paints it in the lock screen clock's colour, which follows the wallpaper unless a colour is chosen for the clock. On Android's own lock screen widgets it is glass in the wallpaper's colours (from Android 12), and dark glass before. Each line takes the largest size that fits its box. The home screen widget stays as it was.
+- The home widget's wallpaper look takes a new wallpaper's colours at once, the prayer's name and the day bar included; before, those two kept the old colours until the widget was next drawn.
+- Changing a widget's look from its settings no longer leaves the icons and the day bar in the earlier look's colours.
+
 ## 1.16.0
 
 - The tashkeel check has one model now, itqan-aio, Itqan's own model for letters, harakat, shadda and long vowels. It listens as you recite, a quarter of a second at a time, and marks a mistake on its word as soon as the word is over, without waiting for the end of the ayah. Tilawa still follows the recitation and finds words left out or added. Settings no longer offer a choice of tashkeel model, and the models before it are removed from the phone once the new one is there.

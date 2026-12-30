@@ -14,7 +14,9 @@ import java.io.File
  */
 class WallpaperDemoReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val f = File(context.filesDir, "busy-wallpaper.jpg")
+        // "file": which picture copied into the app's files (busy-wallpaper.jpg by default; light- and dark-wallpaper.jpg).
+        val f = File(context.filesDir, intent.getStringExtra("file") ?: "busy-wallpaper.jpg")
+        context.getSharedPreferences("gallery", Context.MODE_PRIVATE).edit().putString("wall", f.name).commit()
         val ok = runCatching {
             val b = BitmapFactory.decodeFile(f.path) ?: error("no picture at ${f.path}")
             WallpaperManager.getInstance(context).setBitmap(b, null, true, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)

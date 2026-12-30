@@ -51,7 +51,8 @@ class WidgetGalleryActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(40), dp(16), dp(24))
             // The launcher check's photo-like wallpaper when it was copied in, else a soft gradient.
-            val wall = java.io.File(filesDir, "busy-wallpaper.jpg").takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.path) }
+            val wall = java.io.File(filesDir, getSharedPreferences("gallery", MODE_PRIVATE).getString("wall", null) ?: "busy-wallpaper.jpg")
+                .takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.path) }
             background = if (wall != null) android.graphics.drawable.BitmapDrawable(resources, wall) else GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 if (night) intArrayOf(Color.rgb(20, 24, 33), Color.rgb(40, 34, 52)) else intArrayOf(Color.rgb(120, 160, 205), Color.rgb(222, 190, 160)),
