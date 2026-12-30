@@ -1508,10 +1508,6 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         return testWords?.invoke(ref, words) ?: words
     }
 
-        // A test's changed words (a haraka changed on purpose) are changed the same way here.
-        return testWords?.invoke(ref, aligned) ?: aligned
-    }
-
     private fun harakaDetail(w: Harakat.Wrong) = w.detail ?: "${w.expected}${w.heard}${w.letter ?: ""}"
 
     /** Shows and announces the haraka mistakes [wrong] found in [ref] (each word once). */
