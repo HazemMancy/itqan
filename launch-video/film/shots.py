@@ -2,16 +2,17 @@
 Each shot is one slow move. Places in metres; focus is a point of the screen (u,v)."""
 import sys,os,json,time; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from set import *
-PH=((0,.03,0),R(-6)); FPS=24
+PH=((.108,-.015,0),R(-16)); FPS=24  # on the student's side, beside the mushaf; the chair across the desk is the sheikh's
+OLD=Matrix.Translation((0,.03,0))@Matrix.Rotation(R(-6),4,'Z'); NEW=Matrix.Translation(PH[0])@Matrix.Rotation(PH[1],4,'Z'); REL=NEW@OLD.inverted()  # phone shots are written around the phone
 # name, seconds, look a->b (0 fajr .. 1 first light), (camera, aim, lens, focus uv, f) from -> to
 SHOTS=[ # a third camera place: the move settles there halfway, then goes on very slowly to the last
- ('chair',4.0,(0,.05),((-.13,-.80,.235),(.03,.25,.115),44,(.5,.5),4),((-.115,-.66,.205),(.03,.2,.102),44,(.5,.5),4)),
- ('listen',8.4,(.05,.12),((-.085,-.375,.13),(.006,.03,.0775),58,(.5,.6),8),((-.045,-.325,.12),(.003,.03,.0765),58,(.5,.6),8)),
- ('follow',9.5,(.12,.2),((-.052,-.085,.050),(-.014,.03,.0715),52,(.36,.63),8),((.050,-.074,.051),(.0175,.03,.0685),54,(.85,.66),8),((.054,-.062,.053),(.0195,.03,.0675),54,(.87,.66),8)),
- ('note',5.3,(.2,.24),((-.034,-.175,.036),(.001,.02,.052),54,(.55,.78),9),((-.016,-.150,.040),(.002,.02,.050),54,(.55,.78),9)),
- ('again',8.3,(.24,.38),((.045,-.335,.118),(.0,.03,.0775),58,(.5,.62),8),((.075,-.36,.126),(.001,.03,.078),58,(.5,.62),8)),
- ('green',8.7,(.38,.5),((.052,-.070,.052),(.0185,.03,.068),54,(.86,.66),8),((-.040,-.098,.054),(-.004,.03,.0705),52,(.45,.65),8)),
- ('rest',3.8,(.5,.68),((.075,-.60,.20),(-.02,.2,.105),46,(.5,.5),4),((.09,-.70,.22),(-.02,.23,.115),46,(.5,.5),4))]
+ ('chair',4.0,(0,.05),((-.02,-.86,.27),(.005,.35,.10),42,(-.10,.05,.03),5),((-.005,-.74,.235),(.02,.3,.09),42,(-.08,.03,.03),5)),
+ ('listen',8.4,(.05,.12),((-.085,-.43,.13),(.006,.03,.0805),58,(.5,.6),8),((-.045,-.375,.12),(.003,.03,.080),58,(.5,.6),8)),
+ ('follow',9.5,(.12,.2),((-.052,-.085,.050),(-.014,.03,.0715),52,(.36,.63),13),((.050,-.074,.051),(.0175,.03,.0685),54,(.85,.66),13),((.054,-.062,.053),(.0195,.03,.0675),54,(.87,.66),13)),
+ ('note',5.3,(.2,.24),((-.034,-.175,.036),(.001,.02,.052),54,(.55,.78),9),((-.022,-.164,.038),(.000,.02,.051),54,(.55,.78),9)),
+ ('again',8.3,(.24,.38),((.05,-.47,.165),(.068,.05,.083),50,(.095,-.02,.09),7),((.035,-.43,.155),(.075,.05,.081),50,(.095,-.02,.09),7)),
+ ('green',8.7,(.38,.5),((.052,-.070,.052),(.0185,.03,.068),54,(.86,.66),13),((-.040,-.098,.054),(-.004,.03,.0705),52,(.45,.65),13)),
+ ('rest',4.6,(.5,.75),((.05,-.70,.22),(-.02,.35,.12),44,(-.10,.05,.03),5),((.03,-.80,.25),(-.03,.4,.14),44,(-.13,.86,.2),5))]
 def ease(x,k=.16):  # constant speed with a soft start and end
     x=min(1,max(0,x)); v=1/(1-k); return v*x*x/(2*k) if x<k else (v*(x-k/2) if x<1-k else 1-v*(1-x)**2/(2*k))
 def at(fr):
@@ -26,12 +27,14 @@ def dawn(S,x):  # from the last of the night to first light
     LOOK['now']=('','',a[2]+(b[2]-a[2])*x,a[3],(a[4][0]+(b[4][0]-a[4][0])*x,mix(a[4][1],b[4][1],x)),a[5]+(b[5]-a[5])*x,a[6]+(b[6]-a[6])*x)
     LOOK['now']=(LOOK['fajr'][0],LOOK['fajr'][1])+LOOK['now'][2:]; light_room(S,'now'); e=S['sky'][1].color_ramp.elements
     for i in(0,1): e[i].color=mix(lin(a[i]),lin(b[i]),x)
+def arrange(S):
+    S['mushaf'].location=(-.13,.05,0); S['mushaf'].rotation_euler=(0,0,R(-6)); S['beads'].location=(-.06,-.13,0); S['cup'].location=(.31,.08,0); S['chair'].location=(-.02,.86,0); S['chair'].rotation_euler=(0,0,R(-3)); S['lamp'].location=(.42,.32,0)
 TOTAL=round(sum(s[1] for s in SHOTS)*FPS)
 if __name__=='__main__':
-    out,h,sm,f0,f1=sys.argv[1],*map(int,sys.argv[2:6]); st=int(sys.argv[6]) if len(sys.argv)>6 else 1; os.makedirs(out,exist_ok=True); w=h*9//16; sc,cam=setup(w,h,sm); S=room(); seat_phone(S,*PH); bpy.context.view_layer.update(); screen_glow(S,.10,(1,.93,.8)); sc.cycles.seed=0
+    out,h,sm,f0,f1=sys.argv[1],*map(int,sys.argv[2:6]); st=int(sys.argv[6]) if len(sys.argv)>6 else 1; os.makedirs(out,exist_ok=True); w=h*9//16; sc,cam=setup(w,h,sm); S=room(); arrange(S); seat_phone(S,*PH); bpy.context.view_layer.update(); screen_glow(S,.10,(1,.93,.8)); sc.cycles.seed=0
     for fr in range(f0,min(f1,TOTAL-1)+1,st):
         s,x=at(fr); e=ease(x); dawn(S,s[2][0]+(s[2][1]-s[2][0])*x); sc.view_settings.exposure=1.0
         a,b=s[3],s[4]
         if len(s)>5: a,b,e=(a,b,ease(x/.52,.4)) if x<.52 else (b,s[5],ease((x-.52)/.48,.4))
-        aim(cam,mix(a[0],b[0],e),mix(a[1],b[1],e),a[2]+(b[2]-a[2])*e,on_screen(S,*mix(a[3],b[3],e)),a[4]+(b[4]-a[4])*e); bpy.context.view_layer.update()
+        m=(lambda v:v) if len(a[3])==3 else (lambda v:tuple(REL@Vector(v))); fo=mix(a[3],b[3],e); aim(cam,m(mix(a[0],b[0],e)),m(mix(a[1],b[1],e)),a[2]+(b[2]-a[2])*e,fo if len(fo)==3 else on_screen(S,*fo),a[4]+(b[4]-a[4])*e); bpy.context.view_layer.update()
         t=time.time(); sc.render.image_settings.file_format='PNG'; sc.render.filepath=f'{out}/p{fr:05d}.png'; bpy.ops.render.render(write_still=True); json.dump(corners(S,cam,w,h),open(f'{out}/p{fr:05d}.json','w')); print(fr,s[0],round(time.time()-t,1),flush=True)
