@@ -1,0 +1,78 @@
+name: Launch video recording
+
+# Records the released app (the APK of a v* release, as published) on an emulator for the launch video. Test branch only.
+on:
+  push:
+    branches: ['claude/launch-video']
+    paths: ['launch-video/record/**', '.github/workflows/launch-video-record.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: launch-video-record
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [official, x86]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: matrix.kind == 'x86'
+        with:
+          ref: v1.17.0
+          path: rel
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: The app as released
+        if: matrix.kind == 'official'
+        run: |
+          curl -fsSL -o app.apk https://github.com/HazemMancy/itqan/releases/download/v1.17.0/itqan-1.17.0.apk
+          curl -fsSL https://github.com/HazemMancy/itqan/releases/download/v1.17.0/itqan-1.17.0.apk.sha256; sha256sum app.apk
+      - uses: gradle/actions/setup-gradle@v4
+        if: matrix.kind == 'x86'
+      - name: The same released code, built for the emulator's processor
+        if: matrix.kind == 'x86'
+        run: |
+          (cd rel && ./gradlew -q -Pitqan.x86=true assembleRelease)
+          keytool -genkeypair -keystore t.jks -storepass android -keypass android -alias t -keyalg RSA -validity 30 -dname CN=t 2>/dev/null
+          bt=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          in=$(ls rel/app/build/outputs/apk/release/*.apk | head -1)
+          $bt/zipalign -p -f 4 "$in" al.apk && $bt/apksigner sign --ks t.jks --ks-pass pass:android --out app.apk al.apk
+      - name: Audio in and out
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg pulseaudio pulseaudio-utils >/dev/null
+          pulseaudio --start --exit-idle-time=-1 || true; sleep 2
+          pactl load-module module-null-sink sink_name=mic rate=48000
+          pactl load-module module-null-sink sink_name=out rate=48000
+          pactl set-default-source mic.monitor; pactl set-default-sink out
+          git clone -q --depth 1 https://github.com/walaw-aya/datasets /tmp/wa
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QEMU_AUDIO_DRV: pa
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 6144M
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -allow-host-audio
+          script: bash launch-video/record/record.sh ${{ matrix.kind }}
+      - name: Keep the recordings on a branch of their own
+        if: always()
+        run: |
+          mkdir -p /tmp/rec && cd /tmp/rec && ls -la && git init -q && git checkout -q -b out && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "launch video recordings (${{ matrix.kind }})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/launch-video-out-${{ matrix.kind }}
