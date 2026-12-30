@@ -1,146 +1,145 @@
 #!/usr/bin/env bash
 # A short look at chosen screens on the emulator, for one question at a time (the full walk is ui-check.sh).
-# Now (after 1.14.1): the riwayat Mushafs out of the app. A Warsh reader of 1.14.0 updates to 1.14.1 and then to this
-# build: Hafs must open on their page with no riwaya button or line, the Quran tab and Downloads must list no riwaya,
-# the riwaya downloads must leave the phone and nothing else (settings, progress, other downloads). Light and dark,
-# English and Arabic. The debug builds share a signing key, so each installs over the last.
+# Now (1.17.0): the tashkeel and tajweed check is always on, and its model downloads with Tilawa at the first recitation.
+#  1. A 1.16.2 reader who had the check off and has Tilawa updates: the notice, then only the missing model; with no
+#     network it fails, says so, and offers reciting now without the check; back online, Try again brings it.
+#  2. A fresh install on Wi-Fi: the notice, then both download by themselves, one progress.
+#  3. A fresh install on mobile data only: the notice, then the card waits for a tap on Download (with its size).
+# Arabic, light mode. The debug builds share a signing key, so the new one installs over the old.
 set -u
 PKG=com.hazem.itqan.debug
 ACT=com.hazem.itqan.MainActivity
 OUT=/tmp/shots
 mkdir -p "$OUT"
 : > /tmp/ui.txt
+bad=0
 note() { echo "$*"; echo "$*" >> /tmp/ui.txt; }
-adb logcat -c || true
-adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
-adb shell pm grant $PKG android.permission.RECORD_AUDIO || true
-adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
-adb shell settings put system accelerometer_rotation 0
-W=1080; H=2400
-size() { read -r W H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1 | tr -d '\r'); W=${W:-1080}; H=${H:-2400}; }
-swipe() { adb shell input swipe $((W*$1/100)) $((H*$2/100)) $((W*$3/100)) $((H*$4/100)) 300; }
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
-has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+dump() { rm -f /tmp/ui.xml; timeout 25 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null || echo '<hierarchy/>' > /tmp/ui.xml; }
+has() { dump; grep -q "text=\"$1" /tmp/ui.xml; }
+texts() { grep -o 'text="[^"]\+"' /tmp/ui.xml | head -n ${1:-14} | tr '\n' ' '; }
 tap() {
   dump
   if grep -q "t responding" /tmp/ui.xml; then local c; c=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Close app") && adb shell input tap $c; sleep 2; dump; fi
   local xy; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || { note "not found: $1"; return 1; }
-  adb shell input tap $xy; sleep 2
+  adb shell input tap $xy; sleep 3
 }
-shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
-clear_dialogs() {
-  local i
-  for i in 1 2 3 4 5 6; do
-    dump
-    grep -q "t responding" /tmp/ui.xml && { tap "Close app" || adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
-    grep -q 'text="I understand"' /tmp/ui.xml && { tap "I understand"; continue; }
-    grep -q 'text="فهمت"' /tmp/ui.xml && { tap "فهمت"; continue; }
-    grep -q 'text="Updated to \|text="تم التحديث' /tmp/ui.xml && { tap "Later" || tap "لاحقًا"; continue; }
-    grep -q 'package="com.android.settings"\|permissioncontroller"' /tmp/ui.xml && { adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
-    break
-  done
-}
-open_app() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 5; clear_dialogs; }
-
-
-SHORTS=(Hafs Warsh Qalun "al-Duri" "al-Susi" "Shu'ba" "al-Bazzi" "Qunbul" حفص ورش قالون الدوري السوسي شعبة البزي قنبل)
-current() { dump; local b; for b in "${SHORTS[@]}"; do grep -q "text=\"$b\"" /tmp/ui.xml && { echo "$b"; return 0; }; done; return 1; }
-surah_title() {
-  python3 - <<'EOF'
-import re, xml.etree.ElementTree as ET
+# The first node whose text starts with $1.
+tap_prefix() {
+  dump
+  local xy
+  xy=$(python3 - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
 for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
-    t = n.get('text') or ''
-    if t.startswith('Surah ') or t == 'Go to':
+    if (n.get('text') or '').startswith(sys.argv[1]):
         m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get('bounds', ''))
         if m:
             a, b, c, d = map(int, m.groups()); print((a + c) // 2, (b + d) // 2); break
-EOF
+else:
+    sys.exit(1)
+PY
+) || { note "not found (starting with): $1"; return 1; }
+  adb shell input tap $xy; sleep 3
 }
-pick() { # $1 the row in the riwaya choice; then al-Baqarah (page 2)
-  local cur i xy
-  cur=$(current) || { note "no riwaya button"; return 1; }
-  tap "$cur" || return 1
-  for i in 1 2 3 4; do dump; python3 .github/scripts/find_node.py /tmp/ui.xml "$1" >/dev/null && break; swipe 50 75 50 40; sleep 1; done
-  tap "$1" || { adb shell input keyevent KEYCODE_BACK; return 1; }
-  for i in $(seq 1 45); do sleep 2; dump; grep -q 'text="Surah \|text="Go to"' /tmp/ui.xml && break; done
-  xy=$(surah_title)
-  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 2; tap "2. Al-Baqarah" || adb shell input keyevent KEYCODE_BACK; fi
-  sleep 3
+shot() { sleep 1; adb exec-out screencap -p > "$OUT/$1.png"; dump; cp /tmp/ui.xml "$OUT/$1.xml"; note "[$1] $(texts 16)"; }
+net() { # wifi on|off, data on|off
+  adb shell svc wifi "$( [ "$1" = on ] && echo enable || echo disable )"; adb shell svc data "$( [ "$2" = on ] && echo enable || echo disable )"
+  sleep 8
+  note "network: wifi $1, data $2 ($(adb shell dumpsys connectivity 2>/dev/null | grep -m1 -o 'Active default network: [0-9]*' ), metered: $(adb shell dumpsys netpolicy 2>/dev/null | grep -m1 -io 'metered[^,]*' ))"
 }
-files() { adb shell "run-as $PKG sh -c 'ls files/riwayat/$1 2>/dev/null'" | tr -d '\r' | tr '\n' ' '; }
-prefs() { adb shell "run-as $PKG cat shared_prefs/itqan.xml" 2>/dev/null | sed 's/&quot;/"/g'; }
-chosen() { prefs | grep -o '"mushafRiwaya":"[^"]*"' | head -n 1; }
-page() { prefs | grep -o '"lastMushafPage":[0-9]*' | head -n 1; }
-net() { adb shell svc wifi $1; adb shell svc data $1; sleep 3; }
-bad=0
-held_files() { adb shell "run-as $PKG sh -c 'ls -R files/riwayat files/riwayat-fonts 2>/dev/null'" | tr -d '\r' | tr '\n' ' '; }
-others() { adb shell "run-as $PKG sh -c 'ls files'" | tr -d '\r' | grep -v '^riwayat' | sort | tr '\n' ' '; }
-look_mushaf() { # $1 picture
-  open_app; tap Home; tap Mushaf; sleep 6; dump; shot $1
-  if grep -q 'text="Hafs"\|text="حفص"' /tmp/ui.xml; then note "WRONG: $1: a riwaya button is still there"; bad=1; else note "$1: no riwaya button"; fi
-  if grep -qi 'coming soon\|قريبًا\|riwaya' /tmp/ui.xml; then note "WRONG: $1: a line about the riwayat"; bad=1; else note "$1: no line about the riwayat"; fi
-  note "$1: page shown: $(grep -o 'text="Surah [^"]*"\|text="سورة [^"]*"' /tmp/ui.xml | head -n 1)"
-}
-look_quran() { # $1 picture
+install() { adb install -r -g "$1" >/dev/null || { note "WRONG: install of $1 failed"; bad=1; }; adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1; adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true; }
+open_app() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 8; }
+clear_start() { # the battery question and the like; not the notice
   local i
-  open_app; tap Home; tap Quran; sleep 2
-  for i in 1 2 3 4 5; do dump; grep -q 'text="Shatibiyya"\|text="الشاطبية"' /tmp/ui.xml && break; swipe 50 80 50 35; sleep 1; done
-  shot $1
-  if grep -q "Choose a Mushaf\|from Nafi'\|اختر المصحف\|عن نافع" /tmp/ui.xml; then note "WRONG: $1: the Quran tab lists the riwayat"; bad=1; else note "$1: the Quran tab lists no riwaya Mushaf"; fi
+  for i in 1 2 3 4 5; do
+    dump
+    grep -q "t responding" /tmp/ui.xml && { tap "Close app" || adb shell input keyevent KEYCODE_BACK; continue; }
+    grep -q 'package="com.android.settings"\|permissioncontroller"' /tmp/ui.xml && { adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
+    python3 .github/scripts/find_node.py /tmp/ui.xml "الرئيسية" >/dev/null && return 0
+    grep -q 'text="فهمت"\|text="أوقف فحص التشكيل"\|text="تم التحديث' /tmp/ui.xml && return 0
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  done
 }
-look_downloads() { # $1 picture
+to_recite() { tap "الرئيسية"; tap "التلاوة"; sleep 3; }
+wait_ready() { # seconds
   local i
-  open_app; tap Home
-  if tap Settings; then
-    for i in 1 2 3 4 5 6 7 8; do has_text 'text="Open downloads"' && break; swipe 50 80 50 25; sleep 1; done
-    if tap "Open downloads"; then sleep 3; dump; shot $1
-      for i in 1 2; do grep -q 'text="Mushaf: ' /tmp/ui.xml && break; swipe 50 75 50 35; sleep 1; dump; done
-      if grep -q 'text="Mushaf: ' /tmp/ui.xml; then note "WRONG: $1: Downloads offers a riwaya Mushaf"; bad=1; else note "$1: Downloads offers no riwaya Mushaf"; fi
-    fi
-  fi
+  for i in $(seq 1 $(( $1 / 5 ))); do
+    sleep 5; dump
+    python3 .github/scripts/find_node.py /tmp/ui.xml "ابدأ الاستماع" >/dev/null && { note "ready after about $((i * 5)) s"; return 0; }
+    [ $((i % 6)) = 1 ] && note "  waiting: $(grep -o 'text="جارٍ[^"]*"' /tmp/ui.xml | head -n 1)"
+  done
+  note "not ready after $1 s: $(texts 12)"; return 1
 }
-open_first() { open_app; sleep 20; adb shell cmd locale set-app-locales $PKG --locales en || true; open_app; size; }
+adb shell settings put system accelerometer_rotation 0
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 
-# A Warsh reader of 1.14.0 (Warsh downloaded and chosen, on page 2), who updated to 1.14.1, then to this build.
-adb install -r -g old14.apk
-open_first
-tap Home; tap Mushaf; sleep 3
-pick "Warsh from Nafi'"; shot before-warsh
-note "1.14.0: riwaya files: $(held_files); $(chosen); $(page)"
-adb install -r -g old141.apk
-open_app; size; sleep 3
-note "1.14.1: riwaya files: $(held_files); $(chosen); $(page)"
-before_others=$(others)
-note "1.14.1: other files: $before_others"
-adb install -r -g new.apk
-open_app; size; sleep 8
-note "new: riwaya files: [$(held_files)]; $(chosen); $(page)"
-after_others=$(others)
-note "new: other files: $after_others"
-[ -z "$(held_files)" ] && note "the riwaya downloads left the phone" || { note "WRONG: riwaya files still on the phone"; bad=1; }
-missing=""; for f in $before_others; do case " $after_others " in *" $f "*) ;; *) missing="$missing $f";; esac; done
-[ -z "$missing" ] && note "every other file of the app is still there" || { note "WRONG: files gone besides the riwayat:$missing"; bad=1; }
-[ "$(chosen)" = '"mushafRiwaya":"warsh"' ] && note "the reader's choice is kept" || { note "WRONG: the choice changed: $(chosen)"; bad=1; }
-[ "$(page)" = '"lastMushafPage":2' ] && note "the reader's page is kept" || { note "WRONG: the page changed: $(page)"; bad=1; }
-look_mushaf after-mushaf
-look_quran after-quran
-look_downloads after-downloads
-adb shell cmd uimode night yes; sleep 3
-look_mushaf after-dark-mushaf
-look_quran after-dark-quran
-adb shell cmd uimode night no; sleep 3
-adb shell cmd locale set-app-locales $PKG --locales ar || true
-open_app; size
-tap "الرئيسية"; tap "المصحف"; sleep 6; dump; shot after-ar-mushaf
-if grep -q 'text="حفص"\|قريبًا' /tmp/ui.xml; then note "WRONG: Arabic: a riwaya button or line"; bad=1; else note "Arabic: no riwaya button or line"; fi
-open_app; tap "الرئيسية"; tap "القرآن"; sleep 2; swipe 50 80 50 35; sleep 1; dump; shot after-ar-quran
-grep -q 'text="الشاطبية"' /tmp/ui.xml || { note "WRONG: Arabic: the Quran tab did not open"; bad=1; }
-if grep -q 'اختر المصحف\|عن نافع' /tmp/ui.xml; then note "WRONG: Arabic: the Quran tab lists the riwayat"; bad=1; else note "Arabic: the Quran tab lists no riwaya Mushaf"; fi
-# Opening again does nothing more.
-open_app; sleep 5
-note "after a second start: riwaya files: [$(held_files)]; other files: $(others)"
+# ---------- 1. A 1.16.2 reader with the check off and Tilawa on the phone updates ----------
+net on on
+install old.apk
+adb shell pm grant $PKG android.permission.RECORD_AUDIO
+open_app; clear_start
+dump
+if grep -q 'text="أوقف فحص التشكيل"' /tmp/ui.xml; then tap "أوقف فحص التشكيل"; note "1.16.2: the notice, check turned off"; fi
+to_recite
+shot 1-old-recite
+tap "تنزيل النموذج" && wait_ready 300
+shot 1-old-ready
+install new.apk
+open_app; clear_start
+shot 1-new-after-update
+dump; grep -q 'text="تم التحديث' /tmp/ui.xml && tap "لاحقًا"
+to_recite
+shot 1-new-notice
+if has "فهمت"; then note "update: the notice shows before the first recitation"; else note "WRONG: no notice on the recitation screen"; bad=1; fi
+net off off
+tap "فهمت"; sleep 20
+shot 1-new-offline
+if has "التسميع الآن دون فحص التشكيل والتجويد"; then note "offline: the error and reciting without the check are offered"; else note "WRONG: no way to recite without the check offline"; bad=1; fi
+tap "التسميع الآن دون فحص التشكيل والتجويد"
+shot 1-new-without
+if tap "ابدأ الاستماع"; then sleep 6; shot 1-new-without-listening; tap "أوقف الاستماع"; sleep 2; fi
+if grep -q "متوقف في هذا التسميع" "$OUT/1-new-without-listening.xml" 2>/dev/null; then note "without the check: the status line says it is off"; else note "WRONG: nothing says the check is off"; bad=1; fi
+net on on
+adb shell input keyevent KEYCODE_BACK; sleep 2; to_recite
+shot 1-new-back-online
+tap "حاول مجددًا" && sleep 4 && shot 1-new-downloading
+wait_ready 300
+shot 1-new-ready
+if tap "ابدأ الاستماع"; then sleep 6; shot 1-new-listening; tap "أوقف الاستماع"; sleep 2; fi
+if grep -q "فحص التشكيل والتجويد يعمل" "$OUT/1-new-listening.xml" 2>/dev/null; then note "update: the check runs after the download"; else note "WRONG: the check isn't running"; bad=1; fi
+adb shell input keyevent KEYCODE_BACK; sleep 2
+# Settings: no switches, the check said always on.
+tap "الرئيسية"; tap "الإعدادات"
+for i in 1 2 3 4 5 6 7 8 9 10; do has "فحص التشكيل والتجويد" && break; adb shell input swipe 540 1900 540 900 300; sleep 1; done
+shot 1-settings
+if grep -q 'checkable="true"[^>]*text="فحص\|text="فحص التجويد"' /tmp/ui.xml; then note "WRONG: a switch for the check is still in Settings"; bad=1; fi
 
-if adb logcat -d -b crash | grep -q "$PKG"; then note "CRASH:"; adb logcat -d -b crash | tail -n 40 | while IFS= read -r l; do note "$l"; done; bad=1; fi
-note "bad=$bad"
-ls "$OUT" | wc -l | xargs -I{} echo "{} screenshots"
-exit 0
+# ---------- 2. A fresh install on Wi-Fi ----------
+adb uninstall $PKG >/dev/null
+net on off
+install new.apk; adb shell pm grant $PKG android.permission.RECORD_AUDIO
+open_app; clear_start
+to_recite
+shot 2-fresh-notice
+tap "فهمت"; sleep 4
+shot 2-fresh-downloading
+if grep -q 'text="جارٍ' /tmp/ui.xml; then note "Wi-Fi: the download started by itself"; else note "WRONG: on Wi-Fi the download didn't start by itself"; bad=1; fi
+wait_ready 400
+shot 2-fresh-ready
+
+# ---------- 3. A fresh install on mobile data only ----------
+adb uninstall $PKG >/dev/null
+net off on
+install new.apk; adb shell pm grant $PKG android.permission.RECORD_AUDIO
+open_app; clear_start
+to_recite
+tap "فهمت"; sleep 15
+shot 3-data-waits
+if grep -q 'text="جارٍ' /tmp/ui.xml; then note "WRONG: on mobile data the download started without a tap"; bad=1
+elif grep -q 'text="تنزيل (' /tmp/ui.xml; then note "mobile data: it waits for a tap: $(grep -o 'text="تنزيل ([^"]*"' /tmp/ui.xml)"
+else note "WRONG: no Download button on mobile data"; bad=1; fi
+tap_prefix "تنزيل (" && sleep 4 && shot 3-data-downloading
+wait_ready 400
+shot 3-data-ready
+net on on
+note "result: $([ $bad = 0 ] && echo PASS || echo FAIL)"
+exit $bad
