@@ -71,7 +71,7 @@ jobs:
           ls -l "$out"
           # The tashkeel model's right recordings (2:13, 86:11-12, 87:1-2 by five reciters), for rightRecordingsNoMarks.
           mkdir -p app/src/androidTest/assets/aio4
-          cp app/src/test/resources/aio4/vectors/vectors.json app/src/test/resources/aio4/vectors/right-*.s16 app/src/test/resources/aio4/vectors/istiadha-*.s16 app/src/test/resources/aio4/vectors/tajweed-*.s16 app/src/androidTest/assets/aio4/
+          cp app/src/test/resources/aio4/vectors/vectors.json app/src/test/resources/aio4/vectors/right-*.s16 app/src/test/resources/aio4/vectors/istiadha-*.s16 app/src/test/resources/aio4/vectors/tajweed-*.s16 app/src/test/resources/aio4/vectors/stop-*.s16 app/src/androidTest/assets/aio4/
           python3 -m pip install -q numpy
           # The isti'adha in Husary's voice from his own words (2:67 «أعوذ بالله», 41:36 «السميع العليم», 16:98 «من الشيطان
           # الرجيم»), short and long, before 2:255 and before the basmala and 67:1-2 (DelayTrace#traceIstiadha).

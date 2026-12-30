@@ -81,6 +81,8 @@ object HarakatModel {
     private var ear: Aio4Ear? = null
     private var reference: Aio4.Reference? = null
     private var nets: Aio4.Nets? = null
+    /** Each place's own limit ([Aio4.Limits]). */
+    private var limits: Aio4.Limits? = null
 
     private fun dir(context: Context) = File(context.applicationContext.filesDir, "harakat")
     private fun file(context: Context) = File(dir(context), FILE)
@@ -224,6 +226,7 @@ object HarakatModel {
     private fun texts(context: Context): Pair<Aio4.Reference, Aio4.Nets> {
         val r = reference ?: context.assets.open("aio4/aio4-ref.tsv").use { Aio4.Reference(it) }.also { reference = it }
         val n = nets ?: Aio4.Nets(context.assets.open("aio4/judge3-nets.json").use { it.readBytes().toString(Charsets.UTF_8) }).also { nets = it }
+        if (limits == null) limits = context.assets.open("aio4/aio4-places.txt").use { Aio4.Limits(it) }
         return r to n
     }
 
@@ -254,7 +257,7 @@ object HarakatModel {
                 }
                 override fun reset() = e.reset()
             }
-            Aio4.Listener(timed, Aio4.Session(r, n, ayahs, start, tajweed = tajweed, leftOut = true, rulesAlways = !tashkeel))
+            Aio4.Listener(timed, Aio4.Session(r, n, ayahs, start, tajweed = tajweed, leftOut = true, rulesAlways = !tashkeel, limits = limits))
         }.getOrNull()
     }
 

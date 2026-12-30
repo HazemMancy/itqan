@@ -11,6 +11,8 @@ package com.hazem.itqan.recite
  */
 object Preamble {
     private const val ISTIADHA = "ءعذبلهمنشيطنرجم"
+    /** Its long form: أعوذ بالله السميع العليم من الشيطان الرجيم. */
+    private const val ISTIADHA_LONG = "ءعذبلهسمعلعلممنشيطنرجم"
     private const val BASMALA = "بسملهرحمنرحم"
 
     /** The consonants of [text], hamza forms as ء, ں as ن, alif and alif maqsura left out. */
@@ -36,7 +38,10 @@ object Preamble {
         if (sk.length < minConsonants) return false
         val refs = buildList {
             if (basmala) add(BASMALA)
-            if (istiadha) add(ISTIADHA)
+            if (istiadha) {
+                add(ISTIADHA)
+                add(ISTIADHA_LONG)
+            }
             if (basmala && istiadha) add(ISTIADHA + BASMALA)
         }
         val allowed = sk.length / 6
@@ -56,6 +61,17 @@ object Preamble {
         // Its first sounds may be cut off when the engine starts listening late (Husary before the basmala and 67:1: "ذuبiAهiءaءa").
         // ...with more heard after them.
         return listOf("ءعذبله", "عذبله", "ذبله", "ءعذبه", "عذبه", "ذبه").any { sk.startsWith(it) && sk.length > it.length }
+    }
+
+    /**
+     * True when [heard] begins with a piece of the isti'adha or, where it may be said, the basmala: its first three consonants
+     * follow one another there (laam aside, which the engine often leaves out: "ذُ بِاهِ"). Too little by itself: only where they are known to have been said.
+     */
+    fun begins(heard: String?, basmala: Boolean, istiadha: Boolean): Boolean {
+        val first = skeleton(heard ?: return false).replace("ل", "").take(3)
+        if (first.length < 3) return false
+        val said = listOfNotNull(ISTIADHA.takeIf { istiadha }, ISTIADHA_LONG.takeIf { istiadha }, BASMALA.takeIf { basmala })
+        return said.any { first in it.replace("ل", "") }
     }
 
     /** Whether the basmala and the isti'adha may come before word [word] of [surah]:[ayah] when a take starts at [takeStart]. */

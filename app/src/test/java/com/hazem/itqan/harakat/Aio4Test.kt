@@ -20,12 +20,13 @@ class Aio4Test {
     private val assets = File(dir, "aio4-ref.tsv").takeIf { it.isFile }?.parentFile ?: File("src/main/assets/aio4")
     private val ref by lazy { Aio4.Reference(File(assets, "aio4-ref.tsv").inputStream()) }
     private val nets by lazy { Aio4.Nets(File(assets, "judge3-nets.json").readText()) }
+    private val limits by lazy { Aio4.Limits(File(assets, "aio4-places.txt").inputStream()) }
     private val cases by lazy { JSONArray(File(dir, "vectors/vectors.json").readText()).let { a -> List(a.length()) { a.getJSONObject(it) } } }
 
     private fun session(o: org.json.JSONObject): Aio4.Session {
         val a = o.getJSONArray("ayahs")
         return Aio4.Session(ref, nets, List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }, o.getInt("start"),
-            tajweed = o.optBoolean("tajweed"), leftOut = o.optBoolean("left_out"))
+            tajweed = o.optBoolean("tajweed"), leftOut = o.optBoolean("left_out"), limits = limits)
     }
     private fun rows(name: String): List<FloatArray> {
         val b = ByteBuffer.wrap(File(dir, "vectors/$name.f32").readBytes()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
@@ -65,7 +66,7 @@ class Aio4Test {
     @Test fun ayahsReadRightGiveNoAlertWithEverythingOn() {
         for (o in cases.filter { it.getString("kind") == "right" }) {
             val a = o.getJSONArray("ayahs")
-            val s = Aio4.Session(ref, nets, List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }, o.getInt("start"), tajweed = true, leftOut = true)
+            val s = Aio4.Session(ref, nets, List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }, o.getInt("start"), tajweed = true, leftOut = true, limits = limits)
             assertEquals(o.getString("name"), emptyList<Char>(), rows(o.getString("name")).chunked(6).flatMap { s.feed(it) }.map { it.kind })
         }
     }
@@ -76,6 +77,9 @@ class Aio4Test {
         assertTrue(t.size >= 16)
         for ((n, k) in t) if (n.endsWith("-right")) assertTrue("$n $k", k.isEmpty())
         assertTrue(t.count { (n, k) -> n.endsWith("-wrong") && k.any { it[0] in Aio4.TAJWEED_KINDS } } >= 7)
+        // the lengths, and the meem merged in a meem
+        for ((clip, kind) in listOf("tabeei" to "N", "wajib" to "T", "lazem" to "L")) assertTrue(clip, t.any { (n, k) -> clip in n && n.endsWith("-wrong") && kind in k })
+        assertTrue(t.any { (n, k) -> "idgham-shafawi" in n && n.endsWith("-wrong") && "M" in k })
         val l = kinds("left-")
         assertTrue(l.size >= 5 && l.values.all { k -> k.count { it == "S" } == 1 })
         assertEquals(listOf("S", "s"), l["left-husary-and-back"])
@@ -86,7 +90,7 @@ class Aio4Test {
         for (o in cases) {
             val a = o.getJSONArray("ayahs").let { a -> List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } } }
             val r = rows(o.getString("name"))
-            fun of(on: Boolean) = run(Aio4.Session(ref, nets, a, o.getInt("start"), tajweed = on, leftOut = on), r)
+            fun of(on: Boolean) = run(Aio4.Session(ref, nets, a, o.getInt("start"), tajweed = on, leftOut = on, limits = limits), r)
             fun key(x: Aio4.Alert) = listOf(x.index, x.kind, x.late, x.endMs, x.score)
             val plain = of(false)
             assertTrue(plain.none { it.tajweed || it.kind in "Ss" })
@@ -98,9 +102,9 @@ class Aio4Test {
 
     @Test fun sameAyahTwiceAndManyTimes() {
         val r = rows("right-husary-2_13")
-        val twice = Aio4.Session(ref, nets, listOf(2 to 13, 2 to 13))
+        val twice = Aio4.Session(ref, nets, listOf(2 to 13, 2 to 13), limits = limits)
         assertEquals(0, run(twice, r + r).size)
-        val again = Aio4.Session(ref, nets, (13..20).map { 2 to it })
+        val again = Aio4.Session(ref, nets, (13..20).map { 2 to it }, limits = limits)
         assertEquals(0, run(again, List(6) { r }.flatten()).size)
     }
 
@@ -109,7 +113,7 @@ class Aio4Test {
         var rows = 0
         for (o in cases.filter { it.getString("kind") == "right" }) {
             val r = rows(o.getString("name"))
-            n += run(Aio4.Session(ref, nets, listOf(12 to 4, 12 to 5)), r).size
+            n += run(Aio4.Session(ref, nets, listOf(12 to 4, 12 to 5), limits = limits), r).size
             rows += r.size
         }
         println("another ayah: $n alerts in ${rows * .04 / 60} minutes")
@@ -131,19 +135,52 @@ class Aio4Test {
         }
         // Without it, and from a word inside the ayah, the words' numbers are as they were.
         val r = rows("right-husary-2_13")
-        val whole = Aio4.Session(ref, nets, listOf(2 to 13))
+        val whole = Aio4.Session(ref, nets, listOf(2 to 13), limits = limits)
         assertEquals(0, run(whole, r).size)
         assertEquals(whole.words - 1, whole.position)
         val word5 = whole.said.first { it.word == whole.said.last().word - 4 }
-        val inside = Aio4.Session(ref, nets, listOf(2 to 13), whole.words - 5)
+        val inside = Aio4.Session(ref, nets, listOf(2 to 13), whole.words - 5, limits = limits)
         assertEquals(0, run(inside, r.drop(word5.first)).size)
         assertEquals(whole.words - 1, inside.position)
+    }
+
+    /** The table of places covers every ayah, one entry a word, and takes 3 or more off (which hides most mistakes) in few of them only. */
+    @Test fun everyPlaceHasItsLimit() {
+        val lines = File(assets, "aio4-places.txt").readLines().filter { it.isNotBlank() }
+        assertEquals(6236, lines.size)
+        for (l in lines) {
+            val (s, a) = l.split(" ").take(2).map { it.toInt() }
+            assertEquals("$s:$a", ref[s, a].words.size, l.split(" ").size - 2)
+        }
+        var words = 0
+        var loose = 0
+        for (l in lines) for (e in l.split(" ").drop(2)) {
+            words++
+            if (e != "-" && "cvogdmle".any { Aio4.Limits.of(e, it) + (if (it in "dl") 1 else 0) >= 3 }) loose++
+        }
+        println("places with 3 or more taken off: $loose of $words words")
+        assertTrue(loose < words / 50)
+        for (k in "cvogdmle") { assertTrue(Aio4.Limits.of(".", k) in -1.5..-.5); assertTrue(Aio4.Limits.of(null, k) >= .5) }
+        for (k in "HIWTLNM") assertEquals(0.0, Aio4.Limits.of(".", k), 0.0)
+    }
+
+    @Test fun theIstiadhaIsKnownToHaveBeenSaid() {
+        for (o in cases.filter { it.getString("name").startsWith("right-") }) {
+            val s = session(o)
+            run(s, rows(o.getString("name")))
+            assertEquals(o.getString("name"), false, s.prelude)
+        }
+        for (o in cases.filter { it.getString("name").startsWith("istiadha-") }) {
+            val s = session(o)
+            run(s, rows(o.getString("name")))
+            assertEquals(o.getString("name"), true, s.prelude)
+        }
     }
 
     @Test fun longSilenceIsLetGo() {
         val quiet = FloatArray(Aio4.NSYM) { if (it == 0) -.001f else -11f }
         val r = rows("right-husary-2_13")
-        val s = Aio4.Session(ref, nets, listOf(2 to 13, 2 to 14))
+        val s = Aio4.Session(ref, nets, listOf(2 to 13, 2 to 14), limits = limits)
         assertEquals(0, run(s, List(15_000) { quiet } + r).size)
         val o = cases.first { it.getString("name") == "people-35" }
         val a = run(session(o), List(3000) { quiet } + rows("people-35"))
@@ -154,7 +191,7 @@ class Aio4Test {
     @Test fun oddCallsDoNotCrash() {
         val rnd = java.util.Random(1)
         for ((a, st) in listOf(listOf(2 to 1) to 0, listOf(42 to 1, 42 to 2) to 1, listOf(114 to 6) to 99, listOf(108 to 1, 108 to 2, 108 to 3) to -5)) {
-            val s = Aio4.Session(ref, nets, a, st, tajweed = true, leftOut = true)
+            val s = Aio4.Session(ref, nets, a, st, tajweed = true, leftOut = true, limits = limits)
             repeat(300) { k ->
                 s.feed(List(6) { FloatArray(Aio4.NSYM) { ((rnd.nextGaussian() - 3) * 2).toFloat() } })
                 if (k % 50 == 7) s.moveTo(rnd.nextInt(400) - 100, rnd.nextInt(200_000) - 1000)
