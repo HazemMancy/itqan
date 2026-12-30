@@ -42,7 +42,7 @@ class AioCheckReceiver : BroadcastReceiver() {
             }
             try {
                 val store = Store.get(app)
-                store.updateSettings(now = true) { it.copy(harakatCheck = true, aioNoticeSeen = true) }
+                store.updateSettings(now = true) { it.copy(aioNoticeSeen = true) }
                 HarakatModel.ensure(app)
                 val t0 = SystemClock.elapsedRealtime()
                 while (!HarakatModel.ready && SystemClock.elapsedRealtime() - t0 < 900_000) {

@@ -52,7 +52,7 @@ fun AfterUpdateDialog(store: Store) {
             } else {
                 buildList<Missing> {
                     if (!engine) add(Missing(R.string.kept_missing_engine, ReciteEngine.FIRST_DOWNLOAD_MB))
-                    if (with(store.current.settings) { harakatCheck || tajweedCheck } && !HarakatModel.ready) add(Missing(R.string.kept_missing_harakat, HarakatModel.sizeMb(app)))
+                    if (!HarakatModel.ready) add(Missing(R.string.kept_missing_harakat, HarakatModel.sizeMb(app)))
                 }
             }
         }

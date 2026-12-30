@@ -147,14 +147,12 @@ class FeaturesTest {
         assertEquals("ar.husary", com.hazem.itqan.ui.withReciter(back.settings, "ar.husary").let { com.hazem.itqan.ui.chosenReciter(it) })
     }
 
-    @Test fun harakatCheckOnByDefaultOnce() {
-        assertTrue(Settings().harakatCheck)
-        // Saved by 1.0.7 with the check off: 1.0.8 turns it on once.
-        val old = org.json.JSONObject("{\"settings\":{\"harakatCheck\":false}}")
-        assertTrue(Store.decode(old).settings.harakatCheck)
-        // Turned off after that: it stays off.
-        val off = Store.encode(AppData(settings = Settings(harakatCheck = false)))
-        assertFalse(Store.decode(off).settings.harakatCheck)
+    @Test fun aioCheckHasNoSwitch() {
+        // 1.17.0: the tashkeel and tajweed check is always on; settings saved with the old switches off still decode.
+        val old = org.json.JSONObject("{\"settings\":{\"harakatCheck\":false,\"tajweedCheck\":false,\"aioNoticeSeen\":true}}")
+        assertTrue(Store.decode(old).settings.aioNoticeSeen)
+        val saved = Store.encode(AppData(settings = Settings(aioNoticeSeen = true))).toString()
+        assertFalse(saved.contains("\"harakatCheck\"") || saved.contains("\"tajweedCheck\""))
     }
 
     @Test fun themeChoiceIsSaved() {

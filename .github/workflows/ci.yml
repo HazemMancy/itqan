@@ -30,7 +30,7 @@ jobs:
       - name: Unit tests and debug build
         run: |
           set -o pipefail
-          ./gradlew --stacktrace testDebugUnitTest assembleDebug 2>&1 | tee /tmp/gradle.log
+          ./gradlew --stacktrace testReleaseUnitTest assembleRelease testDebugUnitTest assembleDebug 2>&1 | tee /tmp/gradle.log
       - name: Show compile and test errors
         if: failure()
         run: |

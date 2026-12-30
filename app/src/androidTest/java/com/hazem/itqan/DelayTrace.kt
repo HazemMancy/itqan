@@ -157,7 +157,7 @@ class DelayTrace {
         return FloatArray(b.capacity()) { b.get(it) / 32768f }
     }
 
-    /** Only the isti'adha before 2:255 and 67:1-2: none, short, long (part of [release1162]). */
+    /** The isti'adha (none, short, long) before 2:255 and 67:1-2, and the right recordings that open with it. */
     @Test
     fun istiadhaOnly() {
         ReciteEngine.load(app)
@@ -170,11 +170,18 @@ class DelayTrace {
         var vm: ReciteViewModel? = null
         inst.runOnMainSync { vm = ReciteViewModel(app) }
         val v = vm!!
-        v.testChecks = true to false
-        trace("warm-up 67:1", v, Passage(67, 1, 1), audio(67, 1))
+        trace("warm-up 8:10", v, Passage(8, 10, 10), audio(8, 10))
         for (pre in listOf("none", "short", "long")) {
             trace("isti'adha $pre, then 2:255", v, Passage(2, 255, 255), s16("istiadha/c-$pre-2_255.s16"))
             trace("isti'adha $pre, then the basmala and 67:1-2", v, Passage(67, 1, 2), s16("istiadha/c-$pre-67_1.s16"))
+        }
+        val cases = org.json.JSONArray(inst.context.assets.open("aio4/vectors.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        for (k in 0 until cases.length()) {
+            val c = cases.getJSONObject(k)
+            val name = c.getString("name")
+            if (!name.startsWith("istiadha-")) continue
+            val a = c.getJSONArray("ayahs")
+            trace("right, with the isti'adha: $name", v, Passage(a.getJSONArray(0).getInt(0), a.getJSONArray(0).getInt(1), a.getJSONArray(a.length() - 1).getInt(1)), s16("aio4/$name.s16"))
         }
     }
 
@@ -252,7 +259,7 @@ class DelayTrace {
         val v = vm!!
         v.testChecks = null // the checks as the settings say, as on a phone
         fun checks(tashkeel: Boolean, tajweed: Boolean) {
-            store.updateSettings(now = true) { it.copy(harakatCheck = tashkeel, tajweedCheck = tajweed) }
+            // 1.17.0: no switches; both always on (kept as a label in the log).
             log("settings: tashkeel $tashkeel, tajweed $tajweed")
         }
         val cases = org.json.JSONArray(inst.context.assets.open("aio4/vectors.json").use { it.readBytes().toString(Charsets.UTF_8) })
@@ -279,10 +286,6 @@ class DelayTrace {
             val a15 = audio(8, 15)
             trace("both on, skip: 8:14 then 8:15 without its first 2 words", v, Passage(8, 14, 15), audio(8, 14) + a15.copyOf((f1 * 16).toInt()) + a15.copyOfRange((f3 * 16).toInt(), a15.size))
         }
-        checks(false, true)
-        for ((name, p) in clips { n, _ -> n.startsWith("tajweed-") }.take(6)) trace("tajweed alone: $name", v, p, s16("aio4/$name.s16"))
-        checks(false, false)
-        for ((name, p) in clips { n, _ -> n.startsWith("tajweed-") && n.endsWith("-wrong") }.take(3)) trace("both off: $name", v, p, s16("aio4/$name.s16"))
         checks(true, true)
         for (a in 10..16) trace("both on, right: Husary 8:$a", v, Passage(8, a, a), audio(8, a))
         trace("both on, right: Husary 67:1-3", v, Passage(67, 1, 3), audio(67, 1) + audio(67, 2) + audio(67, 3))

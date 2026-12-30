@@ -78,7 +78,6 @@ import com.hazem.itqan.data.AppData
 import com.hazem.itqan.data.DetectSpeed
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
-import com.hazem.itqan.data.aioCheck
 import com.hazem.itqan.listen.AyahPlayer
 import com.hazem.itqan.reminder.Reminder
 import com.hazem.itqan.ui.theme.Palette
@@ -294,21 +293,15 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                HarakatRow(s.harakatCheck, s.tajweedCheck, onTajweed = { on ->
-                    store.updateSettings { it.copy(tajweedCheck = on) }
-                    if (on) HarakatModel.ensure(context)
-                }) { on ->
-                    store.updateSettings { it.copy(harakatCheck = on) }
-                    if (on) HarakatModel.ensure(context)
-                }
+                HarakatRow()
                 // Test builds only: the speed check of the new model, to send back from a real phone.
-                if (com.hazem.itqan.BuildConfig.DEBUG && s.aioCheck) {
+                if (com.hazem.itqan.BuildConfig.DEBUG) {
                     TextButton(onClick = onLatency) { Text(stringResource(R.string.settings_aio_bench), color = Palette.GreenText) }
                 }
-                if (s.aioCheck) {
-                    // A tashkeel mistake is announced more lightly than a word mistake (1.10.0).
+                run {
+                    // A tashkeel or tajweed mistake is announced more lightly than a word mistake (1.10.0).
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(if (s.tajweedCheck) R.string.settings_harakat_tajweed_alert else R.string.settings_harakat_alert), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.settings_harakat_tajweed_alert), style = MaterialTheme.typography.bodyLarge)
                     Text(stringResource(R.string.settings_harakat_alert_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                     Spacer(Modifier.height(4.dp))
                     // Three chips on one line where they fit, and the last one below where they don't (never cut off).
@@ -742,24 +735,18 @@ private fun ProgressDialog(text: String, fraction: Float?, onDismiss: () -> Unit
 }
 
 /**
- * The tashkeel check and the tajweed check: a switch for each, and the state of their one model (itqan-aio, 111 MB, downloaded the first time it is turned on),
- * with progress while it downloads and a way to try again if the download failed. There is one model and no choice
- * (1.16.0); until it is on the phone, recitation goes on with Tilawa alone.
+ * The tashkeel and tajweed check (1.17.0: always on with Tilawa, no switches; Hazem, Dec 30): what it does, and the state of
+ * its model (itqan-aio, 111 MB, downloaded with Tilawa at the first recitation), with progress while it downloads and a way to
+ * try again if the download failed.
  */
 @Composable
-private fun HarakatRow(tashkeel: Boolean, tajweed: Boolean, onTajweed: (Boolean) -> Unit, onTashkeel: (Boolean) -> Unit) {
-    val on = tashkeel || tajweed
+private fun HarakatRow() {
     val context = LocalContext.current
     val model by HarakatModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(on) {
-        HarakatModel.refresh(context)
-        // Turned on before, but the model isn't on the phone (or a download was cut off): fetch it again.
-        if (on && HarakatModel.state.value == HarakatModel.State.Missing) HarakatModel.ensure(context)
-    }
+    LaunchedEffect(Unit) { HarakatModel.refresh(context) }
     val size = localDigits("${HarakatModel.SIZE_MB}", isArabic())
-    SwitchRow(stringResource(R.string.settings_harakat), stringResource(R.string.settings_harakat_sub, size), tashkeel, onTashkeel)
-    SwitchRow(stringResource(R.string.settings_tajweed), stringResource(R.string.settings_tajweed_sub), tajweed, onTajweed)
-    if (!on) return
+    Text(stringResource(R.string.settings_aio_check), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.settings_aio_check_sub, size), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
     Spacer(Modifier.height(4.dp))
     when (val m = model) {
         is HarakatModel.State.Downloading -> {

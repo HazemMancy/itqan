@@ -164,19 +164,6 @@ class Aio4Test {
         for (k in "HIWTLNM") assertEquals(0.0, Aio4.Limits.of(".", k), 0.0)
     }
 
-    @Test fun theIstiadhaIsKnownToHaveBeenSaid() {
-        for (o in cases.filter { it.getString("name").startsWith("right-") }) {
-            val s = session(o)
-            run(s, rows(o.getString("name")))
-            assertEquals(o.getString("name"), false, s.prelude)
-        }
-        for (o in cases.filter { it.getString("name").startsWith("istiadha-") }) {
-            val s = session(o)
-            run(s, rows(o.getString("name")))
-            assertEquals(o.getString("name"), true, s.prelude)
-        }
-    }
-
     @Test fun longSilenceIsLetGo() {
         val quiet = FloatArray(Aio4.NSYM) { if (it == 0) -.001f else -11f }
         val r = rows("right-husary-2_13")

@@ -137,7 +137,8 @@ fun ItqanRoot() {
     LaunchedEffect(Unit) {
         HarakatModel.refresh(context)
         val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
-        if (with(store.current.settings) { harakatCheck || tajweedCheck } && store.current.settings.aioNoticeSeen && cm?.isActiveNetworkMetered == false) HarakatModel.ensure(context)
+        // 1.17.0: the check is always on; a reader who has seen its notice (and so recited with it) gets a missing model back on Wi-Fi.
+        if (store.current.settings.aioNoticeSeen && cm?.isActiveNetworkMetered == false) HarakatModel.ensure(context)
         // 1.9.9: Itqan's two adhans are the prayers' sound by default; they download by themselves (about 6 MB), and until
         // they are on the phone the alert uses Android's notification sound.
         store.current.settings.salah.sounds.filter { it.startsWith("adhan:") }.distinct()
@@ -164,7 +165,6 @@ fun ItqanRoot() {
 
     UpdateDialog(store)
     AfterUpdateDialog(store)
-    HarakatNoticeDialog(store)
 
     val q = quran
     if (q == null) {

@@ -16,7 +16,6 @@ import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Srs
 import com.hazem.itqan.data.Stage
 import com.hazem.itqan.data.Store
-import com.hazem.itqan.data.aioCheck
 import com.hazem.itqan.harakat.AudioRing
 import com.hazem.itqan.harakat.Harakat
 import com.hazem.itqan.harakat.AccurateModel
@@ -229,10 +228,6 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private val engineSpans = HashMap<String, Int>()
     private var aioFromMs = 0L
     @Volatile private var aioPos: Int? = null
-    /** itqan-aio followed the isti'adha or the basmala before this take's first word. */
-    @Volatile private var aioPrelude = false
-    /** The engine's last word on each first word that may be the isti'adha or the basmala, for when [aioPrelude] comes after it. */
-    private val firstWordReports = HashMap<String, TilawaEvent.Checker>()
     private var aioOffSince = -1L
     /** Ayahs whose harakat were checked in this take, and the checks still running. */
     private val harakatChecked = HashSet<AyahRef>()
@@ -368,20 +363,19 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         confirmedIds.clear()
         shownEarly.clear()
         preambleIds.clear()
-        firstWordReports.clear()
-        aioPrelude = false
         speed = store.current.settings.detectSpeed
         ring.clear()
         // Each take's own figures, for the delay record kept on the phone (DelayLog).
         if (testAudio == null) LatencyLog.clear()
         DelayLog.begin()
         HarakatModel.refresh(getApplication())
-        tashkeelOn = testChecks?.first ?: store.current.settings.harakatCheck
-        tajweedOn = testChecks == null && store.current.settings.tajweedCheck
+        // 1.17.0: both always on with Tilawa (a test may ask for tashkeel alone).
+        tashkeelOn = testChecks?.first ?: true
+        tajweedOn = testChecks == null
         leftOut.clear()
         engineSpans.clear()
         harakatOn = (tashkeelOn || tajweedOn) && HarakatModel.ready && HarakatModel.noticeSeen(getApplication())
-        _ui.update { it.copy(harakatOn = if (store.current.settings.aioCheck) harakatOn else null, harakatRuns = 0, harakatLastMs = null, pagesDone = 0) }
+        _ui.update { it.copy(harakatOn = harakatOn, harakatRuns = 0, harakatLastMs = null, pagesDone = 0) }
         rolling = false
         rollTo = null
         timeOffsetMs = 0L
@@ -864,20 +858,12 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (e.errorClass !in WORD_CLASSES) return
         // The basmala or the isti'adha said before the first ayah: not words added to it (1.10.0). And a word whose last
         // sounds the engine gave to the next word that starts with the same sounds (1.16.0, see [splitAtSameSounds]).
-        // Known only by its beginning ([afterPreamble]): asked again each time, the engine may come to hear another word there.
-        if (e.id in preambleIds || isPreamble(e, at) || splitAtSameSounds(e, at)) preambleIds.add(e.id)
-        if (e.id in preambleIds || afterPreamble(e, at)) {
+        if (e.id in preambleIds || isPreamble(e, at) || splitAtSameSounds(e, at)) {
+            preambleIds.add(e.id)
             pending.remove(e.id)
-            // As below, a report the engine gives up ("uncertain", "resolved") also clears its ayah: the isti'adha may first have been
-            // taken for a place where it is part of the text (2:67), which had counted the ayah due as not recalled.
-            if (_ui.value.mistakes.any { it.id == e.id } || e.state != "suspected" && e.state != "confirmed") _ui.update { u ->
-                val left = u.mistakes.filterNot { it.id == e.id }
-                val clean = left.none { it.at.ayahRef == at.ayahRef && it.errorClass != TAJWEED }
-                u.copy(mistakes = left, mistakenAyahs = if (clean) u.mistakenAyahs - at.ayahRef else u.mistakenAyahs)
-            }
+            if (_ui.value.mistakes.any { it.id == e.id }) _ui.update { u -> u.copy(mistakes = u.mistakes.filterNot { it.id == e.id }) }
             return
         }
-        if (!aioPrelude && beginsPreamble(e, at)) firstWordReports[e.id] = e else firstWordReports.remove(e.id)
         // The reader went on past the page's last ayah into the next page: not a word added to this one.
         if (rolling && e.errorClass == "added_word" && p0 != null && at.surah == p0.surah && at.ayah == p0.toAyah) return
         if (e.errorClass in WORD_CLASSES) {
@@ -959,22 +945,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (!basmala && !istiadha) return false
         return when (e.errorClass) {
             "added_word" -> Preamble.matches(e.observed, basmala, istiadha)
-            "wrong_word" -> Preamble.matches(e.observed, basmala, istiadha, minConsonants = 5)
+            "wrong_word" -> Preamble.matches(e.observed, basmala, istiadha, minConsonants = 5) ||
+                (istiadha && Preamble.opensWithIstiadha(e.observed))
             else -> false
         }
-    }
-
-    /**
-     * Where itqan-aio followed the isti'adha or the basmala itself ([aioPrelude]), a first word heard as their beginning run into
-     * the ayah's isn't a mistake (the long isti'adha before 2:255 gave "عوذ بالله ءَ" as its first word). itqan-aio judges that
-     * word itself, and tells it when it was left out.
-     */
-    private fun afterPreamble(e: TilawaEvent.Checker, at: WordPos): Boolean = aioPrelude && beginsPreamble(e, at)
-
-    private fun beginsPreamble(e: TilawaEvent.Checker, at: WordPos): Boolean {
-        if (e.errorClass != "added_word" && e.errorClass != "wrong_word") return false
-        val (basmala, istiadha) = Preamble.accepted(at.surah, at.ayah, at.word, takeStart)
-        return Preamble.begins(e.observed, basmala, istiadha)
     }
 
     /**
@@ -1494,14 +1468,6 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     is AioCmd.Sound -> {
                         tell(runCatching { l.push(c.x) }.getOrDefault(emptyList()))
                         aioPos = l.session.position
-                        if (l.session.prelude && !aioPrelude) withContext(Dispatchers.Main) {
-                            if (id == takeId && aioCmds === ch) {
-                                aioPrelude = true
-                                val said = firstWordReports.values.toList()
-                                firstWordReports.clear()
-                                said.forEach(::onChecker)
-                            }
-                        }
                     }
                     is AioCmd.Move -> runCatching { l.session.moveTo(c.index, c.ms) }
                     is AioCmd.Flush -> {

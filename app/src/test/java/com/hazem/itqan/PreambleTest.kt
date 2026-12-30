@@ -26,16 +26,6 @@ class PreambleTest {
         val long = "ءaعUذuبiلAهiسaمIعiلعaلIمiمiنaشaيطAنiرaجIم"
         assertTrue(Preamble.matches(long, basmala = true, istiadha = true))
         assertTrue(Preamble.matches("سaمIعiلعaلIم", basmala = false, istiadha = true))
-        assertTrue(Preamble.begins("عUذuبiAهiءaءa", basmala = true, istiadha = true)) // what the engine gave as the first word of 2:255 after it
-        assertTrue(Preamble.begins("ذuبiAهiءaءa", basmala = true, istiadha = true)) // and of 67:1
-        assertFalse(Preamble.begins("قuلهuوa", basmala = true, istiadha = true))
-        assertTrue(Preamble.begins(long, basmala = false, istiadha = true))
-        assertFalse(Preamble.begins(long, basmala = true, istiadha = false))
-        assertTrue(Preamble.begins("بiسمiلa", basmala = true, istiadha = true))
-        assertFalse(Preamble.begins("بiسمiلa", basmala = false, istiadha = true)) // at-Tawba
-        assertFalse(Preamble.begins("ءaلAهu", basmala = true, istiadha = true))
-        assertFalse(Preamble.begins("تaبAرaك", basmala = true, istiadha = true))
-        assertFalse(Preamble.begins(null, basmala = true, istiadha = true))
     }
 
     @Test
@@ -46,6 +36,19 @@ class PreambleTest {
         assertFalse(Preamble.matches("بiكuم", basmala = true, istiadha = true))
         assertFalse(Preamble.matches(basmala, basmala = false, istiadha = true)) // where the basmala isn't accepted
         assertFalse(Preamble.matches(null, basmala = true, istiadha = true))
+    }
+
+    @Test
+    fun theLongIstiadhaByItsOpening() {
+        // Husary's «أعوذ بالله السميع العليم من الشيطان الرجيم» before 2:255, heard as its first word (Dec 30).
+        assertTrue(Preamble.opensWithIstiadha("عUذuبiAهiءaءa"))
+        assertTrue(Preamble.opensWithIstiadha("ءaعUذuبiللAهiسsaمIعi"))
+        assertTrue(Preamble.opensWithIstiadha("ذuبiAهiءaءa")) // its first sounds cut off
+        assertFalse(Preamble.opensWithIstiadha("عUذuب")) // too short to tell
+        assertFalse(Preamble.opensWithIstiadha("ذaلiكa"))
+        assertFalse(Preamble.opensWithIstiadha("ءaللAهu"))
+        assertFalse(Preamble.opensWithIstiadha("بiسمiلAهi"))
+        assertFalse(Preamble.opensWithIstiadha(null))
     }
 
     @Test

@@ -44,14 +44,34 @@ clear_dialogs() {
   done
 }
 open_app() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 5; clear_dialogs; }
-ENGINE_DL="$(sed -n 's/.*name="engine_download">\(.*\)<\/string>.*/\1/p' app/src/main/res/values-en/strings.xml)"
+# 1.17.0: the recitation models (Tilawa and the tashkeel/tajweed model) download together at the first recitation, after the
+# model's notice: by themselves on Wi-Fi, after a tap on "Download (N MB)" on mobile data. Before 1.17.0: "Download the model".
+models_dl() {
+  dump
+  local xy
+  python3 .github/scripts/find_node.py /tmp/ui.xml "I understand" >/dev/null && { tap "I understand"; sleep 3; dump; }
+  xy=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    t = n.get('text') or ''
+    if t.startswith('Download (') or t == 'Download the model':
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get('bounds', ''))
+        if m:
+            a, b, c, d = map(int, m.groups()); print((a + c) // 2, (b + d) // 2); break
+PY
+)
+  [ -n "$xy" ] && { adb shell input tap $xy; sleep 3; }
+  dump
+  python3 .github/scripts/find_node.py /tmp/ui.xml "Start listening" >/dev/null && return 1
+  return 0
+}
 to_recite() {
   open_app; tap Home
   # On a small screen the Recite button can be below the fold.
   local k
   for k in 1 2 3 4 5; do tap Recite 2>/dev/null && break; adb shell input swipe 300 900 300 300 400; sleep 2; done
   sleep 2
-  if tap "$ENGINE_DL" 2>/dev/null; then
+  if models_dl; then
     local i
     for i in $(seq 1 60); do sleep 5; dump; python3 .github/scripts/find_node.py /tmp/ui.xml "Start listening" >/dev/null && break; done
   fi
