@@ -1,0 +1,6 @@
+itqan-aio run 4, streaming, 8-bit. A model derived by Itqan (fine-tuned, converted to ONNX, quantised) from obadx/muaalem-fastconformer-base-v1.
+Quran Muaalem, Copyright (c) 2025 obadx and contributors. Quran Muaalem License (QML) 1.0: see LICENSE-QML-1.0.txt.
+
+This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).
+
+هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.
