@@ -18,6 +18,9 @@ if cmd == 'alarm':
         head = b.strip().split('\n', 1)[0]
         if pkg not in head or not re.match(r'(RTC_WAKEUP|RTC) #', head):
             continue
+        # The widget's and the counter's own minute (1.16.0, when they write the time in the app's digits) is not the adhan.
+        if 'WIDGET_TICK' in b:
+            continue
         m = re.search(r'origWhen[= ](\d{12,})', b) or re.search(r'when=(\d{12,})', b)
         if not m:
             continue

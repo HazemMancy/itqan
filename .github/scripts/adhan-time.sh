@@ -145,7 +145,13 @@ for build in old new; do
   while [ $(nowms) -lt $((P + 40000)) ]; do sleep 2; done
   n=$(notifs); note "B-$build. 40 s after the adhan, Itqan frozen: notifications $n"
   adb shell cmd statusbar expand-notifications; sleep 2; shot "B-$build-2-frozen"; adb shell cmd statusbar collapse
-  if [ $build = new ] && echo "$n" | grep -q "130:"; then
+  # Android can end a frozen app that leaves a broadcast unanswered (the counter's minute in the app's digits, 1.16.0) and
+  # start it again for the adhan: then the adhan's notification is up, posted by the restarted app, and the counter is the
+  # one after the adhan, turned round by it. That is right, but it is not the frozen case this part is for.
+  if [ $build = new ] && echo "$n" | tr " " "\n" | grep ":prayer" | grep -qv "counter" && echo "$n" | grep -q "130:"; then
+    note "B-new. Android restarted Itqan at the adhan (its notification is up), and the counter was turned round by it"
+    adb logcat -d -s ItqanCounter:I | tail -n 3 >> /tmp/ui.txt
+  elif [ $build = new ] && echo "$n" | grep -q "130:"; then
     # Still up: it must already be the counter after the adhan (it cannot be: Itqan is frozen), so the old one stayed.
     wrong "B-new. the counter before the adhan is still showing after it"
   fi

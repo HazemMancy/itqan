@@ -70,6 +70,8 @@ class LatencyBenchmark {
         val haraka: Map<WordPos, Long> = emptyMap(),
         val marked: Map<WordPos, Long> = emptyMap(),
         val log: LatencyLog.Stats? = null,
+        /** Each mistake shown: where, its class, what was heard (or the tashkeel finding), and whether it was still up at the end. */
+        val where: Map<String, String> = emptyMap(),
     )
 
     /** Plays [pcm] into a take over [p] and records when each mistake appears. */
@@ -82,6 +84,7 @@ class LatencyBenchmark {
             vm.start()
         }
         val shown = LinkedHashMap<String, Pair<Long, String>>()
+        val where = LinkedHashMap<String, String>()
         val haraka = HashMap<WordPos, Long>()
         val marked = HashMap<WordPos, Long>()
         // The accurate check is slower, and its last checks may end well after the audio does.
@@ -94,6 +97,7 @@ class LatencyBenchmark {
             val u = vm.ui.value
             for (m in u.mistakes) {
                 if (m.id !in shown) shown[m.id] = now to m.errorClass
+                if (m.id !in where) where[m.id] = "${m.at.surah}:${m.at.ayah}:${m.at.word} ${m.errorClass}${m.detail?.let { " ($it)" } ?: ""}"
                 if (m.errorClass == HARAKA) {
                     haraka.putIfAbsent(m.at, now)
                     marked.putIfAbsent(m.at, now)
@@ -114,8 +118,10 @@ class LatencyBenchmark {
             haraka.putIfAbsent(m.at, SystemClock.elapsedRealtime())
             marked.putIfAbsent(m.at, SystemClock.elapsedRealtime())
         }
+        val end2 = vm.ui.value.mistakes.map { it.id }.toSet()
+        for (k in where.keys.toList()) where[k] = where[k] + if (k in end2) " kept" else " taken back"
         inst.runOnMainSync { vm.clearSummary() }
-        return Take(start, shown, seen, haraka, marked, LatencyLog.stats.value)
+        return Take(start, shown, seen, haraka, marked, LatencyLog.stats.value, where)
     }
 
     private fun stats(): String {
@@ -285,10 +291,10 @@ class LatencyBenchmark {
             val t = take(v, p, pcm)
             files++
             marks += t.firstShown.size
-            log("$name: ${t.firstShown.size} mark(s) ${t.firstShown.values.map { it.second }}; ${stats()}")
+            log("$name: ${t.firstShown.size} mark(s) ${t.where.values}; ${stats()}")
         }
         v.testChecks = null
-        log("SUMMARY right recordings of 2:13, 86:11-12 and 87:1-2: $files played, $marks mark(s)")
+        log("SUMMARY right recordings of 2:13, 86:11-12, 87:1-2, 8:2 and 8:4: $files played, $marks mark(s)")
         assertTrue("$marks false mark(s) on right recitation", marks == 0)
     }
 
