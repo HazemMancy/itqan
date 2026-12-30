@@ -40,9 +40,12 @@ for i in $(seq 1 40); do dump; at "البلد" >/dev/null && break; if [ $i -le 
   grep -q 'text="الهمزة"' /tmp/ui.xml && { adb shell input swipe 540 800 540 1500 700; adb shell input swipe 540 800 540 1500 700; sleep 1; }; done; shot picker2
 tap "البلد"
 sleep 3; shot balad
+adb emu avd hostmicon; note "hostmicon $?"
 rec recite
 tap "ابدأ الاستماع"; sleep 5
-play incorrect; sleep 6; shot after-wrong
+pactl list short source-outputs | tee -a $R/log.txt; pactl list short sink-inputs | tee -a $R/log.txt
+play incorrect; sleep 5; shot after-wrong
+if grep -q 'لا يصل صوت\|ينتظر أول كلمات' /tmp/ui.xml; then note "mic silent: second way"; adb emu help-verbose 2>/dev/null | grep -i -A1 mic | tee -a $R/log.txt; pactl list sources | grep -E 'Name|State' | tee -a $R/log.txt; ps aux | grep -o 'qemu-system.*' | head -1 | cut -c1-600 >> $R/log.txt; adb emu avd hostmicoff; sleep 1; adb emu avd hostmicon; play incorrect; sleep 5; shot after-wrong2; fi
 play correct; sleep 6; shot after-right
 tap "أوقف الاستماع"; sleep 4
 stop recite
@@ -52,6 +55,7 @@ adb logcat -d -s AndroidRuntime:E | tail -20 > $R/crash.txt
 # emulator's slow drawing still gives smooth motion.
 for i in 1 2 3 4; do dump; at "الرئيسية" >/dev/null && break; adb shell input keyevent KEYCODE_BACK; sleep 2; done; shot back
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 3; done
+[ "$2" = notour ] && exit 0
 rec tour
 sleep 2; adb shell input swipe 540 1800 540 600 2600; sleep 3; adb shell input swipe 540 1800 540 600 2600; sleep 3; adb shell input swipe 540 600 540 1800 2200; adb shell input swipe 540 600 540 1800 2200; sleep 3
 for t in "القرآن" "الحديث" "الصلاة" "الأذكار"; do tap "$t"; sleep 3; adb shell input swipe 540 1700 540 900 2400; sleep 3; done

@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [official, x86]
+        kind: [x86]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -69,7 +69,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -allow-host-audio
-          script: bash launch-video/record/record.sh ${{ matrix.kind }}
+          script: bash launch-video/record/record.sh ${{ matrix.kind }} notour
       - name: Keep the recordings on a branch of their own
         if: always()
         run: |
