@@ -225,6 +225,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     /** The words it follows, in its count, and the marks of words left out that it told ([LeftOut]), by their id. */
     private var aioWords: List<WordPos> = emptyList()
     private val leftOut = HashMap<String, LeftOut.Place>()
+    /** The engine's reports of words left out: how many words each covers, by its id. */
+    private val engineSpans = HashMap<String, Int>()
     private var aioFromMs = 0L
     @Volatile private var aioPos: Int? = null
     private var aioOffSince = -1L
@@ -371,6 +373,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         tashkeelOn = testChecks?.first ?: store.current.settings.harakatCheck
         tajweedOn = testChecks == null && store.current.settings.tajweedCheck
         leftOut.clear()
+        engineSpans.clear()
         harakatOn = (tashkeelOn || tajweedOn) && HarakatModel.ready && HarakatModel.noticeSeen(getApplication())
         _ui.update { it.copy(harakatOn = if (store.current.settings.aioCheck) harakatOn else null, harakatRuns = 0, harakatLastMs = null, pagesDone = 0) }
         rolling = false
@@ -825,11 +828,20 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** How many words the engine says were left out, from its place on. */
+    private fun leftSpan(e: TilawaEvent.Checker): Int =
+        if (e.errorClass in RECOVERABLE) (e.expected?.trim()?.split(Regex("\\s+"))?.size ?: 1).coerceAtLeast(1) else 1
+
     /** Shows and announces a suspected mistake now, before the engine confirms it. */
     private fun showEarly(e: TilawaEvent.Checker) {
         pending.remove(e.id)
         if (_ui.value.phase != Phase.LISTENING) return
         val at = e.location.toPos()
+        if (e.errorClass in RECOVERABLE) {
+            // itqan-aio told of these words already: its mark stays until the engine confirms, since a suspicion may be dropped.
+            if (LeftOut.covered(leftOut.values, at, leftSpan(e)).isNotEmpty()) return
+            engineSpans[e.id] = leftSpan(e)
+        }
         shownEarly += e.id
         _ui.update { u -> if (u.mistakes.any { it.id == e.id }) u else u.copy(mistakes = u.mistakes + Mistake(e.id, at, e.errorClass, heardText(e))) }
         announce(_ui.value)
@@ -881,11 +893,16 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         // The engine confirming a skip already shown (and announced) here doesn't announce it twice.
-        if (_ui.value.mistakes.any { it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at }) alerted.add(e.id)
+        // The engine's skip covers the words it says were left out ([Checker.expected]); a local skip inside them is the
+        // same mistake (Hazem's 8:15 of Dec 30: the local skip at word 2, the engine's from word 1, gave two marks).
+        val span = leftSpan(e)
+        fun covered(m: Mistake) = m.id.startsWith(SKIP_ID) && m.at.ayahRef == at.ayahRef && m.at.word <= at.word + span - 1
+        if (_ui.value.mistakes.any { covered(it) }) alerted.add(e.id)
         // The same for words left out that itqan-aio told first: the engine's report takes that mark's place, with no second alert.
         // Told once even when the mark is gone (the reader went back and said them): [leftOut] keeps the take's places.
-        val told = if (e.errorClass in RECOVERABLE) LeftOut.covered(leftOut.values, at) else emptySet()
+        val told = if (e.errorClass in RECOVERABLE) LeftOut.covered(leftOut.values, at, span) else emptySet()
         if (told.isNotEmpty() && (e.state == "confirmed" || e.state == "suspected")) alerted.add(e.id)
+        if (e.errorClass in RECOVERABLE) engineSpans[e.id] = span
         _ui.update { u ->
             val p = u.passage
             if (u.mode != ReciteMode.FREE && p != null && !p.contains(at.surah, at.ayah)) return@update u
@@ -893,7 +910,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             when {
                 shown -> u.copy(
                     // The engine's own report replaces a local skip at the same place.
-                    mistakes = u.mistakes.filterNot { it.id == e.id || it.id in told || (it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at) } +
+                    mistakes = u.mistakes.filterNot { it.id == e.id || it.id in told || covered(it) } +
                         Mistake(e.id, at, e.errorClass, heardText(e)),
                     mistakenAyahs = u.mistakenAyahs + at.ayahRef,
                 )
@@ -1572,7 +1589,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         // Free recitation: a jump far ahead is the reader's choice of another place, not words left out.
         if (u0.mode == ReciteMode.FREE && a.upTo - a.index >= FREE_LEFT_MAX) return
         leftOut[m.id] = place
-        _ui.update { s -> LeftOut.add(s.mistakes, place)?.let { s.copy(mistakes = it, mistakenAyahs = s.mistakenAyahs + m.at.ayahRef) } ?: s }
+        _ui.update { s -> LeftOut.add(s.mistakes, place, engineSpans)?.let { s.copy(mistakes = it, mistakenAyahs = s.mistakenAyahs + m.at.ayahRef) } ?: s }
         announce(_ui.value)
     }
 
@@ -1786,12 +1803,14 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private val RECOVERABLE = setOf("omitted_word", "skipped_passage")
 
         /**
-         * Wrong words can be shown on suspicion; added words and omissions wait for the engine to confirm them. An added
+         * Wrong and left-out words can be shown on suspicion; added words wait for the engine to confirm them. A left-out
+         * word shows about 3 s sooner this way (the engine suspects it 1 to 1.5 s into the next word, and is "due" about
+         * 3 s later); on 40 right recordings it added no mark (study of Dec 30, DelayTrace#skipEarlyCheck). An added
          * word suspected early was nearly always dropped by the engine: on Hazem's correct tasmee' (Dec 26) all three
          * early marks were added words it took back, and on Husary's 67:2 with two words of another surah inserted it
          * confirmed none either way (the tashkeel check marked that word).
          */
-        private val EARLY_CLASSES = setOf("wrong_word")
+        private val EARLY_CLASSES = setOf("wrong_word", "omitted_word")
         private const val EARLY_CONFIDENCE = 0.6
         /** About one model step (320 ms of audio): a suspicion that survives it is rarely dropped. */
         private const val EARLY_HOLD_MS = 200L

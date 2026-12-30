@@ -38,6 +38,15 @@ class LeftOutTest {
         assertNotNull(LeftOut.add(listOf(m("e", 3, 3, "wrong_word")), p))
     }
 
+    @Test fun theEnginesMarkOfSeveralWordsCoversThemAll() {
+        val p = place(3, 3)!!                          // 112:1 word 4, its zone from word 3
+        val e = Mistake("e", WordPos(112, 1, 1), "omitted_word")
+        assertTrue(LeftOut.covered(listOf(p), e.at).isEmpty())
+        assertEquals(setOf(p.mistake.id), LeftOut.covered(listOf(p), e.at, 4))
+        assertNotNull(LeftOut.add(listOf(e), p))
+        assertNull(LeftOut.add(listOf(e), p, mapOf("e" to 4)))
+    }
+
     @Test fun lightMarksOfTheSamePlaceGo() {
         val far = m("h", 3, 4, HARAKA)
         val left = LeftOut.add(listOf(m("t", 1, 4, TAJWEED), m("x", 2, 2, HARAKA), far), place(4, 5)!!)
