@@ -137,6 +137,11 @@ data class SalahSettings(
      * [countdownAfter] minutes after it.
      */
     val countdown: Boolean = true,
+    /**
+     * The widget's and the prayer counter's look (1.16.0): "you", glass in the wallpaper's colours (Android 12 and up;
+     * before it, light or dark glass by the phone's mode), "dark" or "light" glass.
+     */
+    val widgetLook: String = "you",
     val countdownPrayers: Set<Int> = setOf(0, 1, 2, 3, 4),
     val countdownBefore: Int = 30,
     val countdownAfter: Int = 30,
@@ -399,6 +404,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
             put("sounds", JSONArray(s.sounds))
             put("adhanWhenSilent", s.adhanWhenSilent)
             put("countdown", s.countdown)
+            put("widgetLook", s.widgetLook)
             put("countdownPrayers", JSONArray(s.countdownPrayers.sorted()))
             put("countdownBefore", s.countdownBefore)
             put("countdownAfter", s.countdownAfter)
@@ -458,6 +464,7 @@ class Store private constructor(private val prefs: SharedPreferences) {
                 soundsBefore = before,
                 adhanWhenSilent = o.optBoolean("adhanWhenSilent", false),
                 countdown = turnOn || o.optBoolean("countdown", true),
+                widgetLook = o.optString("widgetLook", "you").takeIf { it in setOf("you", "dark", "light") } ?: "you",
                 countdownPrayers = if (turnOn && countdownPrayers.none { it in 0..4 }) countdownPrayers + setOf(0, 1, 2, 3, 4) else countdownPrayers,
                 countdownBefore = o.optInt("countdownBefore", 30).coerceIn(5, 120),
                 countdownAfter = o.optInt("countdownAfter", 30).coerceIn(0, 120),

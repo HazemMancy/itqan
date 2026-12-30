@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An arrow toward the end of the line: the row opens its place in the app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:autoMirrored="true"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.3,6.3a1,1 0,0 0,0 1.4L13.6,12l-4.3,4.3a1,1 0,1 0,1.4 1.4l5,-5a1,1 0,0 0,0 -1.4l-5,-5a1,1 0,0 0,-1.4 0z" />
+</vector>

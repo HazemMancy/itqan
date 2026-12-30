@@ -16,7 +16,11 @@ tap() {
   local xy; xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "$1") || return 1
   adb shell input tap $xy; sleep 2
 }
-shot() { adb exec-out screencap -p > "$OUT/$1.png"; note "shot $1"; }
+shot() {
+  adb exec-out screencap -p > "$OUT/$1.png"
+  dump; cp /tmp/ui.xml "$OUT/$1.xml"
+  if grep -q "com.hazem.itqan.debug" /tmp/ui.xml; then note "shot $1: widget on screen"; else note "shot $1: NO widget on screen"; fi
+}
 clear_dialogs() {
   local i
   for i in 1 2 3 4 5 6; do
@@ -72,4 +76,16 @@ shot "5-app-ar-phone-ar-no-open"
 open_app; home
 shot "6-app-ar-phone-ar"
 dump; cp /tmp/ui.xml "$OUT/home-ar.xml"
+# The three looks in the app's own gallery (the same views), Arabic and English.
+for lang in ar en; do
+  adb shell cmd locale set-app-locales $PKG --locales $lang >/dev/null 2>&1; sleep 3
+  for look in you dark light; do
+    for night in false true; do
+      adb shell am start -W -n $PKG/com.hazem.itqan.widget.WidgetGalleryActivity --es look $look --ez night $night --ei wx 2 --ei wxTemp 19 >/dev/null; sleep 4
+      adb exec-out screencap -p > "$OUT/G-$lang-$look-night$night.png"
+      adb shell input swipe 540 1800 540 600 300; sleep 2
+      adb exec-out screencap -p > "$OUT/G-$lang-$look-night$night-b.png"
+    done
+  done
+done
 cat /tmp/ui.txt

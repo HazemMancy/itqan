@@ -8,4 +8,12 @@
     <color name="cream">#111614</color>
     <color name="card">#1A211D</color>
     <color name="ink">#E9E4D6</color>
+    <color name="wgy_bg">#B80E1614</color>
+    <color name="wgy_edge">#40FFFFFF</color>
+    <color name="wgy_card">#1AFFFFFF</color>
+    <color name="wgy_card_edge">#2EFFFFFF</color>
+    <color name="wgy_text">#F2ECDE</color>
+    <color name="wgy_muted">#BAC4BC</color>
+    <color name="wgy_accent">#E2BE63</color>
+    <color name="wgy_gold">#E2BE63</color>
 </resources>

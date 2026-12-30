@@ -426,6 +426,14 @@ class SalahAlarmReceiver : BroadcastReceiver() {
             runCatching { WirdAlarms.onAction(context.applicationContext, intent) }.onFailure { CrashLog.note(context, it) }
             return
         }
+        if (com.hazem.itqan.widget.SalahWidget.isTick(intent)) {
+            // The widget's own clock, each minute while the phone's digits differ from the app's (1.16.0).
+            val done = goAsync()
+            Thread {
+                try { com.hazem.itqan.widget.SalahWidget.tick(context.applicationContext) } catch (t: Throwable) { CrashLog.note(context, t) } finally { done.finish() }
+            }.start()
+            return
+        }
         if (intent.action != SalahAlarms.ACTION_FIRE) return
         val done = goAsync()
         Thread {

@@ -87,6 +87,7 @@ object SalahWidget {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, SalahWidgetProvider::class.java))
         for (id in ids) update(context, manager, id)
+        runCatching { scheduleTick(context) }
         // Starts, keeps or stops the hourly weather read, and reads it now when the place changed (1.12.1).
         runCatching { Weather.schedule(context) }
     }
@@ -113,67 +114,305 @@ object SalahWidget {
         manager.updateAppWidget(id, views)
     }
 
+    /** The three looks (1.16.0): glass in the wallpaper's colours (Android 12+), dark glass and light glass. */
+    enum class Look { YOU, DARK, LIGHT }
+
+    /** The phone's own light or dark mode (the app's theme choice doesn't reach the launcher). */
+    private fun phoneNight(): Boolean =
+        android.content.res.Resources.getSystem().configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    fun look(s: com.hazem.itqan.data.SalahSettings): Look = when (s.widgetLook) {
+        "dark" -> Look.DARK
+        "light" -> Look.LIGHT
+        else -> if (Build.VERSION.SDK_INT >= 31) Look.YOU else if (phoneNight()) Look.DARK else Look.LIGHT
+    }
+
+    private enum class Role(val res: Int) { TEXT(R.color.wgy_text), MUTED(R.color.wgy_muted), ACCENT(R.color.wgy_accent), GOLD(R.color.wgy_gold) }
+
+    /**
+     * A look's colours. The wallpaper look's are Android's own colour resources, which the launcher looks up as it draws
+     * (so they follow the wallpaper and the phone's mode as they change); the glass looks' are fixed.
+     */
+    private class Pal(val look: Look, context: Context) {
+        val dynamic = look == Look.YOU && Build.VERSION.SDK_INT >= 31
+        val bg = when (look) { Look.DARK -> R.drawable.widget_glass_dark; Look.LIGHT -> R.drawable.widget_glass_light; Look.YOU -> R.drawable.widget_glass_you }
+        val card = when (look) { Look.DARK -> R.drawable.widget_glass_card_dark; Look.LIGHT -> R.drawable.widget_glass_card_light; Look.YOU -> R.drawable.widget_glass_card_you }
+        private val themed: Context = run {
+            val conf = android.content.res.Configuration(context.resources.configuration)
+            conf.uiMode = (conf.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                (if (phoneNight()) android.content.res.Configuration.UI_MODE_NIGHT_YES else android.content.res.Configuration.UI_MODE_NIGHT_NO)
+            context.createConfigurationContext(conf)
+        }
+        fun int(role: Role): Int = when (look) {
+            Look.DARK -> when (role) { Role.TEXT -> 0xFFF2ECDE.toInt(); Role.MUTED -> 0xFFBAC4BC.toInt(); else -> 0xFFE2BE63.toInt() }
+            Look.LIGHT -> when (role) { Role.TEXT -> 0xFF16221C.toInt(); Role.MUTED -> 0xFF54665C.toInt(); Role.ACCENT -> 0xFF17664B.toInt(); Role.GOLD -> 0xFFB08828.toInt() }
+            Look.YOU -> themed.getColor(role.res)
+        }
+        fun text(v: RemoteViews, id: Int, role: Role) {
+            if (dynamic) v.setColorStateList(id, "setTextColor", role.res) else v.setTextColor(id, int(role))
+        }
+        fun tint(v: RemoteViews, id: Int, role: Role) {
+            if (dynamic) v.setColorStateList(id, "setImageTintList", role.res) else v.setInt(id, "setColorFilter", int(role))
+        }
+    }
+
+    /**
+     * Whether the widget writes the clock and the countdown itself. The launcher draws a TextClock and a Chronometer
+     * with the phone's language, so their digits are the phone's: with the app in Arabic and the phone in English they
+     * came out Western beside the widget's Arabic ones (Hazem, Dec 30). When the phone's digits differ from the app's,
+     * the widget writes both in the app's digits, each minute ([tick]), with the countdown in hours and minutes.
+     */
+    fun ownDigits(context: Context): Boolean {
+        val arabic = context.resources.configuration.locales[0].language == "ar"
+        val phone = android.content.res.Resources.getSystem().configuration.locales[0]
+        val phoneArabic = java.text.DecimalFormatSymbols.getInstance(phone).zeroDigit == '\u0660'
+        return arabic != phoneArabic
+    }
+
     /** The widget's views at one size, filled with the place's times now. Also used by the debug widget gallery. */
-    fun views(context: Context, size: Size, now: Instant = Instant.now()): RemoteViews {
+    fun views(context: Context, size: Size, now: Instant = Instant.now(), lookOverride: Look? = null): RemoteViews {
         val arabic = context.resources.configuration.locales[0].language == "ar"
         val s = Store.get(context).current.settings.salah
         val v = RemoteViews(context.packageName, size.layout)
-        // The launcher draws the clock and the countdown itself, in the phone's language, so with the app in Arabic and
-        // the phone in English their digits came out Western beside the widget's Arabic ones (Hazem, Dec 30). Each has
-        // a twin in a font of ours whose digits are always the app's: Arabic-Indic shapes for Arabic, Western for
-        // English, whatever digits the launcher writes. The widget also takes the app's direction, not the phone's.
-        val countdownId = if (arabic) R.id.widget_countdown else R.id.widget_countdown_latn
-        v.setViewVisibility(R.id.widget_clock, if (arabic) View.VISIBLE else View.GONE)
-        v.setViewVisibility(R.id.widget_clock_latn, if (arabic) View.GONE else View.VISIBLE)
-        v.setViewVisibility(if (arabic) R.id.widget_countdown_latn else R.id.widget_countdown, View.GONE)
+        val pal = Pal(lookOverride ?: look(s), context)
+        val own = ownDigits(context)
+        // The widget takes the app's direction and every word from the app, never the phone's (the launcher would
+        // otherwise read the layout's words and direction in the phone's language).
         v.setInt(R.id.widget_root, "setLayoutDirection", if (arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
+        v.setInt(R.id.widget_root, "setBackgroundResource", pal.bg)
         val zone = Salah.zone(s)
         val today = now.atZone(zone).toLocalDate()
         v.setTextViewText(R.id.widget_hijri, localDigits(HijriDate.of(today).format(arabic), arabic))
-        if (size != Size.SMALL) v.setTextViewText(R.id.widget_place, s.placeName(arabic))
+        pal.text(v, R.id.widget_hijri, if (size == Size.SMALL) Role.MUTED else Role.ACCENT)
+        if (size != Size.SMALL) {
+            v.setTextViewText(R.id.widget_place, s.placeName(arabic))
+            pal.text(v, R.id.widget_place, Role.MUTED)
+            v.setInt(R.id.widget_next_card, "setBackgroundResource", pal.card)
+            v.setTextViewText(R.id.widget_next_label, context.getString(R.string.salah_next))
+            pal.text(v, R.id.widget_next_label, Role.MUTED)
+        }
         if (size == Size.LARGE) {
             val f = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", if (arabic) Locale("ar") else Locale.ENGLISH)
             v.setTextViewText(R.id.widget_greg, localDigits(today.format(f), arabic))
+            pal.text(v, R.id.widget_greg, Role.MUTED)
         }
+        clock(context, v, own, now, zone, arabic, pal)
         val next = Events.nextPrayer(s, now, SalahAlarms.isRamadan)
+        pal.text(v, R.id.widget_next_time, Role.MUTED)
         if (next == null) {
             v.setTextViewText(R.id.widget_next_name, context.getString(R.string.widget_no_place))
-            v.setTextViewTextSize(R.id.widget_next_name, TypedValue.COMPLEX_UNIT_SP, 15f)
+            v.setViewVisibility(R.id.widget_next_name, View.VISIBLE)
+            pal.text(v, R.id.widget_next_name, Role.TEXT)
+            v.setViewVisibility(R.id.widget_name_img, View.GONE)
             v.setViewVisibility(R.id.widget_next_time, View.GONE)
-            v.setViewVisibility(countdownId, View.GONE)
-            if (size != Size.SMALL) v.setViewVisibility(R.id.widget_next_label, View.GONE)
+            v.setViewVisibility(R.id.widget_countdown, View.GONE)
+            v.setViewVisibility(R.id.widget_countdown_own, View.GONE)
+            if (size != Size.SMALL) {
+                v.setViewVisibility(R.id.widget_next_label, View.GONE)
+                v.setViewVisibility(R.id.widget_bar, View.GONE)
+            }
         } else {
             val (p, at) = next
-            v.setTextViewText(R.id.widget_next_name, context.getString(Salah.NAMES[Salah.PRAYERS[p]]))
+            val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
+            // The prayer's name in Amiri's naskh, drawn by the app (a launcher can't use an app's own font).
+            v.setImageViewBitmap(R.id.widget_name_img, nameBitmap(context, name, NAME_DP[size.ordinal], pal.int(Role.TEXT)))
+            v.setContentDescription(R.id.widget_name_img, name)
             v.setTextViewText(R.id.widget_next_time, SalahAlarms.timeText(context, at, zone, short = size == Size.SMALL))
-            v.setViewVisibility(countdownId, View.VISIBLE)
-            v.setChronometer(countdownId, SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli()), null, true)
-            v.setChronometerCountDown(countdownId, true)
+            countdown(context, v, own, at, now, arabic, pal)
             if (size != Size.SMALL) {
-                // The five times of the day the next prayer is on, with that prayer's cell filled.
+                // The five times of the day the next prayer is on, the next one in the accent colour, and the day bar.
                 val lat = s.lat
                 val lon = s.lon
                 if (lat != null && lon != null) {
                     val date = at.atZone(zone).toLocalDate()
                     val t = Salah.times(lat, lon, date, Salah.method(s), s.hanafi, s.adjust, SalahAlarms.isRamadan(date))
                     Salah.PRAYERS.forEachIndexed { i, idx ->
+                        v.setTextViewText(CELL_NAME[i], context.getString(Salah.NAMES[idx]))
                         v.setTextViewText(CELL_TIME[i], SalahAlarms.timeText(context, t[idx], zone, short = true))
                         val isNext = i == p
-                        v.setInt(CELLS[i], "setBackgroundResource", if (isNext) R.drawable.widget_cell_next else 0)
-                        textColor(context, v, CELL_NAME[i], if (isNext) R.color.wg_on_container else R.color.wg_muted)
-                        textColor(context, v, CELL_TIME[i], if (isNext) R.color.wg_on_container else R.color.wg_text)
+                        pal.text(v, CELL_NAME[i], if (isNext) Role.ACCENT else Role.MUTED)
+                        pal.text(v, CELL_TIME[i], if (isNext) Role.ACCENT else Role.TEXT)
                     }
+                    val (part, fraction) = dayPart(s, now, lat, lon, zone)
+                    v.setImageViewBitmap(R.id.widget_bar, barBitmap(context, part, fraction, arabic, pal))
                 }
             }
         }
-        if (size == Size.LARGE) {
-            val wird = wird(context)
-            v.setTextViewText(R.id.widget_wird, if (wird != null) context.getString(R.string.widget_wird, wird) else context.getString(R.string.widget_wird_none))
-            v.setOnClickPendingIntent(R.id.widget_wird_row, SalahAlarms.openIntent(context, "wird", 201))
-        }
+        if (size == Size.LARGE) rows(context, v, s, now, zone, pal)
         weather(context, v, size, zone, now, arabic)
+        pal.tint(v, R.id.widget_wx_icon, Role.GOLD)
+        pal.text(v, R.id.widget_wx_temp, Role.TEXT)
+        if (size != Size.SMALL) pal.text(v, R.id.widget_wx_sky, Role.MUTED)
         v.setOnClickPendingIntent(R.id.widget_root, SalahAlarms.openIntent(context, "salah", 200))
         return v
+    }
+
+    private val NAME_DP = intArrayOf(28, 32, 42)
+
+    /** The clock: the launcher's own, or written by the widget in the app's digits ([ownDigits]). */
+    private fun clock(context: Context, v: RemoteViews, own: Boolean, now: Instant, zone: java.time.ZoneId, arabic: Boolean, pal: Pal) {
+        v.setViewVisibility(R.id.widget_clock, if (own) View.GONE else View.VISIBLE)
+        v.setViewVisibility(R.id.widget_clock_own, if (own) View.VISIBLE else View.GONE)
+        pal.text(v, R.id.widget_clock, Role.TEXT)
+        pal.text(v, R.id.widget_clock_own, Role.TEXT)
+        if (own) {
+            val h24 = android.text.format.DateFormat.is24HourFormat(context)
+            val f = DateTimeFormatter.ofPattern(if (h24) "HH:mm" else "h:mm", Locale.ENGLISH)
+            v.setTextViewText(R.id.widget_clock_own, localDigits(now.atZone(java.time.ZoneId.systemDefault()).format(f), arabic))
+        }
+    }
+
+    /** The countdown to [at]: Android's own, counting the seconds, or the widget's, in hours and minutes ([ownDigits]). */
+    private fun countdown(context: Context, v: RemoteViews, own: Boolean, at: Instant, now: Instant, arabic: Boolean, pal: Pal) {
+        v.setViewVisibility(R.id.widget_countdown, if (own) View.GONE else View.VISIBLE)
+        v.setViewVisibility(R.id.widget_countdown_own, if (own) View.VISIBLE else View.GONE)
+        pal.text(v, R.id.widget_countdown, Role.GOLD)
+        pal.text(v, R.id.widget_countdown_own, Role.GOLD)
+        if (own) {
+            // Rounded up, so it never shows 0:00 before the adhan.
+            val mins = ((at.toEpochMilli() - now.toEpochMilli() + 59_999) / 60_000).coerceAtLeast(0)
+            v.setTextViewText(R.id.widget_countdown_own, localDigits("%d:%02d".format(Locale.ROOT, mins / 60, mins % 60), arabic))
+        } else {
+            v.setChronometer(R.id.widget_countdown, SystemClock.elapsedRealtime() + (at.toEpochMilli() - now.toEpochMilli()), null, true)
+            v.setChronometerCountDown(R.id.widget_countdown, true)
+        }
+    }
+
+    /**
+     * The part of the day now (0 from Fajr to Dhuhr ... 4 from Isha to the next Fajr) and how far into it, for the day bar.
+     */
+    internal fun dayPart(s: com.hazem.itqan.data.SalahSettings, now: Instant, lat: Double, lon: Double, zone: java.time.ZoneId): Pair<Int, Float> {
+        val date = now.atZone(zone).toLocalDate()
+        fun day(d: java.time.LocalDate) = Salah.times(lat, lon, d, Salah.method(s), s.hanafi, s.adjust, SalahAlarms.isRamadan(d))
+        val t = day(date)
+        val marks = Salah.PRAYERS.map { t[it] }
+        if (now.isBefore(marks[0])) {
+            val isha = day(date.minusDays(1))[Salah.PRAYERS[4]]
+            return 4 to frac(isha, marks[0], now)
+        }
+        for (i in 0 until 4) if (now.isBefore(marks[i + 1])) return i to frac(marks[i], marks[i + 1], now)
+        return 4 to frac(marks[4], day(date.plusDays(1))[Salah.PRAYERS[0]], now)
+    }
+
+    private fun frac(a: Instant, b: Instant, now: Instant): Float =
+        ((now.toEpochMilli() - a.toEpochMilli()).toFloat() / (b.toEpochMilli() - a.toEpochMilli()).coerceAtLeast(1)).coerceIn(0f, 1f)
+
+    private fun dp(context: Context, v: Float) = v * context.resources.displayMetrics.density
+
+    /** The prayer's name in Amiri (in the app), cut to its ink, [heightDp] high. */
+    private fun nameBitmap(context: Context, text: String, heightDp: Int, color: Int): android.graphics.Bitmap {
+        val h = dp(context, heightDp.toFloat()).toInt().coerceAtLeast(8)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.amiri_quran)
+            this.color = color
+            textSize = h.toFloat()
+        }
+        val r = android.graphics.Rect()
+        paint.getTextBounds(text, 0, text.length, r)
+        // The size that makes the ink as high as the space for it.
+        paint.textSize = paint.textSize * h / r.height().coerceAtLeast(1)
+        paint.getTextBounds(text, 0, text.length, r)
+        val pad = dp(context, 2f).toInt()
+        val bmp = android.graphics.Bitmap.createBitmap((r.width() + 2 * pad).coerceAtLeast(1), h, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(bmp).drawText(text, (pad - r.left).toFloat(), (-r.top).toFloat(), paint)
+        return bmp
+    }
+
+    /** The day bar: one part for each prayer's time, filled up to now, Fajr's at the start (the right in Arabic). */
+    private fun barBitmap(context: Context, part: Int, fraction: Float, arabic: Boolean, pal: Pal): android.graphics.Bitmap {
+        val w = dp(context, 300f).toInt()
+        val h = dp(context, 12f).toInt()
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val gap = dp(context, 6f)
+        val bar = dp(context, 6f)
+        val top = (h - bar) / 2f
+        val seg = (w - 4 * gap) / 5f
+        val gold = pal.int(Role.GOLD)
+        val track = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = pal.int(Role.MUTED); alpha = 70 }
+        val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = gold }
+        for (i in 0 until 5) {
+            // Left to right in English; right to left in Arabic.
+            val x0 = if (arabic) w - (i + 1) * seg - i * gap else i * (seg + gap)
+            c.drawRoundRect(x0, top, x0 + seg, top + bar, bar / 2, bar / 2, track)
+            val f = if (i < part) 1f else if (i == part) fraction else 0f
+            if (f > 0f) {
+                val len = seg * f
+                if (arabic) c.drawRoundRect(x0 + seg - len, top, x0 + seg, top + bar, bar / 2, bar / 2, fill)
+                else c.drawRoundRect(x0, top, x0 + len, top + bar, bar / 2, bar / 2, fill)
+            }
+            if (i == part) {
+                val x = if (arabic) x0 + seg - seg * fraction else x0 + seg * fraction
+                c.drawCircle(x, h / 2f, h / 2f - 1, fill)
+            }
+        }
+        return bmp
+    }
+
+    /** Today's wird and the adhkar of the time of day, each opening its place in the app. */
+    private fun rows(context: Context, v: RemoteViews, s: com.hazem.itqan.data.SalahSettings, now: Instant, zone: java.time.ZoneId, pal: Pal) {
+        val wird = wird(context)
+        v.setTextViewText(R.id.widget_wird_label, context.getString(R.string.widget_wird_label))
+        v.setTextViewText(R.id.widget_wird, wird ?: context.getString(R.string.widget_wird_open))
+        v.setOnClickPendingIntent(R.id.widget_wird_row, SalahAlarms.openIntent(context, "wird", 201))
+        // Morning adhkar from Fajr until Dhuhr, the evening's after Asr; between, the next ones, with when they come.
+        val lat = s.lat
+        val lon = s.lon
+        val (text, morning) = if (lat == null || lon == null) context.getString(R.string.widget_adhkar_morning) to true else {
+            val date = now.atZone(zone).toLocalDate()
+            val t = Salah.times(lat, lon, date, Salah.method(s), s.hanafi, s.adjust, SalahAlarms.isRamadan(date))
+            when {
+                now.isBefore(t[Salah.PRAYERS[0]]) -> context.getString(R.string.widget_adhkar_morning_after) to true
+                now.isBefore(t[Salah.PRAYERS[1]]) -> context.getString(R.string.widget_adhkar_morning) to true
+                now.isBefore(t[Salah.PRAYERS[2]]) -> context.getString(R.string.widget_adhkar_evening_after) to false
+                now.isBefore(t[Salah.PRAYERS[4]]) -> context.getString(R.string.widget_adhkar_evening) to false
+                else -> context.getString(R.string.widget_adhkar_morning_after) to true
+            }
+        }
+        v.setTextViewText(R.id.widget_adhkar_label, context.getString(R.string.widget_adhkar_label))
+        v.setTextViewText(R.id.widget_adhkar, text)
+        v.setOnClickPendingIntent(R.id.widget_adhkar_row, SalahAlarms.openIntent(context, if (morning) "adhkar:morning" else "adhkar:evening", 202))
+        for (id in intArrayOf(R.id.widget_wird_row, R.id.widget_adhkar_row)) v.setInt(id, "setBackgroundResource", pal.card)
+        for (id in intArrayOf(R.id.widget_wird_label, R.id.widget_adhkar_label)) pal.text(v, id, Role.TEXT)
+        for (id in intArrayOf(R.id.widget_wird, R.id.widget_adhkar)) pal.text(v, id, Role.MUTED)
+        for (id in intArrayOf(R.id.widget_wird_icon, R.id.widget_adhkar_icon)) pal.tint(v, id, Role.ACCENT)
+        for (id in intArrayOf(R.id.widget_wird_chevron, R.id.widget_adhkar_chevron)) pal.tint(v, id, Role.MUTED)
+    }
+
+    /**
+     * Each minute while the widget writes its own clock ([ownDigits]): the clock, the countdown and the day bar are
+     * written again (nothing else), and the next minute is set. Android's alarm wakes nothing: while the screen is off
+     * it waits, and comes when the phone wakes.
+     */
+    fun tick(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(ComponentName(context, SalahWidgetProvider::class.java))
+        if (ids.isEmpty() || !ownDigits(context)) { scheduleTick(context); return }
+        update(context)
+    }
+
+    private const val ACTION_TICK = "com.hazem.itqan.WIDGET_TICK"
+
+    fun isTick(intent: android.content.Intent) = intent.action == ACTION_TICK
+
+    private fun tickIntent(context: Context) = android.app.PendingIntent.getBroadcast(
+        context, 205,
+        android.content.Intent(context, com.hazem.itqan.salah.SalahAlarmReceiver::class.java).setAction(ACTION_TICK),
+        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** Sets the next minute's [tick] when the widget is on the home screen and writes its own clock, or takes it away. */
+    fun scheduleTick(context: Context) {
+        val am = context.getSystemService(android.app.AlarmManager::class.java) ?: return
+        val pi = tickIntent(context)
+        if (!has(context) || !ownDigits(context)) { am.cancel(pi); return }
+        val now = System.currentTimeMillis()
+        val next = now - now % 60_000L + 60_000L + 300L
+        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        runCatching {
+            if (exact) am.setExact(android.app.AlarmManager.RTC, next, pi) else am.setWindow(android.app.AlarmManager.RTC, next, 15_000L, pi)
+        }
     }
 
     /**
@@ -205,15 +444,6 @@ object SalahWidget {
         v.setContentDescription(R.id.widget_wx, context.getString(R.string.weather_temp, num) + " " + context.getString(Weather.label(r.code)))
     }
 
-    /**
-     * A text colour by resource. On Android 12+ the launcher looks the colour up when it draws, so the widget follows the
-     * phone's Material You colours and dark mode as they change; before that the colour is fixed now.
-     */
-    private fun textColor(context: Context, v: RemoteViews, id: Int, color: Int) {
-        if (Build.VERSION.SDK_INT >= 31) v.setColorStateList(id, "setTextColor", color) else v.setTextColor(id, context.getColor(color))
-    }
-
-    private val CELLS = intArrayOf(R.id.widget_p0, R.id.widget_p1, R.id.widget_p2, R.id.widget_p3, R.id.widget_p4)
     private val CELL_NAME = intArrayOf(R.id.widget_p0_name, R.id.widget_p1_name, R.id.widget_p2_name, R.id.widget_p3_name, R.id.widget_p4_name)
     private val CELL_TIME = intArrayOf(R.id.widget_p0_time, R.id.widget_p1_time, R.id.widget_p2_time, R.id.widget_p3_time, R.id.widget_p4_time)
 }

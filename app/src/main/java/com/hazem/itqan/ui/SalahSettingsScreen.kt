@@ -305,6 +305,25 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                 var asked by remember { mutableStateOf(false) }
                 PillButton(stringResource(R.string.widget_add), ItqanIcons.Widgets) { asked = true; if (!SalahWidget.requestPin(context)) asked = false }
                 if (asked) InlineNote(stringResource(R.string.widget_added_note))
+                Spacer(Modifier.height(10.dp))
+                // The widget's look, shared by the prayer counter (1.16.0). Wallpaper colours need Android 12; before it
+                // the first choice follows the phone's light or dark mode.
+                Text(stringResource(R.string.widget_look), style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(4.dp))
+                WrapChips {
+                    listOf(
+                        "you" to if (android.os.Build.VERSION.SDK_INT >= 31) R.string.widget_look_you else R.string.widget_look_auto,
+                        "dark" to R.string.widget_look_dark,
+                        "light" to R.string.widget_look_light,
+                    ).forEach { (key, label) ->
+                        androidx.compose.material3.FilterChip(
+                            selected = s.widgetLook == key,
+                            onClick = { if (s.widgetLook != key) set { it.copy(widgetLook = key) } },
+                            label = { Text(stringResource(label)) },
+                            colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.GreenTint, selectedLabelColor = Palette.GreenText),
+                        )
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 var weatherOn by remember { mutableStateOf(com.hazem.itqan.widget.Weather.enabled(context)) }
                 SwitchRow(stringResource(R.string.weather_setting), stringResource(R.string.weather_setting_note), weatherOn) { on ->

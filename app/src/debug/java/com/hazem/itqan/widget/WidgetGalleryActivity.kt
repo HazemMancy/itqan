@@ -55,7 +55,7 @@ class WidgetGalleryActivity : Activity() {
                 if (night) intArrayOf(Color.rgb(20, 24, 33), Color.rgb(40, 34, 52)) else intArrayOf(Color.rgb(120, 160, 205), Color.rgb(222, 190, 160)),
             )
         }
-        for ((size, w, h) in listOf(Triple(SalahWidget.Size.SMALL, 170, 110), Triple(SalahWidget.Size.MEDIUM, 340, 170), Triple(SalahWidget.Size.LARGE, 340, 240))) {
+        for ((size, w, h) in listOf(Triple(SalahWidget.Size.SMALL, 170, 110), Triple(SalahWidget.Size.MEDIUM, 340, 170), Triple(SalahWidget.Size.LARGE, 340, 330))) {
             column.addView(TextView(this).apply {
                 text = "${size.name.lowercase()} ${w}x$h dp"
                 setTextColor(Color.WHITE)
@@ -63,10 +63,12 @@ class WidgetGalleryActivity : Activity() {
                 setPadding(0, dp(10), 0, dp(4))
             })
             val holder = FrameLayout(this)
-            val views = SalahWidget.views(themed, size)
+            // "look": you, dark or light, to photograph each look (1.16.0); none: the reader's own.
+            val look = intent.getStringExtra("look")?.let { l -> SalahWidget.Look.entries.firstOrNull { it.name.equals(l, true) } }
+            val views = SalahWidget.views(themed, size, lookOverride = look)
             val drawn = views.apply(themed, holder)
             holder.addView(drawn, FrameLayout.LayoutParams(dp(w), dp(h)))
-            if (drawn.findViewById<android.view.View>(R.id.widget_next_name) != null) {
+            if (drawn.findViewById<android.view.View>(R.id.widget_root) != null) {
                 Log.i("ItqanGallery", "drew widget ${size.name.lowercase()}")
             }
             column.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
