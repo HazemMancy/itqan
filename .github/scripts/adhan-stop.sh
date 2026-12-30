@@ -162,6 +162,11 @@ if [ "$SDK" -ge 33 ]; then adb shell pm revoke $PKG android.permission.POST_NOTI
 else
   # Before Android 13 there is no permission to take back: the app's own switch in its notification settings is turned off.
   adb shell am start -a android.settings.APP_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE $PKG >/dev/null; sleep 3; dump
+  # Android 9 sometimes opens the app's info page instead: its Notifications row leads to the switch.
+  if ! grep -q 'class="android.widget.Switch"' /tmp/ui.xml && n=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Notifications"); then
+    note "7. Android opened the app's info page; opening its Notifications row"
+    adb shell input tap $n; sleep 3; dump
+  fi
   xy=$(python3 - <<'PY'
 import re
 x = open('/tmp/ui.xml', encoding='utf-8').read()
