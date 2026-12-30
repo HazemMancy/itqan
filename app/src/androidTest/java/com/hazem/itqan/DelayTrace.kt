@@ -207,6 +207,66 @@ class DelayTrace {
         v.testChecks = null
     }
 
+    /**
+     * The two smallest changes for late and doubled skip marks, against the app as it is: left-out words shown on the
+     * engine's suspicion (as wrong words are, [ReciteViewModel.testEarlyClasses]), and the engine's skip replacing a
+     * local one inside it. The al-Anfal cuts for their timing, then every right recording for marks on right recitation.
+     */
+    @Test
+    fun skipEarlyCheck() {
+        ReciteEngine.load(app)
+        waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
+        assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(aioNoticeSeen = true) }
+        HarakatModel.ensure(app)
+        waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
+        var vm: ReciteViewModel? = null
+        inst.runOnMainSync { vm = ReciteViewModel(app) }
+        val v = vm!!
+        v.testChecks = true to false
+        trace("warm-up 8:10", v, Passage(8, 10, 10), audio(8, 10))
+        fun times(a: Int): Map<Int, Long> {
+            trace("clean 8:$a (word times)", v, Passage(8, a, a), audio(8, a))
+            return v.testFirstSeen().filterKeys { it.surah == 8 && it.ayah == a }.mapKeys { it.key.word }
+        }
+        fun cut(pcm: FloatArray, t: Map<Int, Long>, from: Int, to: Int): FloatArray? {
+            val a = t[from] ?: return null
+            val b = t[to + 1] ?: return null
+            log("cut words $from-$to: $a to $b ms")
+            return pcm.copyOf((a * 16).toInt()) + pcm.copyOfRange((b * 16).toInt(), pcm.size)
+        }
+        val t11 = times(11); val t12 = times(12); val t15 = times(15)
+        val cuts = listOfNotNull(
+            cut(audio(8, 11), t11, 1, 3)?.let { Triple("8:10 then 8:11 without its first 3 words", Passage(8, 10, 11), audio(8, 10) + it) },
+            cut(audio(8, 12), t12, 11, 11)?.let { Triple("8:12 without word 11", Passage(8, 12, 12), it) },
+            cut(audio(8, 15), t15, 1, 2)?.let { Triple("8:14 then 8:15 without its first 2 words", Passage(8, 14, 15), audio(8, 14) + it) },
+            cut(audio(8, 15), t15, 2, 2)?.let { Triple("8:14 then 8:15 without word 2", Passage(8, 14, 15), audio(8, 14) + it) },
+        )
+        val rights = ArrayList<Triple<String, Passage, FloatArray>>()
+        for (a in 10..16) rights += Triple("Husary 8:$a", Passage(8, a, a), audio(8, a))
+        rights += Triple("Husary 67:1-3", Passage(67, 1, 3), audio(67, 1) + audio(67, 2) + audio(67, 3))
+        rights += Triple("Husary 86:11-12", Passage(86, 11, 12), audio(86, 11) + audio(86, 12))
+        rights += Triple("Husary basmala + 87:1-2", Passage(87, 1, 2), audio(1, 1) + audio(87, 1) + audio(87, 2))
+        val cases = org.json.JSONArray(inst.context.assets.open("aio4/vectors.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            if (c.getString("kind") != "right") continue
+            val name = c.getString("name")
+            val a = c.getJSONArray("ayahs")
+            val p = Passage(a.getJSONArray(0).getInt(0), a.getJSONArray(0).getInt(1), a.getJSONArray(a.length() - 1).getInt(1))
+            val b = ByteBuffer.wrap(inst.context.assets.open("aio4/$name.s16").use { it.readBytes() }).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+            rights += Triple(name, p, FloatArray(b.capacity()) { b.get(it) / 32768f })
+        }
+        for ((label, early) in listOf("as now" to false, "changed" to true)) {
+            v.testEarlyClasses = if (early) setOf("wrong_word", "omitted_word") else null
+            v.testSkipCovers = early
+            for ((n, p, pcm) in cuts) trace("$label: $n", v, p, pcm)
+            for ((n, p, pcm) in rights) trace("$label, right: $n", v, p, pcm)
+        }
+        v.testEarlyClasses = null; v.testSkipCovers = false
+        v.testChecks = null
+    }
+
     /** The delay record kept on the phone: a take with two marks is written, summed up and copied whole. */
     @Test
     fun delayRecordKeepsTakes() {
