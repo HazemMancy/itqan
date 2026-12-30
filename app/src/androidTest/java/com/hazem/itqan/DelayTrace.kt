@@ -152,6 +152,61 @@ class DelayTrace {
         v.testChecks = null
     }
 
+    /**
+     * Hazem's al-Anfal take of Dec 30 on 1.16.0 (all four marks real mistakes): left-out words were marked 1 to 11 s
+     * late, and ayahs 11 and 15 got two marks each. The same kinds of skip, cut out of Husary's 8:10-16 (our own audio
+     * release), played as they are now, with single left-out words found locally ([ReciteViewModel.testSkipMinRun] 1),
+     * and with the engine's skip replacing the local one inside it ([ReciteViewModel.testSkipCovers]). Then the right
+     * recordings with both changes, for marks on right recitation.
+     */
+    @Test
+    fun traceAnfalSkips() {
+        ReciteEngine.load(app)
+        waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
+        assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(aioNoticeSeen = true) }
+        HarakatModel.ensure(app)
+        waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
+        var vm: ReciteViewModel? = null
+        inst.runOnMainSync { vm = ReciteViewModel(app) }
+        val v = vm!!
+        v.testChecks = true to false
+        trace("warm-up 8:10", v, Passage(8, 10, 10), audio(8, 10))
+        // Word times from clean takes (the engine's own audio time for each word it placed).
+        fun times(a: Int): Map<Int, Long> {
+            trace("clean 8:$a (word times)", v, Passage(8, a, a), audio(8, a))
+            return v.testFirstSeen().filterKeys { it.surah == 8 && it.ayah == a }.mapKeys { it.key.word }
+        }
+        fun cut(pcm: FloatArray, t: Map<Int, Long>, from: Int, to: Int): FloatArray? {
+            val a = t[from] ?: return null
+            val b = t[to + 1] ?: return null
+            val i = (a * 16).toInt().coerceIn(0, pcm.size); val j = (b * 16).toInt().coerceIn(i, pcm.size)
+            log("cut words $from-$to: $a to $b ms")
+            return pcm.copyOf(i) + pcm.copyOfRange(j, pcm.size)
+        }
+        val t11 = times(11); val t12 = times(12); val t15 = times(15)
+        val a11 = cut(audio(8, 11), t11, 1, 3)
+        val a12 = cut(audio(8, 12), t12, 11, 11)
+        val a15 = cut(audio(8, 15), t15, 1, 2)
+        val a15b = cut(audio(8, 15), t15, 2, 2)
+        for ((label, minRun, covers) in listOf(Triple("as now", null, false), Triple("one left-out word found locally", 1, false), Triple("engine skip replaces the local one inside it", null, true), Triple("both", 1, true))) {
+            v.testSkipMinRun = minRun; v.testSkipCovers = covers
+            if (a11 != null) trace("$label: 8:10 then 8:11 without its first 3 words", v, Passage(8, 10, 11), audio(8, 10) + a11)
+            if (a12 != null) trace("$label: 8:12 without word 11", v, Passage(8, 12, 12), a12)
+            if (a15 != null) trace("$label: 8:14 then 8:15 without its first 2 words", v, Passage(8, 14, 15), audio(8, 14) + a15)
+            if (a15b != null) trace("$label: 8:14 then 8:15 without word 2", v, Passage(8, 14, 15), audio(8, 14) + a15b)
+        }
+        // Right recitation with both changes: any word mark here is a false alert.
+        v.testSkipMinRun = 1; v.testSkipCovers = true
+        for (a in 10..16) trace("both, right: 8:$a", v, Passage(8, a, a), audio(8, a))
+        trace("both, right: 8:10-12", v, Passage(8, 10, 12), audio(8, 10) + audio(8, 11) + audio(8, 12))
+        trace("both, right: 8:14-16", v, Passage(8, 14, 16), audio(8, 14) + audio(8, 15) + audio(8, 16))
+        trace("both, right: 67:1-3", v, Passage(67, 1, 3), audio(67, 1) + audio(67, 2) + audio(67, 3))
+        trace("both, right: 86:11-12", v, Passage(86, 11, 12), audio(86, 11) + audio(86, 12))
+        v.testSkipMinRun = null; v.testSkipCovers = false
+        v.testChecks = null
+    }
+
     /** The delay record kept on the phone: a take with two marks is written, summed up and copied whole. */
     @Test
     fun delayRecordKeepsTakes() {

@@ -276,6 +276,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     internal var testOnEvent: ((Long, TilawaEvent) -> Unit)? = null
     /** Test only: the word mistakes that may show on suspicion, in place of [EARLY_CLASSES]. */
     internal var testEarlyClasses: Set<String>? = null
+    /** Test only (skip-delay study): the fewest words a local skip needs after the first lock, in place of 2. */
+    internal var testSkipMinRun: Int? = null
+    /** Test only (skip-delay study): the engine's skip also replaces local skips inside the words it says were skipped. */
+    internal var testSkipCovers = false
 
     /** For tests: how many engine reports of the last take were the basmala or the isti'adha. */
     internal val testPreamble: Int get() = preambleIds.size
@@ -716,7 +720,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun skippedBefore(q: Quran, spanStart: WordPos, recited: Set<WordPos>, firstLock: Boolean): Mistake? {
         val start = takeStart ?: return null
-        val run = Words.skippedRun(q, start, spanStart, recited, minRun = if (firstLock) 3 else 2)
+        val run = Words.skippedRun(q, start, spanStart, recited, minRun = if (firstLock) 3 else (testSkipMinRun ?: 2))
         if (run.isEmpty()) return null
         val at = run.first()
         val wholeAyah = run.size >= q.ayah(at.surah, at.ayah).words.size && at.word == 1
@@ -858,7 +862,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         // The engine confirming a skip already shown (and announced) here doesn't announce it twice.
-        if (_ui.value.mistakes.any { it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at }) alerted.add(e.id)
+        val span = if (testSkipCovers && e.errorClass in RECOVERABLE) (e.expected?.trim()?.split(Regex("\\s+"))?.size ?: 1).coerceAtLeast(1) else 1
+        fun covered(m: Mistake) = m.id.startsWith(SKIP_ID) && m.at.ayahRef == at.ayahRef && m.at.word <= at.word + span - 1
+        if (_ui.value.mistakes.any { covered(it) }) alerted.add(e.id)
         _ui.update { u ->
             val p = u.passage
             if (u.mode != ReciteMode.FREE && p != null && !p.contains(at.surah, at.ayah)) return@update u
@@ -866,7 +872,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             when {
                 shown -> u.copy(
                     // The engine's own report replaces a local skip at the same place.
-                    mistakes = u.mistakes.filterNot { it.id == e.id || (it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at) } +
+                    mistakes = u.mistakes.filterNot { it.id == e.id || covered(it) } +
                         Mistake(e.id, at, e.errorClass, heardText(e)),
                     mistakenAyahs = u.mistakenAyahs + at.ayahRef,
                 )

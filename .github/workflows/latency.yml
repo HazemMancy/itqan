@@ -54,6 +54,20 @@ jobs:
             curl -fsSL --retry 4 -o "/tmp/$name.mp3" "https://cdn.islamic.network/quran/audio/128/ar.husary/$n.mp3"
             ffmpeg -loglevel error -y -i "/tmp/$name.mp3" -ac 1 -ar 16000 -f f32le "$out/$name.f32"
           done
+          # Al-Anfal 10-16 by Husary from our own repo's audio release (the skip-delay study, DelayTrace#traceAnfalSkips).
+          python3 - "$out" <<'PY'
+          import hashlib, subprocess, sys, urllib.request
+          out = sys.argv[1]; base = "https://github.com/HazemMancy/itqan/releases/download/audio-v1-ar.husary"
+          rows = [l.split() for l in urllib.request.urlopen(base + "/index-v1.txt").read().decode().splitlines() if l.strip()]
+          rows = [x for x in rows if x[0] == "8"]
+          for a in range(10, 17):
+              off = sum(int(x[2]) for x in rows if int(x[1]) < a)
+              n, sha = next((int(x[2]), x[3]) for x in rows if int(x[1]) == a)
+              data = urllib.request.urlopen(urllib.request.Request(base + "/008.mp3", headers={"Range": "bytes=%d-%d" % (off, off + n - 1)})).read()
+              assert hashlib.sha256(data).hexdigest() == sha, a
+              open("/tmp/8_%d.mp3" % a, "wb").write(data)
+              subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "/tmp/8_%d.mp3" % a, "-ac", "1", "-ar", "16000", "-f", "f32le", "%s/8_%d.f32" % (out, a)], check=True)
+          PY
           ls -l "$out"
           # The tashkeel model's right recordings (2:13, 86:11-12, 87:1-2 by five reciters), for rightRecordingsNoMarks.
           mkdir -p app/src/androidTest/assets/aio4
