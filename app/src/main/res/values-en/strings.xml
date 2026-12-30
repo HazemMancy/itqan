@@ -1127,10 +1127,10 @@
     <string name="tajweed_ikhfa">In «%1$s» the noon or tanween was said clearly; it should be hidden (ikhfa).</string>
     <string name="tajweed_iqlab">In «%1$s» the noon or tanween was said clearly; before a baa it turns into a meem (iqlab).</string>
     <string name="tajweed_ikhfa_shafawi">In «%1$s» the meem was said clearly; before a baa it is hidden (ikhfa shafawi).</string>
-    <string name="tajweed_idgham_shafawi">In «%1$s» the ghunna of the meem merged with the meem before it was not heard.</string>
+    <string name="tajweed_idgham_shafawi">In «%1$s» the ghunna of the doubled meem was not heard; the meem before it is merged into it.</string>
     <string name="tajweed_madd_muttasil">In «%1$s» the connected madd was cut short; it is four or five counts.</string>
     <string name="tajweed_madd_lazim">In «%1$s» the necessary madd was cut short; it is six counts.</string>
-    <string name="tajweed_madd_tabii">In «%1$s» the natural madd was drawn out; it is two counts.</string>
+    <string name="tajweed_madd_tabii">In «%1$s» the madd was drawn out; here it is two counts.</string>
     <string name="tajweed_idgham_noon">In «%1$s» the noon or tanween was said clearly; it should merge into the next letter (idgham).</string>
     <string name="tajweed_idgham">In «%1$s» the letter «%2$s» was said clearly; it should merge into the next letter (idgham).</string>
     <string name="tajweed_live">Tajweed check on · %1$s checks · last %2$s s</string>

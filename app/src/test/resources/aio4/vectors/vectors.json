@@ -3774,5 +3774,83 @@
 963
 ]
 ]
+},
+{
+"name": "left-first-word-after-istiadha",
+"kind": "left out",
+"note": "the isti'adha, then the ayah without its first word",
+"source": "nurlingo/quran-recitation-events, CC BY 4.0",
+"ayahs": [
+[
+2,
+120
+]
+],
+"start": 0,
+"rows": 362,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 0,
+"surah": 2,
+"ayah": 120,
+"word": 0,
+"kind": "S",
+"late": false,
+"score": 0.0,
+"expected": "_",
+"heard": null,
+"end_ms": 8880,
+"up_to": 0
+}
+],
+"said": [
+[
+2,
+144,
+149
+],
+[
+3,
+155,
+169
+],
+[
+4,
+170,
+196
+],
+[
+10,
+214,
+226
+],
+[
+11,
+232,
+253
+],
+[
+12,
+255,
+274
+],
+[
+13,
+279,
+285
+],
+[
+14,
+303,
+322
+],
+[
+15,
+329,
+330
+]
+]
 }
 ]

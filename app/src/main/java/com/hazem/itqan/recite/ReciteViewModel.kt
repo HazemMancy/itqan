@@ -861,8 +861,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (e.errorClass !in WORD_CLASSES) return
         // The basmala or the isti'adha said before the first ayah: not words added to it (1.10.0). And a word whose last
         // sounds the engine gave to the next word that starts with the same sounds (1.16.0, see [splitAtSameSounds]).
-        if (e.id in preambleIds || isPreamble(e, at) || splitAtSameSounds(e, at)) {
-            preambleIds.add(e.id)
+        // Known only by its beginning ([afterPreamble]): asked again each time, the engine may come to hear another word there.
+        if (e.id in preambleIds || isPreamble(e, at) || splitAtSameSounds(e, at)) preambleIds.add(e.id)
+        if (e.id in preambleIds || afterPreamble(e, at)) {
             pending.remove(e.id)
             if (_ui.value.mistakes.any { it.id == e.id }) _ui.update { u -> u.copy(mistakes = u.mistakes.filterNot { it.id == e.id }) }
             return
@@ -941,9 +942,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Whether [e] is the basmala or the isti'adha said before the ayah that opens a surah or the take ([Preamble]): an
-     * added word made of them, or a "wrong" first word that is all of them (the engine took them for that word). When itqan-aio
-     * followed them itself, a first word heard as their beginning run into the ayah's is enough (the long isti'adha before
-     * 2:255 gave "عوذ بالله ءَ" as its first word); itqan-aio still judges that word.
+     * added word made of them, or a "wrong" first word that is all of them (the engine took them for that word).
      */
     private fun isPreamble(e: TilawaEvent.Checker, at: WordPos): Boolean {
         val (basmala, istiadha) = Preamble.accepted(at.surah, at.ayah, at.word, takeStart)
@@ -952,7 +951,18 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             "added_word" -> Preamble.matches(e.observed, basmala, istiadha)
             "wrong_word" -> Preamble.matches(e.observed, basmala, istiadha, minConsonants = 5)
             else -> false
-        } || aioPrelude && (e.errorClass == "added_word" || e.errorClass == "wrong_word") && Preamble.begins(e.observed)
+        }
+    }
+
+    /**
+     * Where itqan-aio followed the isti'adha or the basmala itself ([aioPrelude]), a first word heard as their beginning run into
+     * the ayah's isn't a mistake (the long isti'adha before 2:255 gave "عوذ بالله ءَ" as its first word). itqan-aio judges that
+     * word itself, and tells it when it was left out.
+     */
+    private fun afterPreamble(e: TilawaEvent.Checker, at: WordPos): Boolean {
+        if (!aioPrelude || e.errorClass != "added_word" && e.errorClass != "wrong_word") return false
+        val (basmala, istiadha) = Preamble.accepted(at.surah, at.ayah, at.word, takeStart)
+        return Preamble.begins(e.observed, basmala, istiadha)
     }
 
     /**
@@ -1472,7 +1482,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     is AioCmd.Sound -> {
                         tell(runCatching { l.push(c.x) }.getOrDefault(emptyList()))
                         aioPos = l.session.position
-                        aioPrelude = l.session.prelude
+                        if (l.session.prelude && aioCmds === ch) aioPrelude = true
                     }
                     is AioCmd.Move -> runCatching { l.session.moveTo(c.index, c.ms) }
                     is AioCmd.Flush -> {

@@ -215,7 +215,7 @@ object Aio4 {
     // ------------------------------------------------------------------------------------------------------- lengths
 
     /** Something held in a word: [kind] T L N M as in [TAJWEED_KINDS], n a long vowel that ends the word (only a measure of the reader). */
-    private class Held(val kind: Char, val rows: Double, val rate: Double, val nextWord: Boolean, val lastVowel: Double, val rest: String)
+    private class Held(val kind: Char, val rows: Double, val rate: Double, val nextWord: Boolean, val lastVowel: Double, val rest: String, val short: Boolean)
 
     /** The long vowels of word [w] of [x] whose length is judged: the sound's number in the word -> its kind. */
     private fun longs(x: Ayah, w: Int): Map<Int, Char> {
@@ -234,7 +234,7 @@ object Aio4 {
                 val apart = i in 1..3 && p[i - 1] in "يه" && ("\u064A\u064E\u0640\u0670\u0653" in t || "\u0647\u064E\u0640\u0670\u0653" in t)
                 if (!apart) out[i] = 'T'
             } else if (x.gem[k + i + 1] == '1' || r.length > 1 && r[1] !in "aiuAIU") {
-                if (!p.startsWith("ءA")) out[i] = 'L'      // ءالذكرين and its like are read in two ways
+                if (!p.startsWith("ءA") || p.startsWith("ءAم")) out[i] = 'L'      // ءالذكرين and its like are read in two ways
             } else if (r.length > 1) out[i] = 'N'            // one still letter left: a stop
         }
         return out
@@ -250,6 +250,7 @@ object Aio4 {
         val want = longs(x, i)
         val p = x.sounds[i]
         val vowels = p.indices.filter { p[it] in "AIU" }
+        val stop = x.stops[i]
         val meem = id('م')
         var n = 0
         for ((j, z) in S.withIndex()) {
@@ -262,16 +263,22 @@ object Aio4 {
                 val d = h.at[nx] - h.at[j - 1]
                 if (d.isNaN()) continue
                 val e = (nx + 1 until S.size).firstOrNull { S[it].word == i && S[it].kind in "eov" }
-                out += Held(kind, d, rate, S[nx].word == i + 1, if (e != null) h.said[e] else 0.0, p.substring(k + 1))
+                out += Held(kind, d, rate, S[nx].word == i + 1, if (e != null) h.said[e] else 0.0, p.substring(k + 1),
+                    // a stop on the word would draw this vowel out: one letter follows it then
+                    p.length - k <= 3 || p.length - k == 4 && p.last() in "نںم" || stop.length == k + 2 && stop.startsWith(p.substring(0, k + 1)) || x.words[i] == ATANI)
             } else if (z.kind == 'c' && meem in z.ids && i > 0 && j + 1 < S.size && S[j + 1].kind == 'x' && meem in S[j + 1].ids && nx != null) {
                 val pv = (j - 1 downTo 0).firstOrNull { sound(S[it]) }
                 if (pv == null || S[pv].word != i - 1 || h.said[j] < .5) continue
                 val d = h.at[nx] - h.at[pv]
-                if (!d.isNaN() && x.words[i - 1].trimEnd { it in REST }.endsWith('م')) out += Held('M', d, rate, false, 0.0, "")
+                if (!d.isNaN() && x.words[i - 1].trimEnd { it in REST }.endsWith('م')) out += Held('M', d, rate, false, 0.0, "", false)
             }
         }
         return out
     }
+
+    /** ءاتىٰنِۦَ (27:36) and سلاسلا (76:4): Hafs may stop on them in a second way. */
+    private const val ATANI = "ءَاتَىٰنِۦَ"
+    private val SECOND_STOP = mapOf(ATANI to "ءAتAن", "سَلَـٰسِلَا۟" to "سaلAسiلA")
 
     /** Pause marks and small signs that may follow a word's last letter. */
     private const val REST = "\u06D6\u06D7\u06D8\u06D9\u06DA\u06DB\u06DC\u06DF\u06E1\u06ED\u06E2\u0652 "
@@ -628,8 +635,8 @@ object Aio4 {
         private val rulesAlways: Boolean = false, private val limits: Limits? = null,
     ) {
         private class Mark(val word: Int, val at: Int) { var stage = 0; var told = false; var paused = false; var rules = "" }
-        /** The path goes from word [from] on to word [to], further on: seen how many looks, told, and since when. */
-        private class Jump(val from: Int, val to: Int) { var at = 0; var since = 0; var looks = 0; var told = false; var back = false }
+        /** The path goes from word [from] on to word [to], further on, past the text's words from [first] on: seen how many looks, told, and since when. */
+        private class Jump(val from: Int, val to: Int, val first: Int) { var at = 0; var since = 0; var looks = 0; var told = false; var back = false }
         private var jumps: List<Jump> = emptyList()
         /** [before]: the isti'adha or basmala before the recitation's first word. */
         private class Part(val text: Ayah, val before: Boolean = false)
@@ -785,10 +792,13 @@ object Aio4 {
             val alone = look(upTo, w, w + 1, end, joined, text)
             val stopped = if (q != text.sounds[i]) look(upTo, w, w + 1, end, joined,
                 Ayah(text.surah, text.ayah, text.words, text.sounds.toMutableList().also { it[i] = q }, text.gem, text.qalqalah, text.stops)) else null
+            val second = SECOND_STOP[text.words[i]]?.let { p -> look(upTo, w, w + 1, end, joined,
+                Ayah(text.surah, text.ayah, text.words, text.sounds.toMutableList().also { it[i] = p }, text.gem, text.qalqalah, text.stops)) to p }
             broken = rules
             held = lengths
             var best = first
             fun or(x: Found?) { if (x != null && (best == null || x.score < best!!.score)) best = x }
+            if (second != null) or(second.first)
             if (q.last() in "AIU") { or(stopped); return best }          // stopped on a long vowel: its own form is judged in full
             // The ending may be dropped; a vowel sounded after the last letter is judged as joined.
             var from = run[k].first
@@ -810,10 +820,9 @@ object Aio4 {
                     'M' -> if (d < 13.2 && d / h.rate < 3.15 && (n == null || d / n < 1.6)) tell('M')
                     'n' -> if (h.nextWord && gap != null && gap <= JOIN && d < 20) natural += d
                     'N' -> {
-                        val short = h.rest.length <= 2 || h.rest.length == 3 && h.rest.last() in "نںم"      // a stop on the word would draw it out
                         val on = gap != null && gap < stop
-                        if ((!short || on && h.lastVowel > .8 && h.rest.last() != 'ه') && d > (if (n != null) max(2.6 * n, 20.0) else 24.0) && d <= (if (short) 45 else 90)) tell('N')
-                        if (d < 20) natural += d
+                        if ((!h.short || on && h.lastVowel > .8 && h.rest.last() != 'ه') && d > (if (n != null) max(2.6 * n, 20.0) else 24.0) && d <= (if (h.short) 45 else 90)) tell('N')
+                        if (d < 20 && (on || !h.short)) natural += d
                     }
                 }
             }
@@ -896,10 +905,10 @@ object Aio4 {
         }
 
         /**
-         * Whether what was heard after [u] reads better with the words before [v] in it than without them (edits; the text may
+         * Whether what was heard after [u] reads better with the words from [first] to [v] in it than without them (edits; the text may
          * go on past it): the path can lose a word whose end runs into the next one, as الأعلى read on into الذي.
          */
-        private fun heardSaid(u: Said, v: Said): Boolean {
+        private fun heardSaid(u: Said, first: Int, v: Said): Boolean {
             fun flat(t: CharSequence) = buildString { for (c in t) if (isEmpty() || last() != c) append(c) }
             val heard = flat(buildString {
                 for (t in u.last + 1 until rows.size) {
@@ -919,7 +928,7 @@ object Aio4 {
                 }
                 return d.min()
             }
-            val left = sounds.subList(u.word + 1, v.word).joinToString("")
+            val left = sounds.subList(first, v.word).joinToString("")
             val after = sounds.subList(v.word, min(sounds.size, v.word + 4)).joinToString("")
             return edits(flat(left + after)) < edits(flat(after))
         }
@@ -928,23 +937,25 @@ object Aio4 {
         private fun jumped(seg: List<Said>): List<Alert> {
             val out = ArrayList<Alert>()
             val now = ArrayList<Jump>()
-            fun alert(j: Jump, kind: Char) = where[j.from + 1].let { p ->
+            fun alert(j: Jump, kind: Char) = where[j.first].let { p ->
                 Alert(p.index, p.part.text.surah, p.part.text.ayah, p.word, kind, SYMBOLS[0], null, 0.0, (times[j.at] + 1) * ROW_MS, false, where[j.to - 1].index)
             }
             for ((u, v) in seg.zipWithNext()) {
-                if (v.word <= u.word + 1 || (u.word..v.word).any { where[it].index < 0 }) continue
-                val j = jumps.firstOrNull { it.from == u.word && it.to == v.word && abs(it.at - v.first) < 12 } ?: Jump(u.word, v.word)
+                // The first word of the text among them; after the isti'adha or the basmala, the words from the text's own first on.
+                val first = (u.word + 1 until v.word).firstOrNull { where[it].index >= 0 } ?: continue
+                if ((first..v.word).any { where[it].index < 0 } || first != u.word + 1 && where[u.word].index >= 0) continue
+                val j = jumps.firstOrNull { it.from == u.word && it.to == v.word && abs(it.at - v.first) < 12 } ?: Jump(u.word, v.word, first)
                 j.at = v.first
                 j.since = u.first
                 j.looks++
                 if (j !in now) now += j
-                if (j.looks >= 2 && !j.told && !j.back && !heardSaid(u, v) && fol.fit(u.first - f0) >= FIT) { j.told = true; out += alert(j, 'S') }
+                if (j.looks >= 2 && !j.told && !j.back && !heardSaid(u, first, v) && fol.fit(u.first - f0) >= FIT) { j.told = true; out += alert(j, 'S') }
             }
             for (j in jumps + now.filter { it !in jumps }) {
                 if (!j.told || j.back) continue
                 val on = j in now
                 val gone = !on && seg.isNotEmpty() && seg[0].first <= j.since
-                if (gone || seg.any { it.word > j.from && it.word < j.to && it.first > j.at }) { j.back = true; out += alert(j, 's') } else if (!on) now += j
+                if (gone || seg.any { it.word >= j.first && it.word < j.to && it.first > j.at }) { j.back = true; out += alert(j, 's') } else if (!on) now += j
             }
             jumps = now
             return out

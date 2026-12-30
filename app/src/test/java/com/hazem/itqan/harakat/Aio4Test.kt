@@ -144,7 +144,7 @@ class Aio4Test {
         assertEquals(whole.words - 1, inside.position)
     }
 
-    /** The table of places covers every ayah, one entry a word, and never lets a word through more easily than the limit without it did at its lowest. */
+    /** The table of places covers every ayah, one entry a word, and takes 3 or more off (which hides most mistakes) in few of them only. */
     @Test fun everyPlaceHasItsLimit() {
         val lines = File(assets, "aio4-places.txt").readLines().filter { it.isNotBlank() }
         assertEquals(6236, lines.size)
@@ -152,6 +152,14 @@ class Aio4Test {
             val (s, a) = l.split(" ").take(2).map { it.toInt() }
             assertEquals("$s:$a", ref[s, a].words.size, l.split(" ").size - 2)
         }
+        var words = 0
+        var loose = 0
+        for (l in lines) for (e in l.split(" ").drop(2)) {
+            words++
+            if (e != "-" && "cvogdmle".any { Aio4.Limits.of(e, it) + (if (it in "dl") 1 else 0) >= 3 }) loose++
+        }
+        println("places with 3 or more taken off: $loose of $words words")
+        assertTrue(loose < words / 50)
         for (k in "cvogdmle") { assertTrue(Aio4.Limits.of(".", k) in -1.5..-.5); assertTrue(Aio4.Limits.of(null, k) >= .5) }
         for (k in "HIWTLNM") assertEquals(0.0, Aio4.Limits.of(".", k), 0.0)
     }

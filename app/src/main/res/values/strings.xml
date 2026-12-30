@@ -1150,10 +1150,10 @@
     <string name="tajweed_ikhfa">في كلمة «%1$s» أُظهرت النون أو التنوين، وحكمها الإخفاء.</string>
     <string name="tajweed_iqlab">في كلمة «%1$s» أُظهرت النون أو التنوين، وحكمها الإقلاب ميمًا قبل الباء.</string>
     <string name="tajweed_ikhfa_shafawi">في كلمة «%1$s» أُظهرت الميم، وحكمها الإخفاء قبل الباء.</string>
-    <string name="tajweed_idgham_shafawi">في كلمة «%1$s» لم تُسمع غنة الميم المدغمة في الميم التي قبلها.</string>
+    <string name="tajweed_idgham_shafawi">في كلمة «%1$s» لم تُسمع غنة الميم المشددة، وقد أُدغمت فيها الميم الساكنة التي قبلها.</string>
     <string name="tajweed_madd_muttasil">في كلمة «%1$s» قُصر المد الواجب المتصل، ومقداره أربع حركات أو خمس.</string>
     <string name="tajweed_madd_lazim">في كلمة «%1$s» قُصر المد اللازم، ومقداره ست حركات.</string>
-    <string name="tajweed_madd_tabii">في كلمة «%1$s» زِيد المد الطبيعي، ومقداره حركتان.</string>
+    <string name="tajweed_madd_tabii">في كلمة «%1$s» زِيد المد عن حقه، ومقداره حركتان.</string>
     <string name="tajweed_idgham_noon">في كلمة «%1$s» أُظهرت النون أو التنوين، وحكمها الإدغام فيما بعدها.</string>
     <string name="tajweed_idgham">في كلمة «%1$s» أُظهر حرف «%2$s»، وحكمه الإدغام فيما بعده.</string>
     <string name="tajweed_live">فحص التجويد يعمل · %1$s فحص · آخرها %2$s ث</string>

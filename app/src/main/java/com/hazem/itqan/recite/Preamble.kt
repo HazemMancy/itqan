@@ -49,12 +49,12 @@ object Preamble {
     }
 
     /**
-     * True when [heard] begins as the isti'adha or the basmala does: its first three consonants (four with أ), one after the
-     * other. Too little by itself: only where they are known to have been said.
+     * True when [heard] begins as the isti'adha or, where it may be said, the basmala does: its first three consonants (four with
+     * أ), one after the other. Too little by itself: only where they are known to have been said.
      */
-    fun begins(heard: String?): Boolean {
+    fun begins(heard: String?, basmala: Boolean, istiadha: Boolean): Boolean {
         val sk = skeleton(heard ?: return false)
-        return sk.startsWith("ءعذب") || sk.startsWith("عذب") || sk.startsWith("بسم") && sk.length > 3
+        return istiadha && (sk.startsWith("ءعذب") || sk.startsWith("عذب")) || basmala && sk.startsWith("بسم") && sk.length > 3
     }
 
     /** Whether the basmala and the isti'adha may come before word [word] of [surah]:[ayah] when a take starts at [takeStart]. */
