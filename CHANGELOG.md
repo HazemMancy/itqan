@@ -2,7 +2,10 @@
 
 ## 1.16.2
 
-- Saying the isti'adha (and the basmala) before reciting no longer gives false tashkeel marks on the first words: the tashkeel model follows them and judges only the ayahs. Nothing else changes.
+- Saying the isti'adha (and the basmala) before reciting no longer gives false tashkeel marks on the first words: the tashkeel model follows them and judges only the ayahs.
+- A word left out while reciting is marked about 3 seconds sooner, as soon as the engine suspects it, as wrong words already are; it is taken off if the engine drops it.
+- A skipped passage gets one mark and one alert: the engine's own report now replaces the app's quick mark inside the same words (two marks came for one skip before).
+- The lock screen widget's 2x1: the prayer's name large, and under it one line with the adhan time and the time left ("2:46 PM · in 1:14"), written whole so its parts never drift apart, with digits of even width; the Arabic as large as the English. The 1x1 has room for the longest English name. It keeps the lock screen clock's colour on One UI.
 
 ## 1.16.1
 
