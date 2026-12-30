@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The app itself reads each new Hijri month's official statement around the month's end: Dar al-Ifta's crescent statement for Egypt, the Supreme Court's statement in the Umm al-Qura gazette for Saudi Arabia, only for the country chosen in the prayer settings. A first day is taken only from the official site, for the month and year that are due, when the month that ends has 29 or 30 days and the weekday and date in the statement agree; otherwise the date carries on as before.
+- Turning the page while reciting no longer shows the error line "StandaloneCoroutine was cancelled"; listening and the tashkeel check go on over the new page.
 - The adhans carry their muezzins' names: the earlier ones are Sheikh Mohamed Omran's and the newer ones Sheikh Mohamed Gazy's. By default Fajr has Sheikh Mohamed Omran's adhan and the other prayers Sheikh Mohamed Gazy's, as before.
 
 ## 1.15.0

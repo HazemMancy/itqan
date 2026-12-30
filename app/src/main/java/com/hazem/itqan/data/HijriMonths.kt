@@ -37,20 +37,34 @@ object HijriMonths {
 
     @Volatile private var app: Context? = null
     @Volatile private var table: Table? = null
+    @Volatile private var base: Table? = null
 
     fun init(context: Context) {
         app = context.applicationContext
     }
 
-    /** The table to use: the downloaded copy when it is newer than the one in the app. */
+    /**
+     * The table to use: the downloaded copy when it is newer than the one in the app, with the months the app read
+     * itself from the official statements ([HijriWatch]) added where our repository has none yet.
+     */
     fun table(context: Context? = app): Table? {
         table?.let { return it }
         val c = context ?: return null
-        val inApp = runCatching { c.assets.open(ASSET).use { parse(it.readBytes().decodeToString()) } }.getOrNull()
-        val saved = runCatching { parse(file(c).readText()) }.getOrNull()
-        val t = listOfNotNull(inApp, saved).maxByOrNull { it.updated }
+        val b = base ?: run {
+            val inApp = runCatching { c.assets.open(ASSET).use { parse(it.readBytes().decodeToString()) } }.getOrNull()
+            val saved = runCatching { parse(file(c).readText()) }.getOrNull()
+            listOfNotNull(inApp, saved).maxByOrNull { it.updated }
+        }
+        base = b
+        val t = b?.let { Table(it.updated, HijriWatch.merge(it.countries, HijriWatch.found(c))) }
+            ?: HijriWatch.found(c).takeIf { it.isNotEmpty() }?.let { Table("", HijriWatch.merge(emptyMap(), it)) }
         table = t
         return t
+    }
+
+    /** Builds the table again on its next use, after [HijriWatch] found a month. */
+    fun reset() {
+        table = null
     }
 
     /** The prayer settings, read where no caller passes them. */
@@ -154,6 +168,8 @@ object HijriMonths {
      */
     fun refresh(context: Context, onNew: () -> Unit = {}) {
         val c = context.applicationContext
+        // Around each possible month end the app also looks for the official statement itself.
+        runCatching { HijriWatch.check(c) { table = null; onNew() } }
         val prefs = c.getSharedPreferences("hijri_months", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         if (now - prefs.getLong("checked", 0) < REFRESH_EVERY_MS) return
@@ -167,13 +183,14 @@ object HijriMonths {
                 val text = conn.inputStream.use { it.readBytes().decodeToString() }
                 val t = parse(text)
                 val current = table(c)
-                if (current == null || t.updated > current.updated) {
+                if (current == null || t.updated > (base?.updated ?: current.updated)) {
                     val f = file(c)
                     f.parentFile?.mkdirs()
                     val part = File(f.path + ".part")
                     part.writeText(text)
                     if (part.renameTo(f)) {
-                        table = t
+                        base = t
+                        table = null
                         onNew()
                     }
                 }

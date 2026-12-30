@@ -119,9 +119,9 @@ internal val SOURCES: List<SourceItem> = listOfNotNull(
     ),
     SourceItem(
         "التاريخ الهجري",
-        "أول كل شهر هجري كما أعلنته دار الإفتاء المصرية في بيان رؤية الهلال (مصر)، وكما نشرته جريدة أم القرى الرسمية من تقويم أم القرى وبيانات المحكمة العليا (السعودية). تُحفظ الشهور مع رابط كل بيان في مستودع التطبيق على GitHub، ويقرؤها التطبيق من هناك. وبين الإعلانات يكمل بتقويم أم القرى في مكتبة ICU في أندرويد.",
+        "أول كل شهر هجري كما أعلنته دار الإفتاء المصرية في بيان رؤية الهلال (مصر)، وكما نشرته جريدة أم القرى الرسمية من تقويم أم القرى وبيانات المحكمة العليا (السعودية). تُحفظ الشهور مع رابط كل بيان في مستودع التطبيق على GitHub، ويقرؤها التطبيق من هناك. ويقرأ التطبيق بنفسه، من التاسع والعشرين من كل شهر هجري، بيانَ الشهر الجديد من موقع دار الإفتاء المصرية أو موقع جريدة أم القرى، ولا يأخذ منه أول الشهر إلا إذا كان الشهر المنتهي تسعة وعشرين يومًا أو ثلاثين، ووافق اليومَ والتاريخَ المكتوبين في البيان. وبين الإعلانات يكمل بتقويم أم القرى في مكتبة ICU في أندرويد.",
         "Hijri date",
-        "The first day of each Hijri month as announced by Egypt's Dar al-Ifta in its crescent statement, and as published in the official Umm al-Qura gazette from the Umm al-Qura calendar and the Supreme Court's statements (Saudi Arabia). The months, each with its statement's link, are kept in this app's GitHub repository and read from there. Between announcements the date carries on by the Umm al-Qura calendar in Android's ICU library.",
+        "The first day of each Hijri month as announced by Egypt's Dar al-Ifta in its crescent statement, and as published in the official Umm al-Qura gazette from the Umm al-Qura calendar and the Supreme Court's statements (Saudi Arabia). The months, each with its statement's link, are kept in this app's GitHub repository and read from there. From the 29th of each Hijri month the app itself also reads the new month's statement on the Dar al-Ifta or Umm al-Qura gazette site, and takes the first day from it only when the month that ends has 29 or 30 days and the weekday and date written in the statement agree. Between announcements the date carries on by the Umm al-Qura calendar in Android's ICU library.",
         "https://www.dar-alifta.org",
     ),
     SourceItem(
