@@ -20,11 +20,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [x86]
+        kind: [x86, fed]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        if: matrix.kind == 'x86'
+        if: matrix.kind != 'official'
         with:
           ref: v1.17.0
           path: rel
@@ -36,10 +36,11 @@ jobs:
           curl -fsSL -o app.apk https://github.com/HazemMancy/itqan/releases/download/v1.17.0/itqan-1.17.0.apk
           curl -fsSL https://github.com/HazemMancy/itqan/releases/download/v1.17.0/itqan-1.17.0.apk.sha256; sha256sum app.apk
       - uses: gradle/actions/setup-gradle@v4
-        if: matrix.kind == 'x86'
+        if: matrix.kind != 'official'
       - name: The same released code, built for the emulator's processor
-        if: matrix.kind == 'x86'
+        if: matrix.kind != 'official'
         run: |
+          [ ${{ matrix.kind }} = fed ] && python3 launch-video/record/feed.py rel
           (cd rel && ./gradlew -q -Pitqan.x86=true assembleRelease)
           keytool -genkeypair -keystore t.jks -storepass android -keypass android -alias t -keyalg RSA -validity 30 -dname CN=t 2>/dev/null
           bt=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)

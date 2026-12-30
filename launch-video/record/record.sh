@@ -40,13 +40,19 @@ for i in $(seq 1 40); do dump; at "البلد" >/dev/null && break; if [ $i -le 
   grep -q 'text="الهمزة"' /tmp/ui.xml && { adb shell input swipe 540 800 540 1500 700; adb shell input swipe 540 800 540 1500 700; sleep 1; }; done; shot picker2
 tap "البلد"
 sleep 3; shot balad
-adb emu avd hostmicon; note "hostmicon $?"
+if [ $1 = fed ]; then
+  # 2.5 s of quiet, the ayah with the iqlab left out, 9 s, the same ayah right, 8 s
+  ffmpeg -loglevel error -y -f lavfi -t 2.5 -i anullsrc=r=16000:cl=mono -i /tmp/incorrect.wav -f lavfi -t 9 -i anullsrc=r=16000:cl=mono -i /tmp/correct.wav -f lavfi -t 12 -i anullsrc=r=16000:cl=mono -filter_complex "[1]aresample=16000[a];[3]aresample=16000[b];[0][a][2][b][4]concat=n=5:v=0:a=1" -f s16le /tmp/mic.s16
+  D=/sdcard/Android/data/$PKG/files; adb shell mkdir -p $D; adb push /tmp/mic.s16 $D/mic.s16; adb root; sleep 2; adb shell "ls -la $D; chown \$(stat -c %u:%g /data/data/$PKG) $D/mic.s16 || true"; adb shell chmod 666 $D/mic.s16
+fi
 rec recite
-tap "ابدأ الاستماع"; sleep 5
+tap "ابدأ الاستماع"; if [ $1 != fed ]; then sleep 5; fi
+if [ $1 = fed ]; then sleep 5; shot after-wrong; sleep 14; shot after-right; else
 play incorrect; sleep 5; shot after-wrong
-play correct; sleep 6; shot after-right
+play correct; sleep 6; shot after-right; fi
 tap "أوقف الاستماع"; sleep 4
 stop recite
+adb logcat -d -v epoch -s ItqanFeed:I screenrecord:V | tail -5 | tee -a $R/log.txt
 shot result
 adb logcat -d -s AndroidRuntime:E | tail -20 > $R/crash.txt
 # Home and tabs, moving. Animations run at a third of their speed here and the video is sped up by three later, so the
