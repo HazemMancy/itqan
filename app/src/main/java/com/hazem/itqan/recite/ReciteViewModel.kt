@@ -1569,6 +1569,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (here != null && (here.surah != m.at.surah || kotlin.math.abs(here.ayah - m.at.ayah) > 1)) return
         if (u0.mode != ReciteMode.FREE && p != null && (!p.contains(m.at.surah, m.at.ayah) || takeStart?.let { m.at < it } == true)) return
+        // Free recitation: a jump far ahead is the reader's choice of another place, not words left out.
+        if (u0.mode == ReciteMode.FREE && a.upTo - a.index >= FREE_LEFT_MAX) return
         leftOut[m.id] = place
         _ui.update { s -> LeftOut.add(s.mistakes, place)?.let { s.copy(mistakes = it, mistakenAyahs = s.mistakenAyahs + m.at.ayahRef) } ?: s }
         announce(_ui.value)
@@ -1729,6 +1731,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         private const val SKIP_ID = "itqan-skip-"
         private const val HARAKA_ID = "itqan-haraka-"
         private const val TAJWEED_ID = "itqan-tajweed-"
+        /** Free recitation: the most words left out that are marked. */
+        private const val FREE_LEFT_MAX = 4
 
         /** Audio kept for the harakat check: enough for the longest ayah it checks and the next one starting. */
         private const val AUDIO_KEEP_S = 45
