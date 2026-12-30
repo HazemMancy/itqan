@@ -1,0 +1,106 @@
+"""The live session: log-prob rows come in as the ear gives them (6 at a time), alerts go out. This file is the reference for the app's port.
+Follower (best path over the known words, may go back or skip) says where the reader is; judge 3 weighs a word 0.12 s after its end (over 1),
+and again when the next word is over, or after a pause (over 0)."""
+import sys;sys.path[:0]=["/home/user/w/s"];import numpy as np,judge3 as K,judge2 as J,fol,json
+ID=J.ID;KS=K.KS
+NETS=json.load(open("/home/claude/itqan/tools/aio/judge3/judge3-nets.json"))
+class Score:
+    def __init__(s,z=NETS):
+        s.n=[{k:np.array(v) for k,v in d.items()} for d in z["nets"]];s.th=np.array([np.log((z["judge2_limits"].get(k,.5)+1e-4)/(1-z["judge2_limits"].get(k,.5)+1e-4)) for k in KS]);s.off=np.array([z["offsets"].get(k,0) for k in KS]);s.w=z["judge2_share"]
+    def __call__(s,f):
+        k=np.array([KS.index(r[2]) for r in f]);y=np.array([r[3] for r in f]);x=np.array([r[4] for r in f],np.float64);a=0
+        for n in s.n:
+            z=np.concatenate([n["k.weight"][k],n["e.weight"][y].reshape(len(f),-1),np.clip((x-n["m"])/n["v"],-6,6)],1)
+            for q in"ab":z=np.maximum(z@n[q+".weight"].T+n[q+".bias"],0)
+            a=a+(z@n["c.weight"].T+n["c.bias"])[:,0]
+        return (1-s.w)*a/len(s.n)+s.w*(x[:,0]-s.th[k])-s.off[k]
+SC=Score()
+class Inc(fol.Fol):
+    """the follower fed a row at a time"""
+    def begin(s,start,skipsym=2.5):
+        N=len(s.st);s.sc=np.full(N,-1e9);s.sg=np.full(N,-1e9);s.bp=[];s.bg=[];s.st0=np.full(s.n,-12.);s.st0[start]=0;s.G=0.;s.k=skipsym;s.best=[];s.free=[];return s
+    def step(s,row):
+        P=np.exp(row.astype(np.float64));P/=P.sum();E=np.log(P@s.A.T+1e-4);b=P[J.BASE].sum();g=np.log(b+1e-4);N=len(s.st);sc,sg=s.sc,s.sg
+        now=np.maximum(sc,sg);src=np.where(sc>=sg,0,1);prev=np.full(N,-1e9);pi=np.full(N,-1);prev[1:]=now[:-1];pi[1:]=np.arange(N-1)*2+src[:-1]
+        p2=np.full(N,-1e9);p2[2:]=now[:-2]-s.k;q=p2>prev;prev=np.where(q,p2,prev);pi[2:]=np.where(q[2:],np.arange(N-2)*2+src[:-2],pi[2:])
+        l2=np.maximum(s.last-1,s.first);e=np.maximum(now[s.last],now[l2]-s.k);es=np.where(now[s.last]>=now[l2]-s.k,s.last,l2);M=e[:,None]-s.pen;j=M.argmax(0);v=M[j,np.arange(s.n)]
+        z=s.st0+s.G;use=z>v;prev[s.first]=np.where(use,z,v);pi[s.first]=np.where(use,-1,es[j]*2+src[es[j]])
+        stay=sc>=prev;s.bp.append(np.where(stay,np.arange(N)*2,pi).astype(np.int32));s.bg.append(src.astype(np.int8));s.sc=np.where(stay,sc,prev)+E;s.sg=now+np.log(np.exp(g)+.02);s.G+=g;s.best.append(max(s.G,s.sc.max(),s.sg.max()));s.free.append((s.free[-1] if s.free else 0.)+np.log(P.max()))
+    def segs(s,most=9):
+        """the last words said: [word, first frame, last frame, last sound's number]"""
+        if s.G>np.maximum(s.sc,s.sg).max():return []             # nothing said yet
+        t=len(s.bp)-1;i=int(np.maximum(s.sc,s.sg).argmax());k=0 if s.sc[i]>=s.sg[i] else 1;V=[]
+        while t>=0 and i>=0:
+            if k==1:k=int(s.bg[t][i]);t-=1;continue
+            V.append((i,t));b=int(s.bp[t][i]);t-=1
+            if b<0:break
+            i,k=b//2,b%2
+        V=V[::-1];seg=[]
+        for a,(i,t) in enumerate(V):
+            w=int(s.w[i])
+            if not seg or seg[-1][0]!=w or (i==s.first[w] and V[a-1][0]!=i):seg.append([w,t,t,i])
+            seg[-1][2]=t;seg[-1][3]=i
+        return seg[-most:]
+def slots(s,a,lo,hi):
+    """judge 3's places; the hamza and haraka that open an ayah beginning with hamzat wasl are not judged (it may be joined to what came before)"""
+    S=K.slots(s,a,lo,hi);x=J.REF[s,a]
+    if lo==0 and x["w"][0][0]=="\u0671" and x["p"][0]=="ء":
+        S=[("x",z[1],{k:v*.6 for k,v in z[2].items()},.4,0,z[5]) if i<2 else z for i,z in enumerate(S)]
+    return S
+class Session:
+    FIRST,SECOND,PAUSE,PLIM,BACK,AHEAD=1.,0.,12,0.,12,60;FIT=-.4;STILL=75
+    def __init__(s,ayahs,start=0,end=None):
+        """ayahs: [(surah, ayah)] in order; start: the first word to be said, counted from the first ayah's first word"""
+        t=[]                                             # the basmala before each surah: said or not, never judged
+        for a,b in ayahs:t+=([(1,1,True)] if b==1 and a not in(1,9) else [])+[(a,b,False)]
+        s.W=[(a,b,w) for a,b,_ in t for w in range(len(J.REF[a,b]["w"]))];s.turn=[k for k,(a,b,_) in enumerate(t) for w in J.REF[a,b]["w"]];s.bas=[z for a,b,z in t for w in J.REF[a,b]["w"]]
+        s.P=[J.REF[a,b]["p"].split("|")[w] for a,b,w in s.W];s.idx=[];n=0
+        for z in s.bas:s.idx.append(-1 if z else n);n+=not z
+        inn=[k for k,z in enumerate(s.bas) if not z];s.L=[];s.tm=[];s.now=0;s.still=0;s.f0=0;s.done={};s.out=[];s.end=inn[end-1]+1 if end else len(s.W)
+        s.open(0 if start<=0 and s.bas[0] else inn[min(max(start,0),len(inn)-1)],0)
+    def open(s,w,f):
+        s.base=max(0,min(w-s.BACK,w-s.W[w][2]));s.top=min(len(s.P),w+s.AHEAD);s.f=Inc(s.P[s.base:s.top]).begin(w-s.base);s.f0=f
+        for r in s.L[f:]:s.f.step(r)
+    def judge(s,run,w,hi,f1):
+        """run: the words said one after the other up to w; hi: the text goes to here; f1: the sound goes to here"""
+        a,b,i=s.W[w];r=[q for q in run if s.turn[q[0]]==s.turn[w] and w-3<=q[0]<=w];lo=r[0][0];f=max(0,r[0][1]-6)
+        L=np.array(s.L[f:f1])
+        if len(L)<4:return None
+        F=[z for z in K.feats(L,slots(a,b,i-(w-lo),i+(hi-w))) if z[1]==i]
+        if not F:return None
+        v=SC(F);m=[j for j,z in enumerate(F) if z[2] in"cvogdmle"]
+        if not m:return None
+        j=max(m,key=lambda j:v[j]);return float(v[j]),F[j][2],F[j][3]
+    def fit(s,a):
+        """how well the known text follows what was heard, a row (0: as well as any text could), over the last 60 rows or from the word's start"""
+        f=s.f;T=len(f.best);u=max(0,min(T-61,a-s.f0));n=T-1-u;return 0. if n<5 else (f.best[T-1]-f.best[u]-f.free[T-1]+f.free[u])/n
+    def feed(s,rows):
+        for r in rows:
+            s.now+=1;s.still=s.still+1 if r[0]>-.1 else 0
+            if s.still<=s.STILL:s.L.append(r);s.tm.append(s.now-1);s.f.step(r)
+        T=len(s.L);seg=[[w+s.base,a+s.f0,b+s.f0,i] for w,a,b,i in s.f.segs()];new=[]
+        for q,(w,a,b,i) in enumerate(seg):
+            run=[seg[q]]
+            for z in seg[:q][::-1]:
+                if z[0]==run[0][0]-1:run.insert(0,z)
+                else:break
+            key=(w,a//25);d=next((v for (x,y),v in s.done.items() if x==w and abs(y-a)<25),None)
+            if d is None:d=s.done[w,a]=[0,None,0]
+            if d[0]==2:continue
+            nx=seg[q+1] if q+1<len(seg) else None;full=i>=s.f.last[w-s.base];same=w+1<len(s.W) and s.turn[w+1]==s.turn[w]
+            gap=T-1-b
+            lp=s.P[w][-1];over=nx is not None and T-1-nx[1]>=2 or full and gap>=3 or i>=s.f.last[w-s.base]-1 and gap>=12 and lp in "aiu"
+            if not over:continue
+            def say(x,late):
+                if x and not s.bas[w] and s.fit(a)>=s.FIT and x[0]>(s.SECOND if late else s.FIRST) and not d[1]:d[1]=x;new.append(dict(word=s.idx[w],w=w,fit=s.fit(a),at=s.now,end=s.tm[b],late=late,score=x[0],kind=x[1],sym=x[2]))
+            if d[0]==0:
+                j=nx is not None and nx[0]==w+1 and same;x=s.judge(run+([nx] if j else []),w,w+2 if j else w+1,T if j or nx is None else min(T,b+4))
+                say(x,0);d[0]=1
+            nf=nx is not None and (q+2<len(seg) or nx[3]>=s.f.last[nx[0]-s.base] and T-1-nx[2]>=6 or T-1-nx[2]>=12)
+            if nf:
+                j=nx[0]==w+1 and same;say(s.judge(run+([nx] if j else []),w,w+2 if j else w+1,min(T,(nx[2] if j else b)+7)),1);d[0]=2
+            elif nx is None and gap>=s.PAUSE and d[0]<1.5:say(s.judge(run,w,w+1,min(T,b+13)),1);d[0]=2 if w==s.end-1 else 1.5 if d[0]==1 else d[0]
+        s.seg=seg;s.out+=new
+        # move the window on: from the start of the word before, said in order
+        if len(seg)>3 and (s.top-seg[-1][0]<36 and s.top<len(s.P) or T-s.f0>1500) and seg[-1][0]==seg[-2][0]+1==seg[-3][0]+2:s.open(seg[-3][0],max(0,seg[-3][1]-2))
+        return new
