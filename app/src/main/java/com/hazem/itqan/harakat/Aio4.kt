@@ -456,6 +456,17 @@ object Aio4 {
             return if (k < 5) 0.0 else (best[t - 1] - best[u] - free[t - 1] + free[u]) / k
         }
 
+        /**
+         * How well what was heard over rows [a]..[b] (this follower's) fits the text, a row: 0 as well as any symbols could,
+         * lower the worse (for asking whether a word was said as written).
+         */
+        fun span(a: Int, b: Int): Double? {
+            if (a < 0 || b >= best.size || b - a < 2) return null
+            val s0 = if (a == 0) 0.0 else best[a - 1]
+            val f0 = if (a == 0) 0.0 else free[a - 1]
+            return (best[b] - s0 - free[b] + f0) / (b - a + 1)
+        }
+
         /** The last words said (rows counted from this follower's first). */
         fun said(most: Int = 9): List<Said> {
             var i = 0
@@ -534,6 +545,15 @@ object Aio4 {
             words = n
             for (w in where) sounds += w.part.text.sounds[w.word]
             open(if (start <= 0) 0 else inner(start), 0)
+        }
+
+        /**
+         * How well word [index] fitted what was heard, the last time it was said (see [Follower.span]); null when it hasn't
+         * been said in the current follower's rows. Read-only: it changes nothing the session judges (added in the app).
+         */
+        fun wordFit(index: Int): Double? {
+            val s = said.lastOrNull { where[it.word].index == index } ?: return null
+            return fol.span(s.first - f0, s.last - f0)
         }
 
         private fun inner(index: Int): Int { val i = index.coerceIn(0, words - 1); return where.indexOfFirst { it.index == i } }
