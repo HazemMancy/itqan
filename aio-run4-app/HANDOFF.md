@@ -11,9 +11,12 @@ Hazem asked for it in 1.16.0 (Dec 30, 2026).
 | `Aio4Ear.kt` | `harakat/`: the model with ONNX Runtime (needs `java.io`/`ai.onnxruntime` only) |
 | `aio4-ref.tsv` (4 MB, zips to under 1 MB), `judge3-nets.json` | assets |
 | `Aio4Test.kt`, `vectors/` | unit tests; `AIO4_DIR` names the folder that holds these files |
-| `aio-run4-stream-int8.onnx` (111,356,229 bytes) | downloaded by the app from our repo only: https://github.com/HazemMancy/itqan/releases/download/aio-run4-app/aio-run4-stream-int8.onnx |
+| the model, in two parts (GitHub's limit is 100 MB a file) | downloaded by the app from our repo only, then joined: part1 followed by part2, 111,356,229 bytes in all |
 
-Model SHA-256: `0661ca912a8653c9d5c063d8ff31758f280290ca22ea56b7c219ec59299833c2`. `HarakatModel.MAX_BYTES` is 60 MB today and must be raised.
+https://raw.githubusercontent.com/HazemMancy/itqan/resources/harakat/aio-run4/aio-run4-stream-int8.onnx.part1 (56,000,000 bytes, SHA-256 `01f448b259fa9fd8633bbb9da40fc5f85ee73af4699aa486d3f1d6abe2a4fca0`)
+https://raw.githubusercontent.com/HazemMancy/itqan/resources/harakat/aio-run4/aio-run4-stream-int8.onnx.part2 (55,356,229 bytes, SHA-256 `462427c5efbbea94eb82cad86d39dcdd848bdd4d0aaeff6953b65e0334c7d59f`)
+
+Joined file, `aio-run4-stream-int8.onnx`: SHA-256 `0661ca912a8653c9d5c063d8ff31758f280290ca22ea56b7c219ec59299833c2`. Check it after joining. `HarakatModel.MAX_BYTES` is 60 MB today and must be raised.
 
 ## Use
 ```kotlin
