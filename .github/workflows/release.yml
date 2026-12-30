@@ -19,7 +19,43 @@ permissions:
   contents: write
 
 jobs:
+  # The version to release and the last release before it, whose look the new build is held against.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.plan.outputs.skip }}
+      base: ${{ steps.plan.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+        run: |
+          VERSION=$(grep '^itqan.versionName=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          export TAG="v$VERSION"
+          if [ -z "$REQUESTED" ] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          BASE=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.prerelease == false and .draft == false and .tag_name != env.TAG) | .tag_name][0]')
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "Last release before $TAG: $BASE"
+
+  # Nothing looks different from the last release unless .github/release-look.txt lists it for this version.
+  look:
+    needs: plan
+    if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.base != ''
+    uses: ./.github/workflows/release-look.yml
+    with:
+      base: ${{ needs.plan.outputs.base }}
+      ref: ${{ github.event.inputs.tag || github.sha }}
+
   release:
+    needs: look
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

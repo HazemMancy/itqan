@@ -2,9 +2,9 @@
 
 ## 1.16.1
 
-- A lock screen widget: the next prayer, its adhan time and the time left, in 1x1 and 2x1, with every word and digit in the app's language. On Samsung phones with One UI 8 and 9 it is in the lock screen's own widget list (Wallpaper and style, then the widget box under the clock); there One UI paints it in the lock screen clock's colour, which follows the wallpaper unless a colour is chosen for the clock. On Android's own lock screen widgets it is white on dark glass. Each line takes the largest size that fits its box. The home screen widget stays as it was.
-- The home widget's wallpaper look takes a new wallpaper's colours at once, the prayer's name and the day bar included; before, those two kept the old colours until the widget was next drawn.
-- Changing a widget's look from its settings no longer leaves the icons and the day bar in the earlier look's colours.
+- A lock screen widget: the next prayer, its adhan time and the time left, in 1x1 and 2x1, with every word and digit in the app's language. On Samsung phones with One UI 8 and 9 it is in the lock screen's own widget list (Wallpaper and style, then the widget box under the clock); there One UI paints it in the lock screen clock's colour. On Android's own lock screen widgets it is white on dark glass. Each line takes the largest size that fits its box.
+- The prayer counter notification is back exactly as it was in 1.15.0, before and after the adhan and on every Android version: 1.16.0 had swapped it on Android 16 and later for the system's own card in the last 30 minutes before the adhan.
+- Settings no longer show the line on how quickly mistakes appeared; the same record is in the speed measurement (three taps on the version), with all the figures. The prayer settings no longer show a line when an adhan came late.
 
 ## 1.16.0
 

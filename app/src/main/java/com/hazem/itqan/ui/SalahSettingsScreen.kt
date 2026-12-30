@@ -48,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -283,14 +282,6 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                     Box(Modifier.fillMaxWidth().background(Palette.NextBg, RoundedCornerShape(14.dp)).padding(12.dp)) {
                         Column {
                             Text(stringResource(R.string.reliable_title), style = MaterialTheme.typography.titleSmall)
-                            // A late adhan in the last week is said here, quietly (1.16.0: no window pops up for it).
-                            val late = remember { com.hazem.itqan.salah.SalahAlarms.lastLate(context)?.takeIf { System.currentTimeMillis() - it.second < 7L * 86_400_000L }?.let { (it.first + 30) / 60 } }
-                            if (late != null && late >= 1) {
-                                Text(
-                                    stringResource(R.string.reliable_late, pluralStringResource(R.plurals.minute_count, late.toInt(), localDigits(late.toString(), arabic))),
-                                    style = MaterialTheme.typography.bodySmall, color = Palette.Red,
-                                )
-                            }
                             missing?.let { n ->
                                 Text(
                                     if (n > 0) stringResource(R.string.reliable_row, n) else stringResource(R.string.reliable_row_done),
@@ -315,7 +306,7 @@ fun SalahSettingsScreen(store: Store, onBack: () -> Unit, onCity: () -> Unit) {
                 PillButton(stringResource(R.string.widget_add), ItqanIcons.Widgets) { asked = true; if (!SalahWidget.requestPin(context)) asked = false }
                 if (asked) InlineNote(stringResource(R.string.widget_added_note))
                 Spacer(Modifier.height(10.dp))
-                // The widget's look, shared by the prayer counter (1.16.0). Wallpaper colours need Android 12; before it
+                // The widget's look (1.16.0). Wallpaper colours need Android 12; before it
                 // the first choice follows the phone's light or dark mode.
                 Text(stringResource(R.string.widget_look), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(4.dp))

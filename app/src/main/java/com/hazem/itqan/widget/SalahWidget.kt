@@ -222,13 +222,7 @@ object SalahWidget {
             if (dynamic) v.setColorStateList(id, "setTextColor", role.res) else v.setTextColor(id, int(role))
         }
         fun tint(v: RemoteViews, id: Int, role: Role) {
-            // From Android 12 every look tints the same way (a colour filter left by one look would hide another's tint
-            // when the launcher applies an update on top of the views it shows).
-            when {
-                dynamic -> v.setColorStateList(id, "setImageTintList", role.res)
-                Build.VERSION.SDK_INT >= 31 -> v.setColorStateList(id, "setImageTintList", android.content.res.ColorStateList.valueOf(int(role)))
-                else -> v.setInt(id, "setColorFilter", int(role))
-            }
+            if (dynamic) v.setColorStateList(id, "setImageTintList", role.res) else v.setInt(id, "setColorFilter", int(role))
         }
     }
 
@@ -298,7 +292,7 @@ object SalahWidget {
             v.setViewVisibility(R.id.widget_countdown_own, View.GONE)
             if (!size.small) {
                 v.setViewVisibility(R.id.widget_next_label, View.GONE)
-                v.setViewVisibility(R.id.widget_bar_box, View.GONE)
+                v.setViewVisibility(R.id.widget_bar, View.GONE)
                 v.setViewVisibility(R.id.widget_cells, View.GONE)
             }
         } else {
@@ -308,16 +302,13 @@ object SalahWidget {
             v.setViewVisibility(R.id.widget_next_time, View.VISIBLE)
             if (!size.small) {
                 v.setViewVisibility(R.id.widget_next_label, if (size == Size.COMPACT || size == Size.SHORT) View.GONE else View.VISIBLE)
-                v.setViewVisibility(R.id.widget_bar_box, if (s.lat != null && s.lon != null) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.widget_bar, if (s.lat != null && s.lon != null) View.VISIBLE else View.GONE)
                 // A 4x2 too short for the five times ([SHORT]) gives up the five times, never the name, countdown or day bar.
                 v.setViewVisibility(R.id.widget_cells, if (s.lat != null && s.lon != null && size != Size.SHORT) View.VISIBLE else View.GONE)
             }
             val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
             // The prayer's name in Amiri's naskh, drawn by the app (a launcher can't use an app's own font).
-            // Drawn white and tinted by the launcher, so with the wallpaper look it takes a new wallpaper's colour at once
-            // (a colour drawn into the picture stayed the old one until the next update).
-            v.setImageViewBitmap(R.id.widget_name_img, nameBitmap(context, name, NAME_DP[size.ordinal], android.graphics.Color.WHITE))
-            pal.tint(v, R.id.widget_name_img, Role.TEXT)
+            v.setImageViewBitmap(R.id.widget_name_img, nameBitmap(context, name, NAME_DP[size.ordinal], pal.int(Role.TEXT)))
             v.setContentDescription(R.id.widget_name_img, name)
             v.setTextViewText(R.id.widget_next_time, SalahAlarms.timeText(context, at, zone, short = size.small))
             countdown(context, v, own, at, now, arabic, pal)
@@ -336,10 +327,7 @@ object SalahWidget {
                         pal.text(v, CELL_TIME[i], if (isNext) Role.ACCENT else Role.TEXT)
                     }
                     val (part, fraction) = dayPart(s, now, lat, lon, zone)
-                    v.setImageViewBitmap(R.id.widget_bar_track, barBitmap(context, part, fraction, arabic, fill = false))
-                    v.setImageViewBitmap(R.id.widget_bar_fill, barBitmap(context, part, fraction, arabic, fill = true))
-                    pal.tint(v, R.id.widget_bar_track, Role.MUTED)
-                    pal.tint(v, R.id.widget_bar_fill, Role.GOLD)
+                    v.setImageViewBitmap(R.id.widget_bar, barBitmap(context, part, fraction, arabic, pal))
                 }
             }
         }
@@ -423,11 +411,8 @@ object SalahWidget {
         return bmp
     }
 
-    /**
-     * The day bar: one part for each prayer's time, filled up to now, Fajr's at the start (the right in Arabic). Two white
-     * masks, the track ([fill] false, faint) and what is filled with its knob, each tinted as the launcher draws it.
-     */
-    private fun barBitmap(context: Context, part: Int, fraction: Float, arabic: Boolean, fill: Boolean): android.graphics.Bitmap {
+    /** The day bar: one part for each prayer's time, filled up to now, Fajr's at the start (the right in Arabic). */
+    private fun barBitmap(context: Context, part: Int, fraction: Float, arabic: Boolean, pal: Pal): android.graphics.Bitmap {
         val w = dp(context, 300f).toInt()
         val h = dp(context, 12f).toInt()
         val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
@@ -436,21 +421,22 @@ object SalahWidget {
         val bar = dp(context, 6f)
         val top = (h - bar) / 2f
         val seg = (w - 4 * gap) / 5f
-        val track = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; alpha = 70 }
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+        val gold = pal.int(Role.GOLD)
+        val track = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = pal.int(Role.MUTED); alpha = 70 }
+        val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = gold }
         for (i in 0 until 5) {
             // Left to right in English; right to left in Arabic.
             val x0 = if (arabic) w - (i + 1) * seg - i * gap else i * (seg + gap)
-            if (!fill) { c.drawRoundRect(x0, top, x0 + seg, top + bar, bar / 2, bar / 2, track); continue }
+            c.drawRoundRect(x0, top, x0 + seg, top + bar, bar / 2, bar / 2, track)
             val f = if (i < part) 1f else if (i == part) fraction else 0f
             if (f > 0f) {
                 val len = seg * f
-                if (arabic) c.drawRoundRect(x0 + seg - len, top, x0 + seg, top + bar, bar / 2, bar / 2, paint)
-                else c.drawRoundRect(x0, top, x0 + len, top + bar, bar / 2, bar / 2, paint)
+                if (arabic) c.drawRoundRect(x0 + seg - len, top, x0 + seg, top + bar, bar / 2, bar / 2, fill)
+                else c.drawRoundRect(x0, top, x0 + len, top + bar, bar / 2, bar / 2, fill)
             }
             if (i == part) {
                 val x = if (arabic) x0 + seg - seg * fraction else x0 + seg * fraction
-                c.drawCircle(x, h / 2f, h / 2f - 1, paint)
+                c.drawCircle(x, h / 2f, h / 2f - 1, fill)
             }
         }
         return bmp
@@ -493,7 +479,6 @@ object SalahWidget {
      */
     fun tick(context: Context) {
         if (!ownDigits(context)) { scheduleTick(context); return }
-        if (com.hazem.itqan.salah.PrayerCounter.showing(context)) runCatching { com.hazem.itqan.salah.PrayerCounter.refresh(context, quiet = true) }
         if (has(context) || LockWidget.has(context)) update(context) else scheduleTick(context)
     }
 
@@ -511,7 +496,7 @@ object SalahWidget {
     fun scheduleTick(context: Context) {
         val am = context.getSystemService(android.app.AlarmManager::class.java) ?: return
         val pi = tickIntent(context)
-        if (!ownDigits(context) || !(has(context) || LockWidget.has(context) || com.hazem.itqan.salah.PrayerCounter.showing(context))) { am.cancel(pi); return }
+        if (!ownDigits(context) || !(has(context) || LockWidget.has(context))) { am.cancel(pi); return }
         val now = System.currentTimeMillis()
         val next = now - now % 60_000L + 60_000L + 300L
         val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()

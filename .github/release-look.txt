@@ -1,0 +1,8 @@
+# Screens that may look different from the last release, each with the message that asked for the change.
+# A screen not listed here that looks different fails the release (release-look.sh, run by release.yml).
+#   version  screen  api (* for all)  why
+# Screens: tab-home tab-quran tab-hadith tab-salah tab-adhkar settings notif-before-45 notif-before-27 notif-after-5
+1.16.1 settings * Hazem, Dec 30 04:40: the speed measurement back behind three taps (the line on how quickly mistakes appeared leaves Settings)
+1.16.1 notif-before-45 * Hazem, Dec 30 09:28: the counter back as it was in 1.15.0 (1.16.0 showed the system's card on Android 16)
+1.16.1 notif-before-27 * Hazem, Dec 30 09:28: the counter back as it was in 1.15.0 (1.16.0 showed the system's card on Android 16)
+1.16.1 notif-after-5 * Hazem, Dec 30 09:28: the counter back as it was in 1.15.0 (1.16.0 wrote its count itself when the phone's digits differ from the app's)
