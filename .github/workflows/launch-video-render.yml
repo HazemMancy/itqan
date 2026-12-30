@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: launch-video-render
+  group: launch-video-render-part
   cancel-in-progress: true
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
           pip install -q bpy==5.3.1 numpy pillow opencv-python-headless
           mkdir -p /tmp/w/gl
           for m in DiffuseTransmissionTeacup; do curl -fsSL -o /tmp/w/gl/$m.glb https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/$m/glTF-Binary/$m.glb; done
-          python launch-video/film/shots.py frames 1280 32 ${{ matrix.part }} 99999 20 > /tmp/log 2>&1 || { tail -20 /tmp/log; exit 1; }
+          read A B < launch-video/film/range.txt; python launch-video/film/shots.py frames 1280 32 $((A + ${{ matrix.part }})) $B 20 > /tmp/log 2>&1 || { tail -20 /tmp/log; exit 1; }
           grep -E '^[0-9]+ [a-z]+ ' /tmp/log | tail -3; ls frames | wc -l
       - uses: actions/upload-artifact@v4
         with: { name: 'frames-${{ matrix.part }}', path: frames, retention-days: 3 }
@@ -44,7 +44,7 @@ jobs:
         with: { pattern: 'frames-*', path: f, merge-multiple: true }
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-          mkdir out; pip install -q pillow; python3 -c "import glob;from PIL import Image;[Image.open(p).convert('RGB').resize((720,1280),Image.LANCZOS).save(p,compress_level=1) for p in glob.glob('f/*.png') if Image.open(p).width!=720]"; n=$(ls f/*.png | wc -l); for a in $(seq 0 240 $((n-1))); do ffmpeg -loglevel error -framerate 24 -start_number $a -i f/p%05d.png -frames:v 240 -c:v libx264rgb -preset medium -crf 6 out/plates-$(printf %05d $a).mkv; done
+          mkdir out; pip install -q pillow; python3 -c "import glob;from PIL import Image;[Image.open(p).convert('RGB').resize((720,1280),Image.LANCZOS).save(p,compress_level=1) for p in glob.glob('f/*.png') if Image.open(p).width!=720]"; A=$(ls f/*.png | head -1 | tr -dc 0-9 | sed 's/^0*//'); n=$(ls f/*.png | wc -l); for a in $(seq ${A:-0} 240 $((${A:-0}+n-1))); do ffmpeg -loglevel error -framerate 24 -start_number $a -i f/p%05d.png -frames:v 240 -c:v libx264rgb -preset medium -crf 6 out/plates-$(printf %05d $a).mkv; done
           tar czf out/places.tgz -C f $(cd f; ls *.json); ls -la out
           cd out && git init -q && git checkout -q -b o && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "launch video 3D render"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" o:claude/launch-video-out-render
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" o:claude/launch-video-out-render-part
