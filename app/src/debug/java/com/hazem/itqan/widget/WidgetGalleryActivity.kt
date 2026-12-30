@@ -69,9 +69,10 @@ class WidgetGalleryActivity : Activity() {
                 Triple("One UI lock screen (clock colour)", false, Color.rgb(220, 231, 117)),
                 Triple("Android's own lock screen", true, Color.WHITE),
             )) {
-                for ((tiny, w) in listOf(true to 72, false to 150)) {
+                // Sizes as One UI's lock screen gave them on Hazem's phone (about 128 x 56 dp for 2x1); then the longest words.
+                for ((tiny, w, longest) in listOf(Triple(true, 56, false), Triple(false, 128, false), Triple(true, 56, true), Triple(false, 128, true))) {
                     column.addView(TextView(this).apply {
-                        text = "$label, ${if (tiny) "1x1" else "2x1"}"
+                        text = "$label, ${if (tiny) "1x1" else "2x1"}${if (longest) ", longest words" else ""}"
                         setTextColor(Color.WHITE)
                         setShadowLayer(4f, 0f, 0f, Color.BLACK)
                         textSize = 12f
@@ -79,8 +80,15 @@ class WidgetGalleryActivity : Activity() {
                     })
                     val holder = FrameLayout(this)
                     val drawn = LockWidget.views(themed, tiny, keyguard).apply(themed, holder)
+                    if (longest) {
+                        val ar = themed.resources.configuration.locales[0].language == "ar"
+                        drawn.findViewById<TextView>(R.id.lock_name)?.text = if (ar) "المغرب" else "Maghrib"
+                        drawn.findViewById<TextView>(R.id.lock_time)?.text = if (ar) "١٢:٥٨ م" else "12:58 PM"
+                        drawn.findViewById<TextView>(R.id.lock_countdown_own)?.let { it.text = if (ar) "١٠:٥٩" else "10:59"; it.visibility = android.view.View.VISIBLE }
+                        drawn.findViewById<android.view.View>(R.id.lock_countdown)?.visibility = android.view.View.GONE
+                    }
                     if (colour != Color.WHITE) paint(drawn, colour)
-                    holder.addView(drawn, FrameLayout.LayoutParams(dp(w), dp(72)))
+                    holder.addView(drawn, FrameLayout.LayoutParams(dp(w), dp(56)))
                     column.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
                 }
             }
