@@ -99,9 +99,10 @@ object SalahWidget {
      * The layouts by size, after the design Hazem approved (Dec 30): 2x1/2x2 the next prayer; 4x2 ([COMPACT], about 180 dp
      * high on One UI) the Hijri date, place, weather and clock, then the next prayer's name, its countdown, the day bar
      * and the five times; 4x3 adds the Gregorian date and the "next prayer" label at the design's sizes; 4x4 and up the
-     * wird and the adhkar. Each is mapped to the height it shows whole at (measured in the launcher check's gallery).
+     * wird and the adhkar; a 4x2 shorter than [COMPACT_DP] ([SHORT]) leaves out the five times. Each is mapped to the
+     * height it shows whole at (measured in the launcher check's gallery, which logs each layout's own height).
      */
-    enum class Size(val layout: Int) { SMALL(R.layout.widget_salah_small), COMPACT(R.layout.widget_salah_compact), MEDIUM(R.layout.widget_salah), LARGE(R.layout.widget_salah_large) }
+    enum class Size(val layout: Int) { SMALL(R.layout.widget_salah_small), SHORT(R.layout.widget_salah_compact), COMPACT(R.layout.widget_salah_compact), MEDIUM(R.layout.widget_salah), LARGE(R.layout.widget_salah_large) }
 
     fun update(context: Context, manager: AppWidgetManager, id: Int) {
         val look = lookSet(context, id)
@@ -110,6 +111,7 @@ object SalahWidget {
             RemoteViews(
                 mapOf(
                     SizeF(100f, 40f) to views(context, Size.SMALL, lookOverride = look),
+                    SizeF(220f, SHORT_DP) to views(context, Size.SHORT, lookOverride = look),
                     SizeF(220f, COMPACT_DP) to views(context, Size.COMPACT, lookOverride = look),
                     SizeF(220f, MEDIUM_DP) to views(context, Size.MEDIUM, lookOverride = look),
                     SizeF(220f, LARGE_DP) to views(context, Size.LARGE, lookOverride = look),
@@ -126,10 +128,11 @@ object SalahWidget {
 
     /** The layout for a widget [w] by [h] dp, as the launcher picks it on Android 12+. */
     fun sizeFor(w: Int, h: Int): Size =
-        if (w < 220 || h < COMPACT_DP) Size.SMALL else if (h >= LARGE_DP) Size.LARGE else if (h >= MEDIUM_DP) Size.MEDIUM else Size.COMPACT
+        if (w < 220 || h < SHORT_DP) Size.SMALL else if (h >= LARGE_DP) Size.LARGE else if (h >= MEDIUM_DP) Size.MEDIUM else if (h >= COMPACT_DP) Size.COMPACT else Size.SHORT
 
     /** The heights (dp) the compact, medium and large layouts need to show whole (measured in the launcher check's gallery). */
-    private const val COMPACT_DP = 165f
+    private const val SHORT_DP = 130f
+    private const val COMPACT_DP = 175f
     private const val MEDIUM_DP = 255f
     private const val LARGE_DP = 360f
 
@@ -265,9 +268,10 @@ object SalahWidget {
             v.setViewVisibility(R.id.widget_name_img, View.VISIBLE)
             v.setViewVisibility(R.id.widget_next_time, View.VISIBLE)
             if (size != Size.SMALL) {
-                v.setViewVisibility(R.id.widget_next_label, if (size == Size.COMPACT) View.GONE else View.VISIBLE)
+                v.setViewVisibility(R.id.widget_next_label, if (size == Size.COMPACT || size == Size.SHORT) View.GONE else View.VISIBLE)
                 v.setViewVisibility(R.id.widget_bar, if (s.lat != null && s.lon != null) View.VISIBLE else View.GONE)
-                v.setViewVisibility(R.id.widget_cells, if (s.lat != null && s.lon != null) View.VISIBLE else View.GONE)
+                // A short 4x2 (under [COMPACT_DP]) gives up the five times, never the name, countdown or day bar.
+                v.setViewVisibility(R.id.widget_cells, if (s.lat != null && s.lon != null && size != Size.SHORT) View.VISIBLE else View.GONE)
             }
             val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
             // The prayer's name in Amiri's naskh, drawn by the app (a launcher can't use an app's own font).
@@ -303,7 +307,7 @@ object SalahWidget {
         return v
     }
 
-    private val NAME_DP = intArrayOf(32, 36, 42, 48)
+    private val NAME_DP = intArrayOf(32, 38, 38, 42, 48)
 
     /** The clock: the launcher's own, or written by the widget in the app's digits ([ownDigits]). */
     private fun clock(context: Context, v: RemoteViews, own: Boolean, now: Instant, zone: java.time.ZoneId, arabic: Boolean, pal: Pal) {

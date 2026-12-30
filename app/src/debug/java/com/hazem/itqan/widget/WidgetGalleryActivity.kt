@@ -57,7 +57,7 @@ class WidgetGalleryActivity : Activity() {
                 if (night) intArrayOf(Color.rgb(20, 24, 33), Color.rgb(40, 34, 52)) else intArrayOf(Color.rgb(120, 160, 205), Color.rgb(222, 190, 160)),
             )
         }
-        for ((size, w, h) in listOf(Triple(SalahWidget.Size.SMALL, 170, 110), Triple(SalahWidget.Size.COMPACT, 340, 165), Triple(SalahWidget.Size.MEDIUM, 340, 255), Triple(SalahWidget.Size.LARGE, 340, 360))) {
+        for ((size, w, h) in listOf(Triple(SalahWidget.Size.SMALL, 170, 110), Triple(SalahWidget.Size.SHORT, 340, 130), Triple(SalahWidget.Size.COMPACT, 340, 175), Triple(SalahWidget.Size.MEDIUM, 340, 255), Triple(SalahWidget.Size.LARGE, 340, 360))) {
             column.addView(TextView(this).apply {
                 text = "${size.name.lowercase()} ${w}x$h dp"
                 setTextColor(Color.WHITE)
@@ -71,7 +71,9 @@ class WidgetGalleryActivity : Activity() {
             val drawn = views.apply(themed, holder)
             holder.addView(drawn, FrameLayout.LayoutParams(dp(w), dp(h)))
             if (drawn.findViewById<android.view.View>(R.id.widget_root) != null) {
-                Log.i("ItqanGallery", "drew widget ${size.name.lowercase()}")
+                // The height the layout needs to show whole at this width, for the sizes' heights in SalahWidget.
+                drawn.measure(android.view.View.MeasureSpec.makeMeasureSpec(dp(w), android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED))
+                Log.i("ItqanGallery", "drew widget ${size.name.lowercase()}, needs ${(drawn.measuredHeight / resources.displayMetrics.density).toInt()} dp of $h")
             }
             column.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
         }
