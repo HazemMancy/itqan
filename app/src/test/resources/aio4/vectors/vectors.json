@@ -2089,5 +2089,1258 @@
 324
 ]
 ]
+},
+{
+"name": "tajweed-idgham-ghunnah-right",
+"kind": "tajweed",
+"note": "a person's recitation, the rule kept at word(s) [0]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+83,
+28
+]
+],
+"start": 0,
+"rows": 176,
+"tajweed": true,
+"left_out": true,
+"alerts": [],
+"said": [
+[
+9,
+23,
+34
+],
+[
+10,
+56,
+70
+],
+[
+11,
+75,
+81
+],
+[
+12,
+85,
+147
+]
+]
+},
+{
+"name": "tajweed-idgham-ghunnah-wrong",
+"kind": "tajweed",
+"note": "a person's recitation, the rule broken at word(s) [0]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+83,
+10
+]
+],
+"start": 0,
+"rows": 158,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 0,
+"surah": 83,
+"ayah": 10,
+"word": 0,
+"kind": "A",
+"late": true,
+"score": 4.4178,
+"expected": "ن",
+"heard": "ُ",
+"end_ms": 1440,
+"up_to": 0
+}
+],
+"said": [
+[
+9,
+23,
+35
+],
+[
+10,
+44,
+62
+],
+[
+11,
+73,
+116
+]
+]
+},
+{
+"name": "tajweed-idgham-mutjanisain-right",
+"kind": "tajweed",
+"note": "a person's recitation, the rule kept at word(s) [0]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+74,
+14
+]
+],
+"start": 0,
+"rows": 164,
+"tajweed": true,
+"left_out": true,
+"alerts": [],
+"said": [
+[
+9,
+26,
+55
+],
+[
+10,
+56,
+70
+],
+[
+11,
+75,
+96
+]
+]
+},
+{
+"name": "tajweed-idgham-mutjanisain-wrong",
+"kind": "tajweed",
+"note": "a person's recitation, the rule broken at word(s) [4]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+109,
+4
+]
+],
+"start": 0,
+"rows": 188,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 4,
+"surah": 109,
+"ayah": 4,
+"word": 4,
+"kind": "A",
+"late": true,
+"score": 5.8878,
+"expected": "د",
+"heard": "ڇ",
+"end_ms": 5960,
+"up_to": 4
+}
+],
+"said": [
+[
+9,
+29,
+60
+],
+[
+10,
+74,
+80
+],
+[
+11,
+83,
+97
+],
+[
+12,
+117,
+123
+],
+[
+13,
+124,
+148
+]
+]
+},
+{
+"name": "tajweed-idgham-mutqaribain-right",
+"kind": "tajweed",
+"note": "a person's recitation, the rule kept at word(s) [0]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+23,
+97
+]
+],
+"start": 0,
+"rows": 230,
+"tajweed": true,
+"left_out": true,
+"alerts": [],
+"said": [
+[
+9,
+42,
+49
+],
+[
+10,
+52,
+67
+],
+[
+11,
+70,
+85
+],
+[
+12,
+88,
+94
+],
+[
+13,
+97,
+100
+],
+[
+14,
+104,
+125
+],
+[
+15,
+129,
+165
+]
+]
+},
+{
+"name": "tajweed-idgham-mutqaribain-wrong",
+"kind": "tajweed",
+"note": "a person's recitation, the rule broken at word(s) [0]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+23,
+97
+]
+],
+"start": 0,
+"rows": 242,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 1,
+"surah": 23,
+"ayah": 97,
+"word": 1,
+"kind": "g",
+"late": false,
+"score": 2.2094,
+"expected": "ر",
+"heard": "ب",
+"end_ms": 3040,
+"up_to": 1
+},
+{
+"index": 0,
+"surah": 23,
+"ayah": 97,
+"word": 0,
+"kind": "A",
+"late": true,
+"score": 3.9648,
+"expected": "ل",
+"heard": "ُ",
+"end_ms": 2280,
+"up_to": 0
+}
+],
+"said": [
+[
+9,
+48,
+56
+],
+[
+10,
+65,
+75
+],
+[
+11,
+80,
+94
+],
+[
+12,
+97,
+102
+],
+[
+13,
+106,
+109
+],
+[
+14,
+113,
+134
+],
+[
+15,
+140,
+175
+]
+]
+},
+{
+"name": "tajweed-idgham-noghunnah-right",
+"kind": "tajweed",
+"note": "a person's recitation, the rule kept at word(s) [3]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+100,
+11
+]
+],
+"start": 0,
+"rows": 200,
+"tajweed": true,
+"left_out": true,
+"alerts": [],
+"said": [
+[
+9,
+41,
+57
+],
+[
+10,
+60,
+85
+],
+[
+11,
+92,
+99
+],
+[
+12,
+102,
+120
+],
+[
+13,
+125,
+149
+]
+]
+},
+{
+"name": "tajweed-idgham-noghunnah-wrong",
+"kind": "tajweed",
+"note": "a person's recitation, the rule broken at word(s) [3]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+100,
+11
+]
+],
+"start": 0,
+"rows": 194,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 3,
+"surah": 100,
+"ayah": 11,
+"word": 3,
+"kind": "A",
+"late": true,
+"score": 0.6719,
+"expected": "ن",
+"heard": "ِ",
+"end_ms": 4920,
+"up_to": 3
+}
+],
+"said": [
+[
+9,
+45,
+63
+],
+[
+10,
+64,
+93
+],
+[
+11,
+95,
+102
+],
+[
+12,
+105,
+122
+],
+[
+13,
+131,
+154
+]
+]
+},
+{
+"name": "tajweed-ikhfa-shafawi-right",
+"kind": "tajweed",
+"note": "a person's recitation, the rule kept at word(s) [1]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+81,
+22
+]
+],
+"start": 0,
+"rows": 188,
+"tajweed": true,
+"left_out": true,
+"alerts": [],
+"said": [
+[
+9,
+47,
+57
+],
+[
+10,
+63,
+102
+],
+[
+11,
+105,
+133
+]
+]
+},
+{
+"name": "tajweed-ikhfa-shafawi-wrong",
+"kind": "tajweed",
+"note": "a person's recitation, the rule broken at word(s) [1]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+81,
+22
+]
+],
+"start": 0,
+"rows": 158,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 1,
+"surah": 81,
+"ayah": 22,
+"word": 1,
+"kind": "W",
+"late": true,
+"score": 2.2523,
+"expected": "۾",
+"heard": "م",
+"end_ms": 3120,
+"up_to": 1
+}
+],
+"said": [
+[
+9,
+44,
+53
+],
+[
+10,
+56,
+77
+],
+[
+11,
+81,
+105
+]
+]
+},
+{
+"name": "tajweed-ikhfa-right",
+"kind": "tajweed",
+"note": "a person's recitation, the rule kept at word(s) [0]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+80,
+2
+]
+],
+"start": 0,
+"rows": 242,
+"tajweed": true,
+"left_out": true,
+"alerts": [],
+"said": [
+[
+9,
+50,
+69
+],
+[
+10,
+72,
+128
+],
+[
+11,
+131,
+153
+]
+]
+},
+{
+"name": "tajweed-ikhfa-wrong",
+"kind": "tajweed",
+"note": "a person's recitation, the rule broken at word(s) [0]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+80,
+2
+]
+],
+"start": 0,
+"rows": 194,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 0,
+"surah": 80,
+"ayah": 2,
+"word": 0,
+"kind": "H",
+"late": true,
+"score": 1.7337,
+"expected": "ں",
+"heard": "ء",
+"end_ms": 2080,
+"up_to": 0
+}
+],
+"said": [
+[
+9,
+43,
+51
+],
+[
+10,
+53,
+114
+],
+[
+11,
+118,
+139
+]
+]
+},
+{
+"name": "tajweed-iqlab-right",
+"kind": "tajweed",
+"note": "a person's recitation, the rule kept at word(s) [1]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+90,
+2
+]
+],
+"start": 0,
+"rows": 182,
+"tajweed": true,
+"left_out": true,
+"alerts": [],
+"said": [
+[
+9,
+51,
+75
+],
+[
+10,
+76,
+97
+],
+[
+11,
+104,
+116
+],
+[
+12,
+117,
+131
+]
+]
+},
+{
+"name": "tajweed-iqlab-wrong",
+"kind": "tajweed",
+"note": "a person's recitation, the rule broken at word(s) [1]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+90,
+2
+]
+],
+"start": 0,
+"rows": 170,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 1,
+"surah": 90,
+"ayah": 2,
+"word": 1,
+"kind": "I",
+"late": true,
+"score": 6.7376,
+"expected": "م",
+"heard": "ن",
+"end_ms": 3040,
+"up_to": 1
+}
+],
+"said": [
+[
+9,
+45,
+66
+],
+[
+10,
+67,
+75
+],
+[
+11,
+84,
+100
+],
+[
+12,
+101,
+115
+]
+]
+},
+{
+"name": "tajweed-qalqala-right",
+"kind": "tajweed",
+"note": "a person's recitation, the rule kept at word(s) [3]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+79,
+34
+]
+],
+"start": 0,
+"rows": 320,
+"tajweed": true,
+"left_out": true,
+"alerts": [],
+"said": [
+[
+9,
+49,
+66
+],
+[
+10,
+72,
+126
+],
+[
+11,
+135,
+234
+],
+[
+12,
+237,
+257
+]
+]
+},
+{
+"name": "tajweed-qalqala-wrong",
+"kind": "tajweed",
+"note": "a person's recitation, the rule broken at word(s) [3]",
+"source": "WalawAya, CC BY 4.0",
+"ayahs": [
+[
+79,
+34
+]
+],
+"start": 0,
+"rows": 326,
+"tajweed": true,
+"left_out": true,
+"alerts": [],
+"said": [
+[
+9,
+46,
+63
+],
+[
+10,
+68,
+129
+],
+[
+11,
+141,
+235
+],
+[
+12,
+238,
+256
+]
+]
+},
+{
+"name": "left-husary-6-1",
+"kind": "left out",
+"note": "words 6 to 6 cut out of a right recitation",
+"source": "reciter's ayah files in our own repo (audio releases), words cut out here",
+"ayahs": [
+[
+2,
+13
+]
+],
+"start": 0,
+"rows": 926,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 6,
+"surah": 2,
+"ayah": 13,
+"word": 6,
+"kind": "S",
+"late": false,
+"score": 0.0,
+"expected": "_",
+"heard": null,
+"end_ms": 10240,
+"up_to": 6
+}
+],
+"said": [
+[
+19,
+403,
+427
+],
+[
+20,
+444,
+504
+],
+[
+21,
+570,
+606
+],
+[
+22,
+623,
+665
+],
+[
+23,
+673,
+682
+],
+[
+24,
+697,
+761
+],
+[
+25,
+766,
+790
+],
+[
+26,
+807,
+815
+],
+[
+27,
+823,
+888
+]
+]
+},
+{
+"name": "left-husary-then-whole",
+"kind": "left out",
+"note": "words cut out, then the ayah read whole again (given as the same ayah twice)",
+"source": "reciter's ayah files in our own repo (audio releases), words cut out here",
+"ayahs": [
+[
+2,
+13
+],
+[
+2,
+13
+]
+],
+"start": 0,
+"rows": 1868,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 6,
+"surah": 2,
+"ayah": 13,
+"word": 6,
+"kind": "S",
+"late": false,
+"score": 0.0,
+"expected": "_",
+"heard": null,
+"end_ms": 10240,
+"up_to": 6
+}
+],
+"said": [
+[
+38,
+1344,
+1368
+],
+[
+39,
+1385,
+1445
+],
+[
+40,
+1511,
+1547
+],
+[
+41,
+1564,
+1606
+],
+[
+42,
+1614,
+1623
+],
+[
+43,
+1638,
+1702
+],
+[
+44,
+1707,
+1731
+],
+[
+45,
+1748,
+1759
+],
+[
+46,
+1764,
+1829
+]
+]
+},
+{
+"name": "left-husary-and-back",
+"kind": "left out",
+"note": "a word left out, then the reader goes back and says it",
+"source": "reciter's ayah files in our own repo (audio releases), words cut out here",
+"ayahs": [
+[
+2,
+13
+]
+],
+"start": 0,
+"rows": 1202,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 6,
+"surah": 2,
+"ayah": 13,
+"word": 6,
+"kind": "S",
+"late": false,
+"score": 0.0,
+"expected": "_",
+"heard": null,
+"end_ms": 10240,
+"up_to": 6
+},
+{
+"index": 6,
+"surah": 2,
+"ayah": 13,
+"word": 6,
+"kind": "s",
+"late": false,
+"score": 0.0,
+"expected": "_",
+"heard": null,
+"end_ms": 10240,
+"up_to": 6
+}
+],
+"said": [
+[
+19,
+676,
+700
+],
+[
+20,
+717,
+777
+],
+[
+21,
+844,
+876
+],
+[
+22,
+895,
+939
+],
+[
+23,
+946,
+955
+],
+[
+24,
+970,
+1034
+],
+[
+25,
+1039,
+1063
+],
+[
+26,
+1080,
+1091
+],
+[
+27,
+1096,
+1161
+]
+]
+},
+{
+"name": "left-alafasy-4-2",
+"kind": "left out",
+"note": "words 4 to 5 cut out of a right recitation",
+"source": "reciter's ayah files in our own repo (audio releases), words cut out here",
+"ayahs": [
+[
+2,
+13
+]
+],
+"start": 0,
+"rows": 578,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 5,
+"surah": 2,
+"ayah": 13,
+"word": 5,
+"kind": "S",
+"late": false,
+"score": 0.0,
+"expected": "_",
+"heard": null,
+"end_ms": 3720,
+"up_to": 5
+},
+{
+"index": 6,
+"surah": 2,
+"ayah": 13,
+"word": 6,
+"kind": "c",
+"late": true,
+"score": 0.9266,
+"expected": "ن",
+"heard": "م",
+"end_ms": 4040,
+"up_to": 6
+}
+],
+"said": [
+[
+19,
+220,
+234
+],
+[
+20,
+243,
+305
+],
+[
+21,
+314,
+348
+],
+[
+22,
+363,
+390
+],
+[
+23,
+394,
+400
+],
+[
+24,
+409,
+462
+],
+[
+25,
+465,
+480
+],
+[
+26,
+487,
+492
+],
+[
+27,
+497,
+554
+]
+]
+},
+{
+"name": "left-hudhaify-2-2",
+"kind": "left out",
+"note": "words 2 to 3 cut out of a right recitation",
+"source": "reciter's ayah files in our own repo (audio releases), words cut out here",
+"ayahs": [
+[
+86,
+11
+],
+[
+86,
+12
+]
+],
+"start": 0,
+"rows": 164,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 4,
+"surah": 86,
+"ayah": 12,
+"word": 1,
+"kind": "c",
+"late": false,
+"score": 5.7031,
+"expected": "ذ",
+"heard": "ر",
+"end_ms": 4280,
+"up_to": 4
+},
+{
+"index": 2,
+"surah": 86,
+"ayah": 11,
+"word": 2,
+"kind": "S",
+"late": false,
+"score": 0.0,
+"expected": "_",
+"heard": null,
+"end_ms": 3800,
+"up_to": 3
+}
+],
+"said": [
+[
+9,
+17,
+70
+],
+[
+10,
+73,
+86
+],
+[
+13,
+94,
+106
+],
+[
+14,
+113,
+124
+]
+]
+},
+{
+"name": "left-alijaber-9-3",
+"kind": "left out",
+"note": "words 9 to 11 cut out of a right recitation",
+"source": "reciter's ayah files in our own repo (audio releases), words cut out here",
+"ayahs": [
+[
+2,
+13
+]
+],
+"start": 0,
+"rows": 482,
+"tajweed": true,
+"left_out": true,
+"alerts": [
+{
+"index": 9,
+"surah": 2,
+"ayah": 13,
+"word": 9,
+"kind": "c",
+"late": true,
+"score": 1.1747,
+"expected": "م",
+"heard": "ء",
+"end_ms": 9880,
+"up_to": 9
+},
+{
+"index": 10,
+"surah": 2,
+"ayah": 13,
+"word": 10,
+"kind": "S",
+"late": false,
+"score": 0.0,
+"expected": "_",
+"heard": null,
+"end_ms": 10040,
+"up_to": 11
+}
+],
+"said": [
+[
+17,
+218,
+237
+],
+[
+18,
+244,
+246
+],
+[
+21,
+250,
+258
+],
+[
+22,
+264,
+292
+],
+[
+23,
+297,
+304
+],
+[
+24,
+314,
+353
+],
+[
+25,
+358,
+375
+],
+[
+26,
+385,
+394
+],
+[
+27,
+398,
+442
+]
+]
 }
 ]

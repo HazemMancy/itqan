@@ -24,7 +24,8 @@ class Aio4Test {
 
     private fun session(o: org.json.JSONObject): Aio4.Session {
         val a = o.getJSONArray("ayahs")
-        return Aio4.Session(ref, nets, List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }, o.getInt("start"))
+        return Aio4.Session(ref, nets, List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }, o.getInt("start"),
+            tajweed = o.optBoolean("tajweed"), leftOut = o.optBoolean("left_out"))
     }
     private fun rows(name: String): List<FloatArray> {
         val b = ByteBuffer.wrap(File(dir, "vectors/$name.f32").readBytes()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
@@ -37,7 +38,10 @@ class Aio4Test {
     private fun same(name: String, want: JSONArray, got: List<Aio4.Alert>, tol: Double) {
         assertEquals(name, List(want.length()) { want.getJSONObject(it).let { w -> listOf(w.getInt("index"), w.getInt("ayah"), w.getInt("word"), w.getString("kind"), w.getBoolean("late"), w.getString("expected"), w.getInt("end_ms")) } },
             got.map { listOf(it.index, it.ayah, it.word, it.kind.toString(), it.late, it.expected.toString(), it.endMs) })
-        for (i in got.indices) assertEquals(name, want.getJSONObject(i).getDouble("score"), got[i].score, tol)
+        for (i in got.indices) {
+            assertEquals(name, want.getJSONObject(i).getDouble("score"), got[i].score, tol)
+            assertEquals(name, want.getJSONObject(i).let { it.optInt("up_to", it.getInt("index")) }, got[i].upTo)
+        }
     }
 
     @Test fun judgeAndFollowerMatchPython() {
@@ -55,6 +59,39 @@ class Aio4Test {
 
     @Test fun ayahsReadRightGiveNoAlert() {
         for (o in cases.filter { it.getString("kind") == "right" }) assertEquals(o.getString("name"), 0, o.getJSONArray("alerts").length())
+    }
+
+    /** The same with everything on: no tajweed mistake and no word left out (الأعلى read on into الذي was lost by the path). */
+    @Test fun ayahsReadRightGiveNoAlertWithEverythingOn() {
+        for (o in cases.filter { it.getString("kind") == "right" }) {
+            val a = o.getJSONArray("ayahs")
+            val s = Aio4.Session(ref, nets, List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }, o.getInt("start"), tajweed = true, leftOut = true)
+            assertEquals(o.getString("name"), emptyList<Char>(), rows(o.getString("name")).chunked(6).flatMap { s.feed(it) }.map { it.kind })
+        }
+    }
+
+    @Test fun tajweedAndWordsLeftOut() {
+        fun kinds(prefix: String) = cases.filter { it.getString("name").startsWith(prefix) }.associate { o -> o.getString("name") to o.getJSONArray("alerts").let { a -> List(a.length()) { a.getJSONObject(it).getString("kind") } } }
+        val t = kinds("tajweed-")
+        assertTrue(t.size >= 16)
+        for ((n, k) in t) if (n.endsWith("-right")) assertTrue("$n $k", k.isEmpty())
+        assertTrue(t.count { (n, k) -> n.endsWith("-wrong") && k.any { it[0] in Aio4.TAJWEED_KINDS } } >= 7)
+        val l = kinds("left-")
+        assertTrue(l.size >= 5 && l.values.all { k -> k.count { it == "S" } == 1 })
+        assertEquals(listOf("S", "s"), l["left-husary-and-back"])
+    }
+
+    /** Asking for tajweed and words left out changes nothing in what is told of the words themselves; not asking tells neither. */
+    @Test fun wordAlertsAreTheSameWithAndWithoutTheRest() {
+        for (o in cases) {
+            val a = o.getJSONArray("ayahs").let { a -> List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } } }
+            val r = rows(o.getString("name"))
+            fun of(on: Boolean) = run(Aio4.Session(ref, nets, a, o.getInt("start"), tajweed = on, leftOut = on), r)
+            fun key(x: Aio4.Alert) = listOf(x.index, x.kind, x.late, x.endMs, x.score)
+            val plain = of(false)
+            assertTrue(plain.none { it.tajweed || it.kind in "Ss" })
+            assertEquals(o.getString("name"), plain.map(::key), of(true).filter { !it.tajweed && it.kind !in "Ss" }.map(::key))
+        }
     }
 
     private fun run(s: Aio4.Session, r: List<FloatArray>) = r.chunked(6).flatMap { s.feed(it) }
@@ -117,7 +154,7 @@ class Aio4Test {
     @Test fun oddCallsDoNotCrash() {
         val rnd = java.util.Random(1)
         for ((a, st) in listOf(listOf(2 to 1) to 0, listOf(42 to 1, 42 to 2) to 1, listOf(114 to 6) to 99, listOf(108 to 1, 108 to 2, 108 to 3) to -5)) {
-            val s = Aio4.Session(ref, nets, a, st)
+            val s = Aio4.Session(ref, nets, a, st, tajweed = true, leftOut = true)
             repeat(300) { k ->
                 s.feed(List(6) { FloatArray(Aio4.NSYM) { ((rnd.nextGaussian() - 3) * 2).toFloat() } })
                 if (k % 50 == 7) s.moveTo(rnd.nextInt(400) - 100, rnd.nextInt(200_000) - 1000)
@@ -150,6 +187,9 @@ class Aio4Test {
                 // 8-bit arithmetic differs a little between processors: only alerts well over their limit must be the same.
                 val w = o.getJSONArray("alerts").let { a -> List(a.length()) { a.getJSONObject(it) } }
                 fun clear(score: Double, late: Boolean) = score > (if (late) .5 else 1.5)
+                val left = got.count { it.kind == 'S' }
+                assertEquals(name, w.count { it.getString("kind") == "S" }, left)
+                if (name.startsWith("left-")) continue          // where the sound was cut, the word beside the cut may go either way
                 for (a in w) if (clear(a.getDouble("score"), a.getBoolean("late"))) assertTrue("$name ${a}", got.any { it.index == a.getInt("index") })
                 for (a in got) if (clear(a.score, a.late)) assertTrue("$name ${a.index} ${a.kind} ${a.score}", w.any { it.getInt("index") == a.index })
             }

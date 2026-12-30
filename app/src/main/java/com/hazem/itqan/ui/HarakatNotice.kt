@@ -19,6 +19,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.itqan.R
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.aioCheck
 import com.hazem.itqan.harakat.HarakatModel
 import com.hazem.itqan.ui.theme.Palette
 
@@ -34,7 +35,7 @@ fun HarakatNoticeDialog(store: Store) {
     val context = LocalContext.current
     val data by store.data.collectAsStateWithLifecycle()
     val s = data.settings
-    if (!s.harakatCheck || s.aioNoticeSeen) return
+    if (!s.aioCheck || s.aioNoticeSeen) return
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -55,7 +56,7 @@ fun HarakatNoticeDialog(store: Store) {
         },
         dismissButton = {
             TextButton(onClick = {
-                store.updateSettings(now = true) { it.copy(harakatCheck = false) }
+                store.updateSettings(now = true) { it.copy(harakatCheck = false, tajweedCheck = false) }
             }) { Text(stringResource(R.string.harakat_notice_off), color = Palette.Muted) }
         },
     )
