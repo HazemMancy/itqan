@@ -1,0 +1,143 @@
+package com.hazem.itqan.harakat
+
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.abs
+import kotlin.math.exp
+import org.json.JSONArray
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The port against the Python reference. Set the system property or environment variable AIO4_DIR to the folder that holds
+ * aio4-ref.tsv, judge3-nets.json and vectors/; the last test also needs aio-run4-stream-int8.onnx there and a desktop ONNX Runtime.
+ */
+class Aio4Test {
+    private val dir = File(System.getProperty("AIO4_DIR") ?: System.getenv("AIO4_DIR") ?: "src/test/resources/aio4")
+    private val ref by lazy { Aio4.Reference(File(dir, "aio4-ref.tsv").inputStream()) }
+    private val nets by lazy { Aio4.Nets(File(dir, "judge3-nets.json").readText()) }
+    private val cases by lazy { JSONArray(File(dir, "vectors/vectors.json").readText()).let { a -> List(a.length()) { a.getJSONObject(it) } } }
+
+    private fun session(o: org.json.JSONObject): Aio4.Session {
+        val a = o.getJSONArray("ayahs")
+        return Aio4.Session(ref, nets, List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }, o.getInt("start"))
+    }
+    private fun rows(name: String): List<FloatArray> {
+        val b = ByteBuffer.wrap(File(dir, "vectors/$name.f32").readBytes()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+        return List(b.capacity() / Aio4.NSYM) { FloatArray(Aio4.NSYM).also { r -> b.get(r) } }
+    }
+    private fun sound(name: String): FloatArray {
+        val b = ByteBuffer.wrap(File(dir, "vectors/$name.s16").readBytes()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        return FloatArray(b.capacity()) { b.get(it) / 32768f }
+    }
+    private fun same(name: String, want: JSONArray, got: List<Aio4.Alert>, tol: Double) {
+        assertEquals(name, List(want.length()) { want.getJSONObject(it).let { w -> listOf(w.getInt("index"), w.getInt("ayah"), w.getInt("word"), w.getString("kind"), w.getBoolean("late"), w.getString("expected"), w.getInt("end_ms")) } },
+            got.map { listOf(it.index, it.ayah, it.word, it.kind.toString(), it.late, it.expected.toString(), it.endMs) })
+        for (i in got.indices) assertEquals(name, want.getJSONObject(i).getDouble("score"), got[i].score, tol)
+    }
+
+    @Test fun judgeAndFollowerMatchPython() {
+        for (o in cases) {
+            val name = o.getString("name")
+            val s = session(o)
+            val r = rows(name)
+            val got = s.feed(r.take(2)).toMutableList()
+            for (c in r.drop(2).chunked(6)) got += s.feed(c)
+            same(name, o.getJSONArray("alerts"), got, 1e-3)
+            val said = o.getJSONArray("said")
+            assertEquals(name, List(said.length()) { said.getJSONArray(it).let { z -> listOf(z.getInt(0), z.getInt(1), z.getInt(2)) } }, s.said.map { listOf(it.word, it.first, it.last) })
+        }
+    }
+
+    @Test fun ayahsReadRightGiveNoAlert() {
+        for (o in cases.filter { it.getString("kind") == "right" }) assertEquals(o.getString("name"), 0, o.getJSONArray("alerts").length())
+    }
+
+    private fun run(s: Aio4.Session, r: List<FloatArray>) = r.chunked(6).flatMap { s.feed(it) }
+
+    @Test fun sameAyahTwiceAndManyTimes() {
+        val r = rows("right-husary-2_13")
+        val twice = Aio4.Session(ref, nets, listOf(2 to 13, 2 to 13))
+        assertEquals(0, run(twice, r + r).size)
+        val again = Aio4.Session(ref, nets, (13..20).map { 2 to it })
+        assertEquals(0, run(again, List(6) { r }.flatten()).size)
+    }
+
+    @Test fun anotherTextGivesFewAlerts() {
+        var n = 0
+        var rows = 0
+        for (o in cases.filter { it.getString("kind") == "right" }) {
+            val r = rows(o.getString("name"))
+            n += run(Aio4.Session(ref, nets, listOf(12 to 4, 12 to 5)), r).size
+            rows += r.size
+        }
+        println("another ayah: $n alerts in ${rows * .04 / 60} minutes")
+        assertTrue(n / (rows * .04 / 60) < 5)
+    }
+
+    @Test fun longSilenceIsLetGo() {
+        val quiet = FloatArray(Aio4.NSYM) { if (it == 0) -.001f else -11f }
+        val r = rows("right-husary-2_13")
+        val s = Aio4.Session(ref, nets, listOf(2 to 13, 2 to 14))
+        assertEquals(0, run(s, List(15_000) { quiet } + r).size)
+        val o = cases.first { it.getString("name") == "people-35" }
+        val a = run(session(o), List(3000) { quiet } + rows("people-35"))
+        assertEquals(1, a.size)
+        assertEquals(o.getJSONArray("alerts").getJSONObject(0).getInt("end_ms") + 120_000, a[0].endMs)
+    }
+
+    @Test fun oddCallsDoNotCrash() {
+        val rnd = java.util.Random(1)
+        for ((a, st) in listOf(listOf(2 to 1) to 0, listOf(42 to 1, 42 to 2) to 1, listOf(114 to 6) to 99, listOf(108 to 1, 108 to 2, 108 to 3) to -5)) {
+            val s = Aio4.Session(ref, nets, a, st)
+            repeat(300) { k ->
+                s.feed(List(6) { FloatArray(Aio4.NSYM) { ((rnd.nextGaussian() - 3) * 2).toFloat() } })
+                if (k % 50 == 7) s.moveTo(rnd.nextInt(400) - 100, rnd.nextInt(200_000) - 1000)
+            }
+            s.feed(listOf(FloatArray(Aio4.NSYM) { Float.NaN }))
+            s.feed(emptyList())
+        }
+    }
+
+    @Test fun soundToAlerts() {
+        val model = File(dir, "aio-run4-stream-int8.onnx")
+        if (!model.exists()) return
+        Aio4Ear(model.path).use { ear ->
+            var worst = 0.0
+            var all = 0.0
+            var count = 0
+            for (o in cases) {
+                val name = o.getString("name")
+                val heard = ArrayList<FloatArray>()
+                val tap = object : Aio4.Ear { override fun step(mel: FloatArray) = ear.step(mel).also { heard += it }; override fun reset() = ear.reset() }
+                val l = Aio4.Listener(tap, session(o))
+                val x = sound(name)
+                val got = ArrayList<Aio4.Alert>()
+                var i = 0
+                while (i < x.size) { val n = minOf(x.size - i, 800 + (i / 800 * 317) % 1400); got += l.push(x.copyOfRange(i, i + n)); i += n }
+                got += l.finish()
+                val want = rows(name)
+                assertTrue(name, heard.size - 10 >= want.size)
+                for (t in want.indices) for (k in 0 until Aio4.NSYM) { val d = abs(exp(want[t][k].toDouble()) - exp(heard[t + 10][k].toDouble())); worst = maxOf(worst, d); all += d; count++ }
+                // 8-bit arithmetic differs a little between processors: only alerts well over their limit must be the same.
+                val w = o.getJSONArray("alerts").let { a -> List(a.length()) { a.getJSONObject(it) } }
+                fun clear(score: Double, late: Boolean) = score > (if (late) .5 else 1.5)
+                for (a in w) if (clear(a.getDouble("score"), a.getBoolean("late"))) assertTrue("$name ${a}", got.any { it.index == a.getInt("index") })
+                for (a in got) if (clear(a.score, a.late)) assertTrue("$name ${a.index} ${a.kind} ${a.score}", w.any { it.getInt("index") == a.index })
+            }
+            println("largest difference in a probability: $worst, mean ${all / count}")
+            assertTrue("$worst", worst < .3 && all / count < 5e-4)
+        }
+    }
+
+    @Test fun speed() {
+        val r = cases.flatMap { rows(it.getString("name")) }
+        val o = cases.first()
+        val t0 = System.nanoTime()
+        for (c in cases) { val s = session(c); for (b in rows(c.getString("name")).chunked(6)) s.feed(b) }
+        println("judging and following: %.2f ms for each 0.24 s".format((System.nanoTime() - t0) / 1e6 / (r.size / 6)))
+        assertTrue(o.length() > 0)
+    }
+}
