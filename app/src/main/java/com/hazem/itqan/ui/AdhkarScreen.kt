@@ -110,7 +110,7 @@ fun AdhkarScreen(chapterId: String, onBack: () -> Unit, onAllSaid: () -> Unit = 
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(ItqanIcons.Back, contentDescription = stringResource(R.string.back), tint = Palette.Ink) }
             Text(c?.title ?: "", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 2)
-            if (c != null && said.any { it > 0 }) {
+            if (c != null && (said.any { it > 0 } || reached.any { it })) {
                 TextButton(onClick = { for (i in said.indices) said[i] = 0; for (i in reached.indices) reached[i] = false }) { Text(stringResource(R.string.adhkar_restart), color = Palette.GreenText) }
             }
         }
