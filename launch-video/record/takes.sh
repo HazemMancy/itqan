@@ -30,7 +30,7 @@ demo enter; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false;
 adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 10
 for i in 1 2 3 4; do dump; at "الرئيسية" >/dev/null && break; adb shell input keyevent KEYCODE_BACK; sleep 2; done
 shot home
-demo network -e wifi show -e level 4 -e fully true; demo network -e mobile hide; demo network -e satellite hide; demo status -e location hide
+demo network -e wifi show -e level 4; demo network -e mobile hide; demo network -e satellite hide; demo status -e location hide
 WA=/tmp/wa/user-study-recordings/user_03; N=$HERE/audio
 mic() { # mic N quiet file [from to]: one take's sound, with a minute of quiet after it
   ffmpeg -loglevel error -y -i "$3" -ar 16000 -ac 1 -af "${4:+atrim=$4:$5,asetpts=PTS-STARTPTS,}loudnorm=I=-20:TP=-2,aresample=16000,adelay=$(python3 -c "print(int($2*1000))"),apad=pad_dur=60" -f s16le /tmp/mic$1.s16; }
@@ -55,9 +55,10 @@ D=/sdcard/Android/data/$PKG/files; adb shell mkdir -p $D; adb root; sleep 3; for
 [ -z "$BIG" ] && for z in 1; do adb shell screenrecord --bit-rate 20000000 --time-limit 175 /sdcard/take.mp4 & RP=$!; note "REC"; sleep 2; done
 tap "ابدأ الاستماع"
 case $1 in iqlab) W=9;; forgot) W=22;; hide) W=50;; esac
-sleep $W; adb exec-out screencap -p > $R/a.png; dump; cp /tmp/ui.xml $R/a.xml
-if [ $1 != hide ]; then
-  RT=$(grep -o 'text="أعد[^"]*"' /tmp/ui.xml | head -1 | cut -d'"' -f2); note "button: $RT"; sleep 3; tap "$RT"; sleep $W; sleep 4; adb exec-out screencap -p > $R/b.png; dump; cp /tmp/ui.xml $R/b.xml
+if [ $1 = hide ]; then sleep $W; dump; cp /tmp/ui.xml $R/a.xml; else
+  sleep 4; for i in $(seq 1 20); do dump; RT=$(grep -o 'text="أعد[^"]*"' /tmp/ui.xml | head -1 | cut -d'"' -f2); [ -n "$RT" ] && break; done
+  note "button: $RT"; [ $BIG ] && adb exec-out screencap -p > $R/a.png; cp /tmp/ui.xml $R/a.xml; adb shell input tap $(at "$RT"); note "tapped"
+  sleep $W; for i in 1 2 3 4; do [ $BIG ] && adb exec-out screencap -p > $R/b$i.png; sleep 1; done; dump; cp /tmp/ui.xml $R/b.xml
 fi
 adb shell input tap $((121*X)) $((2242*X)); sleep 6; adb exec-out screencap -p > $R/c.png
 [ -z "$BIG" ] && { adb shell pkill -2 screenrecord; wait $RP; sleep 1; adb pull /sdcard/take.mp4 $R/take.mp4 >/dev/null; }; note END
