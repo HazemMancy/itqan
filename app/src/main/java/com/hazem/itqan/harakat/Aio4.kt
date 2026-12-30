@@ -48,9 +48,11 @@ object Aio4 {
     private const val WORD_KINDS = "cvogdmle"
     /**
      * Tajweed: A a letter said that is merged into the next one, Q no qalqalah, H a noon said clear where it is hidden (ikhfa), I a
-     * noon said where it turns into a meem (iqlab), W a meem said clear before a baa (ikhfa shafawi).
+     * noon said where it turns into a meem (iqlab), W a meem said clear before a baa (ikhfa shafawi). By how long they were held
+     * ([lengths]): T a long vowel before a hamza in its word cut short, L one before a doubled or still letter cut short, N a natural
+     * long vowel drawn out, M a meem not held where it is merged with the meem before it (idgham shafawi).
      */
-    const val TAJWEED_KINDS = "AQHIW"
+    const val TAJWEED_KINDS = "AQHIWTLNM"
     /** Each rule's limit, on the nets' own score (A, Q) or on the plain doubt (H, I, W). Set on people's recitations, Dec 30, 2026. */
     private val TAJWEED_LIMIT = doubleArrayOf(-2.0, 1.0, 0.0, -3.5, 3.75)
 
@@ -181,6 +183,99 @@ object Aio4 {
         return out
     }
 
+    /**
+     * Each place's own limit, from how the recitation of four professional readers (the whole Quran) scores there: aio4-places.txt,
+     * a line for an ayah: surah, ayah, then for each word its kinds, each with a level (a, b, ...), "." none, "-" not measured.
+     */
+    class Limits(input: InputStream) {
+        private val lines = HashMap<Int, String>()
+        init {
+            input.bufferedReader().forEachLine { l ->
+                val a = l.indexOf(' ')
+                val b = l.indexOf(' ', a + 1)
+                if (b > 0) lines[l.substring(0, a).toInt() * 1000 + l.substring(a + 1, b).toInt()] = l.substring(b + 1)
+            }
+        }
+        /** The words of an ayah, for [of]. */
+        fun ayah(surah: Int, ayah: Int): List<String> = lines[surah * 1000 + ayah]?.split(' ') ?: emptyList()
+
+        companion object {
+            /** What is taken off the score of a place of [kind] in a word whose entry is [word] (null: none). */
+            fun of(word: String?, kind: Char): Double {
+                val t = if (word == null || word == "-") null else word
+                var level = -1
+                if (t != null) for (i in 0 until t.length - 1 step 2) if (t[i] == kind) level = t[i + 1] - 'a'
+                if (kind == 'Q' || kind == 'A') return if (level < 0) 0.0 else -4 + .5 * level
+                if (kind !in WORD_KINDS) return 0.0
+                return (if (t == null) 1.5 else if (level < 0) -.5 else -.25 + .25 * level) - (if (kind == 'd' || kind == 'l') 1 else 0)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------- lengths
+
+    /** Something held in a word: [kind] T L N M as in [TAJWEED_KINDS], n a long vowel that ends the word (only a measure of the reader). */
+    private class Held(val kind: Char, val rows: Double, val rate: Double, val nextWord: Boolean, val lastVowel: Double, val rest: String)
+
+    /** The long vowels of word [w] of [x] whose length is judged: the sound's number in the word -> its kind. */
+    private fun longs(x: Ayah, w: Int): Map<Int, Char> {
+        val p = x.sounds[w]
+        val t = x.words[w]
+        val out = LinkedHashMap<Int, Char>()
+        if (p.length > 3 && t.none { it in "\u064E\u064F\u0650\u064B\u064C\u064D" }) return out          // the letters that open a surah
+        var k = 0
+        for (i in 0 until w) k += x.sounds[i].length + 1
+        for (i in p.indices) {
+            if (p[i] !in "AIU") continue
+            val r = p.substring(i + 1)
+            if (r.isEmpty()) {                       // joined to a hamza it may be long or short
+                if (w + 1 < x.sounds.size && x.sounds[w + 1][0] != 'ء') out[i] = 'n'
+            } else if (r[0] == 'ء') {              // يا and ها are words of their own
+                val apart = i in 1..3 && p[i - 1] in "يه" && ("\u064A\u064E\u0640\u0670\u0653" in t || "\u0647\u064E\u0640\u0670\u0653" in t)
+                if (!apart) out[i] = 'T'
+            } else if (x.gem[k + i + 1] == '1' || r.length > 1 && r[1] !in "aiuAIU") {
+                if (!p.startsWith("ءA")) out[i] = 'L'      // ءالذكرين and its like are read in two ways
+            } else if (r.length > 1) out[i] = 'N'            // one still letter left: a stop
+        }
+        return out
+    }
+
+    /** How long things were held in word [i] of [x]. */
+    private fun lengths(S: List<Slot>, h: Heard, x: Ayah, i: Int): List<Held> {
+        fun sound(z: Slot) = z.eps < .3 && z.kind !in "mgQ"
+        val out = ArrayList<Held>()
+        val ok = S.indices.filter { sound(S[it]) && !h.at[it].isNaN() }
+        if (ok.size < 3) return out
+        val rate = (h.at[ok.last()] - h.at[ok[0]]) / (ok.size - 1)
+        val want = longs(x, i)
+        val p = x.sounds[i]
+        val vowels = p.indices.filter { p[it] in "AIU" }
+        val meem = id('م')
+        var n = 0
+        for ((j, z) in S.withIndex()) {
+            if (z.word != i) continue
+            val nx = (j + 1 until S.size).firstOrNull { sound(S[it]) }
+            if (z.kind == 'm') {
+                val k = vowels[n++]
+                val kind = want[k]
+                if (nx == null || kind == null || h.said[j - 1] <= .5) continue
+                val d = h.at[nx] - h.at[j - 1]
+                if (d.isNaN()) continue
+                val e = (nx + 1 until S.size).firstOrNull { S[it].word == i && S[it].kind in "eov" }
+                out += Held(kind, d, rate, S[nx].word == i + 1, if (e != null) h.said[e] else 0.0, p.substring(k + 1))
+            } else if (z.kind == 'c' && meem in z.ids && i > 0 && j + 1 < S.size && S[j + 1].kind == 'x' && meem in S[j + 1].ids && nx != null) {
+                val pv = (j - 1 downTo 0).firstOrNull { sound(S[it]) }
+                if (pv == null || S[pv].word != i - 1 || h.said[j] < .5) continue
+                val d = h.at[nx] - h.at[pv]
+                if (!d.isNaN() && x.words[i - 1].trimEnd { it in REST }.endsWith('م')) out += Held('M', d, rate, false, 0.0, "")
+            }
+        }
+        return out
+    }
+
+    /** Pause marks and small signs that may follow a word's last letter. */
+    private const val REST = "\u06D6\u06D7\u06D8\u06D9\u06DA\u06DB\u06DC\u06DF\u06E1\u06ED\u06E2\u0652 "
+
     // ------------------------------------------------------------------------------------------------------- the judge
 
     /** One judged place: its number, word, kind, the sounds around it (expected, before, after, strongest rival) and its numbers. */
@@ -188,8 +283,11 @@ object Aio4 {
 
     private fun lt(x: Double) = ln((x + 1e-4) / (1 - min(x, 1.0) + 1e-4))
 
-    /** [lp]: rows of log-probabilities, one every 40 ms, of the sound from the first of the slots' words on. */
-    fun places(lp: List<FloatArray>, S: List<Slot>): List<Place> {
+    /** What was heard of the slots: how surely each was said, as expected ([said]) in all, and its mean row. */
+    class Heard(val said: DoubleArray, val at: DoubleArray)
+
+    /** [lp]: rows of log-probabilities, one every 40 ms, of the sound from the first of the slots' words on. [heard]: also gets the slots' [Heard]. */
+    fun places(lp: List<FloatArray>, S: List<Slot>, heard: ((Heard) -> Unit)? = null): List<Place> {
         val T = lp.size
         val n = S.size
         val O = 5
@@ -251,6 +349,7 @@ object Aio4 {
         val said = BooleanArray(n)
         for (s in 0 until n) { val sm = post[s].sum(); said[s] = sm > 1e-3 * tot; tm[s] = if (said[s]) tm[s] / max(sm, 1e-300) else Double.NaN }
         for (r in post) for (o in 0 until O) r[o] /= tot
+        heard?.invoke(Heard(DoubleArray(n) { post[it].sum() }, tm.copyOf()))
         // ---- the numbers of each place
         val ok = (0 until n).filter { said[it] }
         if (ok.size < 2) return emptyList()
@@ -526,7 +625,7 @@ object Aio4 {
     class Session(
         ref: Reference, private val nets: Nets, ayahs: List<Pair<Int, Int>>, start: Int = 0, private val strict: Double = 0.0,
         private val tajweed: Boolean = false, private val leftOut: Boolean = false,
-        private val rulesAlways: Boolean = false,
+        private val rulesAlways: Boolean = false, private val limits: Limits? = null,
     ) {
         private class Mark(val word: Int, val at: Int) { var stage = 0; var told = false; var paused = false; var rules = "" }
         /** The path goes from word [from] on to word [to], further on: seen how many looks, told, and since when. */
@@ -549,6 +648,8 @@ object Aio4 {
         private lateinit var fol: Follower
         /** The last words said: numbers and rows inside this session (for the tests); see [position]. */
         internal var said: List<Said> = emptyList(); private set
+        /** Whether the isti'adha or the basmala was heard before the recitation's first word (two of its words). */
+        var prelude = false; private set
         /** How many words the ayahs have. */
         val words: Int
         /** The word being said or just said, -1 in a surah's basmala; null before a word of the ayahs (or that basmala) is heard. */
@@ -585,7 +686,16 @@ object Aio4 {
         /** The reader began word [index] at [ms] of the session's sound (for when the recognition engine places the reader elsewhere). */
         fun moveTo(index: Int, ms: Int) = open(inner(index), times.indexOfFirst { it * ROW_MS >= ms }.let { if (it < 0) rows.size else it })
 
-        private class Found(val score: Double, val p: Place)
+        private class Found(val score: Double, val kind: Char, val sym: IntArray)
+        /** What was held in the word judged last, and the reader's own natural long vowels so far. */
+        private var held: List<Held> = emptyList()
+        private val natural = ArrayList<Double>()
+        private val entries = HashMap<Part, List<String>>()
+        private fun limit(w: Int, kind: Char): Double {
+            val l = limits ?: return 0.0
+            val p = where[w].part
+            return Limits.of(entries.getOrPut(p) { l.ayah(p.text.surah, p.text.ayah) }.getOrNull(where[w].word), kind)
+        }
         /** The rules broken in the word judged last ([judge]). */
         private var broken: List<Found> = emptyList()
 
@@ -608,29 +718,106 @@ object Aio4 {
                 // A taa marbuta read as at a stop, or a long vowel, isn't a letter merged into the next.
                 if (z.kind == 'A' && e in "هويء" && !(end && next?.firstOrNull() == e)) continue
                 val v = (if (z.kind == 'A' || z.kind == 'Q') nets.plain(z) else z.x[0]) - TAJWEED_LIMIT[k]
-                if (v > 0 && (out[k] == null || v > out[k]!!.score)) out[k] = Found(v, z)
+                if (out[k] == null || v > out[k]!!.score) out[k] = Found(v, z.kind, z.sym)
             }
             return out.filterNotNull()
         }
 
-        private fun judge(run: List<Said>, w: Int, hi: Int, to: Int, joined: Boolean): Found? {
+        /** How many rows of nothing before word [w] are a stop. */
+        private fun stop(w: Int): Int {
+            val i = where[w].word
+            if (i == 0) return STOP
+            val x = where[w].part.text
+            if (x.gem.isEmpty()) return STOP
+            val p = x.sounds[i]
+            val t = x.words[i - 1].trimEnd { it in REST }
+            var k = 0
+            for (z in 0 until i) k += x.sounds[z].length + 1
+            val nasal = p[0] in "من" || p[0] in "يو" && (t.endsWith('ن') || t.takeLast(3).any { it in "\u064B\u064C\u064D" })
+            return if (x.gem[k] == '1' && nasal) HELD else STOP
+        }
+
+        /** Word [w] as heard up to row [to]; [run]: the words said one after the other up to it; [hi]: the text goes to here. Null: nothing to judge. */
+        private fun look(run: List<Said>, w: Int, hi: Int, to: Int, joined: Boolean, text: Ayah): Found? {
             broken = emptyList()
-            if (where[w].index < 0) return null
+            held = emptyList()
             val part = where[w].part
             val i = where[w].word
             val r = run.first { where[it.word].part === part && it.word in w - 3..w }
             val f = max(0, r.first - 6)
             if (to - f < 4) return null
-            val lp = rows.subList(f, to)
+            val S = slots(text, i - (w - r.word), i + (hi - w))
+            var heard: Heard? = null
+            val here = places(rows.subList(f, to), S) { heard = it }.filter { it.word == i }
+            if (tajweed) {
+                broken = rules(here, text, i, if (hi > w + 1) sounds[w + 1] else null, joined)
+                held = heard?.let { lengths(S, it, text, i) } ?: emptyList()
+            }
             var best: Found? = null
-            val here = places(lp, slots(part.text, i - (w - r.word), i + (hi - w))).filter { it.word == i }
-            if (tajweed) broken = rules(here, part.text, i, if (hi > w + 1) sounds[w + 1] else null, joined)
             for (p in here) {
                 if (p.kind !in WORD_KINDS) continue
-                val v = nets.score(p)
-                if (best == null || v > best.score) best = Found(v, p)
+                val v = nets.score(p) - limit(w, p.kind)
+                if (best == null || v > best.score) best = Found(v, p.kind, p.sym)
             }
             return best
+        }
+
+        /** As [look]; what was said before a stop is not joined to this word, and before a stop the word as it is said when stopped on is as good. */
+        private fun judge(all: List<Said>, w: Int, hi: Int, to: Int, joined: Boolean): Found? {
+            broken = emptyList()
+            held = emptyList()
+            if (where[w].index < 0) return null
+            var k = all.indexOfFirst { it.word == w }
+            var b = k
+            while (b > 0 && all[b].first - all[b - 1].last < stop(all[b].word) && where[all[b - 1].word].index >= 0) b--
+            val run = all.subList(b, all.size)
+            k -= b
+            val nx = run.getOrNull(k + 1)
+            val text = where[w].part.text
+            val first = look(run, w, hi, to, joined, text)
+            if (nx == null || nx.first - run[k].last < stop(nx.word)) return first
+            val rules = broken
+            val lengths = held
+            val end = min(to, nx.first - 1)
+            val i = where[w].word
+            val q = text.stops[i]
+            val upTo = run.subList(0, k + 1)
+            val alone = look(upTo, w, w + 1, end, joined, text)
+            val stopped = if (q != text.sounds[i]) look(upTo, w, w + 1, end, joined,
+                Ayah(text.surah, text.ayah, text.words, text.sounds.toMutableList().also { it[i] = q }, text.gem, text.qalqalah, text.stops)) else null
+            broken = rules
+            held = lengths
+            var best = first
+            fun or(x: Found?) { if (x != null && (best == null || x.score < best!!.score)) best = x }
+            if (q.last() in "AIU") { or(stopped); return best }          // stopped on a long vowel: its own form is judged in full
+            // The ending may be dropped; a vowel sounded after the last letter is judged as joined.
+            var from = run[k].first
+            for (t in run[k].first..run[k].last) if (CI.sumOf { exp(rows[t][it].toDouble()) } > .4) from = t + 1
+            if ((from until end).none { t -> (THREE + LONGS).sumOf { exp(rows[t][it].toDouble()) } > .1 }) { or(alone); or(stopped) }
+            return best
+        }
+
+        /** The lengths of the word just judged against this reader's own natural long vowels before it. [gap]: rows from its end to the next word (null: none yet). */
+        private fun lengthRules(gap: Int?): List<Found> {
+            val n = if (natural.size > 1) natural.takeLast(12).sorted().let { (it[(it.size - 1) / 2] + it[it.size / 2]) / 2 } else null
+            val out = LinkedHashMap<Char, Found>()
+            fun tell(k: Char) { if (k !in out) out[k] = Found(1.0, k, IntArray(4)) }
+            for (h in held) {
+                val d = h.rows
+                when (h.kind) {
+                    'T' -> if (d < (if (n != null) min(1.45 * n, 14.0) else 11.5) && d / h.rate < 3.4) tell('T')
+                    'L' -> if (d < (if (n != null) min(2.6 * n, 24.0) else 17.0)) tell('L')
+                    'M' -> if (d < 13.2 && d / h.rate < 3.15 && (n == null || d / n < 1.6)) tell('M')
+                    'n' -> if (h.nextWord && gap != null && gap <= JOIN && d < 20) natural += d
+                    'N' -> {
+                        val short = h.rest.length <= 2 || h.rest.length == 3 && h.rest.last() in "نںم"      // a stop on the word would draw it out
+                        val on = gap != null && gap < STOP
+                        if ((!short || on && h.lastVowel > .8 && h.rest.last() != 'ه') && d > (if (n != null) max(2.6 * n, 20.0) else 24.0) && d <= (if (short) 45 else 90)) tell('N')
+                        if (d < 20) natural += d
+                    }
+                }
+            }
+            return out.values.toList()
         }
 
         /** New rows from the ear, 6 at a time; what they show. */
@@ -669,14 +856,16 @@ object Aio4 {
                     if (fol.fit(s.first - f0) < FIT) return          // what is heard is not this text at all
                     m.told = true
                     val t = where[w].part.text
-                    out += Alert(where[w].index, t.surah, t.ayah, where[w].word, x.p.kind, SYMBOLS[x.p.sym[0]], x.p.sym[3].takeIf { it > 0 }?.let { SYMBOLS[it] }, x.score, (times[s.last] + 1) * ROW_MS, late)
+                    out += Alert(where[w].index, t.surah, t.ayah, where[w].word, x.kind, SYMBOLS[x.sym[0]], x.sym[3].takeIf { it > 0 }?.let { SYMBOLS[it] }, x.score, (times[s.last] + 1) * ROW_MS, late)
                 }
                 fun tellRules() {
-                    if (broken.isEmpty() || m.told && !rulesAlways || fol.fit(s.first - f0) < FIT) return
+                    if (!tajweed || where[w].index < 0 || fol.fit(s.first - f0) < FIT) return
+                    val all = broken.filter { it.score > limit(w, it.kind) } + lengthRules(if (nx != null) nx.first - s.last else null)
+                    if (m.told && !rulesAlways) return
                     val t = where[w].part.text
-                    for (x in broken) if (x.p.kind !in m.rules) {
-                        m.rules += x.p.kind
-                        out += Alert(where[w].index, t.surah, t.ayah, where[w].word, x.p.kind, SYMBOLS[x.p.sym[0]], x.p.sym[3].takeIf { it > 0 }?.let { SYMBOLS[it] }, x.score, (times[s.last] + 1) * ROW_MS, true)
+                    for (x in all) if (x.kind !in m.rules) {
+                        m.rules += x.kind
+                        out += Alert(where[w].index, t.surah, t.ayah, where[w].word, x.kind, SYMBOLS[x.sym[0]], x.sym[3].takeIf { it > 0 }?.let { SYMBOLS[it] }, x.score, (times[s.last] + 1) * ROW_MS, true)
                     }
                 }
                 if (m.stage == 0) {
@@ -696,6 +885,7 @@ object Aio4 {
             }
             if (leftOut) out += jumped(seg)
             said = seg
+            if (!prelude && seg.count { where[it.word].part.before } >= 2) prelude = true
             if (seg.size > 3 && (top - seg.last().word < 36 && top < sounds.size || T - f0 > 1500) &&
                 seg[seg.size - 1].word == seg[seg.size - 2].word + 1 && seg[seg.size - 2].word == seg[seg.size - 3].word + 1
             ) {
@@ -764,8 +954,8 @@ object Aio4 {
             /** Only followed: its letters' lengths and stops are not needed. */
             val ISTIADHA = Ayah(0, 1, listOf("أعوذ", "بالله", "من", "الشيطان", "الرجيم"), listOf("ءaعUذu", "بiلAهi", "مiنa", "شaيطAنi", "رaجIم"), "", "", emptyList())
             const val FIRST = 1.0; const val LATE = 0.0; const val PAUSE = 12; const val STILL = 75; const val FIT = -.4; const val BACK = 12; const val AHEAD = 60; const val JOIN = 12
-            /** Pause marks and small signs that may follow a word's last letter. */
-            const val REST = "\u06D6\u06D7\u06D8\u06D9\u06DA\u06DB\u06DC\u06DF\u06E1\u06ED\u06E2\u0652 "
+            /** Rows of nothing that are a stop; more before a letter held through the nose, merged with the word before. */
+            const val STOP = 18; const val HELD = 45
         }
     }
 

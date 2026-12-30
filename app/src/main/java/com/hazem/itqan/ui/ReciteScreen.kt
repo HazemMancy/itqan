@@ -886,6 +886,10 @@ private fun mistakeText(m: Mistake, word: String): String = when (m.errorClass) 
             'H' -> stringResource(R.string.tajweed_ikhfa, word)
             'I' -> stringResource(R.string.tajweed_iqlab, word)
             'W' -> stringResource(R.string.tajweed_ikhfa_shafawi, word)
+            'M' -> stringResource(R.string.tajweed_idgham_shafawi, word)
+            'T' -> stringResource(R.string.tajweed_madd_muttasil, word)
+            'L' -> stringResource(R.string.tajweed_madd_lazim, word)
+            'N' -> stringResource(R.string.tajweed_madd_tabii, word)
             else -> if (d.getOrNull(1) == 'ن') stringResource(R.string.tajweed_idgham_noon, word) else stringResource(R.string.tajweed_idgham, word, d.drop(1))
         }
     }

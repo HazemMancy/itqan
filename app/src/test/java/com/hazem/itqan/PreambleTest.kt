@@ -22,6 +22,18 @@ class PreambleTest {
     }
 
     @Test
+    fun theLongIstiadha() {
+        val long = "ءaعUذuبiلAهiسaمIعiلعaلIمiمiنaشaيطAنiرaجIم"
+        assertTrue(Preamble.matches(long, basmala = true, istiadha = true))
+        assertTrue(Preamble.matches("سaمIعiلعaلIم", basmala = false, istiadha = true))
+        assertTrue(Preamble.begins("عUذuبiAهiءaءa")) // what the engine gave as the first word of 2:255 after it
+        assertTrue(Preamble.begins(long))
+        assertFalse(Preamble.begins("ءaلAهu"))
+        assertFalse(Preamble.begins("تaبAرaك"))
+        assertFalse(Preamble.begins(null))
+    }
+
+    @Test
     fun otherWordsAreNot() {
         assertFalse(Preamble.matches("قuل", basmala = true, istiadha = true))
         assertFalse(Preamble.matches("تaبAرaك", basmala = true, istiadha = true))

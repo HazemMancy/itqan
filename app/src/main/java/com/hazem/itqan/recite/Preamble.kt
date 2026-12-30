@@ -11,6 +11,8 @@ package com.hazem.itqan.recite
  */
 object Preamble {
     private const val ISTIADHA = "ءعذبلهمنشيطنرجم"
+    /** Its long form: أعوذ بالله السميع العليم من الشيطان الرجيم. */
+    private const val ISTIADHA_LONG = "ءعذبلهسمعلعلممنشيطنرجم"
     private const val BASMALA = "بسملهرحمنرحم"
 
     /** The consonants of [text], hamza forms as ء, ں as ن, alif and alif maqsura left out. */
@@ -36,11 +38,23 @@ object Preamble {
         if (sk.length < minConsonants) return false
         val refs = buildList {
             if (basmala) add(BASMALA)
-            if (istiadha) add(ISTIADHA)
+            if (istiadha) {
+                add(ISTIADHA)
+                add(ISTIADHA_LONG)
+            }
             if (basmala && istiadha) add(ISTIADHA + BASMALA)
         }
         val allowed = sk.length / 6
         return refs.any { within(sk, it) <= allowed }
+    }
+
+    /**
+     * True when [heard] begins as the isti'adha or the basmala does: its first three consonants (four with أ), one after the
+     * other. Too little by itself: only where they are known to have been said.
+     */
+    fun begins(heard: String?): Boolean {
+        val sk = skeleton(heard ?: return false)
+        return sk.startsWith("ءعذب") || sk.startsWith("عذب") || sk.startsWith("بسم") && sk.length > 3
     }
 
     /** Whether the basmala and the isti'adha may come before word [word] of [surah]:[ayah] when a take starts at [takeStart]. */

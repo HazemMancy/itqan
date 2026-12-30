@@ -229,6 +229,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private val engineSpans = HashMap<String, Int>()
     private var aioFromMs = 0L
     @Volatile private var aioPos: Int? = null
+    /** itqan-aio followed the isti'adha or the basmala before this take's first word. */
+    @Volatile private var aioPrelude = false
     private var aioOffSince = -1L
     /** Ayahs whose harakat were checked in this take, and the checks still running. */
     private val harakatChecked = HashSet<AyahRef>()
@@ -364,6 +366,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         confirmedIds.clear()
         shownEarly.clear()
         preambleIds.clear()
+        aioPrelude = false
         speed = store.current.settings.detectSpeed
         ring.clear()
         // Each take's own figures, for the delay record kept on the phone (DelayLog).
@@ -938,7 +941,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Whether [e] is the basmala or the isti'adha said before the ayah that opens a surah or the take ([Preamble]): an
-     * added word made of them, or a "wrong" first word that is all of them (the engine took them for that word).
+     * added word made of them, or a "wrong" first word that is all of them (the engine took them for that word). When itqan-aio
+     * followed them itself, a first word heard as their beginning run into the ayah's is enough (the long isti'adha before
+     * 2:255 gave "عوذ بالله ءَ" as its first word); itqan-aio still judges that word.
      */
     private fun isPreamble(e: TilawaEvent.Checker, at: WordPos): Boolean {
         val (basmala, istiadha) = Preamble.accepted(at.surah, at.ayah, at.word, takeStart)
@@ -947,7 +952,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             "added_word" -> Preamble.matches(e.observed, basmala, istiadha)
             "wrong_word" -> Preamble.matches(e.observed, basmala, istiadha, minConsonants = 5)
             else -> false
-        }
+        } || aioPrelude && (e.errorClass == "added_word" || e.errorClass == "wrong_word") && Preamble.begins(e.observed)
     }
 
     /**
@@ -1467,6 +1472,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     is AioCmd.Sound -> {
                         tell(runCatching { l.push(c.x) }.getOrDefault(emptyList()))
                         aioPos = l.session.position
+                        aioPrelude = l.session.prelude
                     }
                     is AioCmd.Move -> runCatching { l.session.moveTo(c.index, c.ms) }
                     is AioCmd.Flush -> {

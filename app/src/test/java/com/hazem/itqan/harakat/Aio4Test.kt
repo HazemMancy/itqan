@@ -20,12 +20,13 @@ class Aio4Test {
     private val assets = File(dir, "aio4-ref.tsv").takeIf { it.isFile }?.parentFile ?: File("src/main/assets/aio4")
     private val ref by lazy { Aio4.Reference(File(assets, "aio4-ref.tsv").inputStream()) }
     private val nets by lazy { Aio4.Nets(File(assets, "judge3-nets.json").readText()) }
+    private val limits by lazy { Aio4.Limits(File(assets, "aio4-places.txt").inputStream()) }
     private val cases by lazy { JSONArray(File(dir, "vectors/vectors.json").readText()).let { a -> List(a.length()) { a.getJSONObject(it) } } }
 
     private fun session(o: org.json.JSONObject): Aio4.Session {
         val a = o.getJSONArray("ayahs")
         return Aio4.Session(ref, nets, List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }, o.getInt("start"),
-            tajweed = o.optBoolean("tajweed"), leftOut = o.optBoolean("left_out"))
+            tajweed = o.optBoolean("tajweed"), leftOut = o.optBoolean("left_out"), limits = limits)
     }
     private fun rows(name: String): List<FloatArray> {
         val b = ByteBuffer.wrap(File(dir, "vectors/$name.f32").readBytes()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
