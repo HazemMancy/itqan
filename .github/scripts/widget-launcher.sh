@@ -1,8 +1,7 @@
 #!/bin/bash
-# Run again for 1.16.0.
-# The home screen widget on the emulator's real launcher, so the clock and countdown the launcher draws are seen as a
-# phone shows them: the app in Arabic with the phone in English, the app in English with the phone in English, then
-# the phone in Arabic with the app in English and in Arabic. Pictures go to /tmp/shots.
+# The home screen widget on the emulator's real launcher, over a busy photo-like wallpaper: the app in Arabic with the
+# phone in English, each look chosen from the widget's own settings on the placed widget in the phone's light and dark
+# modes, then the app in English. Pictures go to /tmp/shots.
 set -u
 adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
 PKG=com.hazem.itqan.debug
@@ -57,6 +56,11 @@ adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1
 open_app
 prefs_set 'lat=30.0444' 'lon=31.2357' 'place="Cairo"' 'placeEn="Cairo"' 'placeAr="القاهرة"' 'country="EG"' 'cityTz="Africa/Cairo"' 'fromGps=false' 'countdown=true'
 open_app
+# A busy, photo-like wallpaper (light and dark areas side by side), as on Hazem's phone, for the glass to be judged on.
+adb push .github/scripts/busy-wallpaper.jpg /data/local/tmp/busy-wallpaper.jpg >/dev/null && adb shell chmod 644 /data/local/tmp/busy-wallpaper.jpg
+adb shell run-as $PKG cp /data/local/tmp/busy-wallpaper.jpg files/busy-wallpaper.jpg
+adb shell am broadcast -n $PKG/com.hazem.itqan.widget.WallpaperDemoReceiver >/dev/null; sleep 3
+note "wallpaper: $(adb logcat -d -s ItqanWallpaper:I | tail -n 1)"
 # Put the widget on the home screen through the launcher's own "add" dialog.
 adb shell am start -W -n $PKG/com.hazem.itqan.widget.WidgetPinActivity >/dev/null; sleep 4
 dump; cp /tmp/ui.xml "$OUT/pin-dialog.xml"
@@ -68,26 +72,34 @@ done
 sleep 3
 home
 shot "1-app-ar-phone-en"
+# The widget's own settings on the placed widget (a long press, then Settings, opens the same page): each look chosen
+# there has to reach the widget on the home screen at once, in the phone's light mode and in its dark mode.
+wid=$(adb shell dumpsys appwidget | tr -d '\r' | grep -B2 -A2 "SalahWidgetProvider" | grep -o "id=[0-9]*" | head -n 1 | cut -d= -f2)
+note "placed widget id: ${wid:-none}"
+for mode in light dark; do
+  if [ $mode = dark ]; then adb shell cmd uimode night yes >/dev/null 2>&1; else adb shell cmd uimode night no >/dev/null 2>&1; fi
+  sleep 3; home
+  shot "L-$mode-default"
+  for look in "زجاج فاتح:light" "زجاج داكن:dark" "ألوان الخلفية:you"; do
+    label=${look%%:*}; key=${look##*:}
+    [ -n "$wid" ] || break
+    adb shell am start -W -n $PKG/com.hazem.itqan.widget.WidgetConfigActivity --ei appWidgetId $wid >/dev/null; sleep 4
+    tap "$label" || note "WRONG: no '$key' choice on the widget's settings page"
+    adb exec-out screencap -p > "$OUT/S-$mode-$key.png"
+    tap "تم" || adb shell input keyevent KEYCODE_BACK
+    home
+    shot "L-$mode-$key"
+    dump; grep -o 'widget_next_name[^>]*' /tmp/ui.xml | head -n 1 >> /tmp/ui.txt
+  done
+done
+adb shell cmd uimode night no >/dev/null 2>&1
+dump; cp /tmp/ui.xml "$OUT/home-ar.xml"
 adb shell cmd locale set-app-locales $PKG --locales en >/dev/null 2>&1; sleep 6
-home
-shot "2-app-en-phone-en-no-open"
 open_app; home
 shot "3-app-en-phone-en"
-# The phone in Arabic (a restart of the system's UI).
-adb shell setprop persist.sys.locale ar-EG
-adb shell stop; sleep 3; adb shell start
-adb wait-for-device; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 20
-home
-shot "4-app-en-phone-ar"
-adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1; sleep 6
-home
-shot "5-app-ar-phone-ar-no-open"
-open_app; home
-shot "6-app-ar-phone-ar"
-dump; cp /tmp/ui.xml "$OUT/home-ar.xml"
 adb logcat -c
 # The three looks in the app's own gallery (the same views), Arabic and English.
-for lang in ar en; do
+for lang in ar; do
   adb shell cmd locale set-app-locales $PKG --locales $lang >/dev/null 2>&1; sleep 3
   for look in you dark light; do
     for night in false true; do

@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 object DelayLog {
     /** One mark: what it was, which word, and milliseconds from the voice to the screen (null when the engine gave no time). */
-    data class Mark(val kind: String, val word: WordPos, val delayMs: Long?, val live: Boolean)
+    data class Mark(val kind: String, val word: WordPos, val delayMs: Long?, val detail: String? = null)
 
     private val marks = ArrayList<Mark>()
     private var started = 0L
@@ -47,16 +47,14 @@ object DelayLog {
         val lines = ArrayList<String>()
         val date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(started))
         started = 0L
-        if (marks.isEmpty() && st.aioLooks.isEmpty() && st.events == 0) return
+        if (marks.isEmpty() && st.aioSteps.isEmpty() && st.events == 0) return
         lines += "take $date · $mode · tashkeel model $model"
         lines += "engine behind the voice: avg ${st.lagAvgMs ?: "-"} ms, worst ${st.lagMaxMs ?: "-"} ms (${st.events} answers)"
-        fun runs(xs: List<Pair<Long, Long>>) = if (xs.isEmpty()) "none" else
-            "${xs.size}, avg ${xs.sumOf { it.first } / xs.size} ms, worst ${xs.maxOf { it.first }} ms, on avg ${xs.sumOf { it.second } / xs.size / 100 / 10.0} s of audio"
-        lines += "tashkeel looks while reciting: ${runs(st.aioLooks)}"
-        lines += "tashkeel checks after an ayah: ${runs(st.aioChecks)}"
-        if (st.harakatRuns > 0 && st.aioLooks.isEmpty()) lines += "tashkeel runs: ${st.harakatRuns}, avg ${st.harakatAvgMs} ms, worst ${st.harakatMaxMs} ms"
+        // itqan-aio run 4 (1.16.0) judges each 0.24 s of sound as it comes: each step has to finish within 0.24 s.
+        if (model != "off") lines += "tashkeel model, each 0.24 s step: ${com.hazem.itqan.harakat.AioBench.summary(st.aioSteps)}"
+        lines += "app memory at the end: ${runCatching { android.os.Debug.getPss() / 1024 }.getOrNull() ?: "-"} MB"
         for (m in marks) {
-            val how = if (m.kind == HARAKA) (if (m.live) "tashkeel while reciting" else "tashkeel after the ayah") else m.kind
+            val how = if (m.kind == HARAKA) "tashkeel (${detailName(m.detail)})" else m.kind
             lines += "  ${m.word.surah}:${m.word.ayah}:${m.word.word} $how: ${m.delayMs?.let { "$it ms" } ?: "no time"}"
         }
         val f = file(context)
@@ -82,6 +80,16 @@ object DelayLog {
         val takes = body.split(SEP).count { it.isNotBlank() }
         val delays = Regex(""": (\d+) ms$""", RegexOption.MULTILINE).findAll(body).map { it.groupValues[1].toLong() }.toList().sorted()
         _summary.value = if (delays.isEmpty()) "$takes" else "$takes|${delays.size}|${delays[delays.size / 2]}"
+    }
+
+    private fun detailName(d: String?): String = when (d) {
+        com.hazem.itqan.harakat.Harakat.DETAIL_LETTER -> "letter"
+        com.hazem.itqan.harakat.Harakat.DETAIL_SHADDA_MISSING -> "shadda missing"
+        com.hazem.itqan.harakat.Harakat.DETAIL_SHADDA_ADDED -> "shadda added"
+        com.hazem.itqan.harakat.Harakat.DETAIL_LONG_CUT -> "long vowel cut"
+        com.hazem.itqan.harakat.Harakat.DETAIL_DRAWN_OUT -> "drawn out"
+        com.hazem.itqan.harakat.Harakat.DETAIL_SUKOON -> "sukoon"
+        else -> "haraka"
     }
 
     private const val SEP = "----"

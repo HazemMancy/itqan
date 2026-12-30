@@ -8,7 +8,6 @@ import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -20,8 +19,9 @@ import com.hazem.itqan.R
 /**
  * The widget's own settings (1.16.0), opened from a long press on the widget ("Settings" on the launcher), from Android
  * 12 on, and when the widget is added on older phones: the look of this one widget, glass in the wallpaper's colours,
- * dark glass or light glass, with the widget itself drawn above the choice as it will look. A widget never set here
- * follows the look chosen in the prayer settings. Backing out keeps the widget as it was.
+ * dark glass or light glass, with the widget itself drawn above the choice as it will look, at the size it has on the home
+ * screen. A choice reaches the widget at once (Hazem's choice on Dec 30 didn't, until a Done button was pressed); Done
+ * only closes the page. A widget never set here follows the look chosen in the prayer settings.
  */
 class WidgetConfigActivity : AppCompatActivity() {
     private var id = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -57,7 +57,11 @@ class WidgetConfigActivity : AppCompatActivity() {
                 if (night) intArrayOf(Color.rgb(20, 24, 33), Color.rgb(40, 34, 52)) else intArrayOf(Color.rgb(120, 160, 205), Color.rgb(222, 190, 160)),
             ).apply { cornerRadius = dp(18).toFloat() }
         }
-        root.addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(230)).apply { topMargin = dp(14) })
+        // The layout the widget has on the home screen now, by the height the launcher gives it.
+        val o = AppWidgetManager.getInstance(this).getAppWidgetOptions(id)
+        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 260
+        val size = SalahWidget.sizeFor(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320), h)
+        root.addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(h.coerceIn(120, 420) + 28)).apply { topMargin = dp(14) })
         val looks = buildList {
             if (Build.VERSION.SDK_INT >= 31) add(SalahWidget.Look.YOU to R.string.widget_look_you)
             add(SalahWidget.Look.DARK to R.string.widget_look_dark)
@@ -67,7 +71,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         fun draw() {
             preview.removeAllViews()
             runCatching {
-                val v = SalahWidget.views(this, SalahWidget.Size.MEDIUM, lookOverride = chosen).apply(applicationContext, preview)
+                val v = SalahWidget.views(this, size, lookOverride = chosen).apply(applicationContext, preview)
                 preview.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER))
             }
         }
@@ -85,16 +89,26 @@ class WidgetConfigActivity : AppCompatActivity() {
         group.setOnCheckedChangeListener { _, checked ->
             chosen = SalahWidget.Look.entries[checked - 100]
             draw()
+            SalahWidget.setLookFor(this, id, chosen)
+            SalahWidget.update(this, AppWidgetManager.getInstance(this), id)
         }
         root.addView(group, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
-        root.addView(Button(this).apply {
+        // The app's own button: rounded, in the app's green (gold on dark), not Android's grey one.
+        root.addView(TextView(this).apply {
             text = getString(R.string.widget_look_done)
-            setOnClickListener {
-                SalahWidget.setLookFor(this@WidgetConfigActivity, id, chosen)
-                SalahWidget.update(this@WidgetConfigActivity, AppWidgetManager.getInstance(this@WidgetConfigActivity), id)
-                finish()
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(if (night) Color.rgb(16, 22, 20) else Color.WHITE)
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(26).toFloat()
+                setColor(if (night) Color.rgb(226, 190, 99) else Color.rgb(23, 102, 75))
             }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setOnClickListener { finish() }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20) })
         setContentView(root)
         draw()
     }

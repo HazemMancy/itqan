@@ -744,8 +744,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                 // From the end of the word: when the engine placed the next one (the next ayah's first word for a last word).
                 val next = firstSeen[WordPos(m.at.surah, m.at.ayah, m.at.word + 1)]
                     ?: firstSeen.filterKeys { it > m.at }.minByOrNull { it.key }?.value
-                DelayLog.mark(DelayLog.Mark(HARAKA, m.at, if (next != null && audioStart != 0L) audioNow(now) - next else null, m.detail == Harakat.DETAIL_LIVE))
-                continue // found after the ayah: not a detection-speed measure for the latency screen
+                DelayLog.mark(DelayLog.Mark(HARAKA, m.at, if (next != null && audioStart != 0L) audioNow(now) - next else null, m.detail))
+                continue // timed from the next word, not a detection-speed measure for the latency screen
             }
             val start = firstSeen.filterKeys { it < m.at }.maxByOrNull { it.key }?.value
             LatencyLog.alert(
@@ -758,7 +758,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     fromSuspectMs = suspectedAt[m.id]?.let { now - it },
                 ),
             )
-            DelayLog.mark(DelayLog.Mark(m.errorClass, m.at, if (start != null && audioStart != 0L) audioNow(now) - start else null, live = true))
+            DelayLog.mark(DelayLog.Mark(m.errorClass, m.at, if (start != null && audioStart != 0L) audioNow(now) - start else null))
         }
     }
 

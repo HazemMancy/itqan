@@ -58,6 +58,28 @@ jobs:
           # The tashkeel model's right recordings (2:13, 86:11-12, 87:1-2 by five reciters), for rightRecordingsNoMarks.
           mkdir -p app/src/androidTest/assets/aio4
           cp app/src/test/resources/aio4/vectors/vectors.json app/src/test/resources/aio4/vectors/right-*.s16 app/src/androidTest/assets/aio4/
+          # Al-Anfal 2 and 4 read right by six reciters (Hazem's false marks of Dec 30 at 8:2:5 and 8:4:3), from our own
+          # repo's audio releases (the app's own source), added to the same list.
+          python3 - app/src/androidTest/assets/aio4 <<'PY'
+          import hashlib, json, os, subprocess, sys, urllib.request
+          out = sys.argv[1]; p = os.path.join(out, "vectors.json"); v = json.load(open(p))
+          base = "https://github.com/HazemMancy/itqan/releases/download/audio-v1-"
+          for r in ["ar.husary", "ar.alafasy", "ar.hudhaify", "ar.minshawi", "ea.alijaber", "ar.mahermuaiqly"]:
+              idx = [l.split() for l in urllib.request.urlopen(base + r + "/index-v1.txt").read().decode().splitlines() if l.strip()]
+              rows = [x for x in idx if x[0] == "8"]
+              for a in (2, 4):
+                  off = sum(int(x[2]) for x in rows if int(x[1]) < a)
+                  n, sha = next((int(x[2]), x[3]) for x in rows if int(x[1]) == a)
+                  q = urllib.request.Request(base + r + "/008.mp3", headers={"Range": "bytes=%d-%d" % (off, off + n - 1)})
+                  data = urllib.request.urlopen(q).read()
+                  assert hashlib.sha256(data).hexdigest() == sha, (r, a)
+                  name = "right-%s-8_%d" % (r.split(".")[1], a)
+                  open("/tmp/%s.mp3" % name, "wb").write(data)
+                  subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "/tmp/%s.mp3" % name, "-ac", "1", "-ar", "16000", "-f", "s16le", os.path.join(out, name + ".s16")], check=True)
+                  v.append({"name": name, "kind": "right", "ayahs": [[8, a]]})
+          json.dump(v, open(p, "w"))
+          PY
+          ls -l app/src/androidTest/assets/aio4 | tail -n 14
 
       - name: Enable KVM
         run: |

@@ -8,10 +8,10 @@
     <color name="ink">#1B2620</color>
     <color name="ic_launcher_background">#1E5B45</color>
     <!-- The glass widget (1.16.0). Before Android 12 the wallpaper look falls back to these, by the phone's mode. -->
-    <color name="wgy_bg">#A3FAF8F0</color>
-    <color name="wgy_edge">#A6FFFFFF</color>
-    <color name="wgy_card">#7AFFFFFF</color>
-    <color name="wgy_card_edge">#B3FFFFFF</color>
+    <color name="wgy_bg">#DBF7F5EE</color>
+    <color name="wgy_edge">#F2FFFFFF</color>
+    <color name="wgy_card">#BFFFFFFF</color>
+    <color name="wgy_card_edge">#FFFFFFFF</color>
     <color name="wgy_text">#16221C</color>
     <color name="wgy_muted">#54665C</color>
     <color name="wgy_accent">#17664B</color>

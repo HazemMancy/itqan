@@ -4,8 +4,11 @@
      recitation on the Mushaf page from a made-up take, for the screen checks, and one that plays a prayer's adhan at once,
      for the adhan check, and the "Keep the adhan on time" list, for the adhan timing check,
      and one that fills a made-up reader's goals and tasks, for pictures of the awrad pages, and one that runs the new
-     tashkeel model on its reference clips and measures its speed, for the itqan-aio check. -->
+     tashkeel model on its reference clips and measures its speed, for the itqan-aio check, and one that sets a photo-like
+     wallpaper, for the widget launcher check. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- For the launcher check's photo-like wallpaper (debug builds only). -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <application>
         <activity
             android:name=".widget.WidgetPinActivity"
@@ -29,6 +32,9 @@
             android:exported="true" />
         <receiver
             android:name=".widget.WeatherDemoReceiver"
+            android:exported="true" />
+        <receiver
+            android:name=".widget.WallpaperDemoReceiver"
             android:exported="true" />
         <receiver
             android:name=".salah.TimesDemoReceiver"

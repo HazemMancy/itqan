@@ -50,12 +50,14 @@ class WidgetGalleryActivity : Activity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(40), dp(16), dp(24))
-            background = GradientDrawable(
+            // The launcher check's photo-like wallpaper when it was copied in, else a soft gradient.
+            val wall = java.io.File(filesDir, "busy-wallpaper.jpg").takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.path) }
+            background = if (wall != null) android.graphics.drawable.BitmapDrawable(resources, wall) else GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 if (night) intArrayOf(Color.rgb(20, 24, 33), Color.rgb(40, 34, 52)) else intArrayOf(Color.rgb(120, 160, 205), Color.rgb(222, 190, 160)),
             )
         }
-        for ((size, w, h) in listOf(Triple(SalahWidget.Size.SMALL, 170, 110), Triple(SalahWidget.Size.COMPACT, 340, 150), Triple(SalahWidget.Size.MEDIUM, 340, 210), Triple(SalahWidget.Size.LARGE, 340, 395))) {
+        for ((size, w, h) in listOf(Triple(SalahWidget.Size.SMALL, 170, 110), Triple(SalahWidget.Size.COMPACT, 340, 165), Triple(SalahWidget.Size.MEDIUM, 340, 255), Triple(SalahWidget.Size.LARGE, 340, 360))) {
             column.addView(TextView(this).apply {
                 text = "${size.name.lowercase()} ${w}x$h dp"
                 setTextColor(Color.WHITE)
