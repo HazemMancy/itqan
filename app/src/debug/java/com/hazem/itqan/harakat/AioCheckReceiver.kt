@@ -84,7 +84,7 @@ class AioCheckReceiver : BroadcastReceiver() {
             val name = c.getString("name")
             val a = c.getJSONArray("ayahs")
             val ayahs = List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }
-            val l = HarakatModel.listener(app, ayahs, c.getInt("start")) { steps += it } ?: run { line("$name: the listener didn't open"); return }
+            val l = HarakatModel.listener(app, ayahs, c.getInt("start"), tajweed = c.getString("kind") == "right" || c.optBoolean("tajweed")) { steps += it } ?: run { line("$name: the listener didn't open"); return }
             val sound = s16(File(dir, "$name.s16"))
             val got = withContext(HarakatModel.worker) {
                 val alerts = ArrayList<Aio4.Alert>()
@@ -109,9 +109,11 @@ class AioCheckReceiver : BroadcastReceiver() {
                 for (k in 0 until want.length()) {
                     val w = want.getJSONObject(k)
                     val limit = if (w.getBoolean("late")) 0.5 else 1.5
-                    if (w.getDouble("score") <= limit) continue
+                    if (w.getString("kind") !in "Ss" && (w.getDouble("score") <= limit || c.getString("kind") == "left out")) continue
                     due++
-                    if (got.any { it.index == w.getInt("index") && it.kind.toString() == w.getString("kind") }) came++
+                    // Words cut out: the place may be a word off, as the sound's own small differences decide it.
+                    val near = if (w.getString("kind") in "Ss") 1 else 0
+                    if (got.any { kotlin.math.abs(it.index - w.getInt("index")) <= near && it.kind.toString() == w.getString("kind") }) came++
                     else missing += "${w.getInt("ayah")}:${w.getInt("word")}${w.getString("kind")}"
                 }
                 line("${if (missing.isEmpty()) "ok" else "WRONG"} $name: alerts $told${if (missing.isEmpty()) "" else "; missing ${missing.joinToString()}"}")

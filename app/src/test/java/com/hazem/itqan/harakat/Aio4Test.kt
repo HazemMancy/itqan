@@ -61,6 +61,15 @@ class Aio4Test {
         for (o in cases.filter { it.getString("kind") == "right" }) assertEquals(o.getString("name"), 0, o.getJSONArray("alerts").length())
     }
 
+    /** The same with everything on: no tajweed mistake and no word left out (الأعلى read on into الذي was lost by the path). */
+    @Test fun ayahsReadRightGiveNoAlertWithEverythingOn() {
+        for (o in cases.filter { it.getString("kind") == "right" }) {
+            val a = o.getJSONArray("ayahs")
+            val s = Aio4.Session(ref, nets, List(a.length()) { a.getJSONArray(it).let { p -> p.getInt(0) to p.getInt(1) } }, o.getInt("start"), tajweed = true, leftOut = true)
+            assertEquals(o.getString("name"), emptyList<Char>(), rows(o.getString("name")).chunked(6).flatMap { s.feed(it) }.map { it.kind })
+        }
+    }
+
     @Test fun tajweedAndWordsLeftOut() {
         fun kinds(prefix: String) = cases.filter { it.getString("name").startsWith(prefix) }.associate { o -> o.getString("name") to o.getJSONArray("alerts").let { a -> List(a.length()) { a.getJSONObject(it).getString("kind") } } }
         val t = kinds("tajweed-")

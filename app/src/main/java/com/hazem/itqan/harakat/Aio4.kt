@@ -705,6 +705,35 @@ object Aio4 {
             return out
         }
 
+        /**
+         * Whether what was heard after [u] reads better with the words before [v] in it than without them (edits; the text may
+         * go on past it): the path can lose a word whose end runs into the next one, as الأعلى read on into الذي.
+         */
+        private fun heardSaid(u: Said, v: Said): Boolean {
+            fun flat(t: CharSequence) = buildString { for (c in t) if (isEmpty() || last() != c) append(c) }
+            val heard = flat(buildString {
+                for (t in u.last + 1 until rows.size) {
+                    val r = rows[t]
+                    var k = 0
+                    for (q in 1 until r.size) if (r[q] > r[k]) k = q
+                    if (k != 0) append(SYMBOLS[k])
+                }
+            })
+            fun edits(text: String): Int {
+                var d = IntArray(text.length + 1) { it }
+                for ((i, c) in heard.withIndex()) {
+                    val q = IntArray(text.length + 1)
+                    q[0] = i + 1
+                    for (j in text.indices) q[j + 1] = minOf(d[j] + (if (c != text[j]) 1 else 0), d[j + 1] + 1, q[j] + 1)
+                    d = q
+                }
+                return d.min()
+            }
+            val left = sounds.subList(u.word + 1, v.word).joinToString("")
+            val after = sounds.subList(v.word, min(sounds.size, v.word + 4)).joinToString("")
+            return edits(flat(left + after)) < edits(flat(after))
+        }
+
         /** Words left out: the path goes on from one word to a word further on, two looks running. */
         private fun jumped(seg: List<Said>): List<Alert> {
             val out = ArrayList<Alert>()
@@ -719,7 +748,7 @@ object Aio4 {
                 j.since = u.first
                 j.looks++
                 if (j !in now) now += j
-                if (j.looks >= 2 && !j.told && !j.back && fol.fit(u.first - f0) >= FIT) { j.told = true; out += alert(j, 'S') }
+                if (j.looks >= 2 && !j.told && !j.back && !heardSaid(u, v) && fol.fit(u.first - f0) >= FIT) { j.told = true; out += alert(j, 'S') }
             }
             for (j in jumps + now.filter { it !in jumps }) {
                 if (!j.told || j.back) continue
