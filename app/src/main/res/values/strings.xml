@@ -1140,4 +1140,15 @@
     <string name="settings_delay_some">آخر %1$d تسميع: %2$d علامة، ظهر نصفها في %3$s ثانية أو أقل. السجل على هاتفك فقط.</string>
     <string name="settings_delay_copy">نسخ السجل</string>
     <string name="settings_delay_copied">نُسخ السجل</string>
+    <string name="settings_tajweed">فحص التجويد</string>
+    <string name="settings_tajweed_sub">يُنبَّه أثناء التلاوة على ترك الإدغام والإخفاء والإقلاب والقلقلة، بلون أخطاء التشكيل وتنبيهها الخفيف، ولا يُحسب ذلك في النتيجة.</string>
+    <string name="settings_harakat_tajweed_alert">تنبيه أخطاء التشكيل والتجويد</string>
+    <string name="legend_haraka_tajweed">خطأ في التشكيل أو التجويد</string>
+    <string name="explain_title_tajweed">خطأ في التجويد</string>
+    <string name="tajweed_qalqalah">في كلمة «%1$s» لم تُسمع القلقلة.</string>
+    <string name="tajweed_ikhfa">في كلمة «%1$s» أُظهرت النون أو التنوين، وحكمها الإخفاء.</string>
+    <string name="tajweed_iqlab">في كلمة «%1$s» أُظهرت النون أو التنوين، وحكمها الإقلاب ميمًا قبل الباء.</string>
+    <string name="tajweed_ikhfa_shafawi">في كلمة «%1$s» أُظهرت الميم، وحكمها الإخفاء قبل الباء.</string>
+    <string name="tajweed_idgham_noon">في كلمة «%1$s» أُظهرت النون أو التنوين، وحكمها الإدغام فيما بعدها.</string>
+    <string name="tajweed_idgham">في كلمة «%1$s» أُظهر حرف «%2$s»، وحكمه الإدغام فيما بعده.</string>
 </resources>

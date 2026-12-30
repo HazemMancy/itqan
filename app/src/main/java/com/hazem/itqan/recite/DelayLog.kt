@@ -54,7 +54,7 @@ object DelayLog {
         if (model != "off") lines += "tashkeel model, each 0.24 s step: ${com.hazem.itqan.harakat.AioBench.summary(st.aioSteps)}"
         lines += "app memory at the end: ${runCatching { android.os.Debug.getPss() / 1024 }.getOrNull() ?: "-"} MB"
         for (m in marks) {
-            val how = if (m.kind == HARAKA) "tashkeel (${detailName(m.detail)})" else m.kind + (m.detail?.let { " (heard $it)" } ?: "")
+            val how = if (m.kind == HARAKA) "tashkeel (${detailName(m.detail)})" else if (m.kind == TAJWEED) "tajweed (${m.detail})" else m.kind + (m.detail?.let { " (heard $it)" } ?: "")
             lines += "  ${m.word.surah}:${m.word.ayah}:${m.word.word} $how: ${m.delayMs?.let { "$it ms" } ?: "no time"}"
         }
         val f = file(context)

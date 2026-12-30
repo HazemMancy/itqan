@@ -1117,4 +1117,15 @@
     <string name="settings_delay_some">Last %1$d takes: %2$d marks, half of them shown within %3$s seconds. The record stays on your phone.</string>
     <string name="settings_delay_copy">Copy the record</string>
     <string name="settings_delay_copied">Record copied</string>
+    <string name="settings_tajweed">Tajweed check</string>
+    <string name="settings_tajweed_sub">As you recite, tells you when idgham, ikhfa, iqlab or qalqalah is left out, in the tashkeel colour and with its light alert. It doesn\'t count in the result.</string>
+    <string name="settings_harakat_tajweed_alert">Tashkeel and tajweed mistake alert</string>
+    <string name="legend_haraka_tajweed">Tashkeel or tajweed mistake</string>
+    <string name="explain_title_tajweed">Tajweed mistake</string>
+    <string name="tajweed_qalqalah">In «%1$s» the qalqalah wasn\'t heard.</string>
+    <string name="tajweed_ikhfa">In «%1$s» the noon or tanween was said clearly; it should be hidden (ikhfa).</string>
+    <string name="tajweed_iqlab">In «%1$s» the noon or tanween was said clearly; before a baa it turns into a meem (iqlab).</string>
+    <string name="tajweed_ikhfa_shafawi">In «%1$s» the meem was said clearly; before a baa it is hidden (ikhfa shafawi).</string>
+    <string name="tajweed_idgham_noon">In «%1$s» the noon or tanween was said clearly; it should merge into the next letter (idgham).</string>
+    <string name="tajweed_idgham">In «%1$s» the letter «%2$s» was said clearly; it should merge into the next letter (idgham).</string>
 </resources>

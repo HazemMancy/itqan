@@ -16,6 +16,7 @@ import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Srs
 import com.hazem.itqan.data.Stage
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.aioCheck
 import com.hazem.itqan.harakat.AudioRing
 import com.hazem.itqan.harakat.Harakat
 import com.hazem.itqan.harakat.AccurateModel
@@ -60,10 +61,19 @@ val WordPos.ayahRef: AyahRef get() = AyahRef(surah, ayah)
  * holds the haraka written and the one heard, then the letter (when known). For a word mistake it holds what the engine
  * heard instead, when that is Arabic text.
  */
-data class Mistake(val id: String, val at: WordPos, val errorClass: String, val detail: String? = null)
+data class Mistake(val id: String, val at: WordPos, val errorClass: String, val detail: String? = null) {
+    /** A tashkeel or tajweed mistake: its own colour and a lighter alert than a word mistake. */
+    val light: Boolean get() = errorClass == HARAKA || errorClass == TAJWEED
+}
 
 /** The class of a letter read with another haraka, found by the harakat check after the ayah. */
 const val HARAKA = "haraka"
+
+/**
+ * The class of a tajweed mistake (itqan-aio): shown and announced as lightly as a tashkeel mistake, and never counted: not in the
+ * accuracy, the ayah's result, Hide mode's tries or the review plan.
+ */
+const val TAJWEED = "tajweed"
 
 /**
  * What a take did: [solid] of the [total] ayahs the reader went through were recited with no mistake, [mistakes] ayahs had
@@ -129,11 +139,13 @@ data class ReciteUi(
 ) {
     val listening: Boolean get() = phase == Phase.STARTING || phase == Phase.LISTENING
     val mistakeWords: Set<WordPos> get() = mistakes.map { it.at }.toSet()
+    /** The words that count as wrong: all but those with only a tajweed mistake. */
+    val wrongWords: Set<WordPos> get() = mistakes.filter { it.errorClass != TAJWEED }.map { it.at }.toSet()
     /** Words with only a haraka mistake (shown in their own colour); a word mistake on the same word takes precedence. */
-    val harakaWords: Set<WordPos> get() = mistakes.filter { it.errorClass == HARAKA }.map { it.at }.toSet() -
-        mistakes.filter { it.errorClass != HARAKA }.map { it.at }.toSet()
+    val harakaWords: Set<WordPos> get() = mistakes.filter { it.light }.map { it.at }.toSet() -
+        mistakes.filter { !it.light }.map { it.at }.toSet()
     /** Ayahs that don't count as clean on screen: a confirmed mistake, or a mistake shown now (even one not yet confirmed). */
-    val flaggedAyahs: Set<AyahRef> get() = mistakenAyahs + mistakes.map { it.at.ayahRef }
+    val flaggedAyahs: Set<AyahRef> get() = mistakenAyahs + mistakes.filter { it.errorClass != TAJWEED }.map { it.at.ayahRef }
 }
 
 /**
@@ -182,6 +194,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private val ring = AudioRing(AUDIO_KEEP_S * MicReader.RATE)
     /** Whether this take checks harakat (the setting is on and the model is on the phone). */
     private var harakatOn = false
+    /** What the reader asked of it: tashkeel, tajweed or both. */
+    private var tashkeelOn = false
+    private var tajweedOn = false
     /** The ayah the engine is placing the reader in, and the audio time (ms) it first did. */
     private var lastAyah: AyahRef? = null
     private var ayahStartMs = 0L
@@ -207,6 +222,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private val aioLock = Any()
     @Volatile private var aioCmds: Channel<AioCmd>? = null
     private var aioFirst: Map<AyahRef, Int> = emptyMap()
+    /** The words it follows, in its count, and the marks of words left out that it told ([LeftOut]), by their id. */
+    private var aioWords: List<WordPos> = emptyList()
+    private val leftOut = HashMap<String, LeftOut.Place>()
     private var aioFromMs = 0L
     @Volatile private var aioPos: Int? = null
     private var aioOffSince = -1L
@@ -350,8 +368,11 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (testAudio == null) LatencyLog.clear()
         DelayLog.begin()
         HarakatModel.refresh(getApplication())
-        harakatOn = (testChecks?.first ?: store.current.settings.harakatCheck) && HarakatModel.ready && HarakatModel.noticeSeen(getApplication())
-        _ui.update { it.copy(harakatOn = if (store.current.settings.harakatCheck) harakatOn else null, harakatRuns = 0, harakatLastMs = null, pagesDone = 0) }
+        tashkeelOn = testChecks?.first ?: store.current.settings.harakatCheck
+        tajweedOn = testChecks == null && store.current.settings.tajweedCheck
+        leftOut.clear()
+        harakatOn = (tashkeelOn || tajweedOn) && HarakatModel.ready && HarakatModel.noticeSeen(getApplication())
+        _ui.update { it.copy(harakatOn = if (store.current.settings.aioCheck) harakatOn else null, harakatRuns = 0, harakatLastMs = null, pagesDone = 0) }
         rolling = false
         rollTo = null
         timeOffsetMs = 0L
@@ -635,7 +656,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     val gone = u.mistakes.filter { it.id.startsWith(SKIP_ID) && it.at in recited }
                     val mistakes = u.mistakes - gone.toSet()
                     val mistaken = u.mistakenAyahs - gone.map { it.at.ayahRef }.filter { ref -> mistakes.none { it.at.ayahRef == ref } }.toSet()
-                    if (skipped != null && mistakes.none { it.at == skipped.at }) {
+                    if (skipped != null && mistakes.none { it.at == skipped.at } && LeftOut.covered(leftOnScreen(mistakes), skipped.at).isEmpty()) {
                         u.copy(
                             tracking = e.state, current = word, recited = recited, offPassage = null,
                             mistakes = mistakes + skipped, mistakenAyahs = mistaken + skipped.at.ayahRef,
@@ -727,24 +748,25 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     private fun announce(u: ReciteUi) {
         if (u.phase != Phase.LISTENING && u.phase != Phase.STARTING) return
         val fresh = u.mistakes.filter { alerted.add(it.id) }
-        if (u.mode == ReciteMode.HIDE && fresh.isNotEmpty()) countTries(u, fresh)
+        val counted = fresh.filter { it.errorClass != TAJWEED }
+        if (u.mode == ReciteMode.HIDE && counted.isNotEmpty()) countTries(u, counted)
         val off = u.offPassage != null && !wasOff
         wasOff = u.offPassage != null
         if (fresh.isEmpty() && !off) return
         val s = store.current.settings
         // A word mistake (or leaving the passage) gets the full alert; a tashkeel mistake alone a lighter one.
-        if (off || fresh.any { it.errorClass != HARAKA }) {
+        if (off || fresh.any { !it.light }) {
             if (s.mistakeVibrate || s.mistakeSound) alert.fire(s.mistakeVibrate, s.mistakeSound, s.alertStrength)
         } else if (s.harakatAlert != HarakatAlert.SCREEN) {
             alert.fireLight(vibrate = true, sound = s.harakatAlert == HarakatAlert.VIBRATE_SOUND)
         }
         val now = SystemClock.elapsedRealtime()
         for (m in fresh) {
-            if (m.errorClass == HARAKA) {
+            if (m.light) {
                 // From the end of the word: when the engine placed the next one (the next ayah's first word for a last word).
                 val next = firstSeen[WordPos(m.at.surah, m.at.ayah, m.at.word + 1)]
                     ?: firstSeen.filterKeys { it > m.at }.minByOrNull { it.key }?.value
-                DelayLog.mark(DelayLog.Mark(HARAKA, m.at, if (next != null && audioStart != 0L) audioNow(now) - next else null, m.detail))
+                DelayLog.mark(DelayLog.Mark(m.errorClass, m.at, if (next != null && audioStart != 0L) audioNow(now) - next else null, m.detail))
                 continue // timed from the next word, not a detection-speed measure for the latency screen
             }
             val start = firstSeen.filterKeys { it < m.at }.maxByOrNull { it.key }?.value
@@ -752,7 +774,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                 LatencyLog.Alert(
                     word = m.at,
                     errorClass = m.errorClass,
-                    early = m.id !in confirmedIds && !m.id.startsWith(SKIP_ID),
+                    early = m.id !in confirmedIds && !m.id.startsWith(SKIP_ID) && !m.id.startsWith(LeftOut.ID),
                     mode = speed.name,
                     fromWordMs = if (start != null && audioStart != 0L) audioNow(now) - start else null,
                     fromSuspectMs = suspectedAt[m.id]?.let { now - it },
@@ -774,7 +796,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         for ((ref, list) in fresh.groupBy { it.at.ayahRef }) {
             // A haraka mistake is found once the ayah is over, so it counts even for an ayah already reached.
             if (ref.ayah in reached && list.none { it.errorClass == HARAKA }) continue
-            if (u.mistakes.any { it.at.ayahRef == ref && it.id !in freshIds }) continue
+            if (u.mistakes.any { it.at.ayahRef == ref && it.id !in freshIds && it.errorClass != TAJWEED }) continue
             _ui.update { s ->
                 val n = (s.tries[ref] ?: 0) + 1
                 val auto = n > MAX_TRIES && !s.hint
@@ -808,7 +830,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.phase != Phase.LISTENING) return
         val at = e.location.toPos()
         shownEarly += e.id
-        _ui.update { u -> if (u.mistakes.any { it.id == e.id }) u else u.copy(mistakes = u.mistakes + Mistake(e.id, at, e.errorClass, heardText(e))) }
+        val same = LeftOut.covered(leftOnScreen(_ui.value.mistakes), at)
+        if (same.isNotEmpty()) alerted.add(e.id)
+        _ui.update { u -> if (u.mistakes.any { it.id == e.id }) u else u.copy(mistakes = u.mistakes.filterNot { it.id in same } + Mistake(e.id, at, e.errorClass, heardText(e))) }
         announce(_ui.value)
     }
 
@@ -859,6 +883,9 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         }
         // The engine confirming a skip already shown (and announced) here doesn't announce it twice.
         if (_ui.value.mistakes.any { it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at }) alerted.add(e.id)
+        // The same for words left out that itqan-aio told first: the engine's report takes that mark's place, with no second alert.
+        val told = LeftOut.covered(leftOnScreen(_ui.value.mistakes), at)
+        if (told.isNotEmpty() && (e.state == "confirmed" || e.state == "suspected")) alerted.add(e.id)
         _ui.update { u ->
             val p = u.passage
             if (u.mode != ReciteMode.FREE && p != null && !p.contains(at.surah, at.ayah)) return@update u
@@ -866,7 +893,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             when {
                 shown -> u.copy(
                     // The engine's own report replaces a local skip at the same place.
-                    mistakes = u.mistakes.filterNot { it.id == e.id || (it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at) } +
+                    mistakes = u.mistakes.filterNot { it.id == e.id || it.id in told || (it.id.startsWith(SKIP_ID) && it.at.ayahRef == at.ayahRef && it.at <= at) } +
                         Mistake(e.id, at, e.errorClass, heardText(e)),
                     mistakenAyahs = u.mistakenAyahs + at.ayahRef,
                 )
@@ -1399,6 +1426,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         val ch = Channel<AioCmd>(Channel.UNLIMITED)
         aioFirst = first
+        aioWords = ayahs.flatMap { r -> List(q.ayah(r.surah, r.ayah).words.size) { WordPos(r.surah, r.ayah, it + 1) } }
         aioFromMs = fromMs
         aioPos = null
         aioOffSince = -1L
@@ -1407,7 +1435,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             aioCmds = ch
         }
         viewModelScope.launch(HarakatModel.worker) {
-            val l = HarakatModel.listener(app, ayahs.map { it.surah to it.ayah }, word) { ms -> LatencyLog.aioStep(ms) }
+            val l = HarakatModel.listener(app, ayahs.map { it.surah to it.ayah }, word, tajweed = tajweedOn) { ms -> LatencyLog.aioStep(ms) }
             if (l == null) {
                 ch.close()
                 for (c in ch) if (c is AioCmd.Flush) c.done.complete(Unit)
@@ -1500,14 +1528,64 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (!harakatOn) return
         val u = _ui.value
         val here = lastAyah
-        val keep = alerts.filter { a ->
+        for (a in alerts) if (a.kind == 'S' || a.kind == 's') onLeftOut(a)
+        val keep = alerts.filter { a -> a.kind != 'S' && a.kind != 's' && (if (a.tajweed) tajweedOn else tashkeelOn) }.filter { a ->
             val pos = WordPos(a.surah, a.ayah, a.word + 1)
             (here == null || (here.surah == a.surah && kotlin.math.abs(here.ayah - a.ayah) <= 1)) &&
-                u.mistakes.none { it.at == pos && it.errorClass != HARAKA }
+                u.mistakes.none { it.at == pos && !it.light } && LeftOut.covered(leftOnScreen(_ui.value.mistakes), pos).isEmpty()
         }
         if (keep.isEmpty()) return
         _ui.update { it.copy(harakatRuns = it.harakatRuns + 1) }
-        for ((ref, group) in keep.groupBy { AyahRef(it.surah, it.ayah) }) addHaraka(ref, group.map(::aioWrong))
+        for ((ref, group) in keep.groupBy { AyahRef(it.surah, it.ayah) }) {
+            addHaraka(ref, group.filter { !it.tajweed }.map(::aioWrong))
+            addTajweed(ref, group.filter { it.tajweed })
+        }
+    }
+
+    /** The marks of words left out told by itqan-aio that are on the screen. */
+    private fun leftOnScreen(mistakes: List<Mistake>): List<LeftOut.Place> =
+        if (leftOut.isEmpty()) emptyList() else mistakes.mapNotNull { leftOut[it.id] }
+
+    /**
+     * Words left out, as itqan-aio tells them, about a second after the reader went on: marked and announced as the engine's own
+     * "word left out" is, once for the place ([LeftOut]). Taken back when the reader says them after all, unless the engine's
+     * report took the mark's place.
+     */
+    private fun onLeftOut(a: Aio4.Alert) {
+        val q = quran ?: return
+        val place = LeftOut.place(aioWords, a.index, a.upTo) { q.ayah(it.surah, it.ayah).words.size } ?: return
+        val m = place.mistake
+        val here = lastAyah
+        val u0 = _ui.value
+        val p = u0.passage
+        if (a.kind == 's') {
+            if (u0.mistakes.none { it.id == m.id }) return
+            leftOut.remove(m.id)
+            _ui.update { s ->
+                val left = s.mistakes.filterNot { it.id == m.id }
+                val clean = left.none { it.at.ayahRef == m.at.ayahRef && it.errorClass != TAJWEED }
+                s.copy(mistakes = left, mistakenAyahs = if (clean) s.mistakenAyahs - m.at.ayahRef else s.mistakenAyahs)
+            }
+            return
+        }
+        if (here != null && (here.surah != m.at.surah || kotlin.math.abs(here.ayah - m.at.ayah) > 1)) return
+        if (u0.mode != ReciteMode.FREE && p != null && (!p.contains(m.at.surah, m.at.ayah) || takeStart?.let { m.at < it } == true)) return
+        leftOut[m.id] = place
+        _ui.update { s -> LeftOut.add(s.mistakes, place)?.let { s.copy(mistakes = it, mistakenAyahs = s.mistakenAyahs + m.at.ayahRef) } ?: s }
+        announce(_ui.value)
+    }
+
+    /** Tajweed mistakes in [ref]: on their words in the tashkeel colour, with its light alert; they don't count ([TAJWEED]). */
+    private fun addTajweed(ref: AyahRef, found: List<Aio4.Alert>) {
+        if (found.isEmpty()) return
+        val p = _ui.value.passage
+        if (_ui.value.mode != ReciteMode.FREE && p != null && !p.contains(ref.surah, ref.ayah)) return
+        val marks = found.map { a ->
+            val at = WordPos(ref.surah, ref.ayah, a.word + 1)
+            Mistake("$TAJWEED_ID${at.surah}:${at.ayah}:${at.word}:${a.kind}", at, TAJWEED, "${a.kind}${a.expected}")
+        }
+        _ui.update { s -> s.copy(mistakes = s.mistakes + marks.filter { m -> s.mistakes.none { it.id == m.id } }) }
+        announce(_ui.value)
     }
 
     /** What the tashkeel model found, said as a mistake: the kind of mistake, on its word. */
@@ -1588,7 +1666,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val p = u.passage
         if (u.mode == ReciteMode.FREE || p == null) {
             val q = quran
-            val wrong = u.mistakeWords
+            val wrong = u.wrongWords
             val whole = if (q == null) emptyList() else u.heardAyahs.filter { ref ->
                 runCatching { WordPos(ref.surah, ref.ayah, q.ayah(ref.surah, ref.ayah).words.size) in u.recited }.getOrDefault(false)
             }
@@ -1626,7 +1704,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         val wrongHere = mistaken intersect (p.fromAyah..p.toAyah).toSet()
         store.recordAyahs(wrongHere.map { p.surah to it }, (reached - mistaken).map { p.surah to it }, today)
         val graduated = before.stage != Stage.REVIEW && after.stage == Stage.REVIEW
-        val marked = u.mistakeWords.filter { p.contains(it.surah, it.ayah) }.toSet()
+        val marked = u.wrongWords.filter { p.contains(it.surah, it.ayah) }.toSet()
         val touched = u.recited.filter { p.contains(it.surah, it.ayah) } + marked
         if (q == null || touched.isEmpty()) return TakeSummary(0, 0, 0, graduated)
         val covered = Words.between(q, touched.minOrNull()!!, touched.maxOrNull()!!)
@@ -1651,6 +1729,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         const val MAX_TRIES = 3
         private const val SKIP_ID = "itqan-skip-"
         private const val HARAKA_ID = "itqan-haraka-"
+        private const val TAJWEED_ID = "itqan-tajweed-"
 
         /** Audio kept for the harakat check: enough for the longest ayah it checks and the next one starting. */
         private const val AUDIO_KEEP_S = 45

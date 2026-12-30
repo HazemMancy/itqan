@@ -78,6 +78,7 @@ import com.hazem.itqan.data.AppData
 import com.hazem.itqan.data.DetectSpeed
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.aioCheck
 import com.hazem.itqan.listen.AyahPlayer
 import com.hazem.itqan.reminder.Reminder
 import com.hazem.itqan.ui.theme.Palette
@@ -293,18 +294,21 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                HarakatRow(s.harakatCheck) { on ->
+                HarakatRow(s.harakatCheck, s.tajweedCheck, onTajweed = { on ->
+                    store.updateSettings { it.copy(tajweedCheck = on) }
+                    if (on) HarakatModel.ensure(context)
+                }) { on ->
                     store.updateSettings { it.copy(harakatCheck = on) }
                     if (on) HarakatModel.ensure(context)
                 }
                 // Test builds only: the speed check of the new model, to send back from a real phone.
-                if (com.hazem.itqan.BuildConfig.DEBUG && s.harakatCheck) {
+                if (com.hazem.itqan.BuildConfig.DEBUG && s.aioCheck) {
                     TextButton(onClick = onLatency) { Text(stringResource(R.string.settings_aio_bench), color = Palette.GreenText) }
                 }
-                if (s.harakatCheck) {
+                if (s.aioCheck) {
                     // A tashkeel mistake is announced more lightly than a word mistake (1.10.0).
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.settings_harakat_alert), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(if (s.tajweedCheck) R.string.settings_harakat_tajweed_alert else R.string.settings_harakat_alert), style = MaterialTheme.typography.bodyLarge)
                     Text(stringResource(R.string.settings_harakat_alert_sub), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                     Spacer(Modifier.height(4.dp))
                     // Three chips on one line where they fit, and the last one below where they don't (never cut off).
@@ -738,12 +742,13 @@ private fun ProgressDialog(text: String, fraction: Float?, onDismiss: () -> Unit
 }
 
 /**
- * The tashkeel check: a switch, and the state of its model (itqan-aio, 111 MB, downloaded the first time it is turned on),
+ * The tashkeel check and the tajweed check: a switch for each, and the state of their one model (itqan-aio, 111 MB, downloaded the first time it is turned on),
  * with progress while it downloads and a way to try again if the download failed. There is one model and no choice
  * (1.16.0); until it is on the phone, recitation goes on with Tilawa alone.
  */
 @Composable
-private fun HarakatRow(on: Boolean, onChange: (Boolean) -> Unit) {
+private fun HarakatRow(tashkeel: Boolean, tajweed: Boolean, onTajweed: (Boolean) -> Unit, onTashkeel: (Boolean) -> Unit) {
+    val on = tashkeel || tajweed
     val context = LocalContext.current
     val model by HarakatModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(on) {
@@ -752,7 +757,8 @@ private fun HarakatRow(on: Boolean, onChange: (Boolean) -> Unit) {
         if (on && HarakatModel.state.value == HarakatModel.State.Missing) HarakatModel.ensure(context)
     }
     val size = localDigits("${HarakatModel.SIZE_MB}", isArabic())
-    SwitchRow(stringResource(R.string.settings_harakat), stringResource(R.string.settings_harakat_sub, size), on, onChange)
+    SwitchRow(stringResource(R.string.settings_harakat), stringResource(R.string.settings_harakat_sub, size), tashkeel, onTashkeel)
+    SwitchRow(stringResource(R.string.settings_tajweed), stringResource(R.string.settings_tajweed_sub), tajweed, onTajweed)
     if (!on) return
     Spacer(Modifier.height(4.dp))
     when (val m = model) {

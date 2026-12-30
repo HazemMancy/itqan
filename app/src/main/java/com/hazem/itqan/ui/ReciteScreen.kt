@@ -91,10 +91,12 @@ import com.hazem.itqan.data.Ayah
 import com.hazem.itqan.data.Passage
 import com.hazem.itqan.data.Quran
 import com.hazem.itqan.data.Store
+import com.hazem.itqan.data.aioCheck
 import com.hazem.itqan.harakat.Harakat
 import com.hazem.itqan.listen.AyahPlayer
 import com.hazem.itqan.recite.AyahRef
 import com.hazem.itqan.recite.HARAKA
+import com.hazem.itqan.recite.TAJWEED
 import com.hazem.itqan.recite.EngineState
 import com.hazem.itqan.recite.Mistake
 import com.hazem.itqan.recite.Phase
@@ -337,7 +339,7 @@ fun ReciteScreen(
     }
     val tools: @Composable () -> Unit = {
         ListenBar(quran, store, showSurah = false, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        if (data.settings.harakatCheck && !free) HarakatStatus(ui, busy, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        if (data.settings.aioCheck && !free) HarakatStatus(ui, busy, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
         if (ui.accurateOn && busy && !free) AccurateLive(ui, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
     }
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
@@ -504,7 +506,7 @@ fun ReciteScreen(
             when (val e = engine) {
                 EngineState.Ready -> {
                     val off = ui.offPassage
-                    val newest = ui.mistakes.lastOrNull()
+                    val newest = ui.mistakes.lastOrNull { !hide || it.errorClass != TAJWEED }          // tajweed isn't a failed try in Hide mode
                     // Outside Hide mode the note under the page hides by itself after a few seconds: the word stays
                     // coloured on the page, and tapping it explains the mistake.
                     LaunchedEffect(newest?.id, hide) {
@@ -516,7 +518,7 @@ fun ReciteScreen(
                     val mistake = newest?.takeIf { it.id != closedNote }
                     // In Hide mode the words of a covered ayah stay hidden, so the colours there aren't explained. The
                     // legend shows once the short note is gone, so the two never take two rows together.
-                    if (ui.mistakes.isNotEmpty() && mistake == null && ui.summary == null && !hide) MistakeLegend(showHaraka = data.settings.harakatCheck)
+                    if (ui.mistakes.isNotEmpty() && mistake == null && ui.summary == null && !hide) MistakeLegend(showHaraka = data.settings.aioCheck, tajweed = data.settings.tajweedCheck)
                     if (!free && off != null && ui.summary == null) {
                         OffPassageCard(quran, passage, off, onRetry = { withMic { vm.retryFrom(vm.nextAyah()) } })
                     } else if (mistake != null && ui.summary == null && hide) {
@@ -851,8 +853,8 @@ private fun MistakeNote(tint: Color, bg: Color, text: String, retry: String, onR
     }
 }
 
-private fun mistakeColor(m: Mistake) = if (m.errorClass == HARAKA) Palette.Haraka else MistakeRed
-private fun mistakeBg(m: Mistake) = if (m.errorClass == HARAKA) Palette.HarakaBg else MistakeBg
+private fun mistakeColor(m: Mistake) = if (m.light) Palette.Haraka else MistakeRed
+private fun mistakeBg(m: Mistake) = if (m.light) Palette.HarakaBg else MistakeBg
 
 /** A mistake said plainly, around the [word] it concerns. */
 @Composable
@@ -877,19 +879,29 @@ private fun mistakeText(m: Mistake, word: String): String = when (m.errorClass) 
             else -> stringResource(R.string.mistake_haraka_short, word)
         }
     }
+    TAJWEED -> {
+        val d = m.detail.orEmpty()
+        when (d.firstOrNull()) {
+            'Q' -> stringResource(R.string.tajweed_qalqalah, word)
+            'H' -> stringResource(R.string.tajweed_ikhfa, word)
+            'I' -> stringResource(R.string.tajweed_iqlab, word)
+            'W' -> stringResource(R.string.tajweed_ikhfa_shafawi, word)
+            else -> if (d.getOrNull(1) == 'ن') stringResource(R.string.tajweed_idgham_noon, word) else stringResource(R.string.tajweed_idgham, word, d.drop(1))
+        }
+    }
     else -> stringResource(R.string.mistake_wrong, word)
 }
 
 /** The two mistake colours, said once under the page while there are mistakes on it. */
 @Composable
-private fun MistakeLegend(showHaraka: Boolean) {
+private fun MistakeLegend(showHaraka: Boolean, tajweed: Boolean) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
     ) {
         LegendDot(MistakeRed, stringResource(R.string.legend_word))
-        if (showHaraka) LegendDot(Palette.Haraka, stringResource(R.string.legend_haraka))
+        if (showHaraka) LegendDot(Palette.Haraka, stringResource(if (tajweed) R.string.legend_haraka_tajweed else R.string.legend_haraka))
         Text(stringResource(R.string.legend_tap), style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
     }
 }
@@ -915,13 +927,13 @@ private fun MistakeDialog(
 ) {
     val context = LocalContext.current
     val word = runCatching { quran.ayah(at.surah, at.ayah).let { it.shown[it.shownOf(at.word) - 1] } }.getOrDefault("")
-    val haraka = list.all { it.errorClass == HARAKA }
+    val haraka = list.all { it.light }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.Card,
         title = {
             Text(
-                stringResource(if (haraka) R.string.explain_title_haraka else R.string.explain_title_word),
+                stringResource(if (list.all { it.errorClass == TAJWEED }) R.string.explain_title_tajweed else if (haraka) R.string.explain_title_haraka else R.string.explain_title_word),
                 color = if (haraka) Palette.Haraka else MistakeRed,
                 style = MaterialTheme.typography.titleMedium,
             )
@@ -932,7 +944,7 @@ private fun MistakeDialog(
                 Text(word, style = QuranStyle.copy(fontSize = 28.sp, lineHeight = 52.sp, color = Palette.GreenText), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 for (m in list) {
                     Text(mistakeText(m, word), style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
-                    val heard = m.detail?.takeIf { m.errorClass != HARAKA }
+                    val heard = m.detail?.takeIf { !m.light }
                     if (heard != null) Text(stringResource(R.string.explain_heard, heard), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                 }
                 Text(
