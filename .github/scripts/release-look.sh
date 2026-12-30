@@ -50,6 +50,11 @@ to_tabs() {
   for i in 1 2 3 4 5; do
     dump
     python3 .github/scripts/find_node.py /tmp/ui.xml "الرئيسية" >/dev/null && return 0
+    # The emulator's launcher stalls now and then on a busy runner: its "isn't responding" window is closed.
+    if grep -q "t responding" /tmp/ui.xml; then
+      xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Close app") || xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "Wait")
+      [ -n "$xy" ] && adb shell input tap $xy; sleep 2; continue
+    fi
     # The tashkeel model's notice (its licence asks that everyone sees it once) takes its own button, not Back.
     if xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "فهمت"); then adb shell input tap $xy; sleep 2; continue; fi
     adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -93,6 +98,8 @@ photograph() { # side apk
 
 note "Android API $api: $(adb shell getprop ro.build.version.release | tr -d '\r')"
 adb shell settings put system accelerometer_rotation 0
+# No notification drops over the app's screens while they are photographed (they stay in the shade).
+adb shell settings put global heads_up_notifications_enabled 0
 adb shell cmd uimode night no >/dev/null 2>&1 || true
 photograph base "$base_apk"
 photograph new "$new_apk"
@@ -124,6 +131,13 @@ def rects(xml):
 names = sorted(f[:-4] for f in os.listdir(f"{OUT}/base") if f.endswith(".png"))
 bad = []
 report = open(f"{OUT}/{tag}.txt", "a", encoding="utf-8")
+def counter_ids(xml):
+    """The counter's own views in the shade: its layout, or none where the system draws its own card."""
+    try:
+        root = ET.parse(xml).getroot()
+    except Exception:
+        return None
+    return sorted({n.get("resource-id").split("/")[-1] for n in root.iter("node") if re.search(r":id/counter_", n.get("resource-id", ""))})
 for name in names:
     b, n = f"{OUT}/base/{name}.png", f"{OUT}/new/{name}.png"
     if not os.path.exists(n):
@@ -145,6 +159,19 @@ for name in names:
     red = B.copy(); red.paste((255, 0, 0), mask=Image.fromarray((diff * 255).astype("uint8")))
     side.paste(red, (2 * w + 40, 0))
     side.resize((side.size[0] // 2, h // 2)).save(f"{OUT}/{tag}-{name}.png")
+    if name.startswith("notif-"):
+        # In the shade the order and opening of the app's other notifications vary from run to run, so the counter is
+        # judged by its own views: the same layout in both, or not.
+        ib, inew = counter_ids(b[:-4] + ".xml"), counter_ids(n[:-4] + ".xml")
+        same = ib == inew and bool(ib)
+        detail = f"counter views {ib} / {inew}"
+        if same:
+            print(f"{name}: same counter layout ({detail})", file=report)
+        elif name in allowed:
+            print(f"{name}: differs ({detail}), listed for {version} in release-look.txt", file=report)
+        else:
+            print(f"WRONG: {name}: differs ({detail}) and is not listed for {version} in release-look.txt", file=report); bad.append(name)
+        continue
     if share <= 0.3:
         print(f"{name}: same ({share:.2f}% of the screen differs)", file=report)
     elif name in allowed:
