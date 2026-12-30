@@ -231,6 +231,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var aioPos: Int? = null
     /** itqan-aio followed the isti'adha or the basmala before this take's first word. */
     @Volatile private var aioPrelude = false
+    /** The engine's last word on each first word that may be the isti'adha or the basmala, for when [aioPrelude] comes after it. */
+    private val firstWordReports = HashMap<String, TilawaEvent.Checker>()
     private var aioOffSince = -1L
     /** Ayahs whose harakat were checked in this take, and the checks still running. */
     private val harakatChecked = HashSet<AyahRef>()
@@ -366,6 +368,7 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         confirmedIds.clear()
         shownEarly.clear()
         preambleIds.clear()
+        firstWordReports.clear()
         aioPrelude = false
         speed = store.current.settings.detectSpeed
         ring.clear()
@@ -865,9 +868,14 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
         if (e.id in preambleIds || isPreamble(e, at) || splitAtSameSounds(e, at)) preambleIds.add(e.id)
         if (e.id in preambleIds || afterPreamble(e, at)) {
             pending.remove(e.id)
-            if (_ui.value.mistakes.any { it.id == e.id }) _ui.update { u -> u.copy(mistakes = u.mistakes.filterNot { it.id == e.id }) }
+            if (_ui.value.mistakes.any { it.id == e.id }) _ui.update { u ->
+                val left = u.mistakes.filterNot { it.id == e.id }
+                val clean = left.none { it.at.ayahRef == at.ayahRef && it.errorClass != TAJWEED }
+                u.copy(mistakes = left, mistakenAyahs = if (clean) u.mistakenAyahs - at.ayahRef else u.mistakenAyahs)
+            }
             return
         }
+        if (!aioPrelude && beginsPreamble(e, at)) firstWordReports[e.id] = e else firstWordReports.remove(e.id)
         // The reader went on past the page's last ayah into the next page: not a word added to this one.
         if (rolling && e.errorClass == "added_word" && p0 != null && at.surah == p0.surah && at.ayah == p0.toAyah) return
         if (e.errorClass in WORD_CLASSES) {
@@ -959,8 +967,10 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
      * the ayah's isn't a mistake (the long isti'adha before 2:255 gave "عوذ بالله ءَ" as its first word). itqan-aio judges that
      * word itself, and tells it when it was left out.
      */
-    private fun afterPreamble(e: TilawaEvent.Checker, at: WordPos): Boolean {
-        if (!aioPrelude || e.errorClass != "added_word" && e.errorClass != "wrong_word") return false
+    private fun afterPreamble(e: TilawaEvent.Checker, at: WordPos): Boolean = aioPrelude && beginsPreamble(e, at)
+
+    private fun beginsPreamble(e: TilawaEvent.Checker, at: WordPos): Boolean {
+        if (e.errorClass != "added_word" && e.errorClass != "wrong_word") return false
         val (basmala, istiadha) = Preamble.accepted(at.surah, at.ayah, at.word, takeStart)
         return Preamble.begins(e.observed, basmala, istiadha)
     }
@@ -1482,7 +1492,14 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     is AioCmd.Sound -> {
                         tell(runCatching { l.push(c.x) }.getOrDefault(emptyList()))
                         aioPos = l.session.position
-                        if (l.session.prelude && aioCmds === ch) aioPrelude = true
+                        if (l.session.prelude && !aioPrelude) withContext(Dispatchers.Main) {
+                            if (id == takeId && aioCmds === ch) {
+                                aioPrelude = true
+                                val said = firstWordReports.values.toList()
+                                firstWordReports.clear()
+                                said.forEach(::onChecker)
+                            }
+                        }
                     }
                     is AioCmd.Move -> runCatching { l.session.moveTo(c.index, c.ms) }
                     is AioCmd.Flush -> {

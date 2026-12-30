@@ -27,6 +27,8 @@ class PreambleTest {
         assertTrue(Preamble.matches(long, basmala = true, istiadha = true))
         assertTrue(Preamble.matches("سaمIعiلعaلIم", basmala = false, istiadha = true))
         assertTrue(Preamble.begins("عUذuبiAهiءaءa", basmala = true, istiadha = true)) // what the engine gave as the first word of 2:255 after it
+        assertTrue(Preamble.begins("ذuبiAهiءaءa", basmala = true, istiadha = true)) // and of 67:1
+        assertFalse(Preamble.begins("قuلهuوa", basmala = true, istiadha = true))
         assertTrue(Preamble.begins(long, basmala = false, istiadha = true))
         assertFalse(Preamble.begins(long, basmala = true, istiadha = false))
         assertTrue(Preamble.begins("بiسمiلa", basmala = true, istiadha = true))
