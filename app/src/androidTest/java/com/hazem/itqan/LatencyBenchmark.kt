@@ -238,6 +238,9 @@ class LatencyBenchmark {
         rounds.forEach(::log)
     }
 
+    /** The last error line the take showed while [run] watched it, if any. */
+    private var errorSeen: String? = null
+
     /** Plays [pcm] into a take over [p] in [mode] until it ends by itself (or the audio is over), and returns what it showed last. */
     private fun run(vm: ReciteViewModel, p: Passage, mode: ReciteMode, pcm: FloatArray, stopAfterMs: Long? = null): com.hazem.itqan.recite.ReciteUi {
         inst.runOnMainSync {
@@ -248,7 +251,11 @@ class LatencyBenchmark {
         }
         waitFor(20_000, "the take to start") { vm.ui.value.phase == Phase.LISTENING }
         val end = SystemClock.elapsedRealtime() + (stopAfterMs ?: (ms(pcm.size) + 5_500))
-        while (SystemClock.elapsedRealtime() < end && vm.ui.value.phase != Phase.IDLE) Thread.sleep(20)
+        errorSeen = null
+        while (SystemClock.elapsedRealtime() < end && vm.ui.value.phase != Phase.IDLE) {
+            vm.ui.value.error?.let { errorSeen = it }
+            Thread.sleep(20)
+        }
         val live = vm.ui.value
         if (vm.ui.value.phase != Phase.IDLE) inst.runOnMainSync { vm.stop() }
         waitFor(40_000, "the take to end") { vm.ui.value.phase == Phase.IDLE }
@@ -337,11 +344,17 @@ class LatencyBenchmark {
         v.testChecks = false to false
 
         // From the end of at-Tahrim on into al-Mulk, as the take goes on to the next page: 66:12, the basmala, 67:1-2.
+        val q2words = kotlinx.coroutines.runBlocking { com.hazem.itqan.data.Quran.load(app) }.ayah(67, 2).words.size
         v.nextPassage = { p -> if (p.surah == 66) Passage(67, 1, 2) else null }
         val roll = run(v, Passage(66, 12, 12), ReciteMode.SHOW, audio(66, 12) + basmala + audio(67, 1) + audio(67, 2))
         v.nextPassage = null
         log("BASMALA page roll 66:12 -> basmala -> 67:1-2: mistakes ${show(roll)}, basmala reports dropped ${v.testPreamble}, words of 67 placed ${roll.recited.count { it.surah == 67 }}")
         if (roll.mistakes.isNotEmpty()) problems += "page roll into al-Mulk with the basmala: ${show(roll)}"
+        // Dec 27: the page turn showed "StandaloneCoroutine was cancelled" as an error line (the old page's listener,
+        // stopped on purpose). No error line, and the new page's words are followed.
+        log("BASMALA page roll: error line ${errorSeen ?: "none"}, words of 67:1 placed ${roll.recited.count { it.surah == 67 && it.ayah == 1 }}, of 67:2 ${roll.recited.count { it.surah == 67 && it.ayah == 2 }}")
+        if (errorSeen != null) problems += "page roll showed an error line: $errorSeen"
+        if (roll.recited.count { it.surah == 67 && it.ayah == 2 } < q2words - 1) problems += "page roll lost words of 67:2: ${roll.recited.count { it.surah == 67 && it.ayah == 2 }} of $q2words placed"
 
         // Memorization (Hide), as Hazem uses it: the basmala, then 67:1-2. No mistake, no ayah counted as not recalled,
         // no "reciting from another place".

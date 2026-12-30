@@ -26,6 +26,7 @@ import dev.tilawa.TilawaSession
 import dev.tilawa.WordRef
 import kotlin.concurrent.thread
 import kotlin.math.sqrt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -381,6 +382,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                 collector = launch {
                     try {
                         s.events.collect { onEvent(it) }
+                    } catch (e: CancellationException) {
+                        throw e // the session ended (a page turn or the take's end): not an error
                     } catch (e: Throwable) {
                         if (id == takeId) _ui.update { it.copy(error = e.message ?: e.javaClass.simpleName) }
                     }
@@ -435,6 +438,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     ring.append(c)
                     cur.pushAudio(c, MicReader.RATE)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
                 if (id == takeId && !finishing) _ui.update { it.copy(error = e.message ?: e.javaClass.simpleName) }
             }
@@ -960,6 +965,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
             collector = viewModelScope.launch {
                 try {
                     s.events.collect { onEvent(it) }
+                } catch (e: CancellationException) {
+                    throw e // the next page turn ends this session too: not an error
                 } catch (e: Throwable) {
                     if (id == takeId) _ui.update { it.copy(error = e.message ?: e.javaClass.simpleName) }
                 }
@@ -974,6 +981,8 @@ class ReciteViewModel(app: Application) : AndroidViewModel(app) {
                     at += step
                 }
             }
+        } catch (e: CancellationException) {
+            throw e // the take was stopped while the page turned
         } catch (e: Throwable) {
             session = null
             _ui.update { it.copy(error = e.message ?: e.javaClass.simpleName) }
