@@ -54,10 +54,51 @@ jobs:
             curl -fsSL --retry 4 -o "/tmp/$name.mp3" "https://cdn.islamic.network/quran/audio/128/ar.husary/$n.mp3"
             ffmpeg -loglevel error -y -i "/tmp/$name.mp3" -ac 1 -ar 16000 -f f32le "$out/$name.f32"
           done
+          # Al-Anfal 10-16 by Husary from our own repo's audio release (the skip-delay study, DelayTrace#traceAnfalSkips).
+          python3 - "$out" <<'PY'
+          import hashlib, subprocess, sys, urllib.request
+          out = sys.argv[1]; base = "https://github.com/HazemMancy/itqan/releases/download/audio-v1-ar.husary"
+          rows = [l.split() for l in urllib.request.urlopen(base + "/index-v1.txt").read().decode().splitlines() if l.strip()]
+          rows = [x for x in rows if x[0] == "8"]
+          for a in range(10, 17):
+              off = sum(int(x[2]) for x in rows if int(x[1]) < a)
+              n, sha = next((int(x[2]), x[3]) for x in rows if int(x[1]) == a)
+              data = urllib.request.urlopen(urllib.request.Request(base + "/008.mp3", headers={"Range": "bytes=%d-%d" % (off, off + n - 1)})).read()
+              assert hashlib.sha256(data).hexdigest() == sha, a
+              open("/tmp/8_%d.mp3" % a, "wb").write(data)
+              subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "/tmp/8_%d.mp3" % a, "-ac", "1", "-ar", "16000", "-f", "f32le", "%s/8_%d.f32" % (out, a)], check=True)
+          PY
           ls -l "$out"
           # The tashkeel model's right recordings (2:13, 86:11-12, 87:1-2 by five reciters), for rightRecordingsNoMarks.
           mkdir -p app/src/androidTest/assets/aio4
-          cp app/src/test/resources/aio4/vectors/vectors.json app/src/test/resources/aio4/vectors/right-*.s16 app/src/androidTest/assets/aio4/
+          cp app/src/test/resources/aio4/vectors/vectors.json app/src/test/resources/aio4/vectors/right-*.s16 app/src/test/resources/aio4/vectors/istiadha-*.s16 app/src/test/resources/aio4/vectors/tajweed-*.s16 app/src/androidTest/assets/aio4/
+          python3 -m pip install -q numpy
+          # The isti'adha in Husary's voice from his own words (2:67 «أعوذ بالله», 41:36 «السميع العليم», 16:98 «من الشيطان
+          # الرجيم»), short and long, before 2:255 and before the basmala and 67:1-2 (DelayTrace#traceIstiadha).
+          python3 - <<'PY'
+          import hashlib, os, subprocess, urllib.request
+          import numpy as np
+          out = "app/src/androidTest/assets/istiadha"; os.makedirs(out, exist_ok=True)
+          base = "https://github.com/HazemMancy/itqan/releases/download/audio-v1-ar.husary"
+          idx = [l.split() for l in urllib.request.urlopen(base + "/index-v1.txt").read().decode().splitlines() if l.strip()]
+          def get(s, a):
+              rows = [x for x in idx if x[0] == str(s)]
+              off = sum(int(x[2]) for x in rows if int(x[1]) < a); n, sha = next((int(x[2]), x[3]) for x in rows if int(x[1]) == a)
+              data = urllib.request.urlopen(urllib.request.Request(base + "/%03d.mp3" % s, headers={"Range": "bytes=%d-%d" % (off, off + n - 1)})).read()
+              assert hashlib.sha256(data).hexdigest() == sha
+              open("/tmp/h.mp3", "wb").write(data)
+              return np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "/tmp/h.mp3", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], check=True, capture_output=True).stdout, dtype="<i2")
+          def seg(x, a, b=None): return x[int(a * 16):(len(x) if b is None else int(b * 16))]
+          sil = np.zeros(6400, dtype="<i2")
+          # Word times from the tashkeel model's own following of each clean ayah (ms).
+          A = seg(get(2, 67), 27600, 30780); B = seg(get(41, 36), 18500); C = seg(get(16, 98), 8800)
+          pre = {"none": np.zeros(0, dtype="<i2"), "short": np.concatenate([A, sil, C, sil]), "long": np.concatenate([A, sil, B, sil, C, sil])}
+          a255, bas, m1, m2 = get(2, 255), get(1, 1), get(67, 1), get(67, 2)
+          for k, p in pre.items():
+              np.concatenate([p, a255]).tofile("%s/c-%s-2_255.s16" % (out, k))
+              np.concatenate([p, bas, m1, m2]).tofile("%s/c-%s-67_1.s16" % (out, k))
+          PY
+          ls -l app/src/androidTest/assets/istiadha
           # Al-Anfal 2 and 4 read right by six reciters (Hazem's false marks of Dec 30 at 8:2:5 and 8:4:3), from our own
           # repo's audio releases (the app's own source), added to the same list.
           python3 - app/src/androidTest/assets/aio4 <<'PY'

@@ -152,6 +152,125 @@ class DelayTrace {
         v.testChecks = null
     }
 
+    private fun s16(path: String): FloatArray {
+        val b = ByteBuffer.wrap(inst.context.assets.open(path).use { it.readBytes() }).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        return FloatArray(b.capacity()) { b.get(it) / 32768f }
+    }
+
+    /**
+     * 1.16.2 as built (isti'adha fix, left-out words on suspicion, one mark per skip): the al-Anfal skips cut from Husary
+     * for speed and single marks, the isti'adha (none, short, long) before 2:255 and 67:1-2, and every right recording
+     * for marks on right recitation.
+     */
+    @Test
+    fun release1162() {
+        ReciteEngine.load(app)
+        waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
+        assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        com.hazem.itqan.data.Store.get(app).updateSettings { it.copy(aioNoticeSeen = true) }
+        HarakatModel.ensure(app)
+        waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
+        assertTrue("tashkeel model failed: ${HarakatModel.state.value}", HarakatModel.ready)
+        var vm: ReciteViewModel? = null
+        inst.runOnMainSync { vm = ReciteViewModel(app) }
+        val v = vm!!
+        v.testChecks = true to false
+        trace("warm-up 8:10", v, Passage(8, 10, 10), audio(8, 10))
+        fun times(a: Int): Map<Int, Long> {
+            trace("clean 8:$a (word times)", v, Passage(8, a, a), audio(8, a))
+            return v.testFirstSeen().filterKeys { it.surah == 8 && it.ayah == a }.mapKeys { it.key.word }
+        }
+        fun cut(pcm: FloatArray, t: Map<Int, Long>, from: Int, to: Int): FloatArray? {
+            val a = t[from] ?: return null
+            val b = t[to + 1] ?: return null
+            log("cut words $from-$to: $a to $b ms")
+            return pcm.copyOf((a * 16).toInt()) + pcm.copyOfRange((b * 16).toInt(), pcm.size)
+        }
+        val t11 = times(11); val t12 = times(12); val t15 = times(15)
+        cut(audio(8, 11), t11, 1, 3)?.let { trace("skip: 8:10 then 8:11 without its first 3 words", v, Passage(8, 10, 11), audio(8, 10) + it) }
+        cut(audio(8, 12), t12, 11, 11)?.let { trace("skip: 8:12 without word 11", v, Passage(8, 12, 12), it) }
+        cut(audio(8, 15), t15, 1, 2)?.let { trace("skip: 8:14 then 8:15 without its first 2 words", v, Passage(8, 14, 15), audio(8, 14) + it) }
+        cut(audio(8, 15), t15, 2, 2)?.let { trace("skip: 8:14 then 8:15 without word 2", v, Passage(8, 14, 15), audio(8, 14) + it) }
+        for (pre in listOf("none", "short", "long")) {
+            trace("isti'adha $pre, then 2:255", v, Passage(2, 255, 255), s16("istiadha/c-$pre-2_255.s16"))
+            trace("isti'adha $pre, then the basmala and 67:1-2", v, Passage(67, 1, 2), s16("istiadha/c-$pre-67_1.s16"))
+        }
+        for (a in 10..16) trace("right: Husary 8:$a", v, Passage(8, a, a), audio(8, a))
+        trace("right: Husary 67:1-3", v, Passage(67, 1, 3), audio(67, 1) + audio(67, 2) + audio(67, 3))
+        trace("right: Husary 86:11-12", v, Passage(86, 11, 12), audio(86, 11) + audio(86, 12))
+        trace("right: Husary basmala + 87:1-2", v, Passage(87, 1, 2), audio(1, 1) + audio(87, 1) + audio(87, 2))
+        val cases = org.json.JSONArray(inst.context.assets.open("aio4/vectors.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            if (c.getString("kind") != "right") continue
+            val name = c.getString("name")
+            val a = c.getJSONArray("ayahs")
+            val p = Passage(a.getJSONArray(0).getInt(0), a.getJSONArray(0).getInt(1), a.getJSONArray(a.length() - 1).getInt(1))
+            trace("right: $name", v, p, s16("aio4/$name.s16"))
+        }
+        v.testChecks = null
+    }
+
+    /**
+     * The tajweed test build (1.16.2 + tajweed and the model's left-out words): planted tajweed mistakes and their right
+     * readings with both checks on, tajweed alone, both off; one left-out word (one mark), and going back to say it;
+     * then every right recording, for marks on right recitation.
+     */
+    @Test
+    fun tajweedBuild() {
+        ReciteEngine.load(app)
+        waitFor(15 * 60_000L, "the recitation model") { ReciteEngine.state.value.let { it is EngineState.Ready || it is EngineState.Failed } }
+        assertTrue("engine failed: ${ReciteEngine.state.value}", ReciteEngine.state.value is EngineState.Ready)
+        val store = com.hazem.itqan.data.Store.get(app)
+        store.updateSettings { it.copy(aioNoticeSeen = true) }
+        HarakatModel.ensure(app)
+        waitFor(15 * 60_000L, "the tashkeel model") { HarakatModel.state.value.let { it == HarakatModel.State.Ready || it is HarakatModel.State.Failed } }
+        assertTrue("tashkeel model failed: ${HarakatModel.state.value}", HarakatModel.ready)
+        var vm: ReciteViewModel? = null
+        inst.runOnMainSync { vm = ReciteViewModel(app) }
+        val v = vm!!
+        v.testChecks = null // the checks as the settings say, as on a phone
+        fun checks(tashkeel: Boolean, tajweed: Boolean) {
+            store.updateSettings(now = true) { it.copy(harakatCheck = tashkeel, tajweedCheck = tajweed) }
+            log("settings: tashkeel $tashkeel, tajweed $tajweed")
+        }
+        val cases = org.json.JSONArray(inst.context.assets.open("aio4/vectors.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        fun clips(pred: (String, String) -> Boolean): List<Pair<String, Passage>> = (0 until cases.length()).map { cases.getJSONObject(it) }
+            .filter { pred(it.getString("name"), it.getString("kind")) }
+            .map { c -> val a = c.getJSONArray("ayahs"); c.getString("name") to Passage(a.getJSONArray(0).getInt(0), a.getJSONArray(0).getInt(1), a.getJSONArray(a.length() - 1).getInt(1)) }
+        checks(true, true)
+        trace("warm-up 8:10", v, Passage(8, 10, 10), audio(8, 10))
+        for ((name, p) in clips { n, _ -> n.startsWith("tajweed-") }) trace("both on: $name", v, p, s16("aio4/$name.s16"))
+        fun times(a: Int): Map<Int, Long> {
+            trace("clean 8:$a (word times)", v, Passage(8, a, a), audio(8, a))
+            return v.testFirstSeen().filterKeys { it.surah == 8 && it.ayah == a }.mapKeys { it.key.word }
+        }
+        val t12 = times(12); val t15 = times(15)
+        val a12 = audio(8, 12)
+        val w11 = t12[11]; val w12 = t12[12]; val w13 = t12[13]
+        if (w11 != null && w12 != null && w13 != null) {
+            val i = (w11 * 16).toInt(); val j = (w12 * 16).toInt(); val k = (w13 * 16).toInt()
+            trace("both on, skip: 8:12 without word 11", v, Passage(8, 12, 12), a12.copyOf(i) + a12.copyOfRange(j, a12.size))
+            trace("both on, skip then back: 8:12 word 12 said without 11, then from word 11 again", v, Passage(8, 12, 12), a12.copyOf(i) + a12.copyOfRange(j, k) + a12.copyOfRange(i, a12.size))
+        }
+        val f1 = t15[1]; val f3 = t15[3]
+        if (f1 != null && f3 != null) {
+            val a15 = audio(8, 15)
+            trace("both on, skip: 8:14 then 8:15 without its first 2 words", v, Passage(8, 14, 15), audio(8, 14) + a15.copyOf((f1 * 16).toInt()) + a15.copyOfRange((f3 * 16).toInt(), a15.size))
+        }
+        checks(false, true)
+        for ((name, p) in clips { n, _ -> n.startsWith("tajweed-") }.take(6)) trace("tajweed alone: $name", v, p, s16("aio4/$name.s16"))
+        checks(false, false)
+        for ((name, p) in clips { n, _ -> n.startsWith("tajweed-") && n.endsWith("-wrong") }.take(3)) trace("both off: $name", v, p, s16("aio4/$name.s16"))
+        checks(true, true)
+        for (a in 10..16) trace("both on, right: Husary 8:$a", v, Passage(8, a, a), audio(8, a))
+        trace("both on, right: Husary 67:1-3", v, Passage(67, 1, 3), audio(67, 1) + audio(67, 2) + audio(67, 3))
+        trace("both on, right: Husary 86:11-12", v, Passage(86, 11, 12), audio(86, 11) + audio(86, 12))
+        trace("both on, right: Husary basmala + 87:1-2", v, Passage(87, 1, 2), audio(1, 1) + audio(87, 1) + audio(87, 2))
+        for ((name, p) in clips { n, k -> k == "right" }) trace("both on, right: $name", v, p, s16("aio4/$name.s16"))
+        v.testChecks = null
+    }
+
     /** The delay record kept on the phone: a take with two marks is written, summed up and copied whole. */
     @Test
     fun delayRecordKeepsTakes() {
