@@ -7,14 +7,15 @@
 # A screen that looks different fails the run unless .github/release-look.txt lists it for this version, with the
 # message that asked for it. The pictures (last release | this one | where they differ) go to /tmp/look.
 #
-#   release-look.sh <api> <version> <base.apk> <new.apk> [report]
+#   release-look.sh <api> <version> <base.apk> <new.apk> <gate|report> <base tag>
 set -u
-api=$1; version=$2; base_apk=$3; new_apk=$4; mode=${5:-gate}
+api=$1; version=$2; base_apk=$3; new_apk=$4; mode=${5:-gate}; base_tag=${6:-base}
 PKG=com.hazem.itqan.debug
 ACT=com.hazem.itqan.MainActivity
 OUT=/tmp/look
 mkdir -p $OUT/base $OUT/new
-note() { echo "$*"; echo "$*" >> $OUT/look-api$api.txt; }
+tag="look-$base_tag-v$version-api$api"
+note() { echo "$*"; echo "$*" >> $OUT/$tag.txt; }
 
 dump() {
   local i
@@ -45,13 +46,17 @@ shot() {
 expand_shade() { adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || adb shell service call statusbar 1 >/dev/null 2>&1; sleep 3; }
 collapse_shade() { adb shell cmd statusbar collapse >/dev/null 2>&1 || adb shell service call statusbar 2 >/dev/null 2>&1; sleep 1; }
 to_tabs() {
-  local i
-  for i in 1 2 3 4; do
+  local i xy
+  for i in 1 2 3 4 5; do
     dump
     python3 .github/scripts/find_node.py /tmp/ui.xml "الرئيسية" >/dev/null && return 0
+    # The tashkeel model's notice (its licence asks that everyone sees it once) takes its own button, not Back.
+    if xy=$(python3 .github/scripts/find_node.py /tmp/ui.xml "فهمت"); then adb shell input tap $xy; sleep 2; continue; fi
     adb shell input keyevent KEYCODE_BACK; sleep 2
   done
-  adb shell am start -n $PKG/$ACT >/dev/null; sleep 3
+  adb shell am start -n $PKG/$ACT >/dev/null; sleep 3; dump
+  python3 .github/scripts/find_node.py /tmp/ui.xml "الرئيسية" >/dev/null && return 0
+  note "($side: the tabs are not on screen; it shows: $(grep -o 'text="[^"]\+"' /tmp/ui.xml | head -n 6 | tr '\n' ' '))"
 }
 
 photograph() { # side apk
@@ -93,11 +98,11 @@ photograph base "$base_apk"
 photograph new "$new_apk"
 
 python3 -m pip install -q pillow numpy >/dev/null 2>&1 || true
-python3 - "$api" "$version" "$mode" <<'PY'
+python3 - "$api" "$version" "$mode" "$tag" <<'PY'
 import re, sys, os, xml.etree.ElementTree as ET
 from PIL import Image, ImageChops, ImageDraw
 import numpy as np
-api, version, mode = sys.argv[1], sys.argv[2], sys.argv[3]
+api, version, mode, tag = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 OUT = "/tmp/look"
 allowed = set()
 for line in open(".github/release-look.txt", encoding="utf-8"):
@@ -118,7 +123,7 @@ def rects(xml):
     return out
 names = sorted(f[:-4] for f in os.listdir(f"{OUT}/base") if f.endswith(".png"))
 bad = []
-report = open(f"{OUT}/look-api{api}.txt", "a", encoding="utf-8")
+report = open(f"{OUT}/{tag}.txt", "a", encoding="utf-8")
 for name in names:
     b, n = f"{OUT}/base/{name}.png", f"{OUT}/new/{name}.png"
     if not os.path.exists(n):
@@ -139,7 +144,7 @@ for name in names:
     side.paste(Image.open(b).convert("RGB"), (0, 0)); side.paste(Image.open(n).convert("RGB"), (w + 20, 0))
     red = B.copy(); red.paste((255, 0, 0), mask=Image.fromarray((diff * 255).astype("uint8")))
     side.paste(red, (2 * w + 40, 0))
-    side.resize((side.size[0] // 2, h // 2)).save(f"{OUT}/look-api{api}-{name}.png")
+    side.resize((side.size[0] // 2, h // 2)).save(f"{OUT}/{tag}-{name}.png")
     if share <= 0.3:
         print(f"{name}: same ({share:.2f}% of the screen differs)", file=report)
     elif name in allowed:
@@ -147,6 +152,6 @@ for name in names:
     else:
         print(f"WRONG: {name}: differs ({share:.2f}%) and is not listed for {version} in release-look.txt", file=report); bad.append(name)
 report.close()
-print(open(f"{OUT}/look-api{api}.txt", encoding="utf-8").read())
+print(open(f"{OUT}/{tag}.txt", encoding="utf-8").read())
 sys.exit(1 if bad and mode == "gate" else 0)
 PY
