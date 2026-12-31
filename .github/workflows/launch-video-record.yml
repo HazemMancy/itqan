@@ -21,7 +21,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { kind: s-hadith2, skin: 1080x2400 }
+          - { kind: idgham08, skin: 1080x2400 }
+          - { kind: idgham13, skin: 1080x2400 }
+          - { kind: clean07, skin: 1080x2400 }
+          - { kind: clean03, skin: 1080x2400 }
+          - { kind: clean04, skin: 1080x2400 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
