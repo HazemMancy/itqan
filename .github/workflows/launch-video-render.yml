@@ -4,7 +4,7 @@ name: Launch video render
 on:
   push:
     branches: ['claude/launch-video']
-    paths: ['launch-video/film/**', '.github/workflows/launch-video-render.yml']
+    paths: ['launch-video/film/go.txt', '.github/workflows/launch-video-render.yml']
 
 permissions:
   contents: write
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   frames:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -32,8 +32,8 @@ jobs:
           pip install -q bpy==5.3.1 numpy pillow opencv-python-headless
           mkdir -p /tmp/w/gl
           for m in DiffuseTransmissionTeacup; do curl -fsSL -o /tmp/w/gl/$m.glb https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/$m/glTF-Binary/$m.glb; done
-          read A B < launch-video/film/range.txt; python launch-video/film/shots.py frames 1280 32 $((A + ${{ matrix.part }})) $B 20 > /tmp/log 2>&1 || { tail -20 /tmp/log; exit 1; }
-          grep -E '^[0-9]+ [a-z]+ ' /tmp/log | tail -3; ls frames | wc -l
+          python launch-video/film/scenes.py frames 1600 32 ${{ matrix.part }}/20 > /tmp/log 2>&1 || { tail -20 /tmp/log; exit 1; }
+          grep -E '^[0-9]+ [a-z0-9_]+ ' /tmp/log | tail -3; ls frames | wc -l
       - uses: actions/upload-artifact@v4
         with: { name: 'frames-${{ matrix.part }}', path: frames, retention-days: 3 }
   join:
@@ -43,8 +43,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: 'frames-*', path: f, merge-multiple: true }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-          mkdir out; pip install -q pillow; python3 -c "import glob;from PIL import Image;[Image.open(p).convert('RGB').resize((720,1280),Image.LANCZOS).save(p,compress_level=1) for p in glob.glob('f/*.png') if Image.open(p).width!=720]"; A=$(ls f/*.png | head -1 | tr -dc 0-9 | sed 's/^0*//'); n=$(ls f/*.png | wc -l); for a in $(seq ${A:-0} 240 $((${A:-0}+n-1))); do ffmpeg -loglevel error -framerate 24 -start_number $a -i f/p%05d.png -frames:v 240 -c:v libx264rgb -preset medium -crf 6 out/plates-$(printf %05d $a).mkv; done
-          tar czf out/places.tgz -C f $(cd f; ls *.json); ls -la out
+          mkdir out; pip install -q pillow; python3 -c "import glob,os;from multiprocessing import Pool;from PIL import Image;f=lambda p:Image.open(p).convert('RGB').save('out/'+os.path.basename(p)[:-4]+'.webp',quality=96,method=4);[f(p) for p in glob.glob('f/*.png')]"
+          tar czf out/places.tgz -C f $(cd f; ls *.json); du -sh out; ls out | wc -l
           cd out && git init -q && git checkout -q -b o && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "launch video 3D render"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" o:claude/launch-video-out-render-part
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" o:claude/launch-video-out-render-film
