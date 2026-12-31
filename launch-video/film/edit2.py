@@ -32,4 +32,4 @@ def start(k,v):
     return v
 def screen(s,x):
     """the phone's screen at x seconds into shot s"""
-    q=[c for c in s.get('scr',[]) if c[0]<=x+1e-6][-1]; k=q[1]; t=start(k,q[2])+(x-q[0])*q[3]; return moment(k,min(t,rec(k)['T'][-1]),q[3])
+    q=[c for c in s.get('scr',[]) if c[0]<=x+1e-6][-1]; k=q[1]; t=start(k,q[2])+(x-q[0])*q[3]; t=min(t,TK[k]['note'][1]-.45) if s['name'].endswith('_a') else t; return moment(k,min(t,rec(k)['T'][-1]),q[3])

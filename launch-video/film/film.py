@@ -39,7 +39,7 @@ def load(n):
         _pl[n]=(cv2.imread(f"{G['pl']}/p{n:05d}."+('png' if os.path.exists(f"{G['pl']}/p{n:05d}.png") else 'webp')),json.load(open(f"{G['pl']}/p{n:05d}.json")))
     return _pl[n]
 def plate(s,n):
-    a=round(s['t']*24); b=round((s['t']+s['d'])*24)-1; i=min(a+(n-a)//4*4,b); j=min(i+4,b)
+    n+=round(s['pt']*24)-round(s['t']*24); a=round(s['pt']*24); b=round((s['pt']+s['d0'])*24)-1; n=min(n,b); i=min(a+(n-a)//4*4,b); j=min(i+4,b)
     if n==b or n==i: return load(n)
     (p,I),(q,J)=load(i),load(j); x=(n-i)/(j-i)
     if p.shape!=q.shape: q=cv2.resize(q,p.shape[1::-1])
