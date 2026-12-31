@@ -56,20 +56,22 @@ nogh1) S="الفجر"; wa 09 Idgham_NoGhunnah__T9_1;;
 word) S="البقرة"; P="ص ٢٧"; W=48; mic 1 2.5 $N/test-051.flac 55.6 66.6; mic 2 2 $N/test-036.flac 0.95 11.6;;
 clean1) S="القدر"; W=65; mic 1 2.5 $U/user_12/Tajweed__Idgham_Shafawi__T10_3__correct.wav;;
 clean2) S="القدر"; W=65; mic 1 2.5 $U/user_15/Tajweed__Idgham_Shafawi__T10_3__correct.wav;;
+hide97) S="القدر"; W=70; mic 1 2.5 $U/user_12/Tajweed__Idgham_Shafawi__T10_3__correct.wav;;
+hide103) S="العصر"; W=60; mic 1 2.5 $U/user_09/Tajweed__Mad_Tabeei__T1_3__correct.wav;;
 hide) S="البقرة"; P="ص ١٦"; W=165; mic 1 2.5 $N/train-113.flac 2.1 46.9;;
 esac
 tap "اختر السورة"; for i in $(seq 1 40); do dump; at "$S" >/dev/null && break; if [ $i -le 5 ]; then sw 540 1650 540 700 150; sleep 2; else sw 540 1500 540 900 700; sleep 1; fi
   grep -q 'text="الهمزة"' /tmp/ui.xml && { sw 540 800 540 1500 700; sw 540 800 540 1500 700; sleep 1; }; done
 tap "$S"; sleep 3
 [ -n "$P" ] && { for i in $(seq 1 20); do dump; at "$P" >/dev/null && break; sw 300 437 900 437 500; sleep 1; done; tap "$P"; sleep 2; }
-[ $1 = hide ] && { tap "إخفاء"; sleep 2; }
+[[ $1 = hide* ]] && { tap "إخفاء"; sleep 2; }
 shot ready
 D=/sdcard/Android/data/$PKG/files; adb shell mkdir -p $D; adb root; sleep 3; for f in /tmp/mic?.s16; do adb push $f $D/ >/dev/null; done; adb shell "chown \$(stat -c %u:%g /data/data/$PKG) $D $D/mic*.s16; chmod 666 $D/mic*.s16; ls -la $D" | tee -a $R/log.txt
 [ -z "$BIG" ] && for z in 1; do adb shell screenrecord --bit-rate 20000000 --time-limit 180 /sdcard/take.mp4 & RP=$!; note "REC"; sleep 2; done
 [ $BIG ] && { pip install -q pillow; python3 $HERE/grab.py $R/f $T0 & GP=$!; }
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 3; done; sleep 1
 tap "ابدأ الاستماع"
-case $1 in hide|clean*) SOLO=1;; *) SOLO=;; esac
+case $1 in hide*|clean*) SOLO=1;; *) SOLO=;; esac
 if [ $SOLO ]; then sleep $W; dump; cp /tmp/ui.xml $R/a.xml; else
   sleep 8; for i in $(seq 1 40); do dump; RT=$(grep -o 'text="أعد[^"]*"' /tmp/ui.xml | head -1 | cut -d'"' -f2); [ -n "$RT" ] && break; done
   note "button: $RT"; cp /tmp/ui.xml $R/a.xml; XY=$(at "$RT"); [ $1 = word ] && sleep 9; adb shell input tap $XY; note "tapped"
