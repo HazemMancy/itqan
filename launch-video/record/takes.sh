@@ -40,15 +40,28 @@ tap "التلاوة" $k; shot recite0
 tap "فهمت"; sleep 3; shot recite1
 for i in $(seq 1 40); do sleep 5; dump; at "ابدأ الاستماع" >/dev/null && break; done; shot recite-ready
 
+U=/tmp/wa/user-study-recordings; P=
+wa() { mic 1 2.5 $U/user_$1/Tajweed__$2__incorrect.wav; mic 2 2 $U/user_$1/Tajweed__$2__correct.wav; W=30; }
 case $1 in
-iqlab) S="البلد"; mic 1 2.5 $WA/Tajweed__Iqlab__T4_2__incorrect.wav; mic 2 2 $WA/Tajweed__Iqlab__T4_2__correct.wav;;
-forgot) S="البقرة"; mic 1 2.5 $N/test-033.flac 9.9 27.6; mic 2 2 $N/train-113.flac 2.1 18.8;;
-hide) S="البقرة"; mic 1 2.5 $N/train-113.flac 2.1 46.9;;
+iqlab) S="البلد"; wa 03 Iqlab__T4_2;;
+qalqala1) S="البروج"; wa 04 Qalqala__T7_3;;
+qalqala2) S="التكوير"; wa 09 Qalqala__T7_2;;
+ikhfa1) S="عبس"; wa 14 Ikhfa__T6_1;;
+ikhfa2) S="عبس"; wa 15 Ikhfa__T6_1;;
+madd1) S="العصر"; wa 09 Mad_Tabeei__T1_3;;
+madd2) S="الغاشية"; wa 12 Mad_Tabeei__T1_1;;
+idgham1) S="المطففين"; P="ص ٥٨٨"; wa 10 Idgham_Ghunnah__T8_1;;
+idgham2) S="المطففين"; P="ص ٥٨٨"; wa 11 Idgham_Ghunnah__T8_2;;
+nogh1) S="الفجر"; wa 09 Idgham_NoGhunnah__T9_1;;
+word) S="البقرة"; P="ص ٢٧"; W=48; mic 1 2.5 $N/test-051.flac 55.6 66.6; mic 2 2 $N/test-036.flac 0.95 11.6;;
+clean1) S="القدر"; W=65; mic 1 2.5 $U/user_12/Tajweed__Idgham_Shafawi__T10_3__correct.wav;;
+clean2) S="القدر"; W=65; mic 1 2.5 $U/user_15/Tajweed__Idgham_Shafawi__T10_3__correct.wav;;
+hide) S="البقرة"; P="ص ١٦"; W=165; mic 1 2.5 $N/train-113.flac 2.1 46.9;;
 esac
 tap "اختر السورة"; for i in $(seq 1 40); do dump; at "$S" >/dev/null && break; if [ $i -le 5 ]; then sw 540 1650 540 700 150; sleep 2; else sw 540 1500 540 900 700; sleep 1; fi
   grep -q 'text="الهمزة"' /tmp/ui.xml && { sw 540 800 540 1500 700; sw 540 800 540 1500 700; sleep 1; }; done
 tap "$S"; sleep 3
-[ $1 != iqlab ] && { for i in $(seq 1 12); do dump; at "ص ١٦" >/dev/null && break; sw 300 437 900 437 500; sleep 1; done; tap "ص ١٦"; sleep 2; }
+[ -n "$P" ] && { for i in $(seq 1 20); do dump; at "$P" >/dev/null && break; sw 300 437 900 437 500; sleep 1; done; tap "$P"; sleep 2; }
 [ $1 = hide ] && { tap "إخفاء"; sleep 2; }
 shot ready
 D=/sdcard/Android/data/$PKG/files; adb shell mkdir -p $D; adb root; sleep 3; for f in /tmp/mic?.s16; do adb push $f $D/ >/dev/null; done; adb shell "chown \$(stat -c %u:%g /data/data/$PKG) $D $D/mic*.s16; chmod 666 $D/mic*.s16; ls -la $D" | tee -a $R/log.txt
@@ -56,10 +69,10 @@ D=/sdcard/Android/data/$PKG/files; adb shell mkdir -p $D; adb root; sleep 3; for
 [ $BIG ] && { pip install -q pillow; python3 $HERE/grab.py $R/f $T0 & GP=$!; }
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 3; done; sleep 1
 tap "ابدأ الاستماع"
-case $1 in iqlab) W=24;; forgot) W=58;; hide) W=140;; esac
-if [ $1 = hide ]; then sleep $W; dump; cp /tmp/ui.xml $R/a.xml; else
+case $1 in hide|clean*) SOLO=1;; *) SOLO=;; esac
+if [ $SOLO ]; then sleep $W; dump; cp /tmp/ui.xml $R/a.xml; else
   sleep 8; for i in $(seq 1 40); do dump; RT=$(grep -o 'text="أعد[^"]*"' /tmp/ui.xml | head -1 | cut -d'"' -f2); [ -n "$RT" ] && break; done
-  note "button: $RT"; cp /tmp/ui.xml $R/a.xml; XY=$(at "$RT"); [ $1 = forgot ] && sleep 15; adb shell input tap $XY; note "tapped"
+  note "button: $RT"; cp /tmp/ui.xml $R/a.xml; XY=$(at "$RT"); [ $1 = word ] && sleep 9; adb shell input tap $XY; note "tapped"
   sleep $W; dump; cp /tmp/ui.xml $R/b.xml
 fi
 adb shell input tap $((121*X)) $((2242*X)); sleep 6; adb exec-out screencap -p > $R/c.png

@@ -21,7 +21,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { kind: sections, skin: 1080x2400 }
+          - { kind: qalqala1, skin: 1080x2400 }
+          - { kind: qalqala2, skin: 1080x2400 }
+          - { kind: ikhfa1, skin: 1080x2400 }
+          - { kind: ikhfa2, skin: 1080x2400 }
+          - { kind: madd1, skin: 1080x2400 }
+          - { kind: madd2, skin: 1080x2400 }
+          - { kind: idgham1, skin: 1080x2400 }
+          - { kind: idgham2, skin: 1080x2400 }
+          - { kind: nogh1, skin: 1080x2400 }
+          - { kind: word, skin: 1080x2400 }
+          - { kind: clean1, skin: 1080x2400 }
+          - { kind: clean2, skin: 1080x2400 }
+          - { kind: hide, skin: 1080x2400 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
