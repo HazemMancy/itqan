@@ -39,7 +39,7 @@ take('iqlab','03','Iqlab__T4_2',(.68,5.1),(.55,5.95),'morning','الإقلاب',
 take('ikhfa2','15','Ikhfa__T6_1',(.58,4.75),(.87,5.25),'morning','الإخفاء',-1,MOR,(.5,.25))
 take('idgham1','10','Idgham_Ghunnah__T8_1',(.62,5.37),(.66,6.65),'noon','الإدغام',1,NOON,(.5,.35))
 take('madd1','09','Mad_Tabeei__T1_3',(.58,4.75),(1.2,4.75),'noon','مدّ زايد عن حقه',-1,NOON,(.5,.25))
-f=TK['clean2']['feed']; shot('clean',7.7,'noon',hold=1.625,a=ph(8,4,.92,.61,9,focus=(.5,.5)),b=ph(2,3,1.06,.56,9,focus=(.5,.5)),env=NOON,size=.8,read=[(WA%('15','Idgham_Shafawi__T10_3','correct'),.6,6.4,.3)],caps=[(.15,9.1,'وتلاوة صحيحة: ولا علامة|'+SIM,'good',290)],scr=[(0,'clean2',f[0]+3*(2.5+.6-.3),3)])
+f=TK['clean2']['feed']; shot('clean',7.7,'noon',hold=2.125,a=ph(8,4,.92,.61,9,focus=(.5,.5)),b=ph(2,3,1.06,.56,9,focus=(.5,.5)),env=NOON,size=.8,read=[(WA%('15','Idgham_Shafawi__T10_3','correct'),.6,6.4,.3)],caps=[(.15,9.65,'وتلاوة صحيحة: ولا علامة|'+SIM,'good',290)],scr=[(0,'clean2',f[0]+3*(2.5+.6-.3),3)])
 # 4. from memory
 shot('hide',5.3,'noon',ph(-12,5,.66,.60,6),ph(-7,4,.80,.61,7),NOON,size=.9,say=[(1,25.6,30.6,.15)],caps=[(.25,1.9,'عايز تسمّع من حفظك؟','say',315),(2.2,5.1,'اخفي الآيات، وكل آية\nتظهر بعد ما تقراها','say',315)],scr=[(0,'hide97',3.0,0)])
 shot('hide_r',10.4,'noon',ph(-7,4,.92,.61,8,focus=(.5,.5)),ph(0,3,1.06,.56,8,focus=(.5,.5)),NOON,size=.8,read=[(WA%('12','Idgham_Shafawi__T10_3','correct'),.75,8.75,.3)],caps=[(.15,7.6,'تسميع من الحفظ|'+SIM,'good',290)],scr=[(0,'hide97',('feed',2.5+.75-.3),3)])
