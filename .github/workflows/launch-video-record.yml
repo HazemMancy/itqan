@@ -21,19 +21,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { kind: qalqala1, skin: 1080x2400 }
-          - { kind: qalqala2, skin: 1080x2400 }
-          - { kind: ikhfa1, skin: 1080x2400 }
-          - { kind: ikhfa2, skin: 1080x2400 }
-          - { kind: madd1, skin: 1080x2400 }
-          - { kind: madd2, skin: 1080x2400 }
-          - { kind: idgham1, skin: 1080x2400 }
-          - { kind: idgham2, skin: 1080x2400 }
-          - { kind: nogh1, skin: 1080x2400 }
-          - { kind: word, skin: 1080x2400 }
-          - { kind: clean1, skin: 1080x2400 }
-          - { kind: clean2, skin: 1080x2400 }
-          - { kind: hide, skin: 1080x2400 }
+          - { kind: s-pray, skin: 1080x2400 }
+          - { kind: s-adhkar, skin: 1080x2400 }
+          - { kind: s-hadith, skin: 1080x2400 }
+          - { kind: s-mushaf, skin: 1080x2400 }
+          - { kind: s-home, skin: 1080x2400 }
+          - { kind: s-widget, skin: 1080x2400 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -78,7 +71,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -allow-host-audio -skin ${{ matrix.skin }}
-          script: bash launch-video/record/${{ matrix.kind == 'sections' && 'sections.sh' || 'takes.sh' }} ${{ matrix.kind }}
+          script: bash launch-video/record/${{ startsWith(matrix.kind, 's-') && 'scenes.sh' || 'takes.sh' }} ${{ matrix.kind }}
       - name: Keep the recordings on a branch of their own
         if: always()
         run: |
