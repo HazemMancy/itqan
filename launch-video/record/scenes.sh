@@ -88,3 +88,4 @@ s-widget2) place; tap "ضع هدفًا"; tap "ابدأ"; sleep 2; home; tap "أ�
 esac
 note END; adb logcat -d -s AndroidRuntime:E | tail -20 > $R/crash.txt
 exit 0
+
