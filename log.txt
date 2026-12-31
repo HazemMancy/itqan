@@ -1,0 +1,28 @@
+422 abi x86_64,arm64-v8a android 16
+9558 install 0
+    primaryCpuAbi=x86_64
+    versionName=1.17.0
+41961 shot home: text="السلام عليكم" text="الخميس ٢٢ رجب ١٤٤٨ هـ" text="٣١ ديسمبر ٢٠٢٦ م" text="تحديد المكان" text="أوراد اليوم" text="أورادي" text="التلاوة" text="ضع هدفًا" text="المراجعة" text="ضع هدفًا" text="الحفظ" text="الفاتحة ١–٧" 
+47088 tap الصلاة (319 2274)
+51516 tap تحديد المكان (771 626)
+59072 tap استخدم موقعي (753 568)
+88659 tap ضع هدفًا (851 987)
+92817 tap ابدأ (540 1537)
+105117 tap أورادي (138 655)
+109178 tap قرأت ورد اليوم في مصحف آخر (734 717)
+123584 tap الصلاة (319 2274)
+127638 tap إعدادات الصلاة (258 1353)
+161078 shot w0: text="إعدادات الصلاة" text="الفجر" text="الشروق" text="الظهر" text="العصر" text="المغرب" text="العشاء" text="يبدأ قبل الأذان بـ (دقائق)" text="−" text="٣٠" text="+" text="يستمر بعد الأذان (دقائق)" 
+163116 tap إضافة إلى الشاشة الرئيسية (675 2262)
+171498 shot w1: text="Itqan" text="Touch &amp; hold the widget to move it around the home screen" text="Next prayer" text="Asr" text="2:38 PM" text="10:32" text="01:24:10" text="4 Rajab 1448 AH" text="21°" text="Clear" text="Cairo" text="Fajr" 
+175547 tap Add to home screen (844 2253)
+184957 shot w2: text="إعدادات الصلاة" text="الفجر" text="الشروق" text="الظهر" text="العصر" text="المغرب" text="العشاء" text="يبدأ قبل الأذان بـ (دقائق)" text="−" text="٣٠" text="+" text="يستمر بعد الأذان (دقائق)" 
+187032 none of: تم
+191390 shot w2b: text="إعدادات الصلاة" text="الفجر" text="الشروق" text="الظهر" text="العصر" text="المغرب" text="العشاء" text="يبدأ قبل الأذان بـ (دقائق)" text="−" text="٣٠" text="+" text="يستمر بعد الأذان (دقائق)" 
+198144 shot w3: text="٢٢ رجب ١٤٤٨ هـ" text="⁦١٥°⁩" text="غائم جزئيًا" text="١٠:٣٢" text="١١:٥٨ ص" text="١:٢٦" text="الفجر" text="٥:١٨" text="الظهر" text="١١:٥٨" text="العصر" text="٢:٤٧" 
+204778 shot w41: text="٢٢ رجب ١٤٤٨ هـ" text="⁦١٥°⁩" text="غائم جزئيًا" text="١٠:٣٢" text="١١:٥٨ ص" text="١:٢٦" text="الفجر" text="٥:١٨" text="الظهر" text="١١:٥٨" text="العصر" text="٢:٤٧" 
+210543 shot w42: text="٢٢ رجب ١٤٤٨ هـ" text="⁦١٥°⁩" text="غائم جزئيًا" text="١٠:٣٣" text="١١:٥٨ ص" text="١:٢٥" text="الفجر" text="٥:١٨" text="الظهر" text="١١:٥٨" text="العصر" text="٢:٤٧" 
+212551 REC widget
+227858 END widget
+234837 shot w5: text="Wallpaper &amp; style" text="Widgets" text="Apps list" text="Home settings" 
+234842 END
