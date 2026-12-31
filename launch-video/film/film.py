@@ -36,7 +36,7 @@ _pl={}
 def load(n):
     if n not in _pl:
         if len(_pl)>3: _pl.clear()
-        _pl[n]=(cv2.imread(f"{G['pl']}/p{n:05d}.png"),json.load(open(f"{G['pl']}/p{n:05d}.json")))
+        _pl[n]=(cv2.imread(f"{G['pl']}/p{n:05d}."+('png' if os.path.exists(f"{G['pl']}/p{n:05d}.png") else 'webp')),json.load(open(f"{G['pl']}/p{n:05d}.json")))
     return _pl[n]
 def plate(s,n):
     a=round(s['t']*24); b=round((s['t']+s['d'])*24)-1; i=min(a+(n-a)//4*4,b); j=min(i+4,b)

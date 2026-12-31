@@ -48,19 +48,19 @@ shot('sheikh',3.1,'noon',at((.0,-.66,.27),(-.01,.35,.055),40,(-.02,.80,.15),5),a
 # 5. the sections: the second file runs on without a stop
 P2=len(S); BK=dict(show='books cup',books=((.0,.22,0),8),cup=((.26,.10,0),40)); QK=dict(show='open cup',open=((-.17,.12,0),8))
 shot('quran',3.75,'noon',ph(12,6,.66,.60,6),ph(7,5,.76,.62,6),QK,say=[(2,0,47.2,.15)],caps=[(.2,1.3,'القرآن','tag',330),(1.4,3.6,'المصحف كامل برواية حفص','say',315)],scr=[(0,'pages',3.4,3)])
-shot('tafsir',3.3,'noon',ph(-10,4,.80,.62,7),ph(-6,4,.88,.62,7),QK,caps=[(.05,3.2,'التفسير، والإعراب، والبحث','say',315)],scr=[(0,'pages',35.8,3)])
-shot('reader',5.1,'noon',ph(9,5,.72,.61,6),ph(4,4,.82,.62,6),QK,caps=[(.1,2.0,'اسمع القارئ اللي بتحبه','say',315),(2.1,4.9,'وكرّر الآية لحد ما تثبت','say',315)],scr=[(0,'lset',1,3)])
-shot('hadith',4.1,('noon','maghrib',0,.25),ph(-13,6,.66,.60,6),ph(-8,5,.78,.62,6),BK,caps=[(.1,.95,'الحديث','tag',330),(1.1,4.0,'الكتب التسعة\nوالأربعين النووية','say',315)],scr=[(0,'nine',1,3)])
-shot('sharh',4.0,('noon','maghrib',.25,.5),ph(8,4,.80,.62,7),ph(3,4,.88,.62,7),BK,caps=[(.1,3.9,'الشروح، والتخريج\nوتراجم الرواة','say',315)],scr=[(0,'sharh',1,3)])
+shot('tafsir',3.3,'noon',ph(-10,4,.80,.62,7),ph(-6,4,.88,.62,7),QK,caps=[(.05,3.2,'التفسير، والإعراب، والبحث','say',315)],scr=[(0,'pages',35.9,3),(1.2,'pages',53.6,3),(2.25,'find',8.6,3)])
+shot('reader',5.1,'noon',ph(9,5,.72,.61,6),ph(4,4,.82,.62,6),QK,caps=[(.1,2.0,'اسمع القارئ اللي بتحبه','say',315),(2.1,4.9,'وكرّر الآية لحد ما تثبت','say',315)],scr=[(0,'lset',5.2,3)])
+shot('hadith',4.1,('noon','maghrib',0,.25),ph(-13,6,.66,.60,6),ph(-8,5,.78,.62,6),BK,caps=[(.1,.95,'الحديث','tag',330),(1.1,4.0,'الكتب التسعة\nوالأربعين النووية','say',315)],scr=[(0,'nine',.6,2.5)])
+shot('sharh',4.0,('noon','maghrib',.25,.5),ph(8,4,.80,.62,7),ph(3,4,.88,.62,7),BK,caps=[(.1,3.9,'الشروح، والتخريج\nوتراجم الرواة','say',315)],scr=[(0,'tabs',2,1),(1.35,'tabs',6.1,3),(2.35,'tabs',26.6,3)])
 shot('mosque',3.5,'maghrib',at((.03,-.62,.12),(.06,.3,.17),38,(.5,.5),9),at((.05,-.52,.12),(.06,.3,.175),37,(.5,.5),10),dict(show='mushaf beads far'),caps=[(.2,1.0,'الصلاة','tag',1500),(1.1,3.4,'مواقيت بلدك\nحتى من غير نت','say',1500)],scr=[(0,'count',1,1)])
 shot('prayer',2.35,'maghrib',ph(9,4,.80,.62,7),ph(5,4,.86,.62,7),dict(show='beads'),caps=[(.05,2.3,'الأذان، وعدّاد للصلاة الجاية','say',315)],scr=[(0,'count',5,1)])
 shot('qibla',2.0,'maghrib',ph(-8,5,.76,.62,7),ph(-4,4,.86,.62,7),dict(show='beads'),caps=[(.05,1.9,'واتجاه القبلة','say',315)],scr=[(0,'qibla',4.2,3)])
-shot('adhkar',3.6,('maghrib','night',.75,1),ph(-6,12,.66,.60,6),ph(-3,9,.78,.62,6),dict(show='beads lamp',beads=((.09,-.1,0),20)),caps=[(.1,.9,'الأذكار','tag',330),(1.0,3.5,'أذكار حصن المسلم\nبتعدّها بلمسة','say',315)],scr=[(0,'adhkar',20,3)])
-shot('tasbih',2.15,'night',ph(7,12,.72,.60,6),ph(4,10,.80,.62,6),dict(show='beads lamp',beads=((.09,-.1,0),20)),caps=[(.05,2.1,'والمسبحة','say',315)],scr=[(0,'tasbih',4,3)])
-shot('home',5.9,'night',ph(-12,5,.64,.60,6),ph(-5,4,.80,.62,6),dict(show='cup lamp'),caps=[(.1,1.0,'الرئيسية','tag',330),(1.1,5.7,'وِرد يومك قدامك:\nتلاوة، وحفظ، ومراجعة','say',315)],scr=[(0,'home',3.2,3)])
-shot('tasks',1.45,'night',ph(6,4,.80,.62,7),ph(4,4,.84,.62,7),dict(show='cup lamp'),caps=[(.05,1.4,'ومهامك كمان','say',315)],scr=[(0,'home',26,1)])
+shot('adhkar',3.6,('maghrib','night',.75,1),ph(-6,12,.66,.60,6),ph(-3,9,.78,.62,6),dict(show='beads lamp',beads=((.09,-.1,0),20)),caps=[(.1,.9,'الأذكار','tag',330),(1.0,3.5,'أذكار حصن المسلم\nبتعدّها بلمسة','say',315)],scr=[(0,'adhkar',24.4,3)])
+shot('tasbih',2.15,'night',ph(7,12,.72,.60,6),ph(4,10,.80,.62,6),dict(show='beads lamp',beads=((.09,-.1,0),20)),caps=[(.05,2.1,'والمسبحة','say',315)],scr=[(0,'tasbih',4.6,3)])
+shot('home',5.9,'night',ph(-12,5,.64,.60,6),ph(-5,4,.80,.62,6),dict(show='cup lamp'),caps=[(.1,1.0,'الرئيسية','tag',330),(1.1,5.7,'وِرد يومك قدامك:\nتلاوة، وحفظ، ومراجعة','say',315)],scr=[(0,'home',3.2,2.3)])
+shot('tasks',1.45,'night',ph(6,4,.80,.62,7),ph(4,4,.84,.62,7),dict(show='cup lamp'),caps=[(.05,1.4,'ومهامك كمان','say',315)],scr=[(0,'home',25.6,1)])
 shot('widget',2.6,'night',ph(-8,5,.70,.60,6),ph(-4,4,.82,.62,6),dict(show='cup lamp'),caps=[(.05,2.5,'الصلاة الجاية\nعلى شاشة موبايلك','say',315)],scr=[(0,'widget',1,.6)])
-shot('drive',3.9,'night',ph(8,5,.76,.61,6),ph(3,4,.84,.62,6),dict(show='cup lamp'),caps=[(.1,3.6,'تقدّمك محفوظ\nبنسخة على جوجل درايف','say',315)],scr=[(0,'backup',3.4,3)])
+shot('drive',3.9,'night',ph(8,5,.76,.61,6),ph(3,4,.84,.62,6),dict(show='cup lamp'),caps=[(.1,3.6,'تقدّمك محفوظ\nبنسخة على جوجل درايف','say',315)],scr=[(0,'backup',3.0,3)])
 # 6. a new dawn: the phone off, the mushaf open, back to the sheikh
 shot('off',2.3,('fajr','light',.6,.9),ph(-8,8,.44,.55,5),ph(-6,8,.42,.55,5),dict(show='open',open=((-.17,.06,0),0)),say=[(3,0,10.0,.15)],caps=[(.2,2.15,'وفي الآخر\nاقفل الموبايل','say',315)],scr=[(0,'home',2.0,1)],off=1.0)
 shot('open',1.75,('light','sunrise',.3,.7),at((-.12,-.31,.31),(-.12,.05,.07),50,(-.12,.04,.08),6),at((-.12,-.29,.30),(-.12,.05,.075),50,(-.12,.04,.08),6),dict(show='open'),nophone=True,caps=[(.05,1.7,'افتح مصحفك','say',1500)])
@@ -75,6 +75,7 @@ def frames(part):
         a=round(s['t']*24); b=round((s['t']+s['d'])*24)-1; F=sorted(set(list(range(a,b,4))+[b])); L+=[(n,s,(n-a)/(b-a)) for n in F]
     if part=='mid': return [min((l for l in L if l[1] is s),key=lambda l:abs(l[2]-.6)) for s in S]
     if part.startswith('n:'): return [min((l for l in L if l[1]['name']==x),key=lambda l:abs(l[2]-y)) for x,y in((q.split('@')[0],float(q.split('@')[1])) for q in part[2:].split(','))]
+    if part.startswith('r:'): i,k=map(int,part[2:].split('/')); R=[l for j,l in enumerate(L) if j%20 in(0,1,5,7,13,18,19)]; return [l for j,l in enumerate(R) if j%k==i]
     i,k=map(int,part.split('/')); return [l for j,l in enumerate(L) if j%k==i]
 if __name__=='__main__':
     for s in S: print(f"{s['t']:7.2f} {s['d']:5.2f} {s['name']}")

@@ -1,11 +1,11 @@
 """Which moment of the app's own recordings shows at each frame, and the words on the picture."""
 import cv2,json,os,numpy as np
 from plan import SHOTS,TK,T
-LV='/home/claude/lv/'; V={k:LV+k+'/take.mp4' for k in TK}
-for k,p in dict(pages='s-mushaf/pages',lset='s-mushaf2/lset',find='s-mushaf2/find',hadith='s-hadith/hadith',sharh='s-hadith/sharh',nine='s-hadith2/nine',tabs='s-hadith2/tabs',count='s-pray/count',sounds='s-pray/sounds',qibla='s-pray/qibla',adhkar='s-adhkar/adhkar',tasbih='s-adhkar/tasbih',home='s-home2/home',wird='s-home2/wird',awrad='s-home/awrad',backup='s-home/backup',widget='s-widget2/widget',home0='s-home/home').items(): V[k]=LV+p+'.mp4'
+LV=os.environ.get('LV','/home/claude/lv/'); V={k:LV+k+'/take.mp4' for k in TK}
+for k,p in dict(pages='s-mushaf/pages',lset='s-mushaf2/lset',find='s-find/find',hadith='s-hadith/hadith',sharh='s-hadith/sharh',nine='s-hadith2/nine',tabs='s-hadith2/tabs',count='s-pray/count',sounds='s-pray/sounds',qibla='s-pray/qibla',adhkar='s-adhkar/adhkar',tasbih='s-adhkar/tasbih',home='s-home2/home',wird='s-home2/wird',awrad='s-home/awrad',backup='s-home/backup',widget='s-widget2/widget',home0='s-home/home').items(): V[k]=LV+p+'.mp4'
 _v={}
 def rec(k):
-    if k not in V or not os.path.exists(V[k]): k={'nine':'hadith','tabs':'sharh'}.get(k,'home')
+    assert os.path.exists(V[k]),V[k]
     if k not in _v:
         v=cv2.VideoCapture(V[k]); X=[]
         while v.grab(): X.append(v.get(cv2.CAP_PROP_POS_MSEC)/1000)
