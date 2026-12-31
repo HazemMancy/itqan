@@ -17,21 +17,21 @@ shot('near',5.3,('fajr','light',.15,.25),ph(-6,7,.52,.52,5),ph(-3,5,.66,.60,6),d
 # 2. the forgotten word (Al-Baqarah 104): one reader's own recording leaves a word out; the app marks it; the ayah again, right
 f1=TK['forgot']['feed']; X=1.0; t0=.35
 shot('listen',8.0,('fajr','light',.25,.4),ph(-4,4,.86,.60,8,on=(.5,.5),focus=(.5,.6)),ph(-1,3,1.0,.56,8,on=(.5,.56),focus=(.5,.6)),dict(show='cup lamp'),size=.8,
-  read=[(NUR%'test-033',9.9,27.5,t0)],caps=[(.3,7.8,'هنا القارئ نسي كلمة|'+SIM,'bad',300)],scr=[(0,'forgot',f1[0]+3*(2.5-t0),3)])
-shot('follow',9.9,('fajr','light',.4,.6),ph(14,3,1.75,.5,10,on=(.55,.60)),ph(-10,3,1.9,.5,10,on=(.62,.62)),dict(show='cup'),size=.62,
+  read=[(NUR%'test-033',9.9,27.5,t0)],caps=[(.3,7.8,'هنا القارئ نسي كلمة|'+SIM,'bad',235)],scr=[(0,'forgot',f1[0]+3*(2.5-t0),3)])
+shot('follow',9.9,('fajr','light',.4,.6),ph(11,3,1.40,.5,10,on=(.57,.60)),ph(-7,3,1.50,.5,10,on=(.61,.64)),dict(show='cup'),size=.62,
   scr=[(0,'forgot',f1[0]+3*(2.5-t0+8.0),3)])
 shot('note',5.75,('fajr','light',.6,.75),ph(-5,-3,1.16,.45,9,on=(.5,.80)),ph(-2,-4,1.22,.43,9,on=(.5,.80)),dict(show='cup'),size=.7,
   say=[(1,14.95,20.4,.2)],caps=[(.3,2.6,'نسيت كلمة؟ هيقول لك فين','say',1490),(2.8,5.6,'عيد الآية على مهلك\nوالعلامة تروح','say',1490)],scr=[(0,'forgot','note',0)])
-shot('again',7.6,('light','sunrise',0,.35),at((.0,-.50,.185),(.036,.05,.078),46,(.108,-.015,.09),8),at((-.004,-.45,.172),(.045,.05,.080),46,(.108,-.015,.09),8),DESK,
+shot('again',7.6,('light','sunrise',0,.35),at((.05,-.56,.185),(.060,.05,.070),46,(.108,-.015,.09),8),at((.052,-.47,.168),(.076,.05,.076),46,(.108,-.015,.09),8),DESK,
   read=[(NUR%'train-113',2.1,18.8,.35)],caps=[(.3,7.4,'وهنا القراءة الصحيحة|'+SIM,'good',300)],scr=[(0,'forgot',f1[1]+3*(2-.35),3)])
-shot('green',9.6,('light','sunrise',.35,.8),ph(-12,3,1.8,.5,10,on=(.60,.60)),ph(10,3,1.65,.5,10,on=(.5,.62)),dict(show='cup'),size=.62,scr=[(0,'forgot',f1[1]+3*(2-.35+7.6),3)])
+shot('green',9.6,('light','sunrise',.35,.8),ph(-9,3,1.48,.5,10,on=(.60,.60)),ph(8,3,1.38,.5,10,on=(.58,.60)),dict(show='cup'),size=.62,scr=[(0,'forgot',f1[1]+3*(2-.35+7.6),3)])
 # 3. tashkeel and tajweed: four readers, four slips the app tells of by itself, each followed by the same reader's right reading; then a clean one
 shot('sun',5.35,('sunrise','morning',0,.6),at((.05,-.74,.25),(.0,.3,.10),40,(-.10,.05,.09),6),at((.06,-.64,.225),(.02,.3,.10),40,(.108,-.015,.09),6),dict(show='open beads',open=((-.12,.05,0),0),beads=((-.02,-.17,0),0)),
   say=[(1,20.6,25.5,.2)],caps=[(.3,2.4,'وكمان التشكيل والتجويد','say',1500),(2.5,5.2,'يعلّم لك على الكلمة\nويكتب لك السبب','say',1500)],scr=[(0,'iqlab',3.2,0)])
 def take(k,user,rule,w,g,look,label,side,env,uv):
     n=TK[k]; f=n['feed']; lead=.3; say=lambda t:(WA%(user,rule,'incorrect'),w[0],w[1],t); dw=max(w[1]-w[0],n['film_note']-w[0])+lead+.15
     shot(k+'_a',dw,look,ph(9*side,4,.92,.61,9,focus=uv),ph(5*side,3,1.04,.58,9,focus=uv),env,size=.8,read=[say(lead)],caps=[(.15,dw-.05,f'هنا غلطة: {label}|'+SIM,'bad',290)],scr=[(0,k,f[0]+3*(2.5+w[0]-lead),3)])
-    shot(k+'_n',2.7,look,ph(-6*side,-2,1.14,.52,9,on=(.5,.80)),ph(-3*side,-3,1.2,.52,9,on=(.5,.80)),env,size=.7,scr=[(0,k,'note',0)])
+    shot(k+'_n',2.7,look,ph(-6*side,2,.90,.50,10,on=(.5,.60)),ph(-3*side,-2,1.12,.52,10,on=(.5,.74)),env,size=.7,scr=[(0,k,'note',0)])
     dg=g[1]-g[0]+lead+.75
     shot(k+'_g',dg,look,ph(-9*side,4,1.04,.58,9,focus=uv),ph(-5*side,3,.94,.60,9,focus=uv),env,size=.8,read=[(WA%(user,rule,'correct'),g[0],g[1],lead)],caps=[(.15,dg-.1,'وهنا القراءة الصحيحة|'+SIM,'good',290)],scr=[(0,k,f[1]+3*(2+g[0]-lead),3)])
 MOR=dict(show='open cup',open=((-.16,.10,0),8)); NOON=dict(show='books cup',books=((.0,.24,0),8))
@@ -48,7 +48,7 @@ shot('sheikh',3.1,'noon',at((.0,-.66,.27),(-.01,.35,.055),40,(-.02,.80,.15),5),a
 # 5. the sections: the second file runs on without a stop
 P2=len(S); BK=dict(show='books cup',books=((.0,.22,0),8),cup=((.26,.10,0),40)); QK=dict(show='open cup',open=((-.17,.12,0),8))
 shot('quran',3.75,'noon',ph(12,6,.66,.60,6),ph(7,5,.76,.62,6),QK,say=[(2,0,47.2,.15)],caps=[(.2,1.3,'القرآن','tag',330),(1.4,3.6,'المصحف كامل برواية حفص','say',315)],scr=[(0,'pages',3.4,3)])
-shot('tafsir',3.3,'noon',ph(-10,4,.80,.62,7),ph(-6,4,.88,.62,7),QK,caps=[(.05,3.2,'التفسير، والإعراب، والبحث','say',315)],scr=[(0,'pages',35.9,3),(1.2,'pages',53.6,3),(2.25,'find',8.6,3)])
+shot('tafsir',3.3,'noon',ph(-10,4,.80,.62,7),ph(-6,4,.88,.62,7),QK,caps=[(.05,3.2,'التفسير، والإعراب، والبحث','say',315)],scr=[(0,'pages',35.9,3),(1.2,'pages',53.6,3),(2.25,'find',11.4,3)])
 shot('reader',5.1,'noon',ph(9,5,.72,.61,6),ph(4,4,.82,.62,6),QK,caps=[(.1,2.0,'اسمع القارئ اللي بتحبه','say',315),(2.1,4.9,'وكرّر الآية لحد ما تثبت','say',315)],scr=[(0,'lset',5.2,3)])
 shot('hadith',4.1,('noon','maghrib',0,.25),ph(-13,6,.66,.60,6),ph(-8,5,.78,.62,6),BK,caps=[(.1,.95,'الحديث','tag',330),(1.1,4.0,'الكتب التسعة\nوالأربعين النووية','say',315)],scr=[(0,'nine',.6,2.5)])
 shot('sharh',4.0,('noon','maghrib',.25,.5),ph(8,4,.80,.62,7),ph(3,4,.88,.62,7),BK,caps=[(.1,3.9,'الشروح، والتخريج\nوتراجم الرواة','say',315)],scr=[(0,'tabs',2,1),(1.35,'tabs',6.1,3),(2.35,'tabs',26.6,3)])
@@ -66,6 +66,7 @@ shot('off',2.3,('fajr','light',.6,.9),ph(-8,8,.44,.55,5),ph(-6,8,.42,.55,5),dict
 shot('open',1.75,('light','sunrise',.3,.7),at((-.12,-.31,.31),(-.12,.05,.07),50,(-.12,.04,.08),6),at((-.12,-.29,.30),(-.12,.05,.075),50,(-.12,.04,.08),6),dict(show='open'),nophone=True,caps=[(.05,1.7,'افتح مصحفك','say',1500)])
 shot('back',2.75,('light','sunrise',.8,1),at((-.02,-.50,.34),(-.02,.35,.02),40,(-.02,.0,.09),7),at((-.02,-.62,.31),(-.02,.45,.05),40,(-.02,.3,.12),7),dict(show='open',open=((-.02,-.02,0),0)),nophone=True,caps=[(.05,2.7,'وارجع لشيخك\nوإنت مستعد','say',1500)])
 shot('card',7.2,('sunrise','morning',0,.35),at((-.02,-.62,.31),(-.02,.45,.12),40,(-.02,-.3,.1),2.0),at((-.02,-.70,.33),(-.02,.45,.13),40,(-.02,-.42,.1),1.6),dict(show='open',open=((-.02,-.02,0),0)),nophone=True,card=1)
+FIX=('follow','again','green','iqlab_n','ikhfa2_n','idgham1_n','madd1_n')
 SHOTS=S; FPS=24; t=0
 for s in S: s['t']=t; t+=round(s['d']*24)/24
 T=t
@@ -76,6 +77,7 @@ def frames(part):
     if part=='mid': return [min((l for l in L if l[1] is s),key=lambda l:abs(l[2]-.6)) for s in S]
     if part.startswith('n:'): return [min((l for l in L if l[1]['name']==x),key=lambda l:abs(l[2]-y)) for x,y in((q.split('@')[0],float(q.split('@')[1])) for q in part[2:].split(','))]
     if part.startswith('r:'): i,k=map(int,part[2:].split('/')); R=[l for j,l in enumerate(L) if j%20 in(0,1,5,7,13,18,19)]; return [l for j,l in enumerate(R) if j%k==i]
+    if part.startswith('x:'): i,k=map(int,part[2:].split('/')); R=[l for l in L if l[1]['name'] in FIX]; return [l for j,l in enumerate(R) if j%k==i]
     i,k=map(int,part.split('/')); return [l for j,l in enumerate(L) if j%k==i]
 if __name__=='__main__':
     for s in S: print(f"{s['t']:7.2f} {s['d']:5.2f} {s['name']}")

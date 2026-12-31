@@ -1,7 +1,7 @@
 """Puts the film together: plates (one in four, the rest made between them), the app's screen, the words. film.py OUTDIR HEIGHT [PLATES] [mid|i/k|FRAMES,...]"""
 import sys,os,json,cv2,numpy as np; from multiprocessing import Pool
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import comp,edit2; from plan import SHOTS,T; from PIL import Image,ImageDraw,ImageFont,ImageFilter
+from multiprocessing import get_context; Pool=get_context("fork").Pool; import comp,edit2; from plan import SHOTS,T; from PIL import Image,ImageDraw,ImageFont,ImageFilter
 cv2.setNumThreads(1); FN=os.environ.get('FONTS','/home/claude/itqan/app/src/main/res/font')+'/plex_arabic_%s.ttf'; HERE=os.path.dirname(os.path.abspath(__file__)); G={}
 def font(w,s): return ImageFont.truetype(FN%w,int(round(s)),layout_engine=ImageFont.Layout.RAQM)
 def txt(d,xy,t,f,fill,anchor='mm'): d.text(xy,t,font=f,fill=fill,direction='rtl',language='ar',anchor=anchor)
@@ -14,7 +14,7 @@ def words(kind,t,W):
         L=t.split('\n'); size=(66 if kind=='say' else 92)*k; f=font('semibold',size); H=int(size*(1.5*len(L)+3)); im=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(im); y0=H/2-(len(L)-1)*size*.75
         sh=Image.new('L',(W,H),0); ds=ImageDraw.Draw(sh)
         for i,l in enumerate(L): txt(d,(W/2,y0+i*size*1.5),l,f,(255,250,238,255) if kind=='say' else (236,203,122,255)); txt(ds,(W/2,y0+i*size*1.5+2*k),l,f,255)
-        a=sh.filter(ImageFilter.GaussianBlur(size*.10)).point(lambda v:min(200,int(v*1.3))); b=sh.filter(ImageFilter.GaussianBlur(size*.5)).point(lambda v:min(185,int(v*2.2))); o=Image.new('RGBA',im.size,(10,8,5,0)); o.putalpha(Image.fromarray(np.maximum(np.asarray(a),np.asarray(b)))); im=Image.alpha_composite(o,im); shade=.55
+        a=sh.filter(ImageFilter.GaussianBlur(size*.10)).point(lambda v:min(200,int(v*1.3))); b=sh.filter(ImageFilter.GaussianBlur(size*.5)).point(lambda v:min(185,int(v*2.2))); o=Image.new('RGBA',im.size,(10,8,5,0)); o.putalpha(Image.fromarray(np.maximum(np.asarray(a),np.asarray(b)))); im=Image.alpha_composite(o,im); shade=.5
     else:
         a,b=t.split('|'); f,g=font('semibold',46*k),font('regular',29*k); w=int(max(f.getlength(a,direction='rtl',language='ar')+92*k,g.getlength(b,direction='rtl',language='ar'))+92*k); h=int(150*k); H=h+int(60*k); im=Image.new('RGBA',(W,H),(0,0,0,0)); x=(W-w)//2; y=30*k
         s=Image.new('RGBA',im.size,(0,0,0,0)); ImageDraw.Draw(s).rounded_rectangle((x,y+6*k,x+w,y+h+6*k),36*k,fill=(0,0,0,120)); im=Image.alpha_composite(im,s.filter(ImageFilter.GaussianBlur(12*k))); d=ImageDraw.Draw(im); c=(150,38,34) if kind=='bad' else (24,84,60)
@@ -26,7 +26,7 @@ def words(kind,t,W):
 def lay(o,im,cy,al,dy=0):
     h,w=im.shape[:2]; H=o.shape[0]; y=int(cy-h/2+dy); a0,b0=max(0,y),min(H,y+h); m=im[a0-y:b0-y]; r=o[a0:b0]; a=m[...,3:]/255*al; r[:]=r*(1-a)+m[...,2::-1]*a
 def shade(o,cy,half,al):  # a soft dark band, so that the words read over the window and the sunlit desk
-    H=o.shape[0]; y=np.arange(H,dtype=np.float32); g=np.exp(-((y-cy)/half)**4)[:,None,None]*al; o*=1-g
+    H=o.shape[0]; y=np.arange(H,dtype=np.float32); d=(y-cy) if cy<H*.5 else (cy-y); d=np.clip(d+half*.25,0,None); g=np.exp(-(d/(half*.95))**2.4)[:,None,None]*al; o*=1-g
 def grade(f,n):
     h,w=f.shape[:2]; Y,X=np.mgrid[-1:1:h*1j,-1:1:w*1j].astype(np.float32); v=1-.16*np.clip((X*X*.6+Y*Y*.7)-.35,0,1)[...,None]
     g=np.random.default_rng(n).normal(0,1,(h//2+1,w//2+1,1)).astype(np.float32); g=cv2.resize(g,(w,h),interpolation=cv2.INTER_LINEAR)[...,None]; l=f.mean(2,keepdims=True)/255; return f*v+g*2.0*(1-l)**1.5

@@ -13,7 +13,7 @@ def rec(k):
     return _v[k]
 def clean(im):  # the emulator's own status bar (not the app's) is left empty, in the colour under it
     if im.shape[0]!=2400: im=cv2.resize(im,(1080,2400),interpolation=cv2.INTER_AREA)
-    im=im.copy(); im[:128]=im[150,500]; return im
+    im=im.copy(); im[:128]=im[140,16]; return im
 def pic(k,i):
     c=rec(k)
     if i not in c['f']:

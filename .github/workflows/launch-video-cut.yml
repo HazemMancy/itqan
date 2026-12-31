@@ -4,7 +4,7 @@ name: Launch video cut
 on:
   push:
     branches: ['claude/launch-video']
-    paths: ['launch-video/film/cut.txt', '.github/workflows/launch-video-cut.yml']
+    paths: ['launch-video/film/cut.txt']
 
 permissions:
   contents: write
@@ -25,8 +25,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libraqm0 >/dev/null; pip install -q numpy pillow opencv-python-headless
-          U=https://github.com/${{ github.repository }}; for k in render-film forgot iqlab ikhfa2 idgham1 madd1 clean2 hide97 s-mushaf s-mushaf2 s-find s-hadith s-hadith2 s-pray s-adhkar s-home2 s-home s-widget2; do git clone -q --depth 1 -b claude/launch-video-out-$k $U /tmp/lv/$k & done; wait
+          U=https://github.com/${{ github.repository }}; for k in render-film render-fix forgot iqlab ikhfa2 idgham1 madd1 clean2 hide97 s-mushaf s-mushaf2 s-find s-hadith s-hadith2 s-pray s-adhkar s-home2 s-home s-widget2; do git clone -q --depth 1 -b claude/launch-video-out-$k $U /tmp/lv/$k & done; wait
           tar xzf /tmp/lv/render-film/places.tgz -C /tmp/lv/render-film
+          cp /tmp/lv/render-fix/*.webp /tmp/lv/render-film/; tar xzf /tmp/lv/render-fix/places.tgz -C /tmp/lv/render-film
           export LV=/tmp/lv/ FONTS=$PWD/app/src/main/res/font; python3 -c "from PIL import features; assert features.check('raqm')"
           python3 launch-video/film/film.py f 1920 /tmp/lv/render-film ${{ matrix.part }}/20
           mkdir o; ffmpeg -v error -framerate 24 -pattern_type glob -i 'f/*.jpg' -c:v libx264 -preset medium -crf 9 -pix_fmt yuv420p -vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 o/$(printf %02d ${{ matrix.part }}).mkv; ls -la o; ls f | wc -l
