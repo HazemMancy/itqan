@@ -1,0 +1,24 @@
+111 abi x86_64,arm64-v8a android 16
+12732 install 0
+    primaryCpuAbi=x86_64
+    versionName=1.17.0
+46011 shot home: text="السلام عليكم" text="الخميس ٢٢ رجب ١٤٤٨ هـ" text="٣١ ديسمبر ٢٠٢٦ م" text="تحديد المكان" text="أوراد اليوم" text="أورادي" text="التلاوة" text="ضع هدفًا" text="المراجعة" text="ضع هدفًا" text="الحفظ" text="الفاتحة ١–٧" 
+52283 tap الصلاة (319 2274)
+56675 tap تحديد المكان (771 626)
+64759 tap استخدم موقعي (753 568)
+95890 tap ضع هدفًا (851 987)
+100281 tap ابدأ (540 1537)
+112735 tap الإعدادات (116 270)
+171912 shot w0: text="الإعدادات" text="التنزيلات" text="كل الكتب والنماذج والقراء في مكان واحد: نزّل ما تختار، أو الكل مرة واحدة." text="فتح التنزيلات" text="التحديثات" text="الإصدار ١.١٧.٠" text="البحث عن تحديث" text="البحث عن التحديثات تلقائيًا" text="النسخ الاحتياطي" text="احفظ تقدّمك في Google Drive أو في ملف" text="المطوّر" text="Hazem ElMancy" 
+173979 not found: إضافة إلى الشاشة الرئيسية: text="الإعدادات" text="التنزيلات" text="كل الكتب والنماذج والقراء في مكان واحد: نزّل ما تختار، أو الكل مرة واحدة." text="فتح التنزيلات" text="التحديثات" text="الإصدار ١.١٧.٠" text="البحث عن تحديث" text="البحث عن التحديثات تلقائيًا" 
+180784 shot w1: text="الإعدادات" text="التنزيلات" text="كل الكتب والنماذج والقراء في مكان واحد: نزّل ما تختار، أو الكل مرة واحدة." text="فتح التنزيلات" text="التحديثات" text="الإصدار ١.١٧.٠" text="البحث عن تحديث" text="البحث عن التحديثات تلقائيًا" text="النسخ الاحتياطي" text="احفظ تقدّمك في Google Drive أو في ملف" text="المطوّر" text="Hazem ElMancy" 
+190617 none of: Add to home screen Add automatically Add إضافة تلقائيًا إضافة
+197973 shot w2: text="الإعدادات" text="التنزيلات" text="كل الكتب والنماذج والقراء في مكان واحد: نزّل ما تختار، أو الكل مرة واحدة." text="فتح التنزيلات" text="التحديثات" text="الإصدار ١.١٧.٠" text="البحث عن تحديث" text="البحث عن التحديثات تلقائيًا" text="النسخ الاحتياطي" text="احفظ تقدّمك في Google Drive أو في ملف" text="المطوّر" text="Hazem ElMancy" 
+200013 none of: تم
+211550 shot w3: text="Thu, Dec 31" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
+218067 shot w41: text="Thu, Dec 31" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
+224449 shot w42: text="Thu, Dec 31" text="Gmail" text="Photos" text="YouTube" text="Phone" text="Messages" text="Chrome" text="Itqan" 
+226459 REC widget
+241759 END widget
+248866 shot w5: text="Wallpaper &amp; style" text="Widgets" text="Apps list" text="Home settings" 
+248871 END
