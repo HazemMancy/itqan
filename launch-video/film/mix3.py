@@ -25,6 +25,7 @@ for f,l,P in TL.BED: bed+=loop(f,l)*ramp(P)
 quiet=np.ones(N+4*SR,np.float32)
 for f,a,b,t in READ: quiet=np.minimum(quiet,np.interp(TT,[t-.35,t-.05,t+b-a+.1,t+b-a+.7],[1,0,0,1]).astype(np.float32))
 bed=np.where(quiet<=0,0,bed).astype(np.float32); quiet=np.convolve(quiet,np.ones(960)/960,'same').astype(np.float32); bed*=quiet
+if hasattr(TL,'OFF'): click=load(SD+'422649.wav'); click=click[max(0,np.abs(click).argmax()-2400):][:int(.5*SR)]; put(bed,edge(click*(10**(-30/20)/np.abs(click).max()),.005,.2),TL.OFF-.02)
 def limit(x,db,rel=90): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-af',f'aresample=192000,alimiter=limit={10**(db/20):.4f}:attack=4:release={rel}:level=0:latency=1,aresample={SR}','-f','f32le','-'],input=x.astype(np.float32).tobytes(),capture_output=True,check=True).stdout,np.float32).copy()
 pv,pr=np.abs(voice).max(),np.abs(rec).max(); voice,rec,bed=limit(voice,-2.2),limit(rec,-2.2),limit(bed*8,-9)/8; M=min(len(voice),len(rec),N); voice,rec,bed=voice[:M],rec[:M],bed[:M]
 P=np.abs(bed); q=int(P.argmax()); print('loudest moment of the room',round(q/SR,2),round(20*np.log10(P.max()),1),'dB')

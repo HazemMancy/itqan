@@ -28,8 +28,13 @@ def plate(n):
     if ('f',a) not in _pl: _pl['f',a]=tuple(held(f,a,b) for f in(flow(p,q),flow(q,p)))
     ab,ba=_pl['f',a]; h,w=p.shape[:2]; X,Y=np.meshgrid(np.arange(w,dtype=np.float32),np.arange(h,dtype=np.float32)); R=lambda m,f,k:cv2.remap(m,X-k*f[...,0],Y-k*f[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
     return cv2.addWeighted(R(p,ab,x),1-x,R(q,ba,1-x),x,0)
+def swipe(a,b,top,bot,x):   # the page turns to the right, the next one follows it in from the left, as the app does it
+    if x<=0: return a
+    if x>=1: return b
+    o=cv2.addWeighted(a,1-x,b,x,0); w=a.shape[1]; j=np.hstack([b[top:bot],a[top:bot]]); o[top:bot]=cv2.warpAffine(j,np.float32([[1,0,-(1-x)*w],[0,1,0]]),(w,bot-top),flags=cv2.INTER_LINEAR); return o
 def look(m,since):
     if m[0]=='glide': _,k,t0,t1,top,bot,wait,d=m; return tall.at(k,t0,t1,top,bot,smooth((since-wait)/d)*tall.tall(k,t0,t1,top,bot)[2])
+    if m[0]=='swipe': _,k,ta,tb,top,bot,wait,d=m; return swipe(edit2.moment(k,ta,0),edit2.moment(k,tb,0),top,bot,smooth((since-wait)/d))
     k,t=m[0],m[1]; r=m[2] if len(m)>2 else 0; t=t+max(0,since)*r; t=min(t,m[3]) if len(m)>3 else t; return edit2.moment(k,t,r)
 UP=64; CUT=.9635; GAIN=.92   # the page moves up into the empty status strip, so that the stand's lip hides nothing of it
 def screen(t): a=screen_(t); return np.vstack([a[UP:],np.repeat(a[-1:],UP,0)])
@@ -52,8 +57,8 @@ def note(o,t,C):
         S=2; M=cv2.getPerspectiveTransform(np.float32([[0,0],[w,0],[w,h],[0,h]]),d*S); z=(o.shape[1]*S,o.shape[0]*S); im=cv2.resize(cv2.warpPerspective(c,M,z,flags=cv2.INTER_CUBIC),None,fx=1/S,fy=1/S,interpolation=cv2.INTER_AREA).astype(np.float32); al=cv2.resize(cv2.warpPerspective(m1,M,z),None,fx=1/S,fy=1/S,interpolation=cv2.INTER_AREA).astype(np.float32)[...,None]/255
         sh=cv2.GaussianBlur(np.roll(al[...,0],int(10*k),0),(0,0),22*k)[...,None]*.42*g; o[:]=o*(1-sh*(1-al)); al=al*min(1,g*5); o[:]=o*(1-al)+im*al
 def frame(n):
-    t=n/FPS; H=G['h']; W=H*9//16; P=plate(n); C=corners_at(t); scr=screen(t); c0,c1=[np.float32(corners_at(t+d)['c']) for d in(-.5/FPS,.5/FPS)]; v=float(np.abs(c1-c0).max())
-    if min(p[0] for p in C['c'])>W: o=P.astype(np.float32)
+    t=n/FPS; off=getattr(TL,'OFF',1e9); GAIN=globals()['GAIN']*(1-smooth((t-off)/.45)); H=G['h']; W=H*9//16; P=plate(n); C=corners_at(t); scr=screen(t); c0,c1=[np.float32(corners_at(t+d)['c']) for d in(-.5/FPS,.5/FPS)]; v=float(np.abs(c1-c0).max())
+    if min(p[0] for p in C['c'])>W or max(p[0] for p in C['c'])<0 or GAIN<.003: o=P.astype(np.float32)
     elif v>1.6:   # the shutter: the screen smears with the phone it is on
         K=min(6,int(np.ceil(v/1.6))); acc=0
         for j in range(K): acc=acc+comp.put(P,scr,corners_at(t+((j+.5)/K-.5)/FPS),GAIN,glow=.05,cut=CUT).astype(np.float32)
@@ -65,6 +70,7 @@ def frame(n):
             al=min(smooth((t-t0)/.45),smooth((t1-t)/.4)); im,sh=words(kind,s,W); k=H/1920
             if sh: film.shade(o,y*k,(135 if kind=='tag' or chr(10) not in s else 175)*k,sh*al)
             lay(o,im,y*k,al)
+    if t>=getattr(TL,'CARD',1e9): film.card(o,t-TL.CARD,W)
     f=min(1,(TL.T-t)/.6); cv2.imwrite(f"{G['o']}/f{n:05d}.jpg",(o*f).clip(0,255).astype(np.uint8),[1,97]); return n
 def run(L): return len([frame(n) for n in L])
 if __name__=='__main__':
