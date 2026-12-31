@@ -12,9 +12,10 @@ def reading(t,file,a,b,key,first,looks,end,cross=.45):
 NUR='/tmp/w/nur/%s.flac'; RECT=(42,2010,1038,2148); READY=[]
 def say(f,a,b,t): SAY.append((f,a,b,t)); return t+b-a
 def slip(t,file,a,b,key,first,looks,mark,label,hold=3.0,note_at=1.0):   # a slip, the app's mark, its note
-    e=reading(t,file,a,b,key,first,looks,None); SCREEN.append((e+.12,mark,.12)); NOTES.append((e+note_at,e+note_at+hold,(mark[0],mark[3]),RECT)); CAPS.append((t-.35,e+note_at+hold+.15,f'هنا غلطة: {label}|'+SIM,'bad',204)); return e+note_at+hold
+    e=reading(t,file,a,b,key,first,looks,None); SCREEN.append((e+.12,mark,('squeeze',.5))); NOTES.append((e+note_at,e+note_at+hold,(mark[0],mark[3]),RECT)); CAPS.append((t-.35,e+note_at+hold+.15,f'هنا غلطة: {label}|'+SIM,'bad',204)); return e+note_at+hold
 def right(t,file,a,b,key,first,looks,end,label='وهنا القراءة الصحيحة'):
-    SCREEN.append((t-.9,first,.4)); e=reading(t,file,a,b,key,first,looks,end); CAPS.append((t-.35,e+.75,label+'|'+SIM,'good',204)); return e
+    if label=='وهنا القراءة الصحيحة': SCREEN.append((t-.9,first,('squeeze',.42)))
+    e=reading(t,file,a,b,key,first,looks,end); CAPS.append((t-.35,e+.75,label+'|'+SIM,'good',204)); return e
 # 1. dawn: the question, the sheikh's chair, the glide to the phone
 CAMERA+=[(0,'mushaf'),(7.4,'mushaf'),(13.8,'read')]; LIGHT+=[(-9,'fajr'),(9,'light')]
 say(1,0,4.15,.3); say(1,4.4,14.35,4.75); CAPS+=[(.3,4.3,'كام مرة راجعت لوحدك\nوما خدتش بالك إنك غلطت؟','say',1500),(4.95,7.35,'شيخك هو اللي بيصحّح لك\nويوجّهك','say',1500),(7.75,9.3,'وبين الدرس والتاني…','say',1500),(9.65,10.8,'إتقان يراجع معاك','say',1500),(11.8,14.7,'اقرا براحتك|وهو يمشي معاك كلمة بكلمة','calm',204)]
@@ -22,17 +23,17 @@ SCREEN+=[(0,('forgot',10,0),0)]
 # 2. the forgotten word
 t=15.5; f=NUR%'test-033'; K='forgot_skip'; m=lambda x:('forgot',x,0)
 e=reading(t,f,9.9,27.5,K,m(10),[(2,m(24.4)),(3,m(28.2)),(4,m(30.1)),(5,m(34.9)),(6,m(39.8)),(7,m(44.5)),(8,m(48.4)),(9,m(56.1)),(10,m(59.95))],None)
-g=t+AL[K][1][8][1]-9.9; SCREEN.append((g+.95,('forgot',49.6,3,53),.12)); CAPS.append((t-.35,e+.6,'هنا القارئ نسي كلمة|'+SIM,'bad',204))
+g=t+AL[K][1][8][1]-9.9; SCREEN.append((g+.95,('forgot',50.6,2.2,53),('squeeze',.5))); CAPS.append((t-.35,e+.6,'هنا القارئ نسي كلمة|'+SIM,'bad',204))
 n=e+.9; NOTES.append((e+.5,n+5.3,('forgot',60),RECT)); say(1,14.95,20.4,n); CAPS+=[(n+.1,n+2.5,'نسيت كلمة؟|هيقول لك فين','calm',204),(n+2.7,n+5.4,'عيد الآية على مهلك|والعلامة تروح','calm',204)]
 t=n+6.7; LIGHT+=[(t,'light'),(t+12,'sunrise')]; e=right(t,NUR%'train-113',2.1,18.8,'forgot_right',m(70),[(i,m(x)) for i,x in enumerate((78.8,80.6,83.5,86.4,88.3,91.2,95,99.8,102.7,110.4,115.2,119))],m(127.7))
 # 3. tashkeel and tajweed
 n=e+1.3; say(1,20.6,25.5,n); CAPS+=[(n+.05,n+2.2,'وكمان التشكيل والتجويد|','calm',204),(n+2.4,n+5.0,'يعلّم لك على الكلمة|ويكتب لك السبب','calm',204)]; SCREEN.append((n+1.6,('iqlab',10,0),'page')); LIGHT+=[(n+2,'sunrise'),(n+14,'morning')]; t=n+5.7
 def pair(t,k,u,rule,w,g,key,l1,mark,clear,l2,green,label,next_):
     q=lambda x:(k,x,0); e=slip(t,WA%(u,rule,'incorrect'),*w,key+'_incorrect',q(10),[(i,q(x)) for i,x in l1],(k,mark[0],3,mark[1]),label); e=right(e+1.05,WA%(u,rule,'correct'),*g,key+'_correct',q(clear),[(i,q(x)) for i,x in l2],q(green)); SCREEN.append((e+.75,next_,'page')); return e+1.95
-t=pair(t,'iqlab','03','Iqlab__T4_2',(.6,5.2),(1.0,6.1),'iqlab',[(2,24.6),(3,26.3)],(26.5,29.9),31,[(0,44.6),(1,45.4),(2,49.2),(3,52.1)],56.6,'الإقلاب',('ikhfa2',10,0))
-t=pair(t,'ikhfa2','15','Ikhfa__T6_1',(.5,5.12),(.75,5.38),'ikhfa2',[],(25,29),30.5,[(1,42),(2,49.4)],61.6,'الإخفاء',('idgham13',10,0)); LIGHT+=[(t,'morning'),(t+14,'noon')]
-t=pair(t,'idgham13','13','Idgham_Ghunnah__T8_1',(1.3,6.4),(1.5,6.5),'idgham13',[],(25,28.4),30.5,[(0,42.5),(1,45.2),(2,48.1)],61.3,'الإدغام',('madd1',10,0))
-t=pair(t,'madd1','09','Mad_Tabeei__T1_3',(.6,4.85),(1.1,4.85),'madd1',[(2,25.1),(3,26.05)],(26.2,29.4),32,[(0,43.65),(1,44.55),(2,48.35),(3,49.4)],62.4,'مدّ زايد عن حقه',('shaf12',46,0))
+t=pair(t,'iqlab','03','Iqlab__T4_2',(.6,5.2),(1.0,6.1),'iqlab',[(2,24.6),(3,26.3)],(26.9,29.9),31,[(0,44.6),(1,45.4),(2,49.2),(3,52.1)],56.6,'الإقلاب',('ikhfa2',10,0))
+t=pair(t,'ikhfa2','15','Ikhfa__T6_1',(.5,5.12),(.75,5.38),'ikhfa2',[],(25.45,29),30.5,[(1,42),(2,49.4)],61.6,'الإخفاء',('idgham13',10,0)); LIGHT+=[(t,'morning'),(t+14,'noon')]
+t=pair(t,'idgham13','13','Idgham_Ghunnah__T8_1',(1.3,6.4),(1.5,6.5),'idgham13',[],(25.4,28.4),30.5,[(0,42.5),(1,45.2),(2,48.1)],61.3,'الإدغام',('madd1',10,0))
+t=pair(t,'madd1','09','Mad_Tabeei__T1_3',(.6,4.85),(1.1,4.85),'madd1',[(2,25.1),(3,26.05)],(27.45,29.4),32,[(0,43.65),(1,44.55),(2,48.35),(3,49.4)],62.4,'مدّ زايد عن حقه',('shaf12',46,0))
 e=right(t,WA%('12','Idgham_Shafawi__T10_3','correct'),.7,8.75,'clean12',('shaf12',46,0),[(i,('shaf12',x,0)) for i,x in enumerate((52.65,54.5,61.2,63.1,65,66,69.8,72.7,73.7))],('shaf12',104.3,0),'وتلاوة صحيحة: ولا علامة')
 # 4. from memory
 n=e+1.3; SCREEN.append((e+.75,('hide07',8,0),'page')); say(1,25.6,30.6,n); CAPS+=[(n+.3,n+1.95,'عايز تسمّع من حفظك؟|','calm',204),(n+2.1,n+5.05,'اخفي الآيات|وكل آية تظهر بعد ما تقراها','calm',204)]

@@ -32,6 +32,28 @@ def swipe(a,b,top,bot,x):   # the page turns to the right, the next one follows 
     if x<=0: return a
     if x>=1: return b
     o=cv2.addWeighted(a,1-x,b,x,0); w=a.shape[1]; j=np.hstack([b[top:bot],a[top:bot]]); o[top:bot]=cv2.warpAffine(j,np.float32([[1,0,-(1-x)*w],[0,1,0]]),(w,bot-top),flags=cv2.INTER_LINEAR); return o
+_sq={}
+def sq_fit(a,b):   # the page of b is that of a drawn shorter: how much, and from which line
+    f=lambda i:cv2.GaussianBlur(255-cv2.cvtColor(i,cv2.COLOR_BGR2GRAY).astype(np.float32)[:,150:930].mean(1).reshape(-1,1),(1,9),0).ravel(); p,q=f(a),f(b); best=(1e9,1,330)
+    for y0 in range(300,420,6):
+        for k in np.arange(.86,1.0,.004):
+            y=np.arange(y0+20,1900); e=np.abs(np.interp(y0+(y-y0)/k,np.arange(len(p)),p)-q[y]).mean()
+            if e<best[0]: best=(e,k,y0)
+    e,k,y0=best
+    for dy in range(-6,7):
+        for dk in np.arange(-.004,.0041,.0005):
+            y=np.arange(y0+20,1900); r=np.abs(np.interp(y0+dy+(y-y0-dy)/(k+dk),np.arange(len(p)),p)-q[y]).mean()
+            if r<best[0]: best=(r,k+dk,y0+dy)
+    return best
+def squeeze(a,b,x,key):   # a to b with the lines kept on each other
+    if key not in _sq:
+        u,v=sq_fit(a,b),sq_fit(b,a); _sq[key]=(u,False) if u[0]<=v[0] else (v,True)
+    (e,k,y0),back=_sq[key]; big,small=(b,a) if back else (a,b); z=1-x if back else x; s=1+(k-1)*z; H=a.shape[0]; Y=np.arange(H,dtype=np.float32); bot=2170   # z: how far the page is drawn in
+    def w(im,f):  # im's page drawn at f of its size
+        end=y0+(bot-y0)*f; m=np.where(Y<=y0,Y,y0+(Y-y0)/f).astype(np.float32); X=np.tile(np.arange(a.shape[1],dtype=np.float32),(H,1)); return cv2.remap(im,X,np.tile(np.minimum(m,H-1)[:,None],(1,a.shape[1])),cv2.INTER_LINEAR)
+    big=big.copy(); under=big.copy(); under[int(y0+(2150-y0)*k)-14:2168]=(224,239,245)
+    page=cv2.addWeighted(w(big,s),1-z,w(small,s/k),z,0); rest=cv2.addWeighted(under,1-z,small,z,0); edge=int(y0+(2150-y0)*s)   # under the page: the note and the buttons, which only fade
+    lim=max(edge,1); g=np.clip((lim-Y)/8,0,1)[:,None,None].astype(np.float32); return (page*g+rest*(1-g)+.5).astype(np.uint8)
 def look(m,since):
     if m[0]=='glide': _,k,t0,t1,top,bot,wait,d=m; return tall.at(k,t0,t1,top,bot,smooth((since-wait)/d)*tall.tall(k,t0,t1,top,bot)[2])
     if m[0]=='swipe': _,k,ta,tb,top,bot,wait,d=m; return swipe(edit2.moment(k,ta,0),edit2.moment(k,tb,0),top,bot,smooth((since-wait)/d))
@@ -44,6 +66,9 @@ def screen_(t):
         d=.62; x=(t-t0)/d
         if x>=1: return a
         s0,m0,_=TL.SCREEN[i-1]; o=look(m0,t-s0) if x<.5 else a; paper=np.full_like(o,(224,239,245)); return cv2.addWeighted(paper,1-smooth(abs(2*x-1)),o,smooth(abs(2*x-1)),0)
+    if isinstance(c,tuple):
+        if t-t0>=c[1]: return a
+        s0,m0,_=TL.SCREEN[i-1]; return squeeze(look(m0,t-s0),a,smooth((t-t0)/c[1]),(m0[0],m0[1],m[1]))
     if not c or t-t0>=c: return a
     s0,m0,_=TL.SCREEN[i-1]; x=smooth((t-t0)/c); return cv2.addWeighted(a,x,look(m0,t-s0),1-x,0)
 def note(o,t,C):
