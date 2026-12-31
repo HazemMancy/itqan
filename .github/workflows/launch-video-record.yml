@@ -21,7 +21,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { kind: hide07, skin: 1080x2400 }
+          - { kind: cleantwice12, skin: 1080x2400 }
+          - { kind: shaf12, skin: 1080x2400 }
+          - { kind: shaf07, skin: 1080x2400 }
+          - { kind: shaf03, skin: 1080x2400 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
