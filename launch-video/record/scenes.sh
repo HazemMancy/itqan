@@ -71,8 +71,9 @@ s-home) place; tap "ضع هدفًا"; tap "ابدأ"; sleep 2; home; tap "أضف
   V home; sleep 4; slow 3; sw2 1800 1100 1500 3; sw2 1000 1700 1500 3; tap "الكل"; sleep 4; shot tasks; E; home; V awrad; tap "أورادي"; sleep 4; shot awrad; sw2 1700 1000 1500 3; E
   home; tap "القرآن"; V hifz; tap "الحفظ"; sleep 3; sw2 1700 1100 1500 3; tap "التقدم"; sleep 4; sw2 1700 1100 1500 3; shot progress; E
   home; tap "الإعدادات"; for i in 1 2 3 4 5 6; do dump; at "النسخ الاحتياطي" >/dev/null && break; sw2 1900 1000 600 1; done; V backup; tap "النسخ الاحتياطي"; sleep 5; shot backup; sw2 1700 1200 1500 3; E;;
-s-widget) place; tap "ضع هدفًا"; tap "ابدأ"; sleep 2; home; tap "الإعدادات"; for i in $(seq 1 14); do dump; at "إضافة إلى الشاشة الرئيسية" >/dev/null && break; sw2 1800 1300 700 1; done; shot w0
-  tap "إضافة إلى الشاشة الرئيسية"; sleep 4; shot w1; any "Add to home screen" "Add automatically" "Add" "إضافة تلقائيًا" "إضافة"; sleep 5; shot w2; any "تم"; sleep 2
+s-home2) place; tap "ضع هدفًا"; tap "ابدأ"; sleep 2; home; tap "أضف"; sleep 2; home; tap "أورادي"; sleep 3; slow 3; V wird; sleep 1; tap "قرأت ورد اليوم في مصحف آخر"; sleep 5; shot wird1; E; home; sleep 2; shot home2; V home; sleep 4; sw2 1800 1100 1500 3; sw2 1000 1700 1500 3; tap "الكل"; sleep 4; shot tasks; adb shell input tap 961 450; sleep 4; shot tasks2; E;;
+s-widget2) place; tap "ضع هدفًا"; tap "ابدأ"; sleep 2; home; tap "أورادي"; tap "قرأت ورد اليوم في مصحف آخر"; home; tap "الصلاة"; tap "إعدادات الصلاة"; for i in $(seq 1 16); do dump; at "إضافة إلى الشاشة الرئيسية" >/dev/null && break; sw2 1800 1300 700 1; done; shot w0
+  tap "إضافة إلى الشاشة الرئيسية"; sleep 4; shot w1; any "Add to home screen" "Add automatically" "Add" "إضافة تلقائيًا" "إضافة"; sleep 5; shot w2; any "تم"; sleep 2; shot w2b
   adb shell cmd uimode night no; adb shell input keyevent KEYCODE_HOME; sleep 4; shot w3; for i in 1 2; do sw 950 1200 100 1200 300; sleep 3; shot w4$i; done
   V widget; sleep 12; E
   adb shell input swipe 540 1200 540 1200 1200; sleep 3; shot w5;;
