@@ -17,10 +17,10 @@ def words(kind,t,W):
         a=sh.filter(ImageFilter.GaussianBlur(size*.10)).point(lambda v:min(200,int(v*1.3))); b=sh.filter(ImageFilter.GaussianBlur(size*.5)).point(lambda v:min(185,int(v*2.2))); o=Image.new('RGBA',im.size,(10,8,5,0)); o.putalpha(Image.fromarray(np.maximum(np.asarray(a),np.asarray(b)))); im=Image.alpha_composite(o,im); shade=.5
     else:
         a,b=t.split('|'); f,g=font('semibold',46*k),font('regular',29*k); w=int(max(f.getlength(a,direction='rtl',language='ar')+92*k,g.getlength(b,direction='rtl',language='ar'))+92*k); h=int(150*k); H=h+int(60*k); im=Image.new('RGBA',(W,H),(0,0,0,0)); x=(W-w)//2; y=30*k
-        s=Image.new('RGBA',im.size,(0,0,0,0)); ImageDraw.Draw(s).rounded_rectangle((x,y+6*k,x+w,y+h+6*k),36*k,fill=(0,0,0,120)); im=Image.alpha_composite(im,s.filter(ImageFilter.GaussianBlur(12*k))); d=ImageDraw.Draw(im); c=(150,38,34) if kind=='bad' else (24,84,60)
-        d.rounded_rectangle((x,y,x+w,y+h),36*k,fill=c+(246,)); tw=f.getlength(a,direction='rtl',language='ar'); cx=W/2-26*k; txt(d,(cx,y+54*k),a,f,(255,250,240,255)); txt(d,(W/2,y+112*k),b,g,(255,240,225,225)); r=17*k; ix=cx+tw/2+42*k; iy=y+54*k; lw=max(2,int(6*k))
+        s=Image.new('RGBA',im.size,(0,0,0,0)); ImageDraw.Draw(s).rounded_rectangle((x,y+6*k,x+w,y+h+6*k),36*k,fill=(0,0,0,120)); im=Image.alpha_composite(im,s.filter(ImageFilter.GaussianBlur(12*k))); d=ImageDraw.Draw(im); c={'bad':(150,38,34),'good':(24,84,60),'calm':(34,40,36)}[kind]
+        d.rounded_rectangle((x,y,x+w,y+h),36*k,fill=c+(246,)); tw=f.getlength(a,direction='rtl',language='ar'); cx=W/2-(26*k if kind!='calm' else 0); txt(d,(cx,y+54*k),a,f,(255,250,240,255)); txt(d,(W/2,y+112*k),b,g,(255,240,225,225)); r=17*k; ix=cx+tw/2+42*k; iy=y+54*k; lw=max(2,int(6*k))
         if kind=='bad': d.line((ix-r*.7,iy-r*.7,ix+r*.7,iy+r*.7),fill=(255,250,240,255),width=lw); d.line((ix-r*.7,iy+r*.7,ix+r*.7,iy-r*.7),fill=(255,250,240,255),width=lw)
-        else: d.line((ix-r,iy,ix-r*.25,iy+r*.75,ix+r,iy-r*.75),fill=(255,250,240,255),width=lw,joint='curve')
+        elif kind=='good': d.line((ix-r,iy,ix-r*.25,iy+r*.75,ix+r,iy-r*.75),fill=(255,250,240,255),width=lw,joint='curve')
         shade=0
     _cap[kind,t,W]=(np.asarray(im).astype(np.float32),shade); return _cap[kind,t,W]
 def lay(o,im,cy,al,dy=0):

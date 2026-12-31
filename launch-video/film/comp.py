@@ -3,13 +3,14 @@ in perspective, with the lens' own blur by depth. put(plate, screen, info, gain)
 import numpy as np, cv2
 def lens(cam,w,h):  # blur in pixels at depth z = k*|1/zf-1/z|
     f=cam.data.lens/1000; zf=cam.data.dof.focus_distance; return dict(k=f*f/cam.data.dof.aperture_fstop*zf/(zf-f)/(cam.data.sensor_height/1000)*h,zf=zf)
-def put(plate,screen,I,gain=1.0,warm=(.95,.985,1),glow=.10,bright=1.0):
+def put(plate,screen,I,gain=1.0,warm=(.95,.985,1),glow=.10,bright=1.0,cut=1.0):
     h,w=plate.shape[:2]; S=2; c=np.float32(I['c']); sh,sw=screen.shape[:2]
     # shrink first where the screen is seen small, so that thin letters don't shimmer
     wide=max(np.linalg.norm(c[1]-c[0]),np.linalg.norm(c[2]-c[3]))*S; r=min(1,wide*1.15/sw); s=cv2.resize(screen,(round(sw*r),round(sh*r)),interpolation=cv2.INTER_AREA) if r<1 else screen
     sh,sw=s.shape[:2]; m=np.zeros((sh,sw),np.float32); q=round(sw*.085); cv2.rectangle(m,(q,0),(sw-q-1,sh-1),1,-1); cv2.rectangle(m,(0,q),(sw-1,sh-q-1),1,-1)
     for x in(q,sw-q-1):
         for y in(q,sh-q-1): cv2.circle(m,(x,y),q,1,-1,cv2.LINE_AA)
+    if cut<1: m[int(sh*cut):]=0; m[int(sh*cut)-1]*=.5   # what stands in front of the glass below this line
     lin=(s.astype(np.float32)/255)**2.2*np.float32(warm)*bright; a=np.dstack([lin*m[...,None],m])
     M=cv2.getPerspectiveTransform(np.float32([[0,0],[sw,0],[sw,sh],[0,sh]]),c*S); o=cv2.warpPerspective(a,M,(w*S,h*S),flags=cv2.INTER_CUBIC if r==1 else cv2.INTER_LINEAR); o=cv2.resize(o,(w,h),interpolation=cv2.INTER_AREA).clip(0,None)
     # blur by depth: 1/z is a plane in the picture
