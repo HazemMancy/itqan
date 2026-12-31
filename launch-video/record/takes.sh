@@ -61,6 +61,7 @@ idgham13) S="المطففين"; P="ص ٥٨٨"; wa 13 Idgham_Ghunnah__T8_1;;
 clean07) S="القدر"; W=70; mic 1 2.5 $U/user_07/Tajweed__Idgham_Shafawi__T10_3__correct.wav;;
 clean03) S="القدر"; W=70; mic 1 2.5 $U/user_03/Tajweed__Idgham_Shafawi__T10_3__correct.wav;;
 clean04) S="القدر"; W=70; mic 1 2.5 $U/user_04/Tajweed__Idgham_Shafawi__T10_3__correct.wav;;
+hide07) S="القدر"; W=70; mic 1 2.5 $U/user_07/Tajweed__Idgham_Shafawi__T10_3__correct.wav;;
 hide97) S="القدر"; W=70; mic 1 2.5 $U/user_12/Tajweed__Idgham_Shafawi__T10_3__correct.wav;;
 hide103) S="العصر"; W=60; mic 1 2.5 $U/user_09/Tajweed__Mad_Tabeei__T1_3__correct.wav;;
 hide) S="البقرة"; P="ص ١٦"; W=165; mic 1 2.5 $N/train-113.flac 2.1 46.9;;
