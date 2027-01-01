@@ -1,0 +1,55 @@
+name: Test build for a phone
+
+# Two debug builds of this branch for trying the self-update on a real phone: this version, and the next one, which the
+# first finds by itself. Both are "Itqan (preview)" (package com.hazem.itqan.debug, signed with the public test key), so
+# they install beside the released app and never over it. Everything goes to the "test-builds" branch, which only these
+# builds read: https://github.com/HazemMancy/itqan/raw/test-builds/itqan-test.apk
+
+on:
+  push:
+    branches: ['claude/test-build-*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build this version and the next
+        run: |
+          set -o pipefail
+          V=$(grep '^itqan.versionName=' gradle.properties | cut -d= -f2)
+          NEXT=${V%.*}.$(( ${V##*.} + 1 ))
+          FEED=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/test-builds
+          mkdir /tmp/tb
+          ./gradlew -q -Pitqan.testFeed=$FEED assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk /tmp/tb/itqan-test.apk
+          ./gradlew -q -Pitqan.testFeed=$FEED -Pitqan.versionName=$NEXT assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk /tmp/tb/itqan-$NEXT.apk
+          cd /tmp/tb
+          sha256sum itqan-test.apk > itqan-test.apk.sha256
+          sha256sum itqan-$NEXT.apk > itqan-$NEXT.apk.sha256
+          jq -n --arg t "v$NEXT" --arg n "itqan-$NEXT.apk" --arg b "$FEED" --argjson s "$(stat -c %s itqan-$NEXT.apk)" --arg p "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{tag_name:$t,draft:false,prerelease:false,published_at:$p,body:"test",html_url:$b,assets:[{name:$n,size:$s,browser_download_url:($b+"/"+$n)},{name:($n+".sha256"),size:90,browser_download_url:($b+"/"+$n+".sha256")}]}' > release.json
+          echo '{"format":1,"app":{"waitHours":0,"stop":[]},"items":{}}' > catalog.json
+          ls -l; cat release.json
+      - name: Put them on the test-builds branch
+        run: |
+          cd /tmp/tb
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          printf 'Test builds of Itqan for a phone, from commit %s (branch %s). Not releases.\nThey install beside the released app as "Itqan (preview)".\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > README.md
+          git add -A
+          git commit -q -m "Test builds from $GITHUB_SHA"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:test-builds
