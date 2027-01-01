@@ -16,6 +16,9 @@ class ItqanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        registerActivityLifecycleCallbacks(com.hazem.itqan.update.OnScreen)
+        // Newer books, texts and adhans fetched since the last start go in now, before anything is read.
+        runCatching { com.hazem.itqan.data.DataRefresh.applyReady(this) }.onFailure { CrashLog.note(this, it) }
         // Before any channel or notification takes its words (Android 8 to 12; Android 13+ does this itself).
         AppLanguage.apply(this)
         applyTheme(Store.get(this).current.settings.theme)
@@ -27,6 +30,7 @@ class ItqanApp : Application() {
         // Re-arms the next prayer or adhkar reminder (one alarm at a time), off the main thread.
         Thread { runCatching { SalahAlarms.schedule(this) }; runCatching { SalahWidget.updateIfLanguageChanged(this) } }.start()
         Updater.restore(this)
+        Thread { runCatching { com.hazem.itqan.update.AutoUpdate.start(this) } }.start()
         // The listening model loads when a screen opens (MainActivity), not here: Android also starts the app without a
         // screen for each reminder, and loading it then only costs memory and battery.
     }

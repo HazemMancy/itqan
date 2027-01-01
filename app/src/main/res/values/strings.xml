@@ -153,7 +153,8 @@
     <string name="settings_updates">التحديثات</string>
     <string name="settings_version">الإصدار %1$s</string>
     <string name="settings_check_updates">البحث عن تحديث</string>
-    <string name="settings_auto_updates">البحث عن التحديثات تلقائيًا</string>
+    <string name="settings_auto_updates">التحديث التلقائي</string>
+    <string name="settings_auto_updates_sub">التطبيق وكتبه ونصوصه وأصواته، على الواي فاي وفي الخلفية</string>
     <string name="settings_developer">المطوّر</string>
     <string name="developer_name" translatable="false">Hazem ElMancy</string>
     <string name="developer_role">تطوير وتصميم إتقان</string>
@@ -165,18 +166,15 @@
     <!-- Updater -->
     <string name="update_checking">جارٍ البحث عن تحديث…</string>
     <string name="update_none">لديك أحدث إصدار</string>
-    <string name="update_available_title">يتوفر تحديث: الإصدار %1$s</string>
-    <string name="update_whats_new">ما الجديد</string>
+    <string name="update_available">يتوفر الإصدار %1$s، وحجمه %2$s ميجابايت</string>
+    <string name="update_ready_auto">نُزِّل الإصدار %1$s، ويُثبَّت وحده بعد أن تغلق التطبيق</string>
+    <string name="update_ready">نُزِّل الإصدار %1$s</string>
+    <string name="update_install_now">ثبّت الآن</string>
+    <string name="update_notice_title">تحديث إتقان جاهز</string>
+    <string name="update_notice_text">اضغط للتثبيت</string>
     <string name="update_download">تنزيل وتثبيت</string>
-    <string name="update_later">لاحقًا</string>
-    <string name="update_skip">تخطَّ هذا الإصدار</string>
     <string name="update_downloading">جارٍ التنزيل %1$s٪</string>
-    <string name="update_verifying">جارٍ التحقق من الملف…</string>
     <string name="update_installing">يفتح Android شاشة التثبيت…</string>
-    <string name="update_allow_unknown">اسمح لإتقان بتثبيت التحديثات من إعدادات الهاتف، ثم ارجع إلى التطبيق: الملف محفوظ والتثبيت يكمل وحده.</string>
-    <string name="update_open_settings">فتح الإعدادات</string>
-    <string name="update_install">تثبيت</string>
-    <string name="update_installer_slow">لم تظهر شاشة التثبيت؟ يمكنك فتح الملف نفسه بأداة التثبيت في الهاتف.</string>
     <string name="update_other_installer">التثبيت بطريقة أخرى</string>
     <string name="update_error">تعذّر التحديث: %1$s</string>
     <string name="update_error_network">لا يمكن الوصول إلى صفحة الإصدارات</string>
@@ -187,8 +185,6 @@
     <string name="update_error_checksum">الملف المنزَّل لا يطابق البصمة المنشورة</string>
     <string name="update_error_no_apk">لا يحتوي الإصدار على ملف تثبيت</string>
     <string name="update_error_package">الملف ليس تحديثًا صالحًا لإتقان</string>
-    <string name="update_installed">تم التثبيت</string>
-    <string name="update_size">الحجم %1$s ميغابايت</string>
 
     <!-- Reminder -->
     <string name="reminder_channel">التذكير اليومي</string>
@@ -373,14 +369,6 @@
     <string name="recite_show_panel">إظهار لوحة التحكم</string>
     <string name="settings_reciter">القارئ في الاستماع</string>
     <string name="harakat_pending">يبدأ فحص التشكيل والتجويد في التسميع التالي حين يكتمل التنزيل.</string>
-    <string name="kept_title">تم التحديث إلى %1$s</string>
-    <string name="kept_all">بقي كل شيء كما هو: المصحف ونموذج التلاوة ونموذج التشكيل وتلاوات القرّاء وتقدّمك، فلا حاجة لتنزيل شيء.</string>
-    <string name="kept_some">تقدّمك وما نُزِّل محفوظ، وبقي تنزيل ما يلي:</string>
-    <string name="kept_missing_engine">نموذج التعرّف على التلاوة</string>
-    <string name="kept_missing_harakat">نموذج فحص التشكيل والتجويد</string>
-    <string name="kept_mb">نحو %1$s ميجابايت</string>
-    <string name="kept_total">المجموع نحو %1$s ميجابايت.</string>
-    <string name="kept_download_now">نزّل الآن</string>
     <string name="backup_title">نسخة في ملف</string>
     <string name="backup_sub">ملف تحفظه حيث تشاء، وتسترجع منه على أي هاتف.</string>
     <string name="backup_export">حفظ نسخة</string>
@@ -423,6 +411,9 @@
     <string name="fajr">الفجر</string>
     <string name="sunrise">الشروق</string>
     <string name="dhuhr">الظهر</string>
+    <!-- Friday's Dhuhr: its name alone, and after a sentence that already says "prayer" or where five names share a row. -->
+    <string name="jumuah">صلاة الجمعة</string>
+    <string name="jumuah_short">الجمعة</string>
     <string name="asr">العصر</string>
     <string name="maghrib">المغرب</string>
     <string name="isha">العشاء</string>

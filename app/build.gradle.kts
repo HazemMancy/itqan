@@ -39,6 +39,9 @@ android {
         versionCode = versionCodeOf(appVersionName)
         versionName = appVersionName
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        // Where a test build reads its release, its catalogue and its data from (-Pitqan.testFeed=https://...), in place of
+        // the public channel. Empty, and so unused, in every build that is released: see the debug type below.
+        buildConfigField("String", "TEST_FEED", "\"\"")
         // Phones only: the ONNX Runtime and Tilawa native libraries are large, and x86 is emulators. The speed test on an
         // emulator (-Pitqan.x86=true) adds x86_64; released builds never do.
         ndk {
@@ -82,6 +85,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            buildConfigField("String", "TEST_FEED", "\"${providers.gradleProperty("itqan.testFeed").orNull.orEmpty()}\"")
         }
     }
 

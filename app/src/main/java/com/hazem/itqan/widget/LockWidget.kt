@@ -94,7 +94,7 @@ object LockWidget {
         }
         val (p, at) = next
         val zone = Salah.zone(s)
-        val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
+        val name = context.getString(Salah.nameOn(Salah.PRAYERS[p], at.atZone(zone).toLocalDate(), short = tiny))
         v.setTextViewText(R.id.lock_name, name)
         val time = SalahAlarms.timeText(context, at, zone)
         if (!tiny && !joined) {

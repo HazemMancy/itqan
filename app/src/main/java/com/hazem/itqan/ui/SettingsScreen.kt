@@ -355,7 +355,7 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                 Spacer(Modifier.height(10.dp))
                 val update by Updater.state.collectAsStateWithLifecycle()
                 OutlinedButton(
-                    onClick = { Updater.check(quiet = false) { store.updateSettings { it.copy(lastUpdateCheck = System.currentTimeMillis()) } } },
+                    onClick = { Updater.check(context) },
                     enabled = update !is UpdateState.Checking && update !is UpdateState.Downloading,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -363,14 +363,11 @@ fun SettingsScreen(quran: Quran, store: Store, data: AppData, onBack: () -> Unit
                     Spacer(Modifier.size(6.dp))
                     Text(stringResource(R.string.settings_check_updates), color = Palette.GreenText)
                 }
-                when (update) {
-                    UpdateState.Checking -> InlineNote(stringResource(R.string.update_checking))
-                    UpdateState.UpToDate -> InlineNote(stringResource(R.string.update_none))
-                    else -> {}
-                }
+                UpdateProgress(update, s.autoUpdateCheck, arabic)
                 Spacer(Modifier.height(6.dp))
-                SwitchRow(stringResource(R.string.settings_auto_updates), null, s.autoUpdateCheck) { on ->
+                SwitchRow(stringResource(R.string.settings_auto_updates), stringResource(R.string.settings_auto_updates_sub), s.autoUpdateCheck) { on ->
                     store.updateSettings { it.copy(autoUpdateCheck = on) }
+                    com.hazem.itqan.update.AutoUpdate.start(context.applicationContext)
                 }
             }
 
@@ -589,149 +586,69 @@ fun AboutScreen(onBack: () -> Unit) {
     }
 }
 
-/** Shows the update flow wherever it was started: a new version, the download, verification and install. */
+/** Where an update the reader looked for stands, in the Updates card itself: no window opens over the app. */
 @Composable
-fun UpdateDialog(store: Store) {
+private fun UpdateProgress(update: UpdateState, auto: Boolean, arabic: Boolean) {
     val context = LocalContext.current
-    val state by Updater.state.collectAsStateWithLifecycle()
-    val arabic = isArabic()
-    val dismiss = { Updater.reset() }
-    when (val st = state) {
+    fun version(r: com.hazem.itqan.update.Release) = localDigits(r.version, arabic)
+    when (update) {
+        UpdateState.Idle -> {}
+        UpdateState.Checking -> InlineNote(stringResource(R.string.update_checking))
+        UpdateState.UpToDate -> InlineNote(stringResource(R.string.update_none))
         is UpdateState.Available -> {
-            val r = st.release
-            AlertDialog(
-                onDismissRequest = dismiss,
-                containerColor = Palette.Card,
-                title = { Text(stringResource(R.string.update_available_title, localDigits(r.version, arabic))) },
-                text = {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        if (r.notes.isNotBlank()) {
-                            Text(stringResource(R.string.update_whats_new), style = MaterialTheme.typography.titleSmall)
-                            Spacer(Modifier.height(4.dp))
-                            Text(r.notes.trim().take(2000), style = MaterialTheme.typography.bodySmall)
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        if (r.apkSize > 0) {
-                            val mb = "%.1f".format(java.util.Locale.ROOT, r.apkSize / 1_048_576.0)
-                            Text(stringResource(R.string.update_size, localDigits(mb, arabic)), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { Updater.download(context, r) }) { Text(stringResource(R.string.update_download), color = Palette.GreenText) }
-                },
-                dismissButton = {
-                    Row {
-                        TextButton(onClick = {
-                            store.updateSettings { it.copy(skippedVersion = r.version) }
-                            Updater.reset()
-                        }) { Text(stringResource(R.string.update_skip), color = Palette.Muted) }
-                        TextButton(onClick = dismiss) { Text(stringResource(R.string.update_later), color = Palette.Muted) }
-                    }
-                },
-            )
+            val mb = localDigits(((update.release.apkSize + 524_288) / 1_048_576).toString(), arabic)
+            InlineNote(stringResource(R.string.update_available, version(update.release), mb))
+            TextButton(onClick = { Updater.download(context, update.release) }) { Text(stringResource(R.string.update_download), color = Palette.GreenText) }
         }
-        is UpdateState.Downloading -> ProgressDialog(
-            stringResource(R.string.update_downloading, localDigits((st.fraction * 100).toInt().toString(), arabic)),
-            st.fraction,
-        )
-        is UpdateState.Verifying -> ProgressDialog(stringResource(R.string.update_verifying), null)
-        is UpdateState.ReadyToInstall -> ProgressDialog(stringResource(R.string.update_installing), null)
+        is UpdateState.Downloading -> {
+            InlineNote(stringResource(R.string.update_downloading, localDigits((update.fraction * 100).toInt().toString(), arabic)))
+            Spacer(Modifier.height(6.dp))
+            LinearProgressIndicator(progress = { update.fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
+        }
+        is UpdateState.Ready -> {
+            val itself = auto && android.os.Build.VERSION.SDK_INT >= 31 && Updater.canInstall(context)
+            InlineNote(stringResource(if (itself) R.string.update_ready_auto else R.string.update_ready, version(update.release)))
+            TextButton(onClick = { Updater.installNow(context) }) { Text(stringResource(R.string.update_install_now), color = Palette.GreenText) }
+        }
         is UpdateState.Installing, is UpdateState.Confirm -> {
-            val file = if (st is UpdateState.Confirm) st.file else (st as UpdateState.Installing).file
-            // Android's update screen is opened from here, by the open screen, which Android always allows.
-            if (st is UpdateState.Confirm) {
-                LaunchedEffect(st.intent) {
-                    runCatching { context.startActivity(st.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                }
-            }
+            val file = if (update is UpdateState.Confirm) update.file else (update as UpdateState.Installing).file
+            InlineNote(stringResource(R.string.update_installing))
             // If Android's screen hasn't come up after a few seconds, the same file can go to Android's installer app.
-            var slow by remember(st) { mutableStateOf(st is UpdateState.Confirm) }
-            LaunchedEffect(st) {
+            var slow by remember(file) { mutableStateOf(false) }
+            LaunchedEffect(file) {
                 kotlinx.coroutines.delay(8_000)
                 slow = true
             }
-            AlertDialog(
-                // Closing it keeps the download: the next "Download and install" uses the same file.
-                onDismissRequest = { Updater.closeInstall() },
-                containerColor = Palette.Card,
-                text = {
-                    Column {
-                        Text(stringResource(R.string.update_installing))
-                        if (slow) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(stringResource(R.string.update_installer_slow), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                        }
-                    }
-                },
-                confirmButton = {
-                    if (st is UpdateState.Confirm) {
-                        TextButton(onClick = {
-                            runCatching { context.startActivity(st.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        }) { Text(stringResource(R.string.update_install), color = Palette.GreenText) }
-                    }
-                },
-                dismissButton = {
-                    if (slow) {
-                        TextButton(onClick = {
-                            runCatching { Updater.installWithSystemInstaller(context, file) }
-                                .onFailure { openUrl(context, Updater.releasesPage) }
-                        }) { Text(stringResource(R.string.update_other_installer), color = Palette.GoldText) }
-                    }
-                },
-            )
+            if (slow) {
+                TextButton(onClick = {
+                    runCatching { Updater.installWithSystemInstaller(context, file) }.onFailure { openUrl(context, Updater.releasesPage) }
+                }) { Text(stringResource(R.string.update_other_installer), color = Palette.GoldText) }
+            }
         }
-        is UpdateState.NeedsPermission -> AlertDialog(
-            onDismissRequest = dismiss,
-            containerColor = Palette.Card,
-            text = { Text(stringResource(R.string.update_allow_unknown)) },
-            // The download is kept: once installs are allowed and the user comes back, the install goes on by itself.
-            confirmButton = {
-                TextButton(onClick = { Updater.install(context, st.release, st.file) }) { Text(stringResource(R.string.update_install), color = Palette.GreenText) }
-            },
-            dismissButton = {
-                TextButton(onClick = { Updater.openInstallPermissionSettings(context) }) { Text(stringResource(R.string.update_open_settings), color = Palette.GoldText) }
-            },
-        )
         is UpdateState.Failed -> {
-            val reason = when (st.reason) {
-                UpdateState.Reason.NETWORK -> st.detail?.let { updateErrorText(it) } ?: stringResource(R.string.update_error_network)
+            val reason = when (update.reason) {
+                UpdateState.Reason.NETWORK -> update.detail?.let { updateErrorText(it) } ?: stringResource(R.string.update_error_network)
                 UpdateState.Reason.NO_APK -> stringResource(R.string.update_error_no_apk)
                 UpdateState.Reason.CHECKSUM -> stringResource(R.string.update_error_checksum)
                 UpdateState.Reason.PACKAGE -> stringResource(R.string.update_error_package)
-                UpdateState.Reason.INSTALL -> st.detail ?: "—"
+                UpdateState.Reason.INSTALL -> update.detail ?: "—"
             }
-            AlertDialog(
-                onDismissRequest = dismiss,
-                containerColor = Palette.Card,
-                text = { Text(stringResource(R.string.update_error, reason)) },
-                confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.ok), color = Palette.GreenText) } },
-                // Whatever went wrong here, the release can still be downloaded from GitHub in the browser.
-                dismissButton = {
-                    TextButton(onClick = { openUrl(context, Updater.releasesPage); dismiss() }) {
-                        Text(stringResource(R.string.update_open_releases), color = Palette.GoldText)
-                    }
-                },
-            )
+            InlineNote(stringResource(R.string.update_error, reason))
+            // Whatever went wrong here, the release can still be downloaded from GitHub in the browser.
+            TextButton(onClick = { openUrl(context, Updater.releasesPage) }) { Text(stringResource(R.string.update_open_releases), color = Palette.GoldText) }
         }
-        else -> {}
     }
 }
 
+/** Opens Android's own install screen when the reader asked for the update: Android only lets an open screen do it. */
 @Composable
-private fun ProgressDialog(text: String, fraction: Float?, onDismiss: () -> Unit = {}) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Palette.Card,
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(text)
-                if (fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
-                else LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.GreenText, trackColor = Palette.Line)
-            }
-        },
-        confirmButton = {},
-    )
+fun UpdateConfirm() {
+    val context = LocalContext.current
+    val state by Updater.state.collectAsStateWithLifecycle()
+    val confirm = (state as? UpdateState.Confirm)?.intent
+    LaunchedEffect(confirm) {
+        if (confirm != null) runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 }
 
 /**

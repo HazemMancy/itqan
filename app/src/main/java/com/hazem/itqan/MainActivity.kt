@@ -32,11 +32,11 @@ class MainActivity : AppCompatActivity() {
     // notifications need the reader's leave, so Itqan asks once; the answer sets the next alarm either way.
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         Thread { runCatching { SalahAlarms.schedule(applicationContext) } }.start()
-        askBatteryOnce()
+        if (!askBatteryOnce()) askInstallOnce()
     }
 
     // From 1.10.0 Itqan also asks once to be left out of battery saving, so the adhan and the counter keep their time.
-    private val askBattery = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    private val askBattery = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { askInstallOnce() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,7 +104,7 @@ class MainActivity : AppCompatActivity() {
         asksDone = true
         Handler(Looper.getMainLooper()).postDelayed({
             if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                if (!askNotificationsOnce()) askBatteryOnce()
+                if (!askNotificationsOnce() && !askBatteryOnce()) askInstallOnce()
             } else asksDone = false
         }, 700)
     }
@@ -132,14 +132,29 @@ class MainActivity : AppCompatActivity() {
      * "ليصل الأذان في وقته" was a bother; just ask for the permissions): the maker's own battery settings, which no app
      * can read or ask for, and a late adhan are shown quietly in the prayer settings, where the steps open on a tap.
      */
-    private fun askBatteryOnce() {
-        if (!reminders()) return
+    private fun askBatteryOnce(): Boolean {
+        if (!reminders()) return false
         val prefs = getSharedPreferences("itqan_device", MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= 23 && !SalahAlarms.unrestricted(this) && !prefs.getBoolean(ASKED_BATTERY, false)) {
             prefs.edit().putBoolean(ASKED_BATTERY, true).apply()
             val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
-            runCatching { askBattery.launch(ask) }
+            return runCatching { askBattery.launch(ask) }.isSuccess
         }
+        return false
+    }
+
+    /**
+     * Android's own page where an app is allowed to install, once, after the other questions and with no words of ours
+     * (Hazem, Dec 30: just ask for the permissions), so that Itqan can keep itself up to date. Only from Android 12, where
+     * it is then never asked again; before it Android asks at each update whatever is allowed here.
+     */
+    private fun askInstallOnce() {
+        if (Build.VERSION.SDK_INT < 31 || !Store.get(this).current.settings.autoUpdateCheck) return
+        if (com.hazem.itqan.update.Updater.canInstall(this)) return
+        val prefs = getSharedPreferences("itqan_device", MODE_PRIVATE)
+        if (prefs.getBoolean(ASKED_INSTALL, false)) return
+        prefs.edit().putBoolean(ASKED_INSTALL, true).apply()
+        runCatching { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
     }
 
     /** A notification or the widget names the screen to open; ItqanRoot opens it. */
@@ -156,6 +171,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val ASKED_NOTIFICATIONS = "askedNotifications198"
         const val ASKED_BATTERY = "askedBattery1100"
+        const val ASKED_INSTALL = "askedInstall1180"
         const val LOCALE_PENDING = "localePending1100"
         /** Arabic set again at most twice in one run, so the questions can never be held back for good. */
         private var localeTries = 0

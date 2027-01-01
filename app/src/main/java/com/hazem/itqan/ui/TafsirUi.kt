@@ -117,7 +117,7 @@ internal fun TafsirBookChips(selected: String, modifier: Modifier = Modifier, on
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (states[b.id] != TafsirData.State.Ready) {
+                if (states[b.id] != com.hazem.itqan.data.SinglePack.State.Ready) {
                     Icon(ItqanIcons.Download, contentDescription = null, tint = if (on) Color.White else Palette.Muted, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                 }
@@ -129,7 +129,7 @@ internal fun TafsirBookChips(selected: String, modifier: Modifier = Modifier, on
 
 /** The card for a book that isn't on the phone: what it is, its size, and the download with its progress. */
 @Composable
-internal fun TafsirDownloadCard(book: TafsirBook, state: TafsirData.State?, modifier: Modifier = Modifier) {
+internal fun TafsirDownloadCard(book: TafsirBook, state: com.hazem.itqan.data.SinglePack.State?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val arabic = isArabic()
     val name = if (arabic) book.titleAr else book.titleEn
@@ -144,7 +144,7 @@ internal fun TafsirDownloadCard(book: TafsirBook, state: TafsirData.State?, modi
         Text(stringResource(R.string.tafsir_size, num(book.downloadMb), num(book.diskMb)), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
         Spacer(Modifier.height(14.dp))
         when (state) {
-            is TafsirData.State.Downloading -> {
+            is com.hazem.itqan.data.SinglePack.State.Downloading -> {
                 Text(
                     if (state.unpacking) stringResource(R.string.tafsir_unpacking)
                     else stringResource(R.string.tafsir_downloading, num((state.fraction * 100).toInt())),
@@ -154,7 +154,7 @@ internal fun TafsirDownloadCard(book: TafsirBook, state: TafsirData.State?, modi
                 if (state.unpacking) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.GreenTint)
                 else LinearProgressIndicator({ state.fraction }, Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.GreenTint)
             }
-            is TafsirData.State.Failed -> {
+            is com.hazem.itqan.data.SinglePack.State.Failed -> {
                 Text(stringResource(R.string.tafsir_failed), style = MaterialTheme.typography.bodyMedium, color = Palette.Red)
                 Spacer(Modifier.height(10.dp))
                 PillButton(stringResource(R.string.tafsir_retry), ItqanIcons.Download) { TafsirData.ensure(context, book.id) }
@@ -252,7 +252,7 @@ internal fun TafsirPage(quran: Quran, page: Int, bookId: String, modifier: Modif
     val context = LocalContext.current
     val states by TafsirData.states.collectAsState()
     val state = states[bookId]
-    val ready = state == TafsirData.State.Ready
+    val ready = state == com.hazem.itqan.data.SinglePack.State.Ready
     val book = TafsirData.book(bookId)
     val marks by produceState<Map<Long, Map<Int, String>>>(emptyMap()) { value = AyahText.load(context) }
     val shown by produceState<List<ShownEntry>?>(null, page, bookId, ready) {
@@ -317,7 +317,7 @@ internal fun AyahTafsirScreen(quran: Quran, store: Store, ref: AyahRef, onRef: (
     val book = TafsirData.book(bookId)
     val states by TafsirData.states.collectAsState()
     val state = states[bookId]
-    val ready = state == TafsirData.State.Ready
+    val ready = state == com.hazem.itqan.data.SinglePack.State.Ready
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { TafsirData.refresh(context) } }
     val marks by produceState<Map<Long, Map<Int, String>>?>(null) { value = AyahText.load(context) }
     val shown by produceState<ShownEntry?>(null, ref, bookId, ready) {
@@ -440,7 +440,7 @@ internal fun TafsirSettingsCard() {
     val states by TafsirData.states.collectAsState()
     val arabic = isArabic()
     var asking by remember { mutableStateOf<TafsirBook?>(null) }
-    val here = TafsirData.BOOKS.filter { states[it.id] == TafsirData.State.Ready }
+    val here = TafsirData.BOOKS.filter { states[it.id] == com.hazem.itqan.data.SinglePack.State.Ready }
     ItqanCard(padding = 16.dp) {
         Text(stringResource(R.string.tafsir_settings_title), style = MaterialTheme.typography.titleSmall)
         if (here.isEmpty()) {

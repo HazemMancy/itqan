@@ -26,7 +26,7 @@ object Mutun {
     private val cache = ConcurrentHashMap<Book, List<Item>>()
 
     fun load(context: Context, book: Book): List<Item> = cache.getOrPut(book) {
-        context.assets.open("mutun/${book.file}.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+        com.hazem.itqan.data.DataFiles.open(context, "mutun/${book.file}.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
             lines.mapNotNull { line ->
                 val f = line.split('\t')
                 when (f[0]) {

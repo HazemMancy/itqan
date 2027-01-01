@@ -40,7 +40,7 @@ object Cities {
     val ARAB = setOf("EG", "SA", "AE", "KW", "QA", "BH", "OM", "YE", "IQ", "SY", "JO", "LB", "PS", "SD", "LY", "TN", "DZ", "MA", "MR", "SO", "DJ", "KM")
 
     fun all(context: Context): List<City> = cached ?: synchronized(this) {
-        cached ?: context.assets.open("salah/cities.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+        cached ?: com.hazem.itqan.data.DataFiles.open(context, "salah/cities.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
             lines.mapNotNull { parse(it) }.toList()
         }.also { cached = it }
     }

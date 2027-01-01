@@ -43,6 +43,9 @@ class SharhIndex(private val data: ByteBuffer) {
         require(data.capacity() == HEAD + count * ROW) { "sharh index cut short" }
     }
 
+    /** How many rows it has. */
+    val rows: Int get() = count
+
     private fun hadith(row: Int) = data.getInt(HEAD + row * ROW)
 
     /** The first row of [hadithId] or, when it has none, of the hadith after it. */
@@ -83,7 +86,7 @@ class SharhIndex(private val data: ByteBuffer) {
 
         /** The index in the app. Off the main thread the first time. */
         fun get(context: Context): SharhIndex = loaded ?: synchronized(this) {
-            loaded ?: SharhIndex(ByteBuffer.wrap(context.assets.open("hadith/sharh-index.bin").use { it.readBytes() })).also { loaded = it }
+            loaded ?: SharhIndex(ByteBuffer.wrap(com.hazem.itqan.data.DataFiles.open(context, "hadith/sharh-index.bin").use { it.readBytes() })).also { loaded = it }
         }
     }
 }

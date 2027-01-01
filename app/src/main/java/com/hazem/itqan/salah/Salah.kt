@@ -94,6 +94,14 @@ object Salah {
     /** A choice's name: one of the five prayers, or sunrise. */
     fun nameOf(p: Int): Int = NAMES[timeIndex(p)]
 
+    /**
+     * The name of prayer [index] (its place in [DayTimes]) on [date], the day the prayer itself is on: Friday's Dhuhr is
+     * Jumu'ah (Hazem, Jan 1). [short]: after a word that already says "prayer", or where the five names share a row. Only
+     * the name changes; the time, the sound and the settings are Dhuhr's.
+     */
+    fun nameOn(index: Int, date: LocalDate, short: Boolean = false): Int =
+        if (index == DHUHR && date.dayOfWeek == java.time.DayOfWeek.FRIDAY) { if (short) R.string.jumuah_short else R.string.jumuah } else NAMES[index]
+
     /** The Kaaba, for the qibla. */
     const val KAABA_LAT = 21.422487
     const val KAABA_LON = 39.826206

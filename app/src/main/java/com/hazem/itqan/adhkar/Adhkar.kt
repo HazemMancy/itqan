@@ -25,7 +25,7 @@ object Adhkar {
     @Volatile private var cached: List<DhikrGroup>? = null
 
     fun groups(context: Context): List<DhikrGroup> = cached ?: synchronized(this) {
-        cached ?: parse(context.assets.open("adhkar/adhkar.json").bufferedReader(Charsets.UTF_8).use { it.readText() }).also { cached = it }
+        cached ?: parse(com.hazem.itqan.data.DataFiles.open(context, "adhkar/adhkar.json").bufferedReader(Charsets.UTF_8).use { it.readText() }).also { cached = it }
     }
 
     fun chapter(context: Context, id: String): DhikrChapter? = groups(context).asSequence().flatMap { it.chapters }.firstOrNull { it.id == id }

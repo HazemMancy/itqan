@@ -9,7 +9,7 @@ import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
 /**
- * Downloads a gzip file of known size and SHA-256 from the first of [mirrors] that gives it whole (resuming a download
+ * Downloads a file (a gzip, or with [plain] as it is) of known size and SHA-256 from the first of [mirrors] that gives it whole (resuming a download
  * cut off before), then unpacks it and checks what comes out. Used for the optional data packs kept in our repository.
  */
 class PackDownload(
@@ -18,9 +18,16 @@ class PackDownload(
     private val gzSha256: String,
     private val bytes: Long,
     private val sha256: String,
+    /** The address gives the file itself, not a gzip of it: nothing to unpack. */
+    private val plain: Boolean = false,
+    /** Asked before each connection and as the bytes come: false stops it (work in the background must not go on over mobile data). */
+    private val mayGoOn: () -> Boolean = { true },
 ) {
     /** A file that came whole but wrong: it is not resumed, here or from the next mirror. */
     class Damaged(message: String) : IOException(message)
+
+    /** [mayGoOn] said no; what came so far is kept for the next time. */
+    class Stopped : IOException("stopped")
 
     /** Fetches into [part] and unpacks to [target]; [progress] gets 0..1 while downloading. */
     fun run(part: File, target: File, progress: (Float) -> Unit, unpacking: () -> Unit) {
@@ -38,6 +45,11 @@ class PackDownload(
         }
         if (!got) throw last ?: IOException("download failed")
         unpacking()
+        if (plain) {
+            target.delete()
+            if (!part.renameTo(target)) throw IOException("could not save the file")
+            return
+        }
         unpack(part, target)
         part.delete()
     }
@@ -49,7 +61,7 @@ class PackDownload(
                 fetch(url, part, progress)
                 break
             } catch (e: IOException) {
-                if (++tries >= TRIES || e is Damaged) throw e
+                if (++tries >= TRIES || e is Damaged || e is Stopped) throw e
                 Thread.sleep(2_000L * tries)
             }
         }
@@ -88,6 +100,7 @@ class PackDownload(
         if (have > gzBytes) part.delete()
         if (have == gzBytes) return // already whole; the checksum decides
         val from = if (have in 1 until gzBytes) have else 0L
+        if (!mayGoOn()) throw Stopped()
         val conn = open(url, from.takeIf { it > 0 })
         try {
             if (conn.responseCode == 416) return
@@ -107,6 +120,7 @@ class PackDownload(
                         if (done > gzBytes) throw Damaged("too large")
                         val pct = (done * 100 / gzBytes).toInt()
                         if (pct != shown) {
+                            if (!mayGoOn()) throw Stopped()
                             shown = pct
                             progress((pct / 100f).coerceIn(0f, 1f))
                         }

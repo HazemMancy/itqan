@@ -2,6 +2,9 @@ package com.hazem.itqan.salah
 
 import android.content.Context
 import android.net.Uri
+import com.hazem.itqan.data.DataItem
+import com.hazem.itqan.data.DataPart
+import com.hazem.itqan.data.DataRefresh
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -106,12 +109,50 @@ object Adhans {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private fun dir(context: Context) = File(context.applicationContext.filesDir, "adhan")
-    fun file(context: Context, a: Adhan) = File(dir(context), "${a.id}.mp3")
+
+    /** The recording in use for [a]: the newer copy from our repository when there is one ([DataRefresh]), else the app's. */
+    private fun now(context: Context, a: Adhan): Adhan =
+        DataRefresh.inUse(context, "adhan:${a.id}", 1, 1)?.let { a.copy(url = it.urls.first(), bytes = it.bytes, sha256 = it.sha256) } ?: a
+
+    fun file(context: Context, a: Adhan): File {
+        val v = DataRefresh.inUse(context, "adhan:${a.id}", 1, 1)?.version
+        return File(dir(context), if (v == null) "${a.id}.mp3" else "${a.id}-r$v.mp3")
+    }
+
+    /** An adhan as a part whose recording can be replaced by a newer copy. */
+    class Part(private val a: Adhan) : DataPart {
+        override val key = "adhan:${a.id}"
+        override val schema = 1
+
+        override fun version(context: Context): Int? = if (uri(context, a.id) == null) null else DataRefresh.inUse(context, key, 1, 1)?.version ?: 1
+
+        /** Android must be able to read it, and it must be as long as an adhan. */
+        override fun opens(context: Context, item: DataItem, file: File): Boolean {
+            val m = android.media.MediaMetadataRetriever()
+            return try {
+                m.setDataSource(file.path)
+                (m.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0) >= 30_000
+            } finally {
+                m.release()
+            }
+        }
+
+        override fun put(context: Context, item: DataItem, file: File) {
+            val old = file(context, a)
+            val to = File(dir(context), "${a.id}-r${item.version}.mp3")
+            if (!file.renameTo(to)) throw java.io.IOException("rename")
+            DataRefresh.setInUse(context, key, item)
+            if (old != to) old.delete()
+        }
+    }
+
+    /** Whether one is being downloaded now. */
+    val downloading: Boolean get() = synchronized(states) { states.values.any { it.value is State.Downloading } }
 
     private fun flow(context: Context, a: Adhan): MutableStateFlow<State> = synchronized(states) {
         states.getOrPut(a.id) {
             val f = file(context, a)
-            MutableStateFlow(if (f.isFile && f.length() == a.bytes) State.Ready else State.Missing)
+            MutableStateFlow(if (f.isFile && f.length() == now(context, a).bytes) State.Ready else State.Missing)
         }
     }
 
@@ -121,7 +162,7 @@ object Adhans {
     fun uri(context: Context, id: String): Uri? {
         val a = byId(id) ?: return null
         val f = file(context, a)
-        return if (f.isFile && f.length() == a.bytes) Uri.fromFile(f) else null
+        return if (f.isFile && f.length() == now(context, a).bytes) Uri.fromFile(f) else null
     }
 
     fun download(context: Context, a: Adhan) {
@@ -143,7 +184,8 @@ object Adhans {
     private const val TRIES = 3
 
     /** One try at downloading [a]; true when it is on the phone whole. The last failure stays in [flow]. */
-    private fun fetch(context: Context, a: Adhan, flow: MutableStateFlow<State>): Boolean {
+    private fun fetch(context: Context, adhan: Adhan, flow: MutableStateFlow<State>): Boolean {
+        val a = now(context, adhan)
         flow.value = State.Downloading(0f)
         val part = File(dir(context), "${a.id}.part")
         try {

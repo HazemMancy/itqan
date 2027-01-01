@@ -9,7 +9,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- For the launcher check's photo-like wallpaper (debug builds only). -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
-    <application>
+    <!-- A test feed on the emulator's own machine has no certificate (debug builds only). -->
+    <application android:usesCleartextTraffic="true">
         <activity
             android:name=".widget.WidgetPinActivity"
             android:exported="true"
@@ -44,6 +45,9 @@
             android:exported="true" />
         <receiver
             android:name=".salah.AwradDemoReceiver"
+            android:exported="true" />
+        <receiver
+            android:name=".update.UpdateCheckReceiver"
             android:exported="true" />
         <receiver
             android:name=".harakat.AioCheckReceiver"

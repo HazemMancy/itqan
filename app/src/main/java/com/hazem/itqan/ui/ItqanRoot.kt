@@ -116,19 +116,11 @@ fun ItqanRoot() {
     val scope = rememberCoroutineScope()
     val reciteVm: ReciteViewModel = viewModel()
 
-    // A quiet update check each time the app opens, and when it comes back to the front after a few hours. A new
-    // version shows the update popup (UpdateDialog below). Coming back after allowing installs goes on with the update.
-    var checkedThisLaunch by remember { mutableStateOf(false) }
+    // Updates come and go in by themselves (AutoUpdate): nothing here shows or asks anything. Coming back after allowing
+    // installs goes on with an update asked for in Settings.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         Updater.onResume(context)
-        val s = store.current.settings
-        val now = System.currentTimeMillis()
-        if (s.autoUpdateCheck && (!checkedThisLaunch || now - s.lastUpdateCheck > 6 * 60 * 60 * 1000L)) {
-            checkedThisLaunch = true
-            Updater.check(quiet = true, skipped = s.skippedVersion) {
-                store.updateSettings { it.copy(lastUpdateCheck = now) }
-            }
-        }
+        com.hazem.itqan.update.AutoUpdate.onOpened(context)
     }
 
     // The harakat check is on by default: fetch its model in the background, so it's ready by the first recitation. It is
@@ -163,8 +155,7 @@ fun ItqanRoot() {
         }
     }
 
-    UpdateDialog(store)
-    AfterUpdateDialog(store)
+    UpdateConfirm()
 
     val q = quran
     if (q == null) {
@@ -259,7 +250,7 @@ fun ItqanRoot() {
                 val id = withContext(Dispatchers.IO) {
                     runCatching {
                         com.hazem.itqan.hadith.HadithData.refresh(context)
-                        if (com.hazem.itqan.hadith.HadithData.state.value == com.hazem.itqan.hadith.HadithData.State.Ready) com.hazem.itqan.data.Daily.hadithId(context, today) else null
+                        if (com.hazem.itqan.hadith.HadithData.state.value == com.hazem.itqan.data.SinglePack.State.Ready) com.hazem.itqan.data.Daily.hadithId(context, today) else null
                     }.getOrNull()
                 }
                 if (id != null) {
@@ -294,6 +285,8 @@ fun ItqanRoot() {
             open == "wird" -> wirdPortion?.let { openRecite(it.passage, false) } ?: run { overlay = Overlay.NONE; tab = Tab.HOME }
             open == "mushaf" -> openReading()
             open == "backup" -> overlay = Overlay.BACKUP
+            // The quiet notification where Android won't update by itself: its own install screen, over the Updates card.
+            open == com.hazem.itqan.update.UpdateNotice.OPEN -> { overlay = Overlay.SETTINGS; Updater.installNow(context) }
             open == "awrad" -> overlay = Overlay.AWRAD
             open == "revision" -> { pageBack = Overlay.NONE; overlay = Overlay.REVISION }
             open == "tasks" -> overlay = Overlay.TASKS

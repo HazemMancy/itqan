@@ -17,7 +17,7 @@ object Unsettled {
     fun of(context: Context, id: Int): List<Place> = load(context)[id].orEmpty()
 
     private fun load(context: Context): Map<Int, List<Place>> = all ?: synchronized(this) {
-        all ?: context.assets.open("hadith/unsettled.tsv").bufferedReader().useLines { lines ->
+        all ?: com.hazem.itqan.data.DataFiles.open(context, "hadith/unsettled.tsv").bufferedReader().useLines { lines ->
             lines.filter { it.isNotBlank() && !it.startsWith("#") }
                 .mapNotNull { line ->
                     val f = line.split('\t')

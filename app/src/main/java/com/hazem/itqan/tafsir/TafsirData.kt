@@ -2,17 +2,16 @@ package com.hazem.itqan.tafsir
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import com.hazem.itqan.data.PackDownload
+import com.hazem.itqan.data.SinglePack
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * A book of tafsir or i'rab. Each is an optional download of its own, built by this repository's workflow "Tafsir data"
@@ -94,95 +93,45 @@ object TafsirData {
 
     fun book(id: String): TafsirBook = BOOKS.firstOrNull { it.id == id } ?: BOOKS.first { it.id == DEFAULT }
 
-    sealed interface State {
-        data object Missing : State
-        data class Downloading(val fraction: Float, val unpacking: Boolean = false) : State
-        data object Ready : State
-        data class Failed(val message: String?) : State
+    /** Each book's pack, by the book's id. They share a folder, each with its own names in it. */
+    val packs: Map<String, SinglePack> = BOOKS.associate { b ->
+        b.id to SinglePack(
+            folder = "tafsir",
+            name = "${b.id}-v1.db",
+            mirrors = listOf(
+                "https://github.com/HazemMancy/itqan/releases/download/tafsir-v1/${b.id}-v1.db.gz",
+                "https://raw.githubusercontent.com/HazemMancy/itqan/resources/tafsir/v1/${b.id}-v1.db.gz",
+            ),
+            gzBytes = b.gzBytes, gzSha256 = b.gzSha256, bytes = b.bytes, sha256 = b.sha256,
+            downloadMb = b.downloadMb, diskMb = b.diskMb, key = "tafsir/${b.id}", prefix = "${b.id}-",
+        )
     }
 
-    private val _states = MutableStateFlow<Map<String, State>>(BOOKS.associate { it.id to State.Missing })
-    val states: StateFlow<Map<String, State>> = _states.asStateFlow()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val jobs = HashMap<String, Job>()
-    private val open = HashMap<String, SQLiteDatabase>()
+    /** The state of every book's download, by the book's id. */
+    val states: StateFlow<Map<String, SinglePack.State>> =
+        combine(packs.map { (id, p) -> p.state.map { id to it } }) { it.toMap() }
+            .stateIn(scope, SharingStarted.Eagerly, BOOKS.associate { it.id to SinglePack.State.Missing })
 
-    private fun dir(context: Context) = File(context.applicationContext.filesDir, "tafsir")
-    private fun name(b: TafsirBook) = "${b.id}-v1.db"
-    private fun dbFile(context: Context, b: TafsirBook) = File(dir(context), name(b))
-    private fun gzPart(context: Context, b: TafsirBook) = File(dir(context), name(b) + ".gz.part")
+    private fun pack(id: String): SinglePack = packs.getValue(book(id).id)
 
-    private fun mirrors(b: TafsirBook) = listOf(
-        "https://github.com/HazemMancy/itqan/releases/download/tafsir-v1/${b.id}-v1.db.gz",
-        "https://raw.githubusercontent.com/HazemMancy/itqan/resources/tafsir/v1/${b.id}-v1.db.gz",
-    )
-
-    private fun set(id: String, s: State) = _states.update { it + (id to s) }
-
-    fun state(id: String): State = _states.value[id] ?: State.Missing
-
-    fun ready(id: String): Boolean = state(id) == State.Ready
+    fun ready(id: String): Boolean = pack(id).ready
 
     /** Looks at what is on the phone; anything that isn't a book of this version, or a download on its way, goes. */
-    @Synchronized
     fun refresh(context: Context) {
-        val keep = BOOKS.flatMap { listOf(name(it), name(it) + ".gz.part") }.toSet()
-        dir(context).listFiles()?.forEach { if (it.name !in keep) it.delete() }
-        for (b in BOOKS) {
-            if (jobs[b.id]?.isActive == true) continue
-            val f = dbFile(context, b)
-            set(b.id, if (f.isFile && f.length() == b.bytes) State.Ready else if (state(b.id) is State.Failed) state(b.id) else State.Missing)
-        }
+        File(context.applicationContext.filesDir, "tafsir").listFiles()?.forEach { f -> if (BOOKS.none { f.name.startsWith("${it.id}-") }) f.delete() }
+        packs.values.forEach { it.refresh(context) }
     }
 
     /** Downloads a book (resuming a download cut off before) unless it's already here. */
-    @Synchronized
-    fun ensure(context: Context, id: String) {
-        val b = book(id)
-        if (jobs[b.id]?.isActive == true) return
-        val f = dbFile(context, b)
-        if (f.isFile && f.length() == b.bytes) { set(b.id, State.Ready); return }
-        set(b.id, State.Downloading(0f))
-        jobs[b.id] = scope.launch {
-            try {
-                dir(context).mkdirs()
-                PackDownload(mirrors(b), b.gzBytes, b.gzSha256, b.bytes, b.sha256).run(
-                    gzPart(context, b), f,
-                    progress = { set(b.id, State.Downloading(it)) },
-                    unpacking = { set(b.id, State.Downloading(1f, unpacking = true)) },
-                )
-                set(b.id, State.Ready)
-            } catch (e: Throwable) {
-                set(b.id, State.Failed(e.message ?: e.javaClass.simpleName))
-            }
-        }
-    }
+    fun ensure(context: Context, id: String) = pack(id).ensure(context)
 
-    fun delete(context: Context, id: String) {
-        val b = book(id)
-        synchronized(this) { jobs.remove(b.id)?.cancel() }
-        scope.launch {
-            synchronized(this@TafsirData) {
-                open.remove(b.id)?.close()
-                dbFile(context, b).delete()
-                gzPart(context, b).delete()
-            }
-            set(b.id, State.Missing)
-        }
-    }
-
-    @Synchronized
-    private fun db(context: Context, b: TafsirBook): SQLiteDatabase? {
-        open[b.id]?.let { if (it.isOpen) return it }
-        val f = dbFile(context, b)
-        if (!f.isFile || f.length() != b.bytes) return null
-        return SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READONLY).also { open[b.id] = it }
-    }
+    fun delete(context: Context, id: String) = pack(id).delete(context)
 
     /** The entry that explains [surah]:[ayah] in book [id], or null when the book isn't on the phone. Call off the main thread. */
     fun entry(context: Context, id: String, surah: Int, ayah: Int): TafsirEntry? {
-        val db = db(context, book(id)) ?: return null
+        val db = pack(id).database(context) ?: return null
         val g = synchronized(this) {
             db.rawQuery("SELECT g FROM t WHERE k = ?", arrayOf((surah * 1000 + ayah).toString())).use { c ->
                 if (c.moveToFirst()) c.getInt(0) else null
@@ -196,7 +145,7 @@ object TafsirData {
      * ayahs together, the entry is there once, with all its ayahs, even those on the page before.
      */
     fun entries(context: Context, id: String, ayahs: List<Pair<Int, Int>>): List<TafsirEntry>? {
-        val db = db(context, book(id)) ?: return null
+        val db = pack(id).database(context) ?: return null
         val groups = LinkedHashSet<Int>()
         synchronized(this) {
             for ((s, a) in ayahs) {

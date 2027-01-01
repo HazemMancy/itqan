@@ -242,7 +242,10 @@ object SalahAlarms {
 
     fun notify(context: Context, e: SalahEvent) {
         if (!allowedToNotify(context)) return
-        val prayerName = if (e.prayer >= 0) context.getString(Salah.nameOf(e.prayer)) else ""
+        val prayerName = if (e.prayer >= 0) context.getString(
+            // The reminder after a prayer comes some minutes after it, on the prayer's own day.
+            nameAt(context, e.prayer, if (e.kind == EventKind.AFTER_PRAYER) e.at.minusSeconds(60L * Store.get(context).current.settings.salah.afterMinutes) else e.at, short = true),
+        ) else ""
         val (channel, id, title, text, open) = when (e.kind) {
             EventKind.PRAYER -> {
                 prayer(context, e.prayer, e.at)
@@ -288,12 +291,16 @@ object SalahAlarms {
         NotificationManagerCompat.from(context).notify(id, n)
     }
 
+    /** The name of choice [p] (see [Salah.timeIndex]) at [at], by the day there: Friday's Dhuhr is Jumu'ah. */
+    fun nameAt(context: Context, p: Int, at: Instant, short: Boolean = false): Int =
+        Salah.nameOn(Salah.timeIndex(p), at.atZone(Salah.zone(Store.get(context).current.settings.salah)).toLocalDate(), short)
+
     fun prayerNotificationId(prayer: Int) = 100 + prayer
 
     /** A prayer's alert on [channel]: its name, time and place; tapping it opens the prayer screen. */
     fun prayerNotification(context: Context, channel: String, prayer: Int, at: Instant): NotificationCompat.Builder {
         val s = Store.get(context).current.settings.salah
-        val name = context.getString(Salah.NAMES[Salah.PRAYERS[prayer]])
+        val name = context.getString(nameAt(context, prayer, at, short = true))
         val text = listOf(timeText(context, at, Salah.zone(s)), s.placeName(context)).filter { it.isNotBlank() }.joinToString(" · ")
         // One short line to encourage the prayer, with its source and the time and place when the alert is opened.
         val line = PrayerLines.of(Salah.PRAYERS[prayer], at.atZone(Salah.zone(s)).toLocalDate())

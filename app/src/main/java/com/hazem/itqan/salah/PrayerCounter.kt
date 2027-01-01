@@ -100,7 +100,7 @@ object PrayerCounter {
         now: Instant = Instant.now(), quiet: Boolean = false,
     ) {
         val arabic = context.resources.configuration.locales[0].language == "ar"
-        val name = context.getString(Salah.nameOf(p))
+        val name = context.getString(Salah.nameOn(Salah.timeIndex(p), at.atZone(zone).toLocalDate()))
         val sunrise = p == Salah.SUNRISE_CHOICE
         val title = context.getString(R.string.counter_title, name, SalahAlarms.timeText(context, at, zone))
         val hijri = localDigits(HijriDate.of(now.atZone(zone).toLocalDate()).format(arabic), arabic)

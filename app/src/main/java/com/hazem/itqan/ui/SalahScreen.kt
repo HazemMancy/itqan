@@ -129,7 +129,7 @@ fun SalahScreen(store: Store, onSettings: () -> Unit, onQibla: () -> Unit, onApp
             } else {
                 ItqanCard(padding = 16.dp, background = Palette.Card) {
                     // The next prayer, counting down.
-                    val nextName = stringResource(Salah.NAMES[nextIndex ?: Salah.FAJR])
+                    val nextName = stringResource(Salah.nameOn(nextIndex ?: Salah.FAJR, localDay))
                     Text(stringResource(R.string.salah_next), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(nextName, style = MaterialTheme.typography.headlineMedium, color = Palette.GreenText, modifier = Modifier.weight(1f))
@@ -153,7 +153,7 @@ fun SalahScreen(store: Store, onSettings: () -> Unit, onQibla: () -> Unit, onApp
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                stringResource(Salah.NAMES[i]),
+                                stringResource(Salah.nameOn(i, localDay)),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = if (next) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (i == Salah.SUNRISE) Palette.Muted else Palette.Ink,

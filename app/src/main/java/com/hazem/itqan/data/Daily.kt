@@ -70,7 +70,7 @@ object Daily {
     }
 
     /** The hadith ids of assets/hadith/daily.tsv. */
-    fun hadithIds(context: Context): List<Int> = context.assets.open("hadith/daily.tsv").bufferedReader().useLines { lines ->
+    fun hadithIds(context: Context): List<Int> = com.hazem.itqan.data.DataFiles.open(context, "hadith/daily.tsv").bufferedReader().useLines { lines ->
         lines.filter { it.isNotBlank() && !it.startsWith("#") }.mapNotNull { it.substringBefore('\t').toIntOrNull() }.toList()
     }
 

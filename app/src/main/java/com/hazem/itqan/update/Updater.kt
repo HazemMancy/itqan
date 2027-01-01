@@ -10,11 +10,14 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.hazem.itqan.BuildConfig
+import com.hazem.itqan.data.DataCatalog
+import com.hazem.itqan.data.PackDownload
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,7 +26,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -37,21 +43,26 @@ data class Release(
     val apkSize: Long,
     val checksumUrl: String?,
     val pageUrl: String,
+    /** When it was published, in epoch milliseconds; 0 when the source doesn't say. */
+    val publishedAt: Long = 0,
 )
 
+/**
+ * Where an update stands, for the Updates card in Settings. Nothing outside that card shows it: updates go in by
+ * themselves (see AutoUpdate).
+ */
 sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
     data object UpToDate : UpdateState
+    /** Found by the button on a metered connection: its download waits for a tap. */
     data class Available(val release: Release) : UpdateState
     data class Downloading(val release: Release, val fraction: Float) : UpdateState
-    data class Verifying(val release: Release) : UpdateState
-    data class ReadyToInstall(val release: Release, val file: File) : UpdateState
-    /** Android must allow Itqan to install apps before the update can go in. */
-    data class NeedsPermission(val release: Release, val file: File) : UpdateState
+    /** Downloaded and checked: it goes in once the app has been closed a while, or now from its button. */
+    data class Ready(val release: Release, val file: File) : UpdateState
     data class Installing(val release: Release, val file: File) : UpdateState
     /**
-     * Android's own "update this app?" screen is ready. The open screen of the app starts it (see UpdateDialog): Android
+     * Android's own "update this app?" screen is ready. The open screen of the app starts it (see UpdateConfirm): Android
      * may refuse to open it from the background, which left the install waiting before 1.2.1.
      */
     data class Confirm(val release: Release, val file: File, val intent: Intent) : UpdateState
@@ -64,9 +75,12 @@ sealed interface UpdateState {
 class UpdateHttpError(val status: Int) : IOException("HTTP $status")
 
 /**
- * The built-in updater. It reads the newest release of the app's GitHub repository for this build's channel, downloads its APK with progress,
- * checks it against the SHA-256 published with the release, and hands it to Android's package installer. Android only
+ * The built-in updater. It reads the newest release of the app's GitHub repository for this build's channel, downloads its
+ * APK, checks it against the SHA-256 published with the release, and hands it to Android's package installer. Android only
  * accepts the update when it is signed with the same key as the installed app and has a higher versionCode.
+ *
+ * It works in two ways: by itself in the background ([fetchQuietly] and [installQuietly], run by AutoUpdate), where
+ * nothing is shown or asked, and from the button in Settings ([check], [installNow]).
  */
 object Updater {
     /**
@@ -74,6 +88,8 @@ object Updater {
      * the newest release always comes first, and it keeps the answer small: an older data release lists 600 files.
      */
     private const val LIST = "https://api.github.com/repos/%s/releases?per_page=5"
+    /** The newest full release, which is all the signed app takes: no data release can push it off a list. */
+    private const val LATEST = "https://api.github.com/repos/%s/releases/latest"
     /** GitHub's release feed on github.com itself: used when the API can't be reached or limits requests. */
     private const val FEED = "https://github.com/%s/releases.atom"
 
@@ -97,132 +113,152 @@ object Updater {
 
     val currentVersion: String get() = BuildConfig.VERSION_NAME.removeSuffix("-debug")
 
-    fun reset() {
-        val st = _state.value
-        if (st !is UpdateState.Downloading && st !is UpdateState.Verifying && st !is UpdateState.Installing) _state.value = UpdateState.Idle
-    }
+    /** One download at a time, the background's or the button's. */
+    private val downloading = Mutex()
 
-    /** Closes the install step; the checked download stays for the next try. */
-    fun closeInstall() {
-        val st = _state.value
-        if (st is UpdateState.Installing || st is UpdateState.Confirm || st is UpdateState.ReadyToInstall) _state.value = UpdateState.Idle
-    }
-
-    /** Checks GitHub for a newer release. [quiet] leaves the state Idle when there is nothing new (for the launch check). */
-    fun check(quiet: Boolean = false, skipped: String? = null, onChecked: () -> Unit = {}) {
+    /** The button in Settings: looks for a newer release and, on an unmetered connection, downloads it at once. */
+    fun check(context: Context) {
         if (job?.isActive == true) return
-        if (!quiet) _state.value = UpdateState.Checking
+        val app = context.applicationContext
+        _state.value = UpdateState.Checking
         job = scope.launch {
-            val result = runCatching { fetchLatest(BuildConfig.UPDATE_REPO) }
-            onChecked()
-            val release = result.getOrNull()
-            // A check never interrupts a download or an install under way.
-            val now = _state.value
-            if (now !is UpdateState.Idle && now !is UpdateState.Checking && now !is UpdateState.UpToDate &&
-                now !is UpdateState.Failed && now !is UpdateState.Available
-            ) return@launch
-            _state.value = when {
-                result.isFailure -> if (quiet) UpdateState.Idle else UpdateState.Failed(UpdateState.Reason.NETWORK, errorCode(result.exceptionOrNull()))
-                release == null -> if (quiet) UpdateState.Idle else UpdateState.Failed(UpdateState.Reason.NO_APK)
-                Versions.isNewer(release.version, currentVersion) && !(quiet && release.version == skipped) -> UpdateState.Available(release)
-                else -> if (quiet) UpdateState.Idle else UpdateState.UpToDate
+            val stop = runCatching { DataCatalog.fetch(app) }.getOrNull() ?: DataCatalog.saved(app)
+            val release = try {
+                fetchLatest(BuildConfig.UPDATE_REPO)
+            } catch (e: Throwable) {
+                _state.value = UpdateState.Failed(UpdateState.Reason.NETWORK, errorCode(e))
+                return@launch
+            }
+            when {
+                release == null -> _state.value = UpdateState.Failed(UpdateState.Reason.NO_APK)
+                !Versions.isNewer(release.version, currentVersion) || release.version in stop?.stop.orEmpty() -> _state.value = UpdateState.UpToDate
+                kept(app)?.first?.version != release.version && metered(app) -> _state.value = UpdateState.Available(release)
+                else -> fetch(app, release, mayGoOn = { !metered(app) })
             }
         }
     }
 
-    /**
-     * Downloads the release's APK to the app's own files (not the cache, which Android may clear), checks it, keeps a note
-     * of it, and goes on to install it. An APK of the same version already downloaded and checked is used as it is.
-     */
+    /** The download the reader asked for on a metered connection. */
     fun download(context: Context, release: Release) {
         if (job?.isActive == true) return
         val app = context.applicationContext
+        job = scope.launch { fetch(app, release) }
+    }
+
+    fun metered(context: Context) =
+        context.getSystemService(android.net.ConnectivityManager::class.java)?.isActiveNetworkMetered != false
+
+    /**
+     * In the background: downloads and checks the newest release when it is newer than this version, has been out as long as
+     * [catalog] says, and isn't stopped there. True when there is a checked update on the phone to install; throws when the
+     * network failed it.
+     */
+    suspend fun fetchQuietly(context: Context, catalog: DataCatalog.Catalog, now: Long = System.currentTimeMillis(), mayGoOn: () -> Boolean): Boolean {
+        val app = context.applicationContext
+        val release = fetchLatest(BuildConfig.UPDATE_REPO) ?: return false
+        if (!Versions.isNewer(release.version, currentVersion)) return false
+        if (release.version in catalog.stop) {
+            drop(app)
+            return false
+        }
+        // Without the time it was published, the time this phone first saw it counts.
+        val p = prefs(app)
+        if (p.getString("seenVersion", null) != release.version) p.edit().putString("seenVersion", release.version).putLong("seenAt", now).apply()
+        val since = release.publishedAt.takeIf { it > 0 } ?: p.getLong("seenAt", now)
+        if (now - since < catalog.waitHours * 3_600_000L) return false
+        fetch(app, release, quiet = true, mayGoOn)
+        return note(app)?.first?.version == release.version
+    }
+
+    /**
+     * Downloads the release's APK to the app's own files (not the cache, which Android may clear), going on from where a
+     * download cut off before stopped, checks it and keeps a note of it. An APK already here and checked is used as it is.
+     */
+    private suspend fun fetch(app: Context, release: Release, quiet: Boolean = false, mayGoOn: () -> Boolean = { true }) = downloading.withLock {
+        // What goes wrong in the background isn't the reader's concern: it is tried again at the next look.
+        fun failed(reason: UpdateState.Reason, detail: String? = null) {
+            _state.value = if (quiet) UpdateState.Idle else UpdateState.Failed(reason, detail)
+        }
+        kept(app)?.takeIf { it.first.version == release.version }?.let { (r, file) ->
+            _state.value = UpdateState.Ready(r, file)
+            return@withLock
+        }
         _state.value = UpdateState.Downloading(release, 0f)
-        job = scope.launch {
-            try {
-                kept(app)?.takeIf { it.first.version == release.version }?.let { (_, file) ->
-                    _state.value = UpdateState.ReadyToInstall(release, file)
-                    install(app, release, file)
-                    return@launch
-                }
-                File(app.cacheDir, "updates").deleteRecursively() // where 1.2.0 and older kept the download
-                forget(app)
-                val dir = dir(app).apply { mkdirs() }
-                dir.listFiles()?.forEach { it.delete() }
-                val file = File(dir, "itqan-${release.version}.apk")
-                val part = File(dir, file.name + ".part")
-                val digest = MessageDigest.getInstance("SHA-256")
-                open(release.apkUrl).let { conn ->
-                    val total = conn.contentLengthLong.takeIf { it > 0 } ?: release.apkSize
-                    conn.inputStream.use { input ->
-                        part.outputStream().use { out ->
-                            val buf = ByteArray(64 * 1024)
-                            var done = 0L
-                            var lastShown = -1
-                            while (true) {
-                                val n = input.read(buf)
-                                if (n < 0) break
-                                out.write(buf, 0, n)
-                                digest.update(buf, 0, n)
-                                done += n
-                                val pct = if (total > 0) (done * 100 / total).toInt() else 0
-                                if (pct != lastShown) {
-                                    lastShown = pct
-                                    _state.value = UpdateState.Downloading(release, (pct / 100f).coerceIn(0f, 1f))
-                                }
-                            }
-                        }
-                    }
-                    conn.disconnect()
-                }
-                _state.value = UpdateState.Verifying(release)
-                val actual = digest.digest().joinToString("") { "%02x".format(it) }
-                val expected = release.checksumUrl?.let { Checksums.parse(fetchText(it), release.apkName) }
-                if (expected == null || !expected.equals(actual, ignoreCase = true) || !part.renameTo(file)) {
-                    part.delete()
-                    _state.value = UpdateState.Failed(UpdateState.Reason.CHECKSUM)
-                    return@launch
-                }
-                if (!isValidPackage(app, file)) {
-                    file.delete()
-                    _state.value = UpdateState.Failed(UpdateState.Reason.PACKAGE)
-                    return@launch
-                }
-                keep(app, release, file, actual)
-                _state.value = UpdateState.ReadyToInstall(release, file)
-                install(app, release, file)
-            } catch (e: Throwable) {
-                _state.value = UpdateState.Failed(UpdateState.Reason.NETWORK, errorCode(e))
+        try {
+            File(app.cacheDir, "updates").deleteRecursively() // where 1.2.0 and older kept the download
+            val sha = release.checksumUrl?.let { Checksums.parse(fetchText(it), release.apkName) }
+            if (sha == null) {
+                failed(UpdateState.Reason.CHECKSUM)
+                return@withLock
             }
+            val dir = dir(app).apply { mkdirs() }
+            val file = File(dir, "itqan-${release.version}.apk")
+            // The checksum is in the name, so the rest of one file is never added to the start of another.
+            val part = File(dir, "${release.version}-${sha.take(8)}.part")
+            dir.listFiles()?.forEach { if (it != part) it.delete() }
+            forget(app)
+            val size = release.apkSize.takeIf { it > 0 } ?: open(release.apkUrl).let { c -> c.contentLengthLong.also { c.disconnect() } }
+            PackDownload(listOf(release.apkUrl), size, sha, size, sha, plain = true, mayGoOn = mayGoOn)
+                .run(part, file, progress = { _state.value = UpdateState.Downloading(release, it) }, unpacking = {})
+            if (!isValidPackage(app, file)) {
+                file.delete()
+                failed(UpdateState.Reason.PACKAGE)
+                return@withLock
+            }
+            keep(app, release, file, sha)
+            _state.value = UpdateState.Ready(release, file)
+        } catch (e: PackDownload.Damaged) {
+            failed(UpdateState.Reason.CHECKSUM)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            _state.value = UpdateState.Idle
+            throw e
+        } catch (e: Throwable) {
+            failed(UpdateState.Reason.NETWORK, errorCode(e))
+            if (quiet) throw e
         }
     }
 
     /**
-     * On launch: picks up a downloaded update. Android often closes the app while the user allows it to install apps,
-     * which used to lose the download. If the user was on that step, the install goes on by itself once it is allowed.
-     * An update that is now installed (or older than the app) is deleted.
+     * On launch: an update that is now installed (or older than the app) is deleted; one still waiting shows in Settings.
      */
     fun restore(context: Context) {
         val app = context.applicationContext
         scope.launch {
-            val (release, file) = kept(app) ?: return@launch
-            if (!Versions.isNewer(release.version, currentVersion)) {
-                forget(app)
-                dir(app).deleteRecursively()
-                return@launch
-            }
-            if (_state.value != UpdateState.Idle && _state.value !is UpdateState.Available) return@launch
-            if (prefs(app).getBoolean("askedPermission", false)) install(app, release, file)
+            val (release, file) = note(app) ?: return@launch
+            if (!Versions.isNewer(release.version, currentVersion)) drop(app)
+            else if (_state.value == UpdateState.Idle) _state.value = UpdateState.Ready(release, file)
         }
     }
 
-    /** When the app comes back to the front: if the user has just allowed installs, the update goes on by itself. */
-    fun onResume(context: Context) {
-        val st = _state.value
-        if (st is UpdateState.NeedsPermission && canInstall(context)) install(context, st.release, st.file)
+    /** The checked update waiting on the phone, if it is newer than this version. Off the main thread. */
+    fun waiting(context: Context): Pair<Release, File>? = kept(context)?.takeIf { Versions.isNewer(it.first.version, currentVersion) }
+
+    /** Whether one is waiting, without reading the whole file. */
+    fun hasWaiting(context: Context): Boolean = waitingVersion(context) != null
+
+    fun waitingVersion(context: Context): String? = prefs(context).getString("version", null)?.takeIf { Versions.isNewer(it, currentVersion) }
+
+    /** When the waiting update was downloaded, in epoch milliseconds. */
+    fun waitingSince(context: Context): Long = prefs(context).getLong("keptAt", 0)
+
+    /** Removes the waiting update and its file. */
+    fun drop(context: Context) {
+        forget(context)
+        dir(context).deleteRecursively()
+        if (_state.value is UpdateState.Ready) _state.value = UpdateState.Idle
     }
 
-    private fun canInstall(context: Context) =
+    /** When the app comes back to the front: if the reader has just allowed installs, the update they asked for goes on. */
+    fun onResume(context: Context) {
+        val p = prefs(context)
+        if (p.getBoolean("askedPermission", false)) {
+            p.edit().putBoolean("askedPermission", false).apply()
+            if (canInstall(context)) installNow(context)
+        }
+    }
+
+    /** Whether the reader has let Itqan install apps (Android's "Install unknown apps"). */
+    fun canInstall(context: Context) =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -231,24 +267,31 @@ object Updater {
         prefs(context).edit()
             .putString("version", release.version).putString("tag", release.tag).putString("apkName", release.apkName)
             .putString("pageUrl", release.pageUrl).putString("file", file.name).putString("sha256", sha256)
-            .putLong("size", file.length()).putBoolean("askedPermission", false)
+            .putLong("size", file.length()).putLong("keptAt", System.currentTimeMillis()).putLong("publishedAt", release.publishedAt)
             .apply()
     }
 
-    private fun forget(context: Context) = prefs(context).edit().clear().apply()
+    private fun forget(context: Context) = prefs(context).edit().apply {
+        for (k in listOf("version", "tag", "apkName", "pageUrl", "file", "sha256", "size", "keptAt", "publishedAt", "askedPermission", "tries")) remove(k)
+    }.apply()
 
     /** The kept update and its file, checked again against its size and SHA-256; null (and forgotten) if anything is off. */
     private fun kept(context: Context): Pair<Release, File>? {
+        val k = note(context)
+        if (k != null && sha256(k.second).equals(prefs(context).getString("sha256", ""), ignoreCase = true)) return k
+        if (prefs(context).contains("version")) {
+            forget(context)
+            k?.second?.delete()
+        }
+        return null
+    }
+
+    /** The kept update as noted down, without reading its file through. */
+    private fun note(context: Context): Pair<Release, File>? {
         val p = prefs(context)
         val version = p.getString("version", null) ?: return null
         val file = File(dir(context), p.getString("file", null) ?: return null)
-        val ok = file.isFile && file.length() == p.getLong("size", -1) &&
-            sha256(file).equals(p.getString("sha256", ""), ignoreCase = true)
-        if (!ok) {
-            forget(context)
-            file.delete()
-            return null
-        }
+        if (!file.isFile || file.length() != p.getLong("size", -1)) return null
         val release = Release(
             version = version,
             tag = p.getString("tag", "") ?: "",
@@ -258,6 +301,7 @@ object Updater {
             apkSize = file.length(),
             checksumUrl = null,
             pageUrl = p.getString("pageUrl", "") ?: "",
+            publishedAt = p.getLong("publishedAt", 0),
         )
         return release to file
     }
@@ -275,41 +319,98 @@ object Updater {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Hands the verified APK to Android's package installer, which asks the user to confirm. */
-    fun install(context: Context, release: Release, file: File) {
+    /**
+     * The reader's own tap (the button in Settings, or the one quiet notification where Android won't update by itself):
+     * Android shows its "update this app?" screen, which also opens the app again afterwards.
+     */
+    fun installNow(context: Context) {
         val app = context.applicationContext
         if (!canInstall(app)) {
             prefs(app).edit().putBoolean("askedPermission", true).apply()
-            _state.value = UpdateState.NeedsPermission(release, file)
+            openInstallPermissionSettings(app)
             return
         }
-        prefs(app).edit().putBoolean("askedPermission", false).apply()
-        _state.value = UpdateState.Installing(release, file)
         scope.launch {
-            try {
-                val installer = app.packageManager.packageInstaller
-                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-                    setAppPackageName(app.packageName)
-                    setSize(file.length())
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+            val (release, file) = waiting(app) ?: run {
+                _state.value = UpdateState.Idle
+                return@launch
+            }
+            _state.value = UpdateState.Installing(release, file)
+            runCatching { commit(app, file, quiet = false) }
+                .onFailure { _state.value = UpdateState.Failed(UpdateState.Reason.INSTALL, it.message) }
+        }
+    }
+
+    enum class Quiet { INSTALLED, NEEDS_TAP, FAILED }
+
+    @Volatile private var quietAnswer: CompletableDeferred<Pair<Int, Int>>? = null
+
+    /**
+     * In the background: installs the waiting update without asking, as Android allows from version 12 to an app that
+     * updates itself. Android closes the app to put it in, so a success is mostly never seen here; the new version starts
+     * by itself and sets the alarms, the counter and the widgets again (SalahRescheduleReceiver). When Android wants the
+     * reader's word after all, its screen isn't opened: the answer is [Quiet.NEEDS_TAP].
+     */
+    suspend fun installQuietly(context: Context, file: File): Quiet {
+        val app = context.applicationContext
+        val answer = CompletableDeferred<Pair<Int, Int>>().also { quietAnswer = it }
+        return try {
+            val id = commit(app, file, quiet = true)
+            val (status, _) = withTimeoutOrNull(5 * 60_000L) { answer.await() } ?: return Quiet.FAILED
+            when (status) {
+                PackageInstaller.STATUS_SUCCESS -> Quiet.INSTALLED
+                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                    runCatching { app.packageManager.packageInstaller.abandonSession(id) }
+                    Quiet.NEEDS_TAP
                 }
-                val id = installer.createSession(params)
-                installer.openSession(id).use { session ->
-                    file.inputStream().use { input ->
-                        session.openWrite("itqan.apk", 0, file.length()).use { out ->
-                            input.copyTo(out)
-                            session.fsync(out)
-                        }
-                    }
-                    val intent = Intent(app, InstallResultReceiver::class.java).setPackage(app.packageName)
-                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
-                    val pending = PendingIntent.getBroadcast(app, id, intent, flags)
-                    session.commit(pending.intentSender)
-                }
-            } catch (e: Throwable) {
-                _state.value = UpdateState.Failed(UpdateState.Reason.INSTALL, e.message)
+                else -> Quiet.FAILED
+            }
+        } catch (e: IOException) {
+            Quiet.FAILED
+        } catch (e: SecurityException) {
+            Quiet.NEEDS_TAP
+        } finally {
+            quietAnswer = null
+        }
+    }
+
+    /** Hands the verified APK to Android's package installer; its answer comes to InstallResultReceiver. */
+    private fun commit(app: Context, file: File, quiet: Boolean): Int {
+        val installer = app.packageManager.packageInstaller
+        // A session left from a try that never ended would keep its copy of the APK on the phone.
+        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(app.packageName)
+            setSize(file.length())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setRequireUserAction(
+                    if (quiet) PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED else PackageInstaller.SessionParams.USER_ACTION_REQUIRED,
+                )
             }
         }
+        val id = installer.createSession(params)
+        installer.openSession(id).use { session ->
+            file.inputStream().use { input ->
+                session.openWrite("itqan.apk", 0, file.length()).use { out ->
+                    input.copyTo(out)
+                    session.fsync(out)
+                }
+            }
+            val intent = Intent(app, InstallResultReceiver::class.java).setPackage(app.packageName).putExtra(EXTRA_QUIET, quiet)
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+            session.commit(PendingIntent.getBroadcast(app, id, intent, flags).intentSender)
+        }
+        return id
+    }
+
+    internal const val EXTRA_QUIET = "com.hazem.itqan.QUIET"
+
+    /** Counts a try at installing the waiting update quietly; false once it has been tried often enough. */
+    fun mayTryAgain(context: Context): Boolean {
+        val p = prefs(context)
+        val n = p.getInt("tries", 0)
+        p.edit().putInt("tries", n + 1).commit()
+        return n < 5
     }
 
     /**
@@ -331,14 +432,25 @@ object Updater {
         context.startActivity(intent)
     }
 
-    internal fun onInstallResult(status: Int, message: String?, confirm: Intent?) {
+    internal fun onInstallResult(status: Int, message: String?, confirm: Intent?, quiet: Boolean) {
+        if (quiet) {
+            if (BuildConfig.DEBUG) android.util.Log.i("ItqanUpdate", "quiet install: Android answered $status ${message.orEmpty()}")
+            quietAnswer?.complete(status to 0)
+            return
+        }
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             val st = _state.value
             if (confirm != null && st is UpdateState.Installing) _state.value = UpdateState.Confirm(st.release, st.file, confirm)
         } else if (status == PackageInstaller.STATUS_SUCCESS) {
             _state.value = UpdateState.Idle
         } else if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            _state.value = if (status == PackageInstaller.STATUS_FAILURE_ABORTED) UpdateState.Idle
+            val st = _state.value
+            // Closed without installing: the checked file stays, for its button or for when the app is closed.
+            _state.value = if (status == PackageInstaller.STATUS_FAILURE_ABORTED) when (st) {
+                is UpdateState.Confirm -> UpdateState.Ready(st.release, st.file)
+                is UpdateState.Installing -> UpdateState.Ready(st.release, st.file)
+                else -> UpdateState.Idle
+            }
             else UpdateState.Failed(UpdateState.Reason.INSTALL, message)
         }
     }
@@ -361,6 +473,10 @@ object Updater {
      * from the tag, as every release names its files the same way. Null when no release of the channel has an APK.
      */
     private suspend fun fetchLatest(repo: String): Release? = withContext(Dispatchers.IO) {
+        // A test build reads its own release, so that no test ever shows on the public channel.
+        if (BuildConfig.TEST_FEED.isNotEmpty()) return@withContext Releases.parse(JSONObject(fetchText("${BuildConfig.TEST_FEED}/release.json")))
+        if (!previewChannel) runCatching { Releases.parse(JSONObject(fetchText(LATEST.format(repo), accept = "application/vnd.github+json"))) }
+            .getOrNull()?.let { return@withContext it }
         try {
             Releases.pick(JSONArray(fetchText(LIST.format(repo), accept = "application/vnd.github+json")), previewChannel)
         } catch (api: Throwable) {
@@ -519,6 +635,7 @@ object Releases {
             apkSize = apk.optLong("size", 0),
             checksumUrl = sum?.getString("browser_download_url"),
             pageUrl = json.optString("html_url", ""),
+            publishedAt = runCatching { java.time.Instant.parse(json.getString("published_at")).toEpochMilli() }.getOrDefault(0),
         )
     }
 }

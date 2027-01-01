@@ -158,11 +158,11 @@ object Downloads {
         DlEntry(
             "tafsir-${b.id}", { if (isArabic()) b.titleAr else b.titleEn }, b.downloadMb,
             TafsirData.states.map {
-                when (val s = it[b.id] ?: TafsirData.State.Missing) {
-                    TafsirData.State.Missing -> Dl.Missing
-                    is TafsirData.State.Downloading -> Dl.Running(if (s.unpacking) null else s.fraction)
-                    TafsirData.State.Ready -> Dl.Ready
-                    is TafsirData.State.Failed -> Dl.Failed(s.message)
+                when (val s = it[b.id] ?: SinglePack.State.Missing) {
+                    SinglePack.State.Missing -> Dl.Missing
+                    is SinglePack.State.Downloading -> Dl.Running(if (s.unpacking) null else s.fraction)
+                    SinglePack.State.Ready -> Dl.Ready
+                    is SinglePack.State.Failed -> Dl.Failed(s.message)
                 }
             },
             refresh = { TafsirData.refresh(it) }, start = { TafsirData.ensure(it, b.id) }, delete = { TafsirData.delete(it, b.id) },
@@ -174,10 +174,10 @@ object Downloads {
             "hadith", { stringResource(R.string.dl_hadith) }, HadithData.DOWNLOAD_MB,
             HadithData.state.map {
                 when (it) {
-                    HadithData.State.Missing -> Dl.Missing
-                    is HadithData.State.Downloading -> Dl.Running(if (it.unpacking) null else it.fraction)
-                    HadithData.State.Ready -> Dl.Ready
-                    is HadithData.State.Failed -> Dl.Failed(it.message)
+                    SinglePack.State.Missing -> Dl.Missing
+                    is SinglePack.State.Downloading -> Dl.Running(if (it.unpacking) null else it.fraction)
+                    SinglePack.State.Ready -> Dl.Ready
+                    is SinglePack.State.Failed -> Dl.Failed(it.message)
                 }
             },
             refresh = { HadithData.refresh(it) }, start = { HadithData.ensure(it) }, delete = { HadithData.delete(it) },

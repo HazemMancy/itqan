@@ -306,7 +306,7 @@ object SalahWidget {
                 // A 4x2 too short for the five times ([SHORT]) gives up the five times, never the name, countdown or day bar.
                 v.setViewVisibility(R.id.widget_cells, if (s.lat != null && s.lon != null && size != Size.SHORT) View.VISIBLE else View.GONE)
             }
-            val name = context.getString(Salah.NAMES[Salah.PRAYERS[p]])
+            val name = context.getString(Salah.nameOn(Salah.PRAYERS[p], at.atZone(zone).toLocalDate(), short = size.small))
             // The prayer's name in Amiri's naskh, drawn by the app (a launcher can't use an app's own font).
             v.setImageViewBitmap(R.id.widget_name_img, nameBitmap(context, name, NAME_DP[size.ordinal], pal.int(Role.TEXT)))
             v.setContentDescription(R.id.widget_name_img, name)
@@ -320,7 +320,7 @@ object SalahWidget {
                     val date = at.atZone(zone).toLocalDate()
                     val t = Salah.times(lat, lon, date, Salah.method(s), s.hanafi, s.adjust, SalahAlarms.isRamadan(date))
                     Salah.PRAYERS.forEachIndexed { i, idx ->
-                        v.setTextViewText(CELL_NAME[i], context.getString(Salah.NAMES[idx]))
+                        v.setTextViewText(CELL_NAME[i], context.getString(Salah.nameOn(idx, date, short = true)))
                         v.setTextViewText(CELL_TIME[i], SalahAlarms.timeText(context, t[idx], zone, short = true))
                         val isNext = i == p
                         pal.text(v, CELL_NAME[i], if (isNext) Role.ACCENT else Role.MUTED)

@@ -214,7 +214,7 @@ class AdhanService : Service() {
         if (playing) {
             // Android shows a closed notification without its buttons (on the lock screen, often in the shade too), so the
             // closed view carries the Stop button itself; opened, Stop is the action under it.
-            val title = getString(R.string.notif_prayer_title, getString(Salah.NAMES[Salah.PRAYERS[prayer]]))
+            val title = getString(R.string.notif_prayer_title, getString(SalahAlarms.nameAt(this, prayer, java.time.Instant.ofEpochMilli(at), short = true)))
             val extras = n.build().extras
             val big = extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT) ?: extras.getCharSequence(NotificationCompat.EXTRA_TEXT)
             val first = big?.toString()?.lineSequence()?.firstOrNull().orEmpty()

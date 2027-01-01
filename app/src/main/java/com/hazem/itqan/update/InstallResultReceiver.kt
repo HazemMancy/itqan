@@ -16,6 +16,6 @@ class InstallResultReceiver : BroadcastReceiver() {
         val confirm: Intent? = if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) null
         else if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
         else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_INTENT)
-        Updater.onInstallResult(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), confirm)
+        Updater.onInstallResult(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), confirm, intent.getBooleanExtra(Updater.EXTRA_QUIET, false))
     }
 }

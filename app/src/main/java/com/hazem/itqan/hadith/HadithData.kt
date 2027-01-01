@@ -2,22 +2,8 @@ package com.hazem.itqan.hadith
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import com.hazem.itqan.BuildConfig
 import com.hazem.itqan.data.SinglePack
-import java.io.File
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.MessageDigest
-import java.util.zip.GZIPInputStream
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 
 data class HadithBook(val id: Int, val key: String, val nameAr: String, val nameEn: String, val count: Int)
@@ -54,19 +40,22 @@ data class SimilarHadith(val hadith: Hadith, val score: Int)
  * and checks the SHA-256 of what it gets.
  */
 object HadithData {
-    private val MIRRORS = listOf(
-        "https://github.com/HazemMancy/itqan/releases/download/hadith-v3/hadith-v3.db.gz",
-        "https://raw.githubusercontent.com/HazemMancy/itqan/resources/hadith/v3/hadith-v3.db.gz",
-    )
-    const val GZ_SHA256 = "7d4ddd7c13724e32ad63fbddeae16f19239e9e833dc7ab990076bc7182c92000"
-    const val GZ_BYTES = 12_169_331L
-    const val DB_SHA256 = "baf8bde93ca02b0384fae9b1172d50821e37a9e915a84f9a07e4793f4454d2a1"
-    const val DB_BYTES = 56_774_656L
     /** Sizes shown before the download: the download and the space it takes on the phone, in megabytes. */
     const val DOWNLOAD_MB = 12
     const val DISK_MB = 57
-    private const val NAME = "hadith-v3.db"
-    private const val TRIES = 4
+
+    /** The first pack: the nine books and the forties. */
+    val MAIN = SinglePack(
+        folder = "hadith",
+        name = "hadith-v3.db",
+        mirrors = listOf(
+            "https://github.com/HazemMancy/itqan/releases/download/hadith-v3/hadith-v3.db.gz",
+            "https://raw.githubusercontent.com/HazemMancy/itqan/resources/hadith/v3/hadith-v3.db.gz",
+        ),
+        gzBytes = 12_169_331L, gzSha256 = "7d4ddd7c13724e32ad63fbddeae16f19239e9e833dc7ab990076bc7182c92000",
+        bytes = 56_774_656L, sha256 = "baf8bde93ca02b0384fae9b1172d50821e37a9e915a84f9a07e4793f4454d2a1",
+        downloadMb = DOWNLOAD_MB, diskMb = DISK_MB,
+    )
 
     /**
      * The second pack: Musnad Ahmad (Mu'assasat al-Risala edition, books id 11) and Sunan al-Darimi (Dar al-Ta'sil
@@ -96,105 +85,25 @@ object HadithData {
     /** The first book of the second pack; books from here on are read from it. */
     const val MORE_FIRST_BOOK = 11
 
-    sealed interface State {
-        data object Missing : State
-        data class Downloading(val fraction: Float, val unpacking: Boolean = false) : State
-        data object Ready : State
-        data class Failed(val message: String?) : State
-    }
+    val state: StateFlow<SinglePack.State> get() = MAIN.state
+    val ready: Boolean get() = MAIN.ready
 
-    private val _state = MutableStateFlow<State>(State.Missing)
-    val state: StateFlow<State> = _state.asStateFlow()
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var job: Job? = null
-    @Volatile private var db: SQLiteDatabase? = null
-    @Volatile private var booksCache: List<HadithBook>? = null
-
-    private fun dir(context: Context) = File(context.applicationContext.filesDir, "hadith")
-    private fun dbFile(context: Context) = File(dir(context), NAME)
-    private fun gzPart(context: Context) = File(dir(context), "$NAME.gz.part")
+    /** The first pack's books, with the database they were read from. */
+    @Volatile private var booksCache: Pair<SQLiteDatabase, List<HadithBook>>? = null
 
     /** Looks at what is on the phone: Ready when the database is there whole. */
-    fun refresh(context: Context) {
-        if (job?.isActive == true || _state.value == State.Ready) return
-        val f = dbFile(context)
-        // Anything from another version goes; a download on its way (.part) stays, to be resumed.
-        dir(context).listFiles()?.forEach {
-            if (it.name != NAME && it.name != gzPart(context).name) {
-                if (it.name.endsWith(".db")) replacedOld = true
-                it.delete()
-            }
-        }
-        _state.value = if (f.isFile && f.length() == DB_BYTES) State.Ready else State.Missing
-    }
+    fun refresh(context: Context) = MAIN.refresh(context)
 
-    val ready: Boolean get() = _state.value == State.Ready
-
-    /**
-     * An older version of the books was on the phone and [refresh] took it away: the reader had them, so the new version
-     * is fetched without asking again ([ensureIfReplaced]).
-     */
-    @Volatile var replacedOld = false
-        private set
-
-    /** Downloads the new version of the books when the reader had the older one ([replacedOld]). */
-    fun ensureIfReplaced(context: Context) {
-        refresh(context)
-        if (replacedOld && _state.value == State.Missing) ensure(context)
-    }
+    /** Downloads the new version of the books when the reader had the older one. */
+    fun ensureIfReplaced(context: Context) = MAIN.ensureIfReplaced(context)
 
     /** Downloads the database (resuming a download cut off before) unless it's already here. */
-    fun ensure(context: Context) {
-        refresh(context)
-        if (_state.value == State.Ready || job?.isActive == true) return
-        _state.value = State.Downloading(0f)
-        job = scope.launch {
-            try {
-                dir(context).mkdirs()
-                val part = gzPart(context)
-                var last: IOException? = null
-                var got = false
-                for (url in MIRRORS) {
-                    try {
-                        download(url, part) { _state.value = State.Downloading(it) }
-                        got = true
-                        break
-                    } catch (e: IOException) {
-                        last = e
-                        // A damaged file isn't resumed from the next mirror.
-                        if (e is Damaged) part.delete()
-                    }
-                }
-                if (!got) throw last ?: IOException("download failed")
-                _state.value = State.Downloading(1f, unpacking = true)
-                unpack(part, dbFile(context))
-                part.delete()
-                _state.value = State.Ready
-            } catch (e: Throwable) {
-                _state.value = State.Failed(e.message ?: e.javaClass.simpleName)
-            }
-        }
-    }
+    fun ensure(context: Context) = MAIN.ensure(context)
 
-    fun delete(context: Context) {
-        replacedOld = false
-        job?.cancel()
-        scope.launch {
-            synchronized(this@HadithData) {
-                db?.close()
-                db = null
-                booksCache = null
-            }
-            dir(context).listFiles()?.forEach { it.delete() }
-            _state.value = State.Missing
-        }
-    }
+    fun delete(context: Context) = MAIN.delete(context)
 
-    private fun database(context: Context): SQLiteDatabase = db ?: synchronized(this) {
-        db ?: SQLiteDatabase.openDatabase(dbFile(context).path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS)
-            .also { db = it }
-    }
+    private fun database(context: Context): SQLiteDatabase =
+        MAIN.database(context) ?: throw android.database.sqlite.SQLiteCantOpenDatabaseException("the hadith books aren't on the phone")
 
     private fun readBooks(db: SQLiteDatabase): List<HadithBook> = db.rawQuery(
         "SELECT id, key, name_ar, name_en, count FROM book ORDER BY id", null,
@@ -204,7 +113,8 @@ object HadithData {
 
     /** The books on the phone: the first pack's, then the second pack's when it is here too. */
     fun books(context: Context): List<HadithBook> {
-        val first = booksCache ?: readBooks(database(context)).also { booksCache = it }
+        val db = database(context)
+        val first = booksCache?.takeIf { it.first === db }?.second ?: readBooks(db).also { booksCache = db to it }
         val more = MORE.database(context)?.let { readBooks(it) } ?: emptyList()
         return first + more
     }
@@ -337,126 +247,5 @@ object HadithData {
             }
         }
         return SearchResult(out, total, total > out.size)
-    }
-
-    // ---- download ----
-
-    private class Damaged(message: String) : IOException(message)
-
-    private fun download(url: String, part: File, progress: (Float) -> Unit) {
-        var tries = 0
-        while (true) {
-            try {
-                fetch(url, part, progress)
-                break
-            } catch (e: IOException) {
-                if (++tries >= TRIES || e is Damaged) throw e
-                Thread.sleep(2_000L * tries)
-            }
-        }
-        if (part.length() != GZ_BYTES || sha256(part) != GZ_SHA256) {
-            part.delete()
-            throw Damaged("the download is damaged")
-        }
-    }
-
-    private fun unpack(gz: File, target: File) {
-        val tmp = File(target.path + ".tmp")
-        val digest = MessageDigest.getInstance("SHA-256")
-        GZIPInputStream(gz.inputStream().buffered(256 * 1024)).use { input ->
-            tmp.outputStream().buffered(256 * 1024).use { out ->
-                val buf = ByteArray(256 * 1024)
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    digest.update(buf, 0, n)
-                    out.write(buf, 0, n)
-                }
-            }
-        }
-        val got = digest.digest().joinToString("") { "%02x".format(it) }
-        if (got != DB_SHA256 || tmp.length() != DB_BYTES) {
-            tmp.delete()
-            gz.delete()
-            throw IOException("the unpacked file is damaged")
-        }
-        target.delete()
-        if (!tmp.renameTo(target)) throw IOException("could not save the file")
-    }
-
-    private fun sha256(f: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        f.inputStream().use { input ->
-            val buf = ByteArray(256 * 1024)
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                digest.update(buf, 0, n)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
-    private fun fetch(url: String, part: File, progress: (Float) -> Unit) {
-        val have = if (part.isFile) part.length() else 0L
-        if (have > GZ_BYTES) part.delete()
-        val from = if (have in 1 until GZ_BYTES) have else 0L
-        if (have == GZ_BYTES) return // already whole; the checksum decides
-        val conn = open(url, from.takeIf { it > 0 })
-        try {
-            if (conn.responseCode == 416) return
-            val resumed = conn.responseCode == 206
-            val total = if (resumed) from + conn.contentLengthLong else conn.contentLengthLong
-            if (total > GZ_BYTES) throw Damaged("unexpected size $total")
-            conn.inputStream.use { input ->
-                java.io.FileOutputStream(part, resumed).use { out ->
-                    val buf = ByteArray(128 * 1024)
-                    var done = if (resumed) from else 0L
-                    var shown = -1
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        done += n
-                        if (done > GZ_BYTES) throw Damaged("too large")
-                        val pct = (done * 100 / GZ_BYTES).toInt()
-                        if (pct != shown) {
-                            shown = pct
-                            progress((pct / 100f).coerceIn(0f, 1f))
-                        }
-                    }
-                }
-            }
-        } finally {
-            conn.disconnect()
-        }
-    }
-
-    private fun open(url: String, from: Long?): HttpURLConnection {
-        var target = URL(url)
-        repeat(6) {
-            val conn = (target.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15_000
-                readTimeout = 30_000
-                instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "Itqan-Android/${BuildConfig.VERSION_NAME}")
-                if (from != null) setRequestProperty("Range", "bytes=$from-")
-            }
-            val code = conn.responseCode
-            if (code == 416) return conn
-            if (code in 300..399) {
-                val location = conn.getHeaderField("Location") ?: throw IOException("redirect without location")
-                conn.disconnect()
-                val next = URL(target, location)
-                if (next.protocol != "https") throw IOException("insecure redirect")
-                target = next
-            } else if (code !in 200..299) {
-                conn.disconnect()
-                throw IOException("HTTP $code")
-            } else {
-                return conn
-            }
-        }
-        throw IOException("too many redirects")
     }
 }

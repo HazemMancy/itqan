@@ -146,7 +146,7 @@ fun HomeScreen(quran: Quran, store: Store, wird: PortionState?, weak: List<Pair<
                 if (nextAt == null) {
                     Text(stringResource(R.string.salah_set_place), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText, modifier = Modifier.weight(1f))
                 } else {
-                    Text(stringResource(Salah.NAMES[nextIndex ?: Salah.FAJR]), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText)
+                    Text(stringResource(Salah.nameOn(nextIndex ?: Salah.FAJR, localDay)), style = MaterialTheme.typography.titleMedium, color = Palette.GreenText)
                     Text(" · " + SalahAlarms.timeText(context, nextAt, zone), style = MaterialTheme.typography.bodyMedium, color = Palette.Ink, modifier = Modifier.weight(1f))
                     Text(
                         localDigits(stringResource(R.string.home_prayer_in, countdown(Duration.between(now, nextAt))), arabic),
@@ -221,7 +221,7 @@ private fun HadithOfTheDay(epochDay: Long, nav: HomeNav) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { HadithData.refresh(context) } }
     val state by HadithData.state.collectAsState()
-    if (state != HadithData.State.Ready) {
+    if (state != com.hazem.itqan.data.SinglePack.State.Ready) {
         DailyCard(stringResource(R.string.home_hadith), ItqanIcons.Quote, onClick = { nav.hadith(null) }) {
             Text(stringResource(R.string.home_hadith_get), style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
         }

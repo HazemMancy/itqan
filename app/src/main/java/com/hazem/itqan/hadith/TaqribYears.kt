@@ -20,7 +20,7 @@ object TaqribYears {
     /** The certain years in [died], the "died" field of narrator [id], as places in that text. */
     fun of(context: Context, id: Int, died: String): List<HijriYears.Phrase> {
         val all = years ?: runCatching {
-            context.assets.open(ASSET).use { parse(it.readBytes().decodeToString(), RijalData.PACK_NAME) }
+            com.hazem.itqan.data.DataFiles.open(context, ASSET).use { parse(it.readBytes().decodeToString(), RijalData.PACK.fileName(context)) }
         }.getOrDefault(emptyMap()).also { years = it }
         return check(all[id].orEmpty(), died)
     }

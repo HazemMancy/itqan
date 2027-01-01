@@ -115,7 +115,7 @@ fun HadithScreen(onSettings: () -> Unit) {
         }
     }
     val state by HadithData.state.collectAsState()
-    if (state != HadithData.State.Ready) {
+    if (state != com.hazem.itqan.data.SinglePack.State.Ready) {
         HadithDownload(state, onSettings)
         return
     }
@@ -195,7 +195,7 @@ fun HadithScreen(onSettings: () -> Unit) {
 
 /** Before the books are on the phone: what they are, their size and source, and the download. */
 @Composable
-private fun HadithDownload(state: HadithData.State, onSettings: () -> Unit) {
+private fun HadithDownload(state: com.hazem.itqan.data.SinglePack.State, onSettings: () -> Unit) {
     val context = LocalContext.current
     LazyColumn(Modifier.fillMaxSize().background(Palette.Cream), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { HadithTitle(stringResource(R.string.hadith_title), null, null) { SettingsGear(onSettings) } }
@@ -216,7 +216,7 @@ private fun HadithDownload(state: HadithData.State, onSettings: () -> Unit) {
                 )
                 Spacer(Modifier.height(16.dp))
                 when (state) {
-                    is HadithData.State.Downloading -> {
+                    is com.hazem.itqan.data.SinglePack.State.Downloading -> {
                         Text(
                             if (state.unpacking) stringResource(R.string.hadith_unpacking)
                             else stringResource(R.string.hadith_downloading, num((state.fraction * 100).toInt())),
@@ -226,7 +226,7 @@ private fun HadithDownload(state: HadithData.State, onSettings: () -> Unit) {
                         if (state.unpacking) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.GreenTint)
                         else LinearProgressIndicator({ state.fraction }, Modifier.fillMaxWidth(), color = Palette.Green, trackColor = Palette.GreenTint)
                     }
-                    is HadithData.State.Failed -> {
+                    is com.hazem.itqan.data.SinglePack.State.Failed -> {
                         Text(stringResource(R.string.hadith_failed), style = MaterialTheme.typography.bodyMedium, color = Palette.Red)
                         Spacer(Modifier.height(10.dp))
                         PillButton(stringResource(R.string.hadith_retry), ItqanIcons.Download) { HadithData.ensure(context) }
@@ -776,11 +776,11 @@ internal fun HadithDataCard() {
     ItqanCard(padding = 16.dp) {
         Text(stringResource(R.string.hadith_settings_title), style = MaterialTheme.typography.titleSmall)
         Text(
-            if (state == HadithData.State.Ready) stringResource(R.string.hadith_settings_ready, num(HadithData.DISK_MB))
+            if (state == com.hazem.itqan.data.SinglePack.State.Ready) stringResource(R.string.hadith_settings_ready, num(HadithData.DISK_MB))
             else stringResource(R.string.hadith_settings_missing),
             style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
         )
-        if (state == HadithData.State.Ready) {
+        if (state == com.hazem.itqan.data.SinglePack.State.Ready) {
             TextButton(onClick = { asking = true }) { Text(stringResource(R.string.hadith_delete), color = Palette.Muted) }
         }
     }

@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The built-in updater hands downloaded releases to Android's package installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: an app that updates itself may do so without asking each time, once installing is allowed. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Prayer times for where the reader is: the approximate (city-level) location only, asked when they tap
          "Use my location". A city picked from the list works without it. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
