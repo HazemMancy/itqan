@@ -9,12 +9,16 @@
 #   self-update.sh <api>
 set -u
 api=$1
+T0=$(date +%s)
+# No single command may hold the run: the emulator sometimes leaves one waiting for ever.
+adb() { local t=60; case "${1:-}" in install) t=240;; wait-for-device) t=120;; esac; case "$*" in *uiautomator*) t=25;; esac; timeout $t adb "$@" </dev/null || { local r=$?; [ $r = 124 ] && echo "slow: adb $* (over ${t}s)" >> /tmp/shots/slow.txt; return $r; }; }
+mkdir -p /tmp/shots
 adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
 PKG=com.hazem.itqan.debug
 ACT=com.hazem.itqan.MainActivity
 OUT=/tmp/shots; FEED=/tmp/feed; URL=http://10.0.2.2:8099
 mkdir -p $OUT $FEED; LOG=$OUT/self-update-api$api.txt; : > $LOG
-note() { echo "$*"; echo "$*" >> $LOG; }
+note() { echo "[$(( $(date +%s) - T0 ))s] $*"; echo "$*" >> $LOG; }
 wrong() { note "WRONG: $*"; }
 okif() { if eval "$2"; then note "ok: $1"; else wrong "$1"; fi; }
 S=.github/scripts
@@ -46,7 +50,7 @@ for k in ('lastUpdateCheck','lastSeenVersion'): d.get('settings',{}).pop(k,None)
 print(hashlib.sha256(json.dumps(d,sort_keys=True).encode()).hexdigest()[:16], len(json.dumps(d)))"; }
 
 note "Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api)"
-( cd $FEED && python3 -m http.server 8099 >/tmp/feed.log 2>&1 & )
+( cd $FEED && exec python3 -m http.server 8099 </dev/null >/tmp/feed.log 2>&1 ) & SERVER=$!
 adb shell settings put global auto_time 0
 adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Africa/Cairo
 set_time $(( $(TZ=Africa/Cairo date -d '2027-01-08 09:00' +%s) * 1000 ))   # a Friday
@@ -164,4 +168,6 @@ okif "a file that doesn't match its checksum is thrown away" "ulog | grep -q 'no
 note "--- the app's log"; ulog | tail -40 >> $LOG
 adb logcat -d -b crash | grep -A12 "$PKG" | head -40 >> $LOG
 adb logcat -d -b crash | grep -q "Process: $PKG" && wrong "the app crashed"
+kill $SERVER 2>/dev/null
+[ -s /tmp/shots/slow.txt ] && note "$(cat /tmp/shots/slow.txt)"
 true
