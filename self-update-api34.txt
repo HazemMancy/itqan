@@ -1,0 +1,67 @@
+Android 14 (API 34)
+clock: Fri 08 Jan 09:00:00 Cairo
+1.17.0 installed: 1.17.0-debug
+now: 1.18.0-debug
+ok: Android's own page for installing is asked once, after the other permissions
+ok: Back leaves it for Itqan
+ok: it isn't asked again
+   app=1.18.0-debug
+   adhkar=أَعُوذُ بِال
+   tafsir-muyassar=v1 أبتدئ قراءة 
+   tafsir-mukhtasar=v1 باسم الله أب
+   adhan=v1 salawat-v2.mp3
+   packs=2
+   waiting=false
+   quiet=on screen
+ok: the data of 1.17.0 is kept
+widget placed
+Friday's Dhuhr: 12:02
+ok: the update is found and downloaded
+ok: a damaged book is refused
+ok: no window about an update (after the download, app open)
+   app=1.18.0-debug
+   adhkar=أَعُوذُ بِال
+   tafsir-muyassar=v1 أبتدئ قراءة 
+   tafsir-mukhtasar=v1 باسم الله أب
+   adhan=v1 salawat-v2.mp3
+   packs=2
+   waiting=true
+   quiet=on screen
+ok: nothing in use changes while the app runs
+the reader's data: 8b839eb199cd0582 1811
+ok: not installed while the app is on screen
+clock: Fri 08 Jan 11:54:00 Cairo
+ok: not installed near an adhan
+clock: Fri 08 Jan 12:12:30 Cairo
+before: alarm 1799404320000 other(0x9), notifications 101:prayer_vibrate 130:prayer_counter_v2
+ok: installed by itself, app closed, screen off (64 s after leaving)
+after: alarm 1799404320000 other(0x9), notifications 130:prayer_counter_v2, process 7657
+ok: the alarm is set again for the same moment
+ok: the counter is back
+ok: no notification about the update
+   app=1.18.1-debug
+   adhkar=[v2] أَعُوذُ
+   tafsir-muyassar=v2 [v2] أبتدئ ق
+   tafsir-mukhtasar=v1 باسم الله أب
+   adhan=v2 salawat-v2-r2.mp3
+   packs=2
+   waiting=false
+   quiet=null
+ok: the newer adhkar, book and adhan are in use
+ok: the book with the damaged copy stays as it was
+ok: the reader's data is as it was (8b839eb199cd0582 1811)
+ok: no window about an update (first opening after the update)
+   app=1.18.1-debug
+   adhkar=[v2] أَعُوذُ
+   tafsir-muyassar=v2 [v2] أبتدئ ق
+   tafsir-mukhtasar=v1 باسم الله أب
+   adhan=v2 salawat-v2-r2.mp3
+   packs=2
+   waiting=false
+   quiet=on screen
+ok: with no network the newer data is still there
+ok: a stopped release isn't downloaded
+ok: a file that doesn't match its checksum is thrown away
+--- the app's log
+01-08 12:15:14.493  8264  8296 I ItqanData: tafsir/mukhtasar v2: refused, it doesn't open as it should
+01-08 12:15:27.620  8264  8296 I ItqanUpdate: sync: data up to date, no update to install
