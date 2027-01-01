@@ -75,7 +75,9 @@ adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 9
 if [ "$api" -ge 31 ]; then
   dump; shot ask-install
   okif "Android's own page for installing is asked once, after the other permissions" "grep -q 'package=\"com.android.settings\"' /tmp/ui.xml"
-  adb shell input keyevent KEYCODE_BACK; sleep 2
+  # Left as a reader leaves it; closed while still in front, Android would bring the same page back with the app.
+  for i in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell dumpsys activity activities | grep -m1 'ResumedActivity' | grep -q com.android.settings || break; done
+  okif "Back leaves it for Itqan" "adb shell dumpsys activity activities | grep -m1 'ResumedActivity' | grep -q $PKG"
   adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 6; dump
   okif "it isn't asked again" "! grep -q 'package=\"com.android.settings\"' /tmp/ui.xml"
 fi
