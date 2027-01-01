@@ -143,7 +143,8 @@ object AutoUpdate {
     /** A test build (one with a feed of its own) waits less, so that a test doesn't take an evening. */
     private val test = BuildConfig.TEST_FEED.isNotEmpty()
     private val FIRST_LOOK_MIN = if (test) 1L else 10L
-    private val HIDDEN_MS = if (test) 60_000L else 10 * 60_000L
+    /** A little less than the first look's wait, or that look could come a moment too soon and cost a quarter of an hour. */
+    private val HIDDEN_MS = if (test) 45_000L else 9 * 60_000L
 
     /** Installing takes the app away for some seconds (up to a minute or two on a slow phone): never this close to an alarm. */
     val BEFORE_ALARM: Duration = Duration.ofMinutes(15)

@@ -123,6 +123,7 @@ if [ "$api" -ge 31 ]; then
   t0=$(date +%s)
   for i in $(seq 1 100); do [ "$(version)" = 1.18.1-debug ] && break; sleep 3; done
   okif "installed by itself, app closed, screen off ($(( $(date +%s) - t0 )) s after leaving)" "[ \"$(version)\" = 1.18.1-debug ]"
+  [ "$(version)" = 1.18.1-debug ] || { note "--- why not"; ulog | tail -12 | tee -a $LOG; adb shell dumpsys jobscheduler $PKG | grep -i "minimum latency\|Required constraints\|Unsatisfied\|Ready:\|standby\|Run time" | head -20 | tee -a $LOG; }
   sleep 12
   note "after: alarm $(next_alarm), notifications $(notifs), process $(adb shell pidof $PKG | tr -d '\r')"
   okif "the alarm is set again for the same moment" "[ \"$(next_alarm | cut -d' ' -f1)\" = \"$(cat /tmp/a1)\" ]"
