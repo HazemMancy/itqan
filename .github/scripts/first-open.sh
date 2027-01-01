@@ -64,7 +64,12 @@ print(next(n.get('text') for n in E.parse('/tmp/ui.xml').getroot().iter('node') 
   done
   echo "$asked" > /tmp/asked; note "$2: Android asked for:$asked"
 }
-fresh() { adb uninstall $PKG >/dev/null 2>&1; adb install "$1" >/dev/null || note "WRONG: install $1"; }
+# Each reader is new. Android's own backup would give a reinstalled app its data and its permissions back, so it is off;
+# what a just-installed app starts with is written down.
+fresh() {
+  adb uninstall $PKG >/dev/null 2>&1; adb install "$1" >/dev/null || note "WRONG: install $1"
+  note "$2: starts with: location $(adb shell dumpsys package $PKG | grep -o 'ACCESS_COARSE_LOCATION: granted=[a-z]*' | tail -1 | cut -d= -f2), data: $(adb shell run-as $PKG ls shared_prefs 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
+}
 WANT="location"; [ "$api" -ge 33 ] && WANT="$WANT notifications"; WANT="$WANT battery"; [ "$api" -ge 31 ] && WANT="$WANT install"
 
 note "Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api)"
@@ -72,8 +77,10 @@ adb shell settings put global auto_time 0; adb shell settings put secure locatio
 adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Africa/Cairo
 set_time $(( $(TZ=Africa/Cairo date -d "$(TZ=Africa/Cairo date +%F) 09:00" +%s) * 1000 ))
 
+note "backup was: $(adb shell bmgr enabled | tr -d '\r'), $(adb shell bmgr list transports 2>/dev/null | grep '\*' | tr -d '\r')"; adb shell bmgr enable false >/dev/null 2>&1
+
 # ---- A ----
-fresh one.apk; adb logcat -c; start; questions allow A
+fresh one.apk A; adb logcat -c; start; questions allow A
 okif "A: the questions come once each, the location first ($WANT)" "[ \"\$(echo \$(cat /tmp/asked))\" = '$WANT' ]"
 for i in $(seq 1 12); do placed && break; sleep 3; done
 okif "A: the place is set by itself" placed
@@ -95,7 +102,7 @@ okif "A: nothing is asked again" "! grep -q 'permission_message' /tmp/ui.xml && 
 tap "الصلاة"; shot A-prayer
 
 # ---- B ----
-fresh one.apk; start; questions deny B
+fresh one.apk B; start; questions deny B
 okif "B: location refused: the other questions still come" "[ \"\$(echo \$(cat /tmp/asked))\" = '$WANT' ]"
 sleep 5; okif "B: no place" noplace
 adb shell am force-stop $PKG; start; sleep 6; dump
@@ -104,14 +111,14 @@ tap "الصلاة"; dump; shot B-prayer
 okif "B: the prayer tab offers the place as before" "grep -q 'تحديد المكان' /tmp/ui.xml"
 
 # ---- C ----
-fresh one.apk; adb shell settings put secure location_mode 0; start; questions allow C; sleep 3
+fresh one.apk C; adb shell settings put secure location_mode 0; start; questions allow C; sleep 3
 okif "C: the phone's location off: no place" noplace
 adb shell input keyevent KEYCODE_HOME; adb shell settings put secure location_mode 3; sleep 2; start; sleep 1; cairo
 for i in $(seq 1 12); do placed && break; sleep 3; done
 okif "C: found at a later opening, once it is on" placed
 
 # ---- D ----
-fresh base.apk; adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+fresh base.apk D; adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1; start; sleep 10
 prefs_set 'lat=31.2001' 'lon=29.9187' 'place="Alexandria"' 'placeEn="Alexandria"' 'placeAr="الإسكندرية"' 'country="EG"' 'cityTz="Africa/Cairo"' 'fromGps=false' 'prayerAlerts=false' 'countdown=false' 'dhikr=false'
 start; sleep 5; adb shell am force-stop $PKG; salah; cp /tmp/salah.json /tmp/d0
@@ -120,7 +127,7 @@ okif "D: a city picked by hand: the location isn't asked for" "! grep -q locatio
 salah; okif "D: every prayer setting as it was" "cmp -s /tmp/d0 /tmp/salah.json"
 
 # ---- E ----
-fresh base.apk; adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+fresh base.apk E; adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1; start; sleep 10
 prefs_set 'prayerAlerts=false' 'countdown=false' 'dhikr=false'
 adb install -r one.apk >/dev/null || note "WRONG: update"; start; questions allow E
