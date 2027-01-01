@@ -9,12 +9,16 @@
 #   self-update.sh <api>
 set -u
 api=$1
+T0=$(date +%s)
+# No single command may hold the run: the emulator sometimes leaves one waiting for ever.
+adb() { local t=60; case "${1:-}" in install) t=240;; wait-for-device) t=120;; esac; case "$*" in *uiautomator*) t=25;; esac; timeout $t adb "$@" </dev/null || { local r=$?; [ $r = 124 ] && echo "slow: adb $* (over ${t}s)" >> /tmp/shots/slow.txt; return $r; }; }
+mkdir -p /tmp/shots
 adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
 PKG=com.hazem.itqan.debug
 ACT=com.hazem.itqan.MainActivity
 OUT=/tmp/shots; FEED=/tmp/feed; URL=http://10.0.2.2:8099
 mkdir -p $OUT $FEED; LOG=$OUT/self-update-api$api.txt; : > $LOG
-note() { echo "$*"; echo "$*" >> $LOG; }
+note() { echo "[$(( $(date +%s) - T0 ))s] $*"; echo "$*" >> $LOG; }
 wrong() { note "WRONG: $*"; }
 okif() { if eval "$2"; then note "ok: $1"; else wrong "$1"; fi; }
 S=.github/scripts
@@ -46,7 +50,6 @@ for k in ('lastUpdateCheck','lastSeenVersion'): d.get('settings',{}).pop(k,None)
 print(hashlib.sha256(json.dumps(d,sort_keys=True).encode()).hexdigest()[:16], len(json.dumps(d)))"; }
 
 note "Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api)"
-( cd $FEED && python3 -m http.server 8099 >/tmp/feed.log 2>&1 & )
 adb shell settings put global auto_time 0
 adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Africa/Cairo
 set_time $(( $(TZ=Africa/Cairo date -d '2027-01-08 09:00' +%s) * 1000 ))   # a Friday
@@ -79,6 +82,8 @@ fi
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
 state
 okif "the data of 1.17.0 is kept" "has 'tafsir-muyassar=v1' && has 'tafsir-mukhtasar=v1' && has 'adhan=v1'"
+# Only now is there anything new to find: allowing installs restarts the app, which would put it in before this look.
+( cd $FEED && exec python3 -m http.server 8099 </dev/null >/tmp/feed.log 2>&1 ) & SERVER=$!
 
 # ---- the widget, on the home screen ----
 adb shell am start -W -n $PKG/com.hazem.itqan.widget.WidgetPinActivity >/dev/null; sleep 4
@@ -90,11 +95,11 @@ adb shell am broadcast -n $PKG/com.hazem.itqan.salah.TimesDemoReceiver >/dev/nul
 adb logcat -d -s ItqanTimes:I > /tmp/times.txt
 D=$(grep -o 'ItqanTimes.*: 2 [0-9]*' /tmp/times.txt | head -1 | awk '{print $NF}')
 note "Friday's Dhuhr: $(TZ=Africa/Cairo date -d @$((D/1000)) +%H:%M)"
-adb logcat -c
 adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 3
-waitlog 'sync: ' 20 || { note "no sync by itself within 100 s: asked for now"; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheckReceiver --es do sync >/dev/null; waitlog 'sync: ' 40; }
+waitlog 'update is waiting' 24 || { note "not found by itself within 2 minutes: asked for now"; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheckReceiver --es do sync >/dev/null; waitlog 'sync: ' 40; }
 waitlog 'update is waiting' 40
 okif "the update is found and downloaded" "ulog | grep -q 'update is waiting'"
+waitlog 'mukhtasar v2: refused' 6
 okif "a damaged book is refused" "ulog | grep -q 'mukhtasar v2: refused'"
 nowindow "after the download, app open"; shot open-after-download
 state
@@ -118,6 +123,7 @@ if [ "$api" -ge 31 ]; then
   t0=$(date +%s)
   for i in $(seq 1 100); do [ "$(version)" = 1.18.1-debug ] && break; sleep 3; done
   okif "installed by itself, app closed, screen off ($(( $(date +%s) - t0 )) s after leaving)" "[ \"$(version)\" = 1.18.1-debug ]"
+  [ "$(version)" = 1.18.1-debug ] || { note "--- why not"; ulog | tail -12 | tee -a $LOG; adb shell dumpsys jobscheduler $PKG | grep -i "minimum latency\|Required constraints\|Unsatisfied\|Ready:\|standby\|Run time" | head -20 | tee -a $LOG; }
   sleep 12
   note "after: alarm $(next_alarm), notifications $(notifs), process $(adb shell pidof $PKG | tr -d '\r')"
   okif "the alarm is set again for the same moment" "[ \"$(next_alarm | cut -d' ' -f1)\" = \"$(cat /tmp/a1)\" ]"
@@ -164,4 +170,6 @@ okif "a file that doesn't match its checksum is thrown away" "ulog | grep -q 'no
 note "--- the app's log"; ulog | tail -40 >> $LOG
 adb logcat -d -b crash | grep -A12 "$PKG" | head -40 >> $LOG
 adb logcat -d -b crash | grep -q "Process: $PKG" && wrong "the app crashed"
+kill $SERVER 2>/dev/null
+[ -s /tmp/shots/slow.txt ] && note "$(cat /tmp/shots/slow.txt)"
 true

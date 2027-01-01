@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: self-update-${{ github.ref }}
@@ -97,12 +97,19 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/scripts/self-update.sh ${{ matrix.api }}
+          script: timeout -k 20 1500 bash .github/scripts/self-update.sh ${{ matrix.api }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: self-update-api${{ matrix.api }}
           path: /tmp/shots
+      - name: Keep the pictures on a branch of their own, one for each Android version
+        if: always()
+        run: |
+          cd /tmp/shots && git init -q
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Self-update check of $GITHUB_SHA"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/ci/self-update-api${{ matrix.api }}
       - name: The result
         if: always()
         run: |

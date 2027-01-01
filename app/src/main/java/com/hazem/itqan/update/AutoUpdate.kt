@@ -41,6 +41,8 @@ import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Whether one of the app's screens is showing, and since when none is. */
@@ -143,7 +145,8 @@ object AutoUpdate {
     /** A test build (one with a feed of its own) waits less, so that a test doesn't take an evening. */
     private val test = BuildConfig.TEST_FEED.isNotEmpty()
     private val FIRST_LOOK_MIN = if (test) 1L else 10L
-    private val HIDDEN_MS = if (test) 60_000L else 10 * 60_000L
+    /** A little less than the first look's wait, or that look could come a moment too soon and cost a quarter of an hour. */
+    private val HIDDEN_MS = if (test) 45_000L else 9 * 60_000L
 
     /** Installing takes the app away for some seconds (up to a minute or two on a slow phone): never this close to an alarm. */
     val BEFORE_ALARM: Duration = Duration.ofMinutes(15)
@@ -189,6 +192,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val app = applicationContext
         if (!AutoUpdate.on(app)) return@withContext Result.success()
+        // The twice-a-day look and the one at opening can fall together, and both would write the same files.
+        oneAtATime.withLock { sync(app) }
+    }
+
+    private suspend fun sync(app: Context): Result =
         try {
             val mayGoOn = { !isStopped && !Updater.metered(app) }
             val catalog = DataCatalog.fetch(app)
@@ -207,7 +215,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             AutoUpdate.log("sync: $e")
             Result.success()
         }
-    }
+
+    private companion object { val oneAtATime = Mutex() }
 }
 
 /** Installs the waiting update when the moment is quiet; otherwise leaves it for the next look. */
