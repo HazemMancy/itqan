@@ -50,9 +50,11 @@ front() { adb shell dumpsys activity activities | grep -m1 'ResumedActivity'; }
 # Answers Android's questions in their order and writes each down: location as told ($1 allow|deny), the rest allowed.
 questions() {
   local i asked="" perm
-  for i in $(seq 1 16); do
+  for i in $(seq 1 20); do
     dump
-    if grep -q 'permission_message' /tmp/ui.xml; then
+    # The emulator's launcher stalls now and then, and its window lies over everything: closed before anything else.
+    if grep -q "t responding" /tmp/ui.xml; then tap "Close app" || tap "Wait"
+    elif grep -q 'permission_message' /tmp/ui.xml; then
       perm=$(python3 -c "
 import xml.etree.ElementTree as E
 print(next(n.get('text') for n in E.parse('/tmp/ui.xml').getroot().iter('node') if n.get('resource-id','').endswith('permission_message')))")
@@ -65,7 +67,6 @@ print(next(n.get('text') for n in E.parse('/tmp/ui.xml').getroot().iter('node') 
       asked="$asked install"; adb shell input keyevent KEYCODE_BACK; sleep 3
     elif grep -qi 'battery\|background' /tmp/ui.xml && ! grep -q "package=\"$PKG\"" /tmp/ui.xml; then
       asked="$asked battery"; tap Allow || tap ALLOW || adb shell input keyevent KEYCODE_BACK; sleep 1
-    elif grep -q "t responding" /tmp/ui.xml; then tap "Wait" || tap "Close app"
     else [ -n "$asked" ] && [ "$i" -gt 6 ] && break; sleep 2; fi
   done
   echo "$asked" > /tmp/asked; [ "$api" -ge 30 ] && note "$2: permission screens opened: $(adb logcat -d -s ActivityTaskManager:I | grep -c 'START.*REQUEST_PERMISSIONS')"; note "$2: Android asked for:$asked"
