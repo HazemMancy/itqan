@@ -169,8 +169,11 @@ object AutoUpdate {
         return null
     }
 
-    internal fun nearAlarm(data: com.hazem.itqan.data.AppData, now: Instant, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Boolean =
-        Events.upcoming(data.settings.salah, now.minus(AFTER_ALARM), widget = false, localZone = zone, ramadan = SalahAlarms.isRamadan, awrad = data.awrad)
+    internal fun nearAlarm(
+        data: com.hazem.itqan.data.AppData, now: Instant, zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+        ramadan: (java.time.LocalDate) -> Boolean = SalahAlarms.isRamadan,
+    ): Boolean =
+        Events.upcoming(data.settings.salah, now.minus(AFTER_ALARM), widget = false, localZone = zone, ramadan = ramadan, awrad = data.awrad)
             // The dhikr reminder can come every few minutes all day, and one that falls due meanwhile shows right after.
             .any { it.kind != EventKind.DHIKR && it.kind != EventKind.REFRESH && !it.at.isAfter(now.plus(BEFORE_ALARM)) }
 

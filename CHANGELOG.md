@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.18.0
+
+- Itqan keeps itself up to date from its own GitHub repository, with nothing to see or do. On Wi-Fi it finds a new version, downloads and checks it in the background, and installs it once the app has been closed for a while and the screen is off; never while you recite or listen, during a download, or near an adhan. The adhans, the prayer counter and the widgets come back by themselves. No window asks about updates any more, and none shows after one.
+- Android lets an app update itself without asking from Android 12 on, once it is allowed to install: Itqan opens Android's own page for that once, after the other permissions. On Android 11 and older, and where it isn't allowed, one silent notification for each version opens Android's install screen.
+- The books, adhkar, poems, hadith lists, cities and adhans also get newer copies from the repository without a new version of the app. A copy is checked and opened before it is used, goes in when the app next starts, and the one before it stays until then.
+- Settings: «Check for updates automatically» is now «Automatic updates», on by default, for the app and its data. The button under it still looks for an update at once, and shows its progress in the card.
+- On Fridays Dhuhr is called Jumu'ah: on the prayer page, Home, the prayer counter, the adhan's notification, the reminder after the prayer and the widgets, by the day the prayer is on.
+
 ## 1.17.0
 
 - The tashkeel and tajweed check is always on while you recite: Settings no longer has switches for them, and says what the check does and the state of its model. Readers who had either check off get both on.

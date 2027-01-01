@@ -105,8 +105,8 @@ class DataRefreshTest {
         val data = AppData(settings = Settings(salah = cairo.copy(prayerAlerts = true, alertPrayers = (0..4).toSet(), countdown = false, dhikr = true, afterPrayer = false, morningEvening = false, sleep = false, wird = false)))
         val t = Salah.times(30.0444, 31.2357, day, Salah.method(cairo), false)
         for (i in Salah.PRAYERS) {
-            for (m in listOf(-14L, -1L, 0L, 5L, 9L)) assertTrue("$i $m", AutoUpdate.nearAlarm(data, t[i].plus(Duration.ofMinutes(m)), zone))
-            for (m in listOf(-16L, 11L, 30L)) assertFalse("$i $m", AutoUpdate.nearAlarm(data, t[i].plus(Duration.ofMinutes(m)), zone))
+            for (m in listOf(-14L, -1L, 0L, 5L, 9L)) assertTrue("$i $m", AutoUpdate.nearAlarm(data, t[i].plus(Duration.ofMinutes(m)), zone) { false })
+            for (m in listOf(-16L, 11L, 30L)) assertFalse("$i $m", AutoUpdate.nearAlarm(data, t[i].plus(Duration.ofMinutes(m)), zone) { false })
         }
     }
 
