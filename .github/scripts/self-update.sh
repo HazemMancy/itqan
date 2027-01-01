@@ -95,11 +95,11 @@ adb shell am broadcast -n $PKG/com.hazem.itqan.salah.TimesDemoReceiver >/dev/nul
 adb logcat -d -s ItqanTimes:I > /tmp/times.txt
 D=$(grep -o 'ItqanTimes.*: 2 [0-9]*' /tmp/times.txt | head -1 | awk '{print $NF}')
 note "Friday's Dhuhr: $(TZ=Africa/Cairo date -d @$((D/1000)) +%H:%M)"
-adb logcat -c
 adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 3
-waitlog 'sync: ' 20 || { note "no sync by itself within 100 s: asked for now"; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheckReceiver --es do sync >/dev/null; waitlog 'sync: ' 40; }
+waitlog 'update is waiting' 24 || { note "not found by itself within 2 minutes: asked for now"; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheckReceiver --es do sync >/dev/null; waitlog 'sync: ' 40; }
 waitlog 'update is waiting' 40
 okif "the update is found and downloaded" "ulog | grep -q 'update is waiting'"
+waitlog 'mukhtasar v2: refused' 6
 okif "a damaged book is refused" "ulog | grep -q 'mukhtasar v2: refused'"
 nowindow "after the download, app open"; shot open-after-download
 state

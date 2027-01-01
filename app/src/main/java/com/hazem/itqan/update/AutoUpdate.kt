@@ -41,6 +41,8 @@ import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Whether one of the app's screens is showing, and since when none is. */
@@ -190,6 +192,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val app = applicationContext
         if (!AutoUpdate.on(app)) return@withContext Result.success()
+        // The twice-a-day look and the one at opening can fall together, and both would write the same files.
+        oneAtATime.withLock { sync(app) }
+    }
+
+    private suspend fun sync(app: Context): Result =
         try {
             val mayGoOn = { !isStopped && !Updater.metered(app) }
             val catalog = DataCatalog.fetch(app)
@@ -208,7 +215,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             AutoUpdate.log("sync: $e")
             Result.success()
         }
-    }
+
+    private companion object { val oneAtATime = Mutex() }
 }
 
 /** Installs the waiting update when the moment is quiet; otherwise leaves it for the next look. */
