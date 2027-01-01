@@ -1,0 +1,20 @@
+{
+  "tag_name": "v1.18.1",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2027-01-01T14:05:07Z",
+  "body": "test",
+  "html_url": "https://raw.githubusercontent.com/HazemMancy/itqan/test-builds",
+  "assets": [
+    {
+      "name": "itqan-1.18.1.apk",
+      "size": 85236455,
+      "browser_download_url": "https://raw.githubusercontent.com/HazemMancy/itqan/test-builds/itqan-1.18.1.apk"
+    },
+    {
+      "name": "itqan-1.18.1.apk.sha256",
+      "size": 90,
+      "browser_download_url": "https://raw.githubusercontent.com/HazemMancy/itqan/test-builds/itqan-1.18.1.apk.sha256"
+    }
+  ]
+}
