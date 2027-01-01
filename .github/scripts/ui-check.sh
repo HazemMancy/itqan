@@ -85,6 +85,11 @@ shot battery-ask
 if [ -n "$asked" ]; then note "battery question shown at first opening (after ${asked} s)"; else note "WRONG: no battery question at first opening"; hijri_bad=1; fi
 adb shell input keyevent KEYCODE_BACK
 sleep 2
+# 1.18.0: then, once, Android's own page for letting Itqan install its updates. Back leaves it.
+page=""
+for i in $(seq 1 5); do dump; grep -q 'package="com.android.settings"' /tmp/ui.xml && { page=1; break; }; sleep 2; done
+shot install-ask
+if [ -n "$page" ]; then note "install page shown once after the battery question"; adb shell input keyevent KEYCODE_BACK; sleep 2; else note "WRONG: no install page after the battery question"; hijri_bad=1; fi
 adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1 || true
 # Cold start, three times (the first one also unpacks the app).
 for i in 1 2 3; do

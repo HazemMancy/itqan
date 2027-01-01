@@ -50,7 +50,6 @@ for k in ('lastUpdateCheck','lastSeenVersion'): d.get('settings',{}).pop(k,None)
 print(hashlib.sha256(json.dumps(d,sort_keys=True).encode()).hexdigest()[:16], len(json.dumps(d)))"; }
 
 note "Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api)"
-( cd $FEED && exec python3 -m http.server 8099 </dev/null >/tmp/feed.log 2>&1 ) & SERVER=$!
 adb shell settings put global auto_time 0
 adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Africa/Cairo
 set_time $(( $(TZ=Africa/Cairo date -d '2027-01-08 09:00' +%s) * 1000 ))   # a Friday
@@ -83,6 +82,8 @@ fi
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
 state
 okif "the data of 1.17.0 is kept" "has 'tafsir-muyassar=v1' && has 'tafsir-mukhtasar=v1' && has 'adhan=v1'"
+# Only now is there anything new to find: allowing installs restarts the app, which would put it in before this look.
+( cd $FEED && exec python3 -m http.server 8099 </dev/null >/tmp/feed.log 2>&1 ) & SERVER=$!
 
 # ---- the widget, on the home screen ----
 adb shell am start -W -n $PKG/com.hazem.itqan.widget.WidgetPinActivity >/dev/null; sleep 4
