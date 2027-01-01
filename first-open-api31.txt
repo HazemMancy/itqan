@@ -1,0 +1,41 @@
+Android 12 (API 31)
+clock: Fri 09:00:00 Cairo
+backup was: Backup Manager currently disabled,   * com.google.android.gms/.backup.BackupTransportService
+A: starts with: location false, data: 
+A: permission screens opened: 1
+A: Android asked for: location battery install
+ok: A: the questions come once each, the location first (location battery install)
+ok: A: the place is set by itself
+   01-01 09:00:24.942  3519  3648 I ItqanLocate: first place set
+A: adhans on the phone: fajr-v1.mp3 salawat-v2.mp3 
+A: next prayer 11:58 Cairo
+clock: Fri 11:38:00 Cairo
+ok: A: the counter shows 20 minutes before (123:dhikr_popup 130:prayer_counter_v2)
+clock: Fri 11:57:35 Cairo
+ok: A: the adhan plays at its time, app closed, prayer tab never opened (playing: 260598 ms)
+ok: A: nothing is asked again
+B: starts with: location false, data: 
+B: permission screens opened: 1
+B: Android asked for: location battery install
+ok: B: location refused: the other questions still come
+ok: B: no place
+ok: B: it isn't asked again
+ok: B: the prayer tab offers the place as before
+C: starts with: location false, data: 
+C: permission screens opened: 2
+C: Android asked for: location battery install
+ok: C: the phone's location off: no place
+ok: C: found at a later opening, once it is on
+D: starts with: location false, data: 
+D: permission screens opened: 2
+D: Android asked for: install
+ok: D: a city picked by hand: the location isn't asked for
+ok: D: every prayer setting as it was
+E: starts with: location false, data: 
+E: permission screens opened: 3
+E: Android asked for: location install
+ok: E: 1.17.0 with no place: the location is asked for
+ok: E: the place is set
+ok: E: alerts and counter turned off stay off
+ok: E: no adhan is set (none)
+done
