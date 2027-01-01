@@ -77,12 +77,12 @@ fresh one.apk; adb logcat -c; start; questions allow A
 okif "A: the questions come once each, the location first ($WANT)" "[ \"\$(echo \$(cat /tmp/asked))\" = '$WANT' ]"
 for i in $(seq 1 12); do placed && break; sleep 3; done
 okif "A: the place is set by itself" placed
-adb logcat -d -s ItqanLocate:I | grep ItqanLocate | sed 's/^/   /' | tee -a $LOG
+adb logcat -d -s ItqanLocate:I ItqanPlace:I | grep 'ItqanLocate\|ItqanPlace' | sed 's/^/   /' | tee -a $LOG
 for i in $(seq 1 40); do [ "$(adb shell run-as $PKG ls files/adhan 2>/dev/null | grep -c 'mp3')" -ge 2 ] && break; sleep 3; done
 note "A: adhans on the phone: $(adb shell run-as $PKG ls files/adhan 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
 shot A-home
 adb shell am broadcast -n $PKG/com.hazem.itqan.salah.TimesDemoReceiver >/dev/null; sleep 3; adb logcat -d -s ItqanTimes:I > /tmp/times.txt
-P=$(python3 $S/adhan_time.py prayer /tmp/times.txt "$(nowms)" | cut -d' ' -f1); note "A: next prayer $(TZ=Africa/Cairo date -d @$((P/1000)) +%H:%M) Cairo"
+P=$(python3 $S/adhan_time.py prayer /tmp/times.txt "$(nowms)" | cut -d' ' -f1); [ "$P" -gt 0 ] 2>/dev/null || P=$(nowms); note "A: next prayer $(TZ=Africa/Cairo date -d @$((P/1000)) +%H:%M) Cairo"
 adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_SLEEP
 set_time $((P - 1200000)); sleep 8
 okif "A: the counter shows 20 minutes before ($(notifs))" "notifs | grep -q '130:prayer_counter'"

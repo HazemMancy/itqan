@@ -25,10 +25,13 @@ class PlaceDemoReceiver : BroadcastReceiver() {
                 lm.setTestProviderEnabled(p, true)
                 Log.i("ItqanPlace", "network location says Cairo")
                 repeat(120) {
-                    lm.setTestProviderLocation(p, Location(p).apply {
+                    fun cairo() = Location(p).apply {
                         latitude = 30.0444; longitude = 31.2357; accuracy = 500f
                         time = System.currentTimeMillis(); elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
-                    })
+                    }
+                    // Up to Android 11, an app with the approximate permission gets only what the network provider
+                    // marks as not from GPS, in this extra; the phone's own network provider always fills it.
+                    lm.setTestProviderLocation(p, cairo().apply { extras = android.os.Bundle().apply { putParcelable("noGPSLocation", cairo()) } })
                     Thread.sleep(1000)
                 }
             }.onFailure { Log.i("ItqanPlace", "no test location: $it") }
