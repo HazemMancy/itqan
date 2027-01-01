@@ -306,7 +306,7 @@ object SalahWidget {
                 // A 4x2 too short for the five times ([SHORT]) gives up the five times, never the name, countdown or day bar.
                 v.setViewVisibility(R.id.widget_cells, if (s.lat != null && s.lon != null && size != Size.SHORT) View.VISIBLE else View.GONE)
             }
-            val name = context.getString(Salah.nameOn(Salah.PRAYERS[p], at.atZone(zone).toLocalDate(), short = size.small))
+            val name = context.getString(Salah.nameOn(Salah.PRAYERS[p], at.atZone(zone).toLocalDate(), short = true))
             // The prayer's name in Amiri's naskh, drawn by the app (a launcher can't use an app's own font).
             v.setImageViewBitmap(R.id.widget_name_img, nameBitmap(context, name, NAME_DP[size.ordinal], pal.int(Role.TEXT)))
             v.setContentDescription(R.id.widget_name_img, name)
