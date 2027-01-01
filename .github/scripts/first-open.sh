@@ -80,6 +80,9 @@ fresh() {
 WANT="location"; [ "$api" -ge 33 ] && WANT="$WANT notifications"; WANT="$WANT battery"; [ "$api" -ge 31 ] && WANT="$WANT install"
 
 note "Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api)"
+# The emulator's launcher often stalls on a busy runner; its "isn't responding" window would lie over the app and keep
+# another screen in front. Crashes of the app are read from the log at the end.
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 adb shell settings put global auto_time 0; adb shell settings put secure location_mode 3
 adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Africa/Cairo
 set_time $(( $(TZ=Africa/Cairo date -d "$(TZ=Africa/Cairo date +%F) 09:00" +%s) * 1000 ))

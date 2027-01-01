@@ -50,6 +50,9 @@ for k in ('lastUpdateCheck','lastSeenVersion'): d.get('settings',{}).pop(k,None)
 print(hashlib.sha256(json.dumps(d,sort_keys=True).encode()).hexdigest()[:16], len(json.dumps(d)))"; }
 
 note "Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api)"
+# The emulator's launcher often stalls on a busy runner; its "isn't responding" window would lie over the app and keep
+# another screen in front. Crashes of the app are read from the log at the end.
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 adb shell settings put global auto_time 0
 adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Africa/Cairo
 set_time $(( $(TZ=Africa/Cairo date -d '2027-01-08 09:00' +%s) * 1000 ))   # a Friday
@@ -73,7 +76,7 @@ adb install -r one.apk >/dev/null || wrong "install this version over 1.17.0"
 note "now: $(version)"
 adb shell am start -W -n $PKG/$ACT >/dev/null; sleep 9
 if [ "$api" -ge 31 ]; then
-  dump; shot ask-install
+  dump; grep -q "t responding" /tmp/ui.xml && { tap "Close app"; dump; }; shot ask-install
   okif "Android's own page for installing is asked once, after the other permissions" "grep -q 'package=\"com.android.settings\"' /tmp/ui.xml"
   # Left as a reader leaves it; closed while still in front, Android would bring the same page back with the app.
   for i in 1 2 3 4; do adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell dumpsys activity activities | grep -m1 'ResumedActivity' | grep -q com.android.settings || break; done
