@@ -36,8 +36,13 @@ noplace() { salah; python3 -c "import json,sys;sys.exit(0 if json.load(open('/tm
 prefs_set() { adb shell am force-stop $PKG; adb exec-out run-as $PKG cat shared_prefs/itqan.xml > /tmp/p.xml; python3 $S/adhan_prefs.py set /tmp/p.xml /tmp/p2.xml "$@"; adb push /tmp/p2.xml /data/local/tmp/put >/dev/null; adb shell chmod 644 /data/local/tmp/put; adb shell run-as $PKG cp /data/local/tmp/put shared_prefs/itqan.xml; }
 alarm() { adb shell dumpsys alarm > /tmp/alarm.txt; python3 $S/adhan_time.py alarm /tmp/alarm.txt $PKG "$(nowms)"; }
 notifs() { adb shell dumpsys notification --noredact > /tmp/notif.txt; python3 $S/adhan_time.py notif /tmp/notif.txt $PKG; }
-# The phone is in Cairo: the emulator's own GPS, and on every version a network location that says so.
-cairo() { adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1; adb shell appops set $PKG android:mock_location allow >/dev/null 2>&1; adb shell am broadcast -f 0x20 -n $PKG/com.hazem.itqan.salah.PlaceDemoReceiver >/dev/null; }
+# The phone is in Cairo. From Android 12 the emulator's own GPS says so. Before it the approximate permission doesn't reach
+# GPS, so the app's debug build plays the network provider; never on 12 and up, where Android's permission screen allows
+# the location at once, unasked, to an app that is itself a location provider.
+cairo() {
+  adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1; [ "$api" -ge 31 ] && return 0
+  adb shell appops set $PKG android:mock_location allow >/dev/null 2>&1; adb shell am broadcast -f 0x20 -n $PKG/com.hazem.itqan.salah.PlaceDemoReceiver >/dev/null
+}
 start() { adb shell am start -W -n $PKG/$ACT >/dev/null; }
 ALLOW="permission_allow_foreground_only_button permission_allow_button"
 DENY="permission_deny_button permission_deny_and_dont_ask_again_button"
@@ -52,9 +57,10 @@ questions() {
 import xml.etree.ElementTree as E
 print(next(n.get('text') for n in E.parse('/tmp/ui.xml').getroot().iter('node') if n.get('resource-id','').endswith('permission_message')))")
       if echo "$perm" | grep -qi 'location'; then
-        asked="$asked location"; shot "$2-location"
-        [ "$1" = allow ] && { cairo; tapid $ALLOW; } || tapid $DENY
-      else asked="$asked notifications"; tapid $ALLOW; fi
+        echo "$asked" | grep -q 'location$' || { asked="$asked location"; shot "$2-location"; }
+        # $1 off: allowed, with no location to give.
+        if [ "$1" = deny ]; then tapid $DENY; else [ "$1" = allow ] && cairo; tapid $ALLOW; fi
+      else echo "$asked" | grep -q 'notifications$' || asked="$asked notifications"; tapid $ALLOW; fi
     elif grep -q 'package="com.android.settings"' /tmp/ui.xml && grep -qi 'unknown\|from this source' /tmp/ui.xml; then
       asked="$asked install"; adb shell input keyevent KEYCODE_BACK; sleep 3
     elif grep -qi 'battery\|background' /tmp/ui.xml && ! grep -q "package=\"$PKG\"" /tmp/ui.xml; then
@@ -62,7 +68,7 @@ print(next(n.get('text') for n in E.parse('/tmp/ui.xml').getroot().iter('node') 
     elif grep -q "t responding" /tmp/ui.xml; then tap "Wait" || tap "Close app"
     else [ -n "$asked" ] && [ "$i" -gt 6 ] && break; sleep 2; fi
   done
-  echo "$asked" > /tmp/asked; note "$2: Android asked for:$asked"
+  echo "$asked" > /tmp/asked; [ "$api" -ge 30 ] && note "$2: permission screens opened: $(adb logcat -d -s ActivityTaskManager:I | grep -c 'START.*REQUEST_PERMISSIONS')"; note "$2: Android asked for:$asked"
 }
 # Each reader is new. Android's own backup would give a reinstalled app its data and its permissions back, so it is off;
 # what a just-installed app starts with is written down.
@@ -102,7 +108,7 @@ okif "A: nothing is asked again" "! grep -q 'permission_message' /tmp/ui.xml && 
 tap "الصلاة"; shot A-prayer
 
 # ---- B ----
-fresh one.apk B; start; questions deny B
+fresh one.apk B; adb logcat -c; start; questions deny B
 okif "B: location refused: the other questions still come" "[ \"\$(echo \$(cat /tmp/asked))\" = '$WANT' ]"
 sleep 5; okif "B: no place" noplace
 adb shell am force-stop $PKG; start; sleep 6; dump
@@ -111,7 +117,7 @@ tap "الصلاة"; dump; shot B-prayer
 okif "B: the prayer tab offers the place as before" "grep -q 'تحديد المكان' /tmp/ui.xml"
 
 # ---- C ----
-fresh one.apk C; adb shell settings put secure location_mode 0; start; questions allow C; sleep 3
+fresh one.apk C; adb shell settings put secure location_mode 0; start; questions off C; sleep 3
 okif "C: the phone's location off: no place" noplace
 adb shell input keyevent KEYCODE_HOME; adb shell settings put secure location_mode 3; sleep 2; start; sleep 1; cairo
 for i in $(seq 1 12); do placed && break; sleep 3; done

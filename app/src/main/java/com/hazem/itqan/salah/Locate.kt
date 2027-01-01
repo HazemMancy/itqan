@@ -87,13 +87,19 @@ object Locate {
         val store = com.hazem.itqan.data.Store.get(context)
         if (store.current.settings.salah.lat != null || !allowed(context) || !looking.compareAndSet(false, true)) return
         try {
-            val quick = lastKnown(context)
-            if (quick != null) setFirst(context, store, quick)
-            val fresh = fresh(context, if (quick != null) 20_000 else 60_000)
-            when {
-                fresh == null -> if (quick == null) android.util.Log.i("ItqanLocate", "no first place yet")
-                quick == null -> setFirst(context, store, fresh)
-                fresh.distanceTo(quick) > 1_000 -> setFirst(context, store, fresh, quick)
+            // A phone just asked may need a moment before its first fix: a few tries, over about three minutes.
+            val until = android.os.SystemClock.elapsedRealtime() + 180_000
+            while (allowed(context) && store.current.settings.salah.lat == null) {
+                val quick = lastKnown(context)
+                if (quick != null) setFirst(context, store, quick)
+                val fresh = fresh(context, if (quick != null) 20_000 else 40_000)
+                if (fresh != null && (quick == null || fresh.distanceTo(quick) > 1_000)) setFirst(context, store, fresh, quick)
+                if (quick != null || fresh != null) break
+                if (android.os.SystemClock.elapsedRealtime() > until) {
+                    android.util.Log.i("ItqanLocate", "no first place yet")
+                    break
+                }
+                kotlinx.coroutines.delay(5_000)
             }
         } finally {
             looking.set(false)
