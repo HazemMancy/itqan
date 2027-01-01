@@ -130,6 +130,7 @@ if [ "$api" -ge 31 ]; then
   okif "the counter is back" "notifs | grep -q '130:prayer_counter'"
   okif "no notification about the update" "! notifs | grep -q '170:'"
   wake; adb shell input keyevent KEYCODE_HOME; sleep 4; shot widget-after
+  adb shell input swipe 900 1100 150 1100 200; sleep 3; shot widget-after-2; adb shell input keyevent KEYCODE_HOME; sleep 1
   adb shell cmd statusbar expand-notifications; sleep 3; shot counter-after; adb shell cmd statusbar collapse
 else
   adb shell input keyevent KEYCODE_HOME
