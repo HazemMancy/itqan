@@ -22,7 +22,7 @@ note() { echo "[$(( $(date +%s) - T0 ))s] $*"; echo "$*" >> $LOG; }
 wrong() { note "WRONG: $*"; }
 okif() { if eval "$2"; then note "ok: $1"; else wrong "$1"; fi; }
 S=.github/scripts
-dump() { local i; for i in 1 2 3 4; do rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null && return 0; sleep 2; done; echo '<hierarchy/>' > /tmp/ui.xml; }
+dump() { local i; for i in 1 2 3 4; do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null && return 0; sleep 2; done; echo '<hierarchy/>' > /tmp/ui.xml; }
 tap() { dump; local xy; xy=$(python3 $S/find_node.py /tmp/ui.xml "$1") || return 1; adb shell input tap $xy; sleep 2; }
 shot() { adb exec-out screencap -p > "$OUT/su-api$api-$1.png"; }
 nowms() { adb shell date +%s%3N | tr -d '\r'; }
@@ -145,7 +145,8 @@ else
   okif "nothing installed without the reader's word" "[ \"$(version)\" = 1.18.0-debug ]"
   nowindow "home screen"
   adb shell cmd statusbar expand-notifications; sleep 3; shot notice
-  tap "تحديث إتقان جاهز"; sleep 8; shot android-asks; dump
+  tap "تحديث إتقان جاهز"; sleep 8; shot android-asks
+  for i in 1 2 3 4; do dump; grep -q 'package="com.[a-z.]*packageinstaller"' /tmp/ui.xml && break; sleep 3; done
   okif "its tap opens Android's own install screen" "grep -q 'package=\"com.[a-z.]*packageinstaller\"' /tmp/ui.xml"
   tap Install || tap INSTALL || tap Update || tap UPDATE || tap "تثبيت" || tap "تحديث"
   for i in $(seq 1 40); do [ "$(version)" = 1.18.1-debug ] && break; sleep 3; done

@@ -17,7 +17,7 @@ OUT=/tmp/shots; LOG=$OUT/first-open-api$api.txt; : > $LOG
 note() { echo "[$(( $(date +%s) - T0 ))s] $*"; echo "$*" >> $LOG; }
 okif() { if eval "$2"; then note "ok: $1"; else note "WRONG: $1"; fi; }
 shot() { adb exec-out screencap -p > "$OUT/fo-api$api-$1.png"; }
-dump() { local i; for i in 1 2 3; do rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null && return 0; sleep 1; done; echo '<hierarchy/>' > /tmp/ui.xml; }
+dump() { local i; for i in 1 2 3; do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; grep -q "<hierarchy" /tmp/ui.xml 2>/dev/null && return 0; sleep 1; done; echo '<hierarchy/>' > /tmp/ui.xml; }
 tap() { dump; local xy; xy=$(python3 $S/find_node.py /tmp/ui.xml "$1") || return 1; adb shell input tap $xy; sleep 2; }
 # The node whose resource id ends with one of the names given.
 tapid() { dump; local xy; xy=$(python3 - "$@" <<'P'
