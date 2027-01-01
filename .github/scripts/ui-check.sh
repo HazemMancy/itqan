@@ -1195,12 +1195,11 @@ sleep 2
 # Memory and frames after the walk.
 pss=$(adb shell dumpsys meminfo $PKG | sed -n 's/^ *TOTAL PSS: *\([0-9]*\).*/\1/p; s/^ *TOTAL *\([0-9]*\) .*/\1/p' | head -n 1 | tr -d '\r')
 note "memory after the walk: ${pss} KB PSS"
-# The chosen model first (from 1.15.0 the new one, two files), then the previous one, so switching needs no download;
-# the Itqan model waits for its notice, which a new install hasn't read.
+# One tashkeel model since 1.16.0, one file, and nothing left of the ones before it.
 models=$(adb shell run-as $PKG ls files/harakat 2>/dev/null | tr -d '\r' | tr '\n' ' ')
-if echo "$models" | grep -q 'aio-run3-full-int8.onnx' && echo "$models" | grep -q 'aio-run3-live-int8.onnx' && echo "$models" | grep -q 'tajweed-v2-int8.onnx' && ! echo "$models" | grep -q 'itqan-student-v3-int8.onnx'; then
-  note "the new tashkeel model and the previous one are on the phone, the Itqan model waits for its notice: $models"
-else note "WRONG: tashkeel model files: ${models:-none} (want the new model's two and tajweed-v2, not the Itqan model before its notice)"; hijri_bad=1; fi
+if echo "$models" | grep -q 'aio-run4-stream-int8.onnx' && ! echo "$models" | grep -q 'aio-run3\|tajweed-v2\|itqan-student'; then
+  note "the tashkeel model is on the phone, alone: $models"
+else note "WRONG: tashkeel model files: ${models:-none} (want aio-run4-stream-int8.onnx alone)"; hijri_bad=1; fi
 adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|99th percentile" | tr -d '\r' | while IFS= read -r l; do note "frames: $l"; done
 
 if crashed; then

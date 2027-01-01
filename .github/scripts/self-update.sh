@@ -168,7 +168,8 @@ python3 $S/self-update-feed.py $FEED $URL release 1.18.2 two.apk; python3 $S/sel
 adb logcat -c; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheckReceiver --es do sync >/dev/null; waitlog 'sync: ' 30
 okif "a stopped release isn't downloaded" "ulog | grep -q 'no update to install' && ! grep -q 'GET /itqan-1.18.2.apk ' /tmp/feed.log"
 python3 $S/self-update-feed.py $FEED $URL release 1.18.3 two.apk badsum
-adb logcat -c; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheckReceiver --es do sync >/dev/null; waitlog 'sync: ' 60
+adb logcat -c; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheckReceiver --es do sync >/dev/null
+for i in $(seq 1 40); do grep -q 'GET /itqan-1.18.3.apk ' /tmp/feed.log && break; sleep 3; done; sleep 5; adb logcat -c; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheckReceiver --es do sync >/dev/null; waitlog 'sync: ' 60
 okif "a file that doesn't match its checksum is thrown away" "ulog | grep -q 'no update to install' && grep -q 'GET /itqan-1.18.3.apk ' /tmp/feed.log && ! adb shell run-as $PKG ls files/updates 2>/dev/null | grep -q apk"
 note "--- the app's log"; ulog | tail -40 >> $LOG
 adb logcat -d -b crash | grep -A12 "$PKG" | head -40 >> $LOG
