@@ -32,11 +32,17 @@ class MainActivity : AppCompatActivity() {
     // notifications need the reader's leave, so Itqan asks once; the answer sets the next alarm either way.
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         Thread { runCatching { SalahAlarms.schedule(applicationContext) } }.start()
-        if (!askBatteryOnce()) askInstallOnce()
+        askNext()
+    }
+
+    // From 1.18.0 the location is asked for at the first opening too, so the adhan works with no visit to the prayer tab.
+    private val askLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) findPlace()
+        askNext()
     }
 
     // From 1.10.0 Itqan also asks once to be left out of battery saving, so the adhan and the counter keep their time.
-    private val askBattery = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { askInstallOnce() }
+    private val askBattery = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { askNext() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -97,6 +103,8 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.Default) {
             runCatching { com.hazem.itqan.salah.Locate.followPhone(applicationContext) }
         }
+        // A place not found yet (the phone's location was off, say) is looked for again each time Itqan opens.
+        findPlace()
         // The questions come once Itqan's screen is up in its language, never before it, so they can't cost it.
         // A short wait lets a screen that Android is about to redraw in Arabic go first; a question set off from it would
         // be lost with it. The new screen asks instead, and nothing is marked as asked until a question is on screen.
@@ -104,12 +112,37 @@ class MainActivity : AppCompatActivity() {
         asksDone = true
         Handler(Looper.getMainLooper()).postDelayed({
             if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                if (!askNotificationsOnce() && !askBatteryOnce()) askInstallOnce()
+                askNext()
             } else asksDone = false
         }, 700)
     }
 
-    /** Asks for notifications once (Android 13+); true when the question is on screen (its answer goes on to battery). */
+    /** The first of Android's questions not asked yet; each one's answer leads to the next. */
+    private fun askNext() {
+        if (!askLocationOnce() && !askNotificationsOnce() && !askBatteryOnce()) askInstallOnce()
+    }
+
+    /**
+     * Android's own question for the approximate location, once and with no words of ours (Hazem, Jan 1: at the first
+     * opening, so the adhan works by itself), only while no place is set: a city picked by hand needs none. Refused,
+     * nothing else changes: the prayer tab offers the city list as before.
+     */
+    private fun askLocationOnce(): Boolean {
+        val prefs = getSharedPreferences("itqan_device", MODE_PRIVATE)
+        if (prefs.getBoolean(ASKED_LOCATION, false) || Store.get(this).current.settings.salah.lat != null) return false
+        if (com.hazem.itqan.salah.Locate.allowed(this)) return false
+        prefs.edit().putBoolean(ASKED_LOCATION, true).apply()
+        askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        return true
+    }
+
+    /** In a scope of its own: the questions that follow, or a redraw in Arabic, don't stop it. */
+    private fun findPlace() {
+        val app = applicationContext
+        kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch { runCatching { com.hazem.itqan.salah.Locate.firstPlace(app) } }
+    }
+
+    /** Asks for notifications once (Android 13+); true when the question is on screen (its answer leads to the next). */
     private fun askNotificationsOnce(): Boolean {
         if (Build.VERSION.SDK_INT < 33) return false
         // Kept apart from the backed-up settings: a new phone that gets them back must still ask once.
@@ -170,6 +203,7 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val ASKED_NOTIFICATIONS = "askedNotifications198"
+        const val ASKED_LOCATION = "askedLocation1180"
         const val ASKED_BATTERY = "askedBattery1100"
         const val ASKED_INSTALL = "askedInstall1180"
         const val LOCALE_PENDING = "localePending1100"

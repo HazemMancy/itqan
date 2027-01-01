@@ -116,3 +116,53 @@ jobs:
           cat /tmp/shots/self-update-api*.txt
           grep '^WRONG' /tmp/shots/self-update-api*.txt | while IFS= read -r l; do echo "::error title=API ${{ matrix.api }}::${l}"; done
           grep -q "^ok: the reader's data" /tmp/shots/self-update-api*.txt && ! grep -q '^WRONG' /tmp/shots/self-update-api*.txt
+
+  first-open:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [28, 30, 31, 34, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: self-update-files
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: First opening on Android API ${{ matrix.api }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6000M
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: timeout -k 20 1500 bash .github/scripts/first-open.sh ${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: first-open-api${{ matrix.api }}
+          path: /tmp/shots
+      - name: Keep the pictures on a branch of their own, one for each Android version
+        if: always()
+        run: |
+          cd /tmp/shots && git init -q
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -q -m "First-opening check of $GITHUB_SHA"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/ci/first-open-api${{ matrix.api }}
+      - name: The result
+        if: always()
+        run: |
+          cat /tmp/shots/first-open-api*.txt
+          grep '^WRONG' /tmp/shots/first-open-api*.txt | while IFS= read -r l; do echo "::error title=API ${{ matrix.api }}::${l}"; done
+          grep -q '^done' /tmp/shots/first-open-api*.txt && ! grep -q '^WRONG' /tmp/shots/first-open-api*.txt

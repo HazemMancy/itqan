@@ -12,6 +12,8 @@ note() { echo "$*"; echo "$*" >> /tmp/ui.txt; }
 
 adb logcat -c || true
 adb install -r -g app/build/outputs/apk/debug/*x86_64*.apk 2>/dev/null || adb install -r -g "$(ls app/build/outputs/apk/debug/*.apk | head -n 1)"
+# No place until the prayer tab's own part below (1.18.0 takes it from the location by itself; first-open.sh checks that).
+adb shell settings put secure location_mode 0 >/dev/null 2>&1 || true
 adb shell pm grant $PKG android.permission.RECORD_AUDIO || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell settings put system accelerometer_rotation 0
@@ -218,6 +220,7 @@ adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1 || true
 tap Home
 tap Prayer
 salah_shot en-prayer-noplace
+adb shell settings put secure location_mode 3 >/dev/null 2>&1 || true
 if tap "Set place"; then
   salah_shot en-prayer-settings
   if tap "Use my location"; then

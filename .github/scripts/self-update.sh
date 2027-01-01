@@ -169,7 +169,9 @@ adb logcat -c; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheck
 okif "a stopped release isn't downloaded" "ulog | grep -q 'no update to install' && ! grep -q 'GET /itqan-1.18.2.apk ' /tmp/feed.log"
 python3 $S/self-update-feed.py $FEED $URL release 1.18.3 two.apk badsum
 adb logcat -c; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheckReceiver --es do sync >/dev/null
-for i in $(seq 1 40); do grep -q 'GET /itqan-1.18.3.apk ' /tmp/feed.log && break; sleep 3; done; sleep 5; adb logcat -c; adb shell am broadcast -n $PKG/com.hazem.itqan.update.UpdateCheckReceiver --es do sync >/dev/null; waitlog 'sync: ' 60
+for i in $(seq 1 40); do grep -q 'GET /itqan-1.18.3.apk ' /tmp/feed.log && break; sleep 3; done
+# That download's own end, not a second look: a second one takes the first one's place and stops it halfway.
+for i in $(seq 1 40); do [ "$(ulog | grep -c 'no update to install')" -ge 1 ] && ! adb shell run-as $PKG ls files/updates 2>/dev/null | grep -q '1.18.3' && break; sleep 3; done
 okif "a file that doesn't match its checksum is thrown away" "ulog | grep -q 'no update to install' && grep -q 'GET /itqan-1.18.3.apk ' /tmp/feed.log && ! adb shell run-as $PKG ls files/updates 2>/dev/null | grep -q apk"
 note "--- the app's log"; ulog | tail -40 >> $LOG
 adb logcat -d -b crash | grep -A12 "$PKG" | head -40 >> $LOG

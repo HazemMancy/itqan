@@ -15,7 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /**
- * The phone's approximate place, once, when the reader asks for it. Only the coarse location permission is used: a
+ * The phone's approximate place: at the first opening once allowed ([firstPlace]), or when the reader asks for it. Only the coarse location permission is used: a
  * city-level fix is all prayer times and the qibla need. Nothing is kept but the result, and nothing leaves the phone.
  */
 object Locate {
@@ -73,6 +73,50 @@ object Locate {
                 }
             }
         }
+    }
+
+    private val looking = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * From 1.18.0 (Hazem, Jan 1): with no place set yet and the location allowed, the phone's approximate place becomes
+     * the prayer place by itself, and the times, the counter and the adhan start from it, as they are set. Without a fix
+     * (the phone's location off, or none found in time) it is tried again each time Itqan opens. A place already set is
+     * never touched, and neither is any switch.
+     */
+    suspend fun firstPlace(context: Context) {
+        val store = com.hazem.itqan.data.Store.get(context)
+        if (store.current.settings.salah.lat != null || !allowed(context) || !looking.compareAndSet(false, true)) return
+        try {
+            val quick = lastKnown(context)
+            if (quick != null) setFirst(context, store, quick)
+            val fresh = fresh(context, if (quick != null) 20_000 else 60_000)
+            when {
+                fresh == null -> if (quick == null) android.util.Log.i("ItqanLocate", "no first place yet")
+                quick == null -> setFirst(context, store, fresh)
+                fresh.distanceTo(quick) > 1_000 -> setFirst(context, store, fresh, quick)
+            }
+        } finally {
+            looking.set(false)
+        }
+    }
+
+    /** Sets the place while none is set, or while it is still [instead]: a city picked meanwhile stays. */
+    private suspend fun setFirst(context: Context, store: com.hazem.itqan.data.Store, loc: Location, instead: Location? = null) {
+        val city = Cities.nearest(Cities.all(context), loc.latitude, loc.longitude)
+        val country = city?.country ?: runCatching { android.icu.util.TimeZone.getRegion(java.util.TimeZone.getDefault().id) }.getOrDefault("")
+        val arabic = context.resources.configuration.locales[0].language == "ar"
+        store.updateSettings { st ->
+            val c = st.salah
+            if (if (instead == null) c.lat != null else !c.fromGps || c.lat != instead.latitude || c.lon != instead.longitude) st
+            else st.copy(salah = c.copy(
+                lat = loc.latitude, lon = loc.longitude, fromGps = true, cityTz = null, country = country,
+                place = city?.label(arabic) ?: "%.3f, %.3f".format(java.util.Locale.ROOT, loc.latitude, loc.longitude),
+                placeAr = city?.label(true) ?: "", placeEn = city?.label(false) ?: "",
+            ))
+        }
+        android.util.Log.i("ItqanLocate", "first place set")
+        SalahAlarms.schedule(context)
+        com.hazem.itqan.widget.SalahWidget.update(context)
     }
 
     private var lastFollow = 0L

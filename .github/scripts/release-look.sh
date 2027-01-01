@@ -120,6 +120,8 @@ adb shell settings put system accelerometer_rotation 0
 # No notification drops over the app's screens while they are photographed (they stay in the shade).
 adb shell settings put global heads_up_notifications_enabled 0
 adb shell cmd uimode night no >/dev/null 2>&1 || true
+# From 1.18.0 an allowed location sets the prayer place by itself: with the phone's location off both builds have none.
+adb shell settings put secure location_mode 0 >/dev/null 2>&1 || true
 photograph base "$base_apk"
 photograph new "$new_apk"
 

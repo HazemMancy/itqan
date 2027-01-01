@@ -6,7 +6,10 @@
      and one that fills a made-up reader's goals and tasks, for pictures of the awrad pages, and one that runs the new
      tashkeel model on its reference clips and measures its speed, for the itqan-aio check, and one that sets a photo-like
      wallpaper, for the widget launcher check. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- For the first-opening check, which says where the emulator is (debug builds only). -->
+    <uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION" tools:ignore="MockLocation,ProtectedPermissions" />
     <!-- For the launcher check's photo-like wallpaper (debug builds only). -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- A test feed on the emulator's own machine has no certificate (debug builds only). -->
@@ -36,6 +39,9 @@
             android:exported="true" />
         <receiver
             android:name=".widget.WallpaperDemoReceiver"
+            android:exported="true" />
+        <receiver
+            android:name=".salah.PlaceDemoReceiver"
             android:exported="true" />
         <receiver
             android:name=".salah.TimesDemoReceiver"
