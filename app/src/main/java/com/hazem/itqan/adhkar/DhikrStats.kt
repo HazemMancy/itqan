@@ -55,14 +55,28 @@ object DhikrStats {
     }
 
     /**
-     * The key a count goes under now. Until 1.18.1 the adhkar before sleep and after the prayer had «وَ النَّاسِ» as two
-     * words in Surat an-Nas; put right, their letters make another key, and what was said before belongs to it. Every other
+     * The key a count goes under now. The corrected copy of the adhkar (version 2) changed the letters or the spaces of a
+     * few words, which makes another key for their dhikr; what was said before belongs to the new one. Every other
      * correction was in the tashkeel, which a key leaves out.
      */
-    fun currentKey(key: String): String =
-        if (SPLIT in key && (key.startsWith("يجمع كفيه ثم ينفث") || key.endsWith("بعد كل صلاة"))) key.replace(SPLIT, "من الجنة والناس") else key
+    fun currentKey(key: String): String = REWRITTEN.firstOrNull { it.old in key && it.isOf(key) }?.let { key.replace(it.old, it.new) } ?: key
 
-    private const val SPLIT = "من الجنة و الناس"
+    /** [old] words written as [new] now, in the dhikr that begins with [starts] and ends with [ends] and in no other. */
+    private class Rewritten(val old: String, val new: String, val starts: String, val ends: String) {
+        fun isOf(key: String) = key.startsWith(starts) && key.endsWith(ends)
+    }
+
+    private val REWRITTEN = listOf(
+        // Surat an-Nas, before sleep and after the prayer.
+        Rewritten("من الجنة و الناس", "من الجنة والناس", "يجمع كفيه ثم ينفث", ""),
+        Rewritten("من الجنة و الناس", "من الجنة والناس", "", "بعد كل صلاة"),
+        // Morning, evening, and sayyid al-istighfar in both.
+        Rewritten("اعوذبك من الكسل", "اعوذ بك من الكسل", "اصبحنا واصبح الملك لله", "وعذاب في القبر"),
+        Rewritten("اعوذبك من الكسل", "اعوذ بك من الكسل", "امسينا وامسي الملك لله", "وعذاب في القبر"),
+        Rewritten("اعوذبك من شر ما صنعت", "اعوذ بك من شر ما صنعت", "اللهم انت ربي لا اله الا انت خلقتني", "الذنوب الا انت"),
+        // The prayer for rain.
+        Rewritten("واحيي بلدك", "واحي بلدك", "اللهم اسق عبادك", "الميت"),
+    )
 
     /**
      * What was kept, as the adhkar are written [now] (each key's writings in the app): the counts under today's keys, and the

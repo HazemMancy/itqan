@@ -153,6 +153,7 @@ class AdhkarQuranTest {
     private val hadith = listOf(
         "لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "يُحْيِي وَيُمِيتُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
         "رَبَّ السَّمَوَاتِ السَّبْعِ وَرَبَّ الْعَرْشِ الْعَظِيمِ", "شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ", "لَا إِلَهَ إِلَّا اللَّهُ",
+        "لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ",
     ).map { words(it).map(::letters) }
 
     /** Six words or more as in the Mushaf that quran-passages.tsv doesn't list: a passage nobody has checked. */
@@ -182,5 +183,17 @@ class AdhkarQuranTest {
     @Test fun referencesAreSpaced() {
         val joined = Regex("\\d[ء-ي]|(?<=[ء-ي])(?<!ص)(?<! و)\\d|[،؛:.][ء-ي«]")
         assertEquals("", items.filter { joined.containsMatchIn(it.value.ref) }.map { "${it.key}: ${it.value.ref}" }.joinToString("\n"))
+    }
+
+    /** The slips of typing put right outside the Quran (tools/adhkar/text-corrections.tsv) are in, and none came back. */
+    @Test fun slipsStayRight() {
+        val rows = File("../tools/adhkar/text-corrections.tsv").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split("\t") }
+        assertEquals(39, rows.size)
+        for ((chapter, i, field, before, after) in rows) {
+            val d = items.getValue(chapter to i.toInt())
+            val t = if (field == "text") d.text else d.ref
+            assertTrue("$chapter $i: $after", after in t)
+            assertTrue("$chapter $i: $before", before !in t.replace(after, ""))
+        }
     }
 }
