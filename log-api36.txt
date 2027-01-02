@@ -1,0 +1,150 @@
+01-02 12:10:12.802  3099  3099 I DEBUG   : No guest state registers information for tid 3023
+01-02 12:10:12.829  3099  3099 I DEBUG   : No guest state registers information for tid 3024
+01-02 12:10:12.830  3099  3099 I DEBUG   : No guest state registers information for tid 3025
+01-02 12:10:12.830  3099  3099 I DEBUG   : No guest state registers information for tid 3026
+01-02 12:10:12.830  3099  3099 I DEBUG   : No guest state registers information for tid 3027
+01-02 12:10:12.837  3099  3099 I DEBUG   : No guest state registers information for tid 3028
+01-02 12:10:12.838  3099  3099 I DEBUG   : No guest state registers information for tid 3029
+01-02 12:10:12.838  3099  3099 I DEBUG   : No guest state registers information for tid 3061
+01-02 12:10:13.015   669  1050 D ShortcutService: changing package: com.hazem.itqan userId=0
+01-02 12:10:13.057  3099  3099 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+01-02 12:10:13.057  3099  3099 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys'
+01-02 12:10:13.057  3099  3099 F DEBUG   : Revision: '0'
+01-02 12:10:13.057  3099  3099 F DEBUG   : ABI: 'x86_64'
+01-02 12:10:13.057  3099  3099 F DEBUG   : Guest architecture: 'arm64'
+01-02 12:10:13.057  3099  3099 F DEBUG   : Timestamp: 2027-01-02 12:10:12.762571141+0000
+01-02 12:10:13.057  3099  3099 F DEBUG   : Process uptime: 4s
+01-02 12:10:13.057  3099  3099 F DEBUG   : Cmdline: com.hazem.itqan
+01-02 12:10:13.057  3099  3099 F DEBUG   : pid: 3012, tid: 3012, name: com.hazem.itqan  >>> com.hazem.itqan <<<
+01-02 12:10:13.057  3099  3099 F DEBUG   : uid: 10216
+01-02 12:10:13.057  3099  3099 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000008
+01-02 12:10:13.057  3099  3099 F DEBUG   : Cause: null pointer dereference
+01-02 12:10:13.057  3099  3099 F DEBUG   :     rax 00007666c24b51f8  rbx 0000766a22d90020  rcx 0000766a0fedef2c  rdx 0000000000000002
+01-02 12:10:13.057  3099  3099 F DEBUG   :     r8  0000000052fdf101  r9  0000000000000001  r10 0000000000000022  r11 0000766730d4d2c0
+01-02 12:10:13.057  3099  3099 F DEBUG   :     r12 0000000000000000  r13 0000000000000000  r14 0000000000000000  r15 0000000000000000
+01-02 12:10:13.057  3099  3099 F DEBUG   :     rdi 0000766a22d90020  rsi 0000000053796400
+01-02 12:10:13.057  3099  3099 F DEBUG   :     rbp 0000766a22d90020  rsp 00007ffd5a9db270  rip 000000005379651b
+01-02 12:10:13.057  3099  3099 F DEBUG   : 1 total frames
+01-02 12:10:13.057  3099  3099 F DEBUG   : backtrace:
+01-02 12:10:13.057  3099  3099 F DEBUG   :       #00 pc 000000000032a51b  /memfd:exec (deleted)
+01-02 12:10:13.069  3099  3099 F DEBUG   :     x0  0000000000000001  x1  0000000000000000  x2  0000766725724738  x3  00007666c9184b14
+01-02 12:10:13.069  3099  3099 F DEBUG   :     x4  0000000000000002  x5  0000000000000000  x6  00007666c91847f0  x7  00007666c91847d0
+01-02 12:10:13.069  3099  3099 F DEBUG   :     x8  0000000000000000  x9  0000000000000000  x10 0000000000000000  x11 0000000000000003
+01-02 12:10:13.069  3099  3099 F DEBUG   :     x12 0000000000000001  x13 0000000000000020  x14 0000000000000010  x15 0000000000004000
+01-02 12:10:13.069  3099  3099 F DEBUG   :     x16 0000000000000001  x17 00007667256f3580  x18 00007666c7988000  x19 00007667e7c12690
+01-02 12:10:13.070  3099  3099 F DEBUG   :     x20 0000000000000004  x21 0000000000000002  x22 0000000000000000  x23 0000000000000003
+01-02 12:10:13.070  3099  3099 F DEBUG   :     x24 0000766917c10bf0  x25 0000000000000001  x26 00007667e7c126cc  x27 0000000000000000
+01-02 12:10:13.070  3099  3099 F DEBUG   :     x28 0000000000000000  x29 00007666c9184c20  lr  00007666c24b5184  sp  00007666c91846e0
+01-02 12:10:13.070  3099  3099 F DEBUG   :     pc  00007666c24b51f8  pst 0000000000000000
+01-02 12:10:13.070  3099  3099 F DEBUG   :   
+01-02 12:10:13.070  3099  3099 F DEBUG   : 9 total frames
+01-02 12:10:13.070  3099  3099 F DEBUG   : backtrace:
+01-02 12:10:13.070  3099  3099 F DEBUG   :       #00 pc 0000000000bf21f8  /data/app/~~w9FofrdgqF0Oy7eQ2qW3wg==/com.hazem.itqan-Mf4DcGiBtKA3xXSAb7QUIQ==/base.apk!libonnxruntime.so (offset 0x918000) (BuildId: 840d16a14fcade0d60608c9e9053457c532298c7)
+01-02 12:10:13.070  3099  3099 F DEBUG   :       #01 pc 0000000000bf1210  /data/app/~~w9FofrdgqF0Oy7eQ2qW3wg==/com.hazem.itqan-Mf4DcGiBtKA3xXSAb7QUIQ==/base.apk!libonnxruntime.so (offset 0x918000) (BuildId: 840d16a14fcade0d60608c9e9053457c532298c7)
+01-02 12:10:13.070  3099  3099 F DEBUG   :       #02 pc 0000000001c2216c  /data/app/~~w9FofrdgqF0Oy7eQ2qW3wg==/com.hazem.itqan-Mf4DcGiBtKA3xXSAb7QUIQ==/base.apk!libonnxruntime.so (offset 0x918000) (BuildId: 840d16a14fcade0d60608c9e9053457c532298c7)
+01-02 12:10:13.070  3099  3099 F DEBUG   :       #03 pc 00000000014d5748  /data/app/~~w9FofrdgqF0Oy7eQ2qW3wg==/com.hazem.itqan-Mf4DcGiBtKA3xXSAb7QUIQ==/base.apk!libonnxruntime.so (offset 0x918000) (BuildId: 840d16a14fcade0d60608c9e9053457c532298c7)
+01-02 12:10:13.070  3099  3099 F DEBUG   :       #04 pc 0000000000092a08  /system/bin/arm64/linker64 (__dl__ZL10call_arrayIPFviPPcS1_EEvPKcPT_mbS5_+264) (BuildId: 7fca2d1744cbef84e84107906c74e353)
+01-02 12:10:13.070  3099  3099 F DEBUG   :       #05 pc 0000000000092c3c  /system/bin/arm64/linker64 (__dl__ZN6soinfo17call_constructorsEv+432) (BuildId: 7fca2d1744cbef84e84107906c74e353)
+01-02 12:10:13.070  3099  3099 F DEBUG   :       #06 pc 0000000000079050  /system/bin/arm64/linker64 (__dl__Z9do_dlopenPKciPK17android_dlextinfoPKv+3272) (BuildId: 7fca2d1744cbef84e84107906c74e353)
+01-02 12:10:13.070  3099  3099 F DEBUG   :       #07 pc 0000000000072d20  /system/bin/arm64/linker64 (__dl__ZL10dlopen_extPKciPK17android_dlextinfoPKv+72) (BuildId: 7fca2d1744cbef84e84107906c74e353)
+01-02 12:10:13.070  3099  3099 F DEBUG   :       #08 pc 0000000000008018  /system/lib64/arm64/libnative_bridge_vdso.so (BuildId: 5082e3064230f41f0158350ba172b967)
+01-02 12:10:13.194   669  1177 I ActivityManager: Process com.hazem.itqan (pid 3012) has died: fg  TOP 
+01-02 12:10:13.194   669  1177 W ActivityTaskManager: ProcessRecord{6ae8435 3012:com.hazem.itqan/u0a216} is removed with pending start ActivityRecord{203107913 u0 com.hazem.itqan/.MainActivity t8}
+01-02 12:10:13.201  1100  1173 V WindowManagerShell: Transition requested (#9): android.os.BinderProxy@5dec16a TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.hazem.itqan/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.hazem.itqan/com.hazem.itqan.MainActivity} numActivities=0 lastActiveTime=75572 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@c2d65b} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(284, 660 - 796, 1740) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 9 }
+01-02 12:10:13.379   669   769 W UsageStatsService: Unexpected activity event reported! (com.hazem.itqan/com.hazem.itqan.MainActivity event : 23 instanceId : 99966337)
+01-02 12:10:13.645  1281  1281 D CarrierSvcBindHelper: onPackageModified: com.hazem.itqan
+01-02 12:10:13.697  1872  2495 I AiAiEcho: AppIndexer Package:[com.hazem.itqan] UserProfile:[0] Enabled:[true].
+01-02 12:10:13.697  1872  2495 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.hazem.itqan], userId:[0], reason:[package is updated.].
+01-02 12:10:13.718  1281  1497 D ImsResolver: maybeAddedImsService, packageName: com.hazem.itqan
+01-02 12:10:13.718  1281  1497 V ImsResolver: searchForImsServices: package=com.hazem.itqan, users=[UserHandle{0}]
+01-02 12:10:13.719  1281  1497 V ImsResolver: searchForImsServices: package=com.hazem.itqan, users=[UserHandle{0}]
+01-02 12:10:13.725  1281  1281 D SatelliteController: packageStateChanged: package:com.hazem.itqan DefaultSmsPackageName:com.google.android.apps.messaging
+01-02 12:10:14.272   669   692 V WindowManager: Sent Transition (#9) createdAt=01-02 12:10:13.200 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.hazem.itqan/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.hazem.itqan/com.hazem.itqan.MainActivity} numActivities=0 lastActiveTime=75572 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{882160 Task{705f08b #8 type=standard A=10216:com.hazem.itqan}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(284, 660 - 796, 1740) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 9 }
+01-02 12:10:14.282   669   692 V WindowManager:         {WCT{RemoteToken{882160 Task{705f08b #8 type=standard A=10216:com.hazem.itqan}}} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0x5bd278a sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 12:10:16.001  1103  1103 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.hazem.itqan, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+01-02 12:10:16.057  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:16.322  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:16.322  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:16.384  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:16.384  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:17.491  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:18.169  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:18.531  2620  2699 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:18.538  2620  2699 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:18.758  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:19.279  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:19.288  1386  1418 D LauncherAppsCallbackImpl: onPackageAdded triggered for packageName=com.hazem.itqan, user=UserHandle{0}
+01-02 12:10:19.289  1386  1418 D PackageUpdatedTask: Package updated: mOp=ADD packages=[com.hazem.itqan], user=UserHandle{0}
+01-02 12:10:19.350  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:22.041  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:22.046  1386  1418 D SessionCommitReceiver: Removing unneeded PromiseIcon for package: com.hazem.itqan, install reason: 0, alreadyAddedPromiseIcon: false
+01-02 12:10:22.761  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:23.183  2620  2796 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:23.183  2620  2796 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:23.426  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:23.491  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:23.492  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:23.557  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:23.558  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:23.727  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:23.727  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:23.729  1386  1418 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.hazem.itqan], user=UserHandle{0}
+01-02 12:10:23.845  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:23.846  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:23.846  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:24.991  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:25.502  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:26.010  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:26.460  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:27.069  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:27.563  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:27.703  2620  2796 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:27.703  2620  2796 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:28.111  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:28.209  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:28.212  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:28.321  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:28.322  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:28.457  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:28.457  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:30.588  2620  2796 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:30.592  2620  2796 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:32.475  2620  2629 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:32.475  2620  2629 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:33.668  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:33.673  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:33.958  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:33.958  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:35.269  1560  3773 W libc    : Access denied finding property "ro.hardware.chipname"
+01-02 12:10:35.889  1560  3315 W libc    : Access denied finding property "ro.hardware.chipname"
+01-02 12:10:36.363  1560  3315 W libc    : Access denied finding property "ro.hardware.chipname"
+01-02 12:10:36.408  2620  2752 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:36.409  2620  2752 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:36.498  1560  4038 W libc    : Access denied finding property "ro.hardware.chipname"
+01-02 12:10:37.016  2620  2629 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:37.016  2620  2629 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:37.698  2620  2752 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:37.699  2620  2752 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:39.226  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:39.227  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:40.359  2620  2699 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:40.359  2620  2699 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:41.396  2620  2632 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:41.397  2620  2632 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:42.431  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:42.506  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:42.507  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:42.706  1386  1418 D AlphabeticIndexCompat: computeSectionName: cs: Itqan sectionName: I
+01-02 12:10:42.830  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:42.831  1386  1386 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: I with appInfoTitle: Itqan
+01-02 12:10:49.366  2620  2630 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:49.366  2620  2630 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:55.894  2620  2632 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:55.894  2620  2632 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:58.437  4434  4555 W libc    : Access denied finding property "vendor.mesa.log"
+01-02 12:10:58.437  4434  4555 W libc    : Access denied finding property "vendor.mesa.log.file"
+01-02 12:10:58.477  4434  4555 W libc    : Access denied finding property "vendor.mesa.vk.trace.per.submit"
+01-02 12:10:58.477  4434  4555 W libc    : Access denied finding property "vendor.mesa.gallium.print.optio"
+01-02 12:10:58.477  4434  4555 W libc    : Access denied finding property "vendor.mesa.vk.trace.frame"
+01-02 12:10:58.488  4434  4555 W libc    : Access denied finding property "vendor.mesa.vk.wsi.headless.swa"
+01-02 12:11:15.412  4667  4669 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~w9FofrdgqF0Oy7eQ2qW3wg==/com.hazem.itqan-Mf4DcGiBtKA3xXSAb7QUIQ==/oat/x86_64/base.odex) is kOatUpToDate with filter 'verify' executable 'false'
