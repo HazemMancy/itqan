@@ -1,0 +1,26 @@
+ok: root, to read the app's files
+installed: versionName=1.18.0-debug
+ok: before: the old words of the adhkar before sleep
+kept: اعوذ بالله من …العلي العظيم=2;يجمع كفيه ثم ي…لك ثلاث مرات=3
+ok: 5 counted
+ok: the new file is downloaded whole, and waits
+ok: nothing changes on the open page
+ok: after the next start the new file is the one in use
+ok: the corrected words are on the screen
+ok: still 1.18.0
+ok: the counts are all there
+said twice more: اعوذ بالله من …العلي العظيم=2;يجمع كفيه ثم ي…لك ثلاث مرات=3;يجمع كفيه ثم ي…لك ثلاث مرات=2
+ok: nothing counted before is lost: 7
+ok: the statistics page opens with the total 7
+ok: after_prayer: every dhikr and reference on the screen is the file's
+ok: c112: every dhikr and reference on the screen is the file's
+ok: c131: every dhikr and reference on the screen is the file's
+ok: c19: every dhikr and reference on the screen is the file's
+ok: c26: every dhikr and reference on the screen is the file's
+ok: c31: every dhikr and reference on the screen is the file's
+ok: c38: every dhikr and reference on the screen is the file's
+ok: c58: every dhikr and reference on the screen is the file's
+ok: c82: every dhikr and reference on the screen is the file's
+ok: evening: every dhikr and reference on the screen is the file's
+ok: waking: every dhikr and reference on the screen is the file's
+done
