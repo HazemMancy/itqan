@@ -6,7 +6,8 @@ own footnotes, from rn0x/hisn_almuslim_json (hisn_almuslim.json). Only chapters 
 Quranic ruqyah; morning and evening follow the book's chapter exactly (items the database adds are left out).
 
 The Quran in the adhkar is then put right from the app's own Hafs text (quran-corrections.tsv, checked by quran.py), and
-the spaces missing around the numbers and after the stops of the references are put in (spaced).
+the spaces missing around the numbers and after the stops of the references are put in (spaced). Last come the slips of
+typing in the rest of the text, each with its source (text-corrections.tsv).
 
     python3 tools/adhkar/build.py azkar.json hisn_almuslim.json app/src/main/assets/adhkar/adhkar.json
 """
@@ -247,15 +248,31 @@ def spaced(ref):
     return re.sub(r"([،؛:.])(?=[ء-ي«])|([،؛:])(?=\d)", lambda m: m.group() + " ", ref)
 
 
-def correct_quran(groups):
-    texts = {(c["id"], i): x for g in groups for c in g["categories"] for i, x in enumerate(c["items"])}
-    rows = [l.rstrip("\n").split("\t") for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "quran-corrections.tsv"), encoding="utf-8")
+def table(name):
+    return [l.rstrip("\n").split("\t") for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), encoding="utf-8")
             if l.strip() and not l.startswith("#")]
+
+
+def by_place(groups):
+    return {(c["id"], i): x for g in groups for c in g["categories"] for i, x in enumerate(c["items"])}
+
+
+def correct_quran(groups):
+    texts, rows = by_place(groups), table("quran-corrections.tsv")
     for chapter, i, ayah, at, before, after, _ in reversed(rows):   # from the end, so that the places still hold
         x, at = texts[(chapter, int(i))], int(at)
         if x["text"][at:at + len(before)] != before:
             sys.exit(f"{chapter} {i}: {before} ({ayah}) isn't at {at} any more")
         x["text"] = x["text"][:at] + after + x["text"][at + len(before):]
+
+
+def correct_text(groups):
+    texts = by_place(groups)
+    for chapter, i, field, before, after, _ in table("text-corrections.tsv"):
+        x = texts[(chapter, int(i))]
+        if before not in x[field]:
+            sys.exit(f"{chapter} {i}: {before} isn't there any more")
+        x[field] = x[field].replace(before, after)
 
 
 out_cats = []
@@ -314,6 +331,7 @@ for g in groups:
         for x in c["items"]:
             x["ref"] = spaced(x["ref"])
 correct_quran(groups)
+correct_text(groups)
 json.dump({"source": "حصن المسلم من أذكار الكتاب والسنة، سعيد بن علي بن وهف القحطاني", "groups": groups},
           open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 n_items = sum(len(c["items"]) for g in groups for c in g["categories"])

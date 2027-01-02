@@ -124,7 +124,7 @@ Navigation icons are Material Design icon paths, Apache License 2.0.
 - The text with tashkeel and the repeat counts are from azkar-db by osamayy (https://github.com/osamayy/azkar-db), whose README places it in the public domain ("بدون رخصة استخدام، يحق لك فعل ما تريد بها مجانا").
 - The reference (takhrij) of each dhikr is the book's own footnote, as published in rn0x/hisn_almuslim_json (https://github.com/rn0x/hisn_almuslim_json). That repository states no licence; only the book's citations (book, volume and page) are taken from it.
 
-The text is not changed apart from the typing fixes listed in `build.py` (each checked against the book's wording), the words of the Quran put right from the King Fahd Complex's text (`quran-corrections.tsv`), and the missing spaces of the references.
+The text is not changed apart from the typing fixes listed in `build.py` (each checked against the book's wording), the words of the Quran put right from the King Fahd Complex's text (`quran-corrections.tsv`), the slips of typing in the rest, each with its source (`text-corrections.tsv`), and the missing spaces of the references.
 
 ## Adhan (prayer times)
 

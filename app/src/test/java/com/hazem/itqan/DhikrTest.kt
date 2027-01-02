@@ -131,6 +131,16 @@ class DhikrTest {
             assertNotEquals(DhikrStats.key(new), DhikrStats.key(old))
             assertEquals(DhikrStats.key(new), DhikrStats.currentKey(DhikrStats.key(old)))
         }
+        fun item(chapter: String, i: Int) = items.getValue(chapter).items[i].text
+        for ((new, right, was) in listOf(
+            Triple(item(Adhkar.MORNING, 4), "أَعوذُ بِكَ مِنَ الْكَسَلِ", "أَعوذُبِكَ مِنَ الْكَسَلِ"), Triple(item(Adhkar.EVENING, 5), "أَعوذُ بِكَ مِنَ الْكَسَلِ", "أَعوذُبِكَ مِنَ الْكَسَلِ"),
+            Triple(item(Adhkar.MORNING, 5), "أَعوذُ بِكَ مِنْ", "أَعوذُبِكَ مِنْ"), Triple(item(Adhkar.EVENING, 6), "أَعوذُ بِكَ مِنْ", "أَعوذُبِكَ مِنْ"),
+            Triple(item("c61", 2), "وَأَحْيِ ", "وَأَحْيِي "),
+        )) {
+            val old = new.replace(right, was)
+            assertNotEquals(DhikrStats.key(new), DhikrStats.key(old))
+            assertEquals(DhikrStats.key(new), DhikrStats.currentKey(DhikrStats.key(old)))
+        }
         val (a, b) = d("2027-01-01") to d("2027-01-02")
         val s = DhikrStats.renewed(
             DhikrStats.Snapshot(
@@ -150,6 +160,6 @@ class DhikrTest {
         assertEquals(mapOf("يا حي" to 7), s.running)
         assertEquals("يا حي", s.selected)
         // Nothing of the reader's own, and no other dhikr, changes its key.
-        for (t in now.keys + DhikrStats.CHOICES.map { DhikrStats.key(it) } + "من الجنة و الناس") assertEquals(t, DhikrStats.currentKey(t))
+        for (t in now.keys + DhikrStats.CHOICES.map { DhikrStats.key(it) } + "من الجنة و الناس" + "اعوذبك من الكسل") assertEquals(t, DhikrStats.currentKey(t))
     }
 }

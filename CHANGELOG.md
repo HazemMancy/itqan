@@ -3,7 +3,8 @@
 ## 1.18.1
 
 - The Quran in the adhkar matches the King Fahd Complex's text, letter by letter and mark by mark: 113 words in 31 adhkar had a mark missing, a wrong one or a stray space, such as «شَاءَ» in Ayat al-Kursi, and are put right. Their spelling stays the adhkar's ordinary one. Among them the basmala before the three surahs now has its tashkeel.
-- The references under the adhkar have the spaces they missed around numbers and after stops (152 in 115 references). Their words are as they were.
+- The references under the adhkar have the spaces they missed around numbers and after stops (152 in 115 references).
+- 39 slips of typing in the rest of the adhkar and their references are put right, each from its source, such as «بِفَضْلِكَ» for «بِفَضْلِكِ» and «أَعوذُ بِكَ» for «أَعوذُبِكَ».
 - What you counted stays: a corrected dhikr keeps its counts in the statistics, and shows its corrected words there.
 
 ## 1.18.0

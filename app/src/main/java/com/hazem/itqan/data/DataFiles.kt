@@ -60,7 +60,7 @@ object DataFiles {
     }
 
     val ALL: List<DataFile> = listOf(
-        DataFile("adhkar/adhkar.json", 2, "825582616b2cf32e01299e1612e40acc237bcd5b8e346ea5352be9beb6c5b632", adhkar),
+        DataFile("adhkar/adhkar.json", 2, "9d534f60a370b50cf1b868ed8f524d7efcbd101a5e56713e990a939ef4f421ac", adhkar),
         DataFile("mutun/shatibiyya.tsv", 1, "a16e413be02162f3a75293b89d21352e6176880d58eefe8fe17f9b175299a513", poem),
         DataFile("mutun/durra.tsv", 1, "567013f092dec76ad13c504e737ac365bc3824ad15391d14ff072cbd423545d6", poem),
         DataFile("mutun/taiba.tsv", 1, "e76a7581c7b24e05fe806669667b50cfed45418adceb69700657e867e9abb8bd", poem),

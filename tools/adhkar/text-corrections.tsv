@@ -1,0 +1,43 @@
+# The slips of typing in the open copies' adhkar and references, outside the Quran: each was compared with the vowelled text
+# of its source (numbers as in the hadith editions of sources/hadith-api on the branch resources) or with the word's other
+# places. tools/adhkar/build.py applies them after the Quran's, and stops when one no longer fits.
+# chapter	item (from 0)	field	before	after	source
+c39	0	text	بِفَضْلِكِ	بِفَضْلِكَ	Jami al-Tirmidhi 3563
+morning	0	text	مِنْ الشَّيْطَانِ	مِنَ الشَّيْطَانِ	Quran 16:98; the same isti'adha in c80
+morning	4	text	أَعوذُبِكَ	أَعوذُ بِكَ	Sahih Muslim 6908
+morning	5	text	أَعوذُبِكَ	أَعوذُ بِكَ	Sahih al-Bukhari 6306
+morning	6	text	وَأَنَّ ُ مُحَمّداً	وَأَنَّ مُحَمّداً	Sunan Abi Dawud 5069
+morning	7	text	أَصْبََحَ	أَصْبَحَ	Sunan Abi Dawud 5073
+morning	17	text	وَأَصْبَحْ المُلكُ	وَأَصْبَحَ المُلكُ	Sunan Abi Dawud 5084
+evening	0	text	مِنْ الشَّيْطَانِ	مِنَ الشَّيْطَانِ	Quran 16:98; the same isti'adha in c80
+evening	1	text	مِنْ الشَّيْطَانِ	مِنَ الشَّيْطَانِ	Quran 16:98; the same isti'adha in c80
+evening	5	text	أَعوذُبِكَ	أَعوذُ بِكَ	Sahih Muslim 6908
+evening	6	text	أَعوذُبِكَ	أَعوذُ بِكَ	Sahih al-Bukhari 6306
+evening	7	text	وَأَنَّ ُ مُحَمّداً	وَأَنَّ مُحَمّداً	Sunan Abi Dawud 5069
+evening	18	text	الْعَالَمَيْنِ	الْعَالَمِينَ	Sunan Abi Dawud 5084
+evening	18	text	إِنَّي	إِنِّي	Sunan Abi Dawud 5084
+evening	18	text	هَذَه	هَذِهِ	Sahih Muslim 6908
+evening	18	text	فيهِا	فِيهَا	the pronoun of the night, as «وَهُدَاهَا» before it
+evening	18	text	وَشَرَّ مَا بَعْدَهَا	وَشَرِّ مَا بَعْدَهَا	Sunan Abi Dawud 5084 («وَشَرِّ مَا بَعْدَهُ»); Sahih Muslim 6908
+sleep	2	text	مِنْ الشَّيْطَانِ	مِنَ الشَّيْطَانِ	Quran 16:98; the same isti'adha in c80
+sleep	11	text	السَّجْدَة ِ	السَّجْدَةِ	Sahih Muslim 1014
+c10	0	text	وَلَاَ حَوْلَ	وَلَا حَوْلَ	Sunan Abi Dawud 5095
+c17	2	text	سُبُّوُحٌ	سُبُّوحٌ	Sahih Muslim 1091; Sunan Abi Dawud 872
+c24	8	text	الرَّحِّيمُ	الرَّحِيمُ	Sahih al-Bukhari 834
+c24	10	text	بِأَنَّي	بِأَنِّي	Jami al-Tirmidhi 3475
+c35	4	text	مِنْ الْجِنِّ	مِنَ الْجِنِّ	Quran 114:6
+c58	0	text	أَسْاَلُ	أَسْأَلُ	Sahih Muslim 2257
+c61	2	text	وَأَحْيِي بَلَدَكَ	وَأَحْيِ بَلَدَكَ	Sunan Abi Dawud 1176; Muwatta Malik 450
+c82	0	text	قَاَلَ	قَالَ	the same word in the other adhkar; a fatha on the alif
+c96	0	text	لاِ يَمُوتُ	لاَ يَمُوتُ	Sunan Ibn Majah 2235
+c112	0	text	يَظُّنُّونَ	يَظُنُّونَ	Quran 2:46
+c118	0	text	وَهَللَّهُ	وَهَلَّلَهُ	Sahih Muslim 2951
+c127	2	text	القَيّوُمُ	القَيُّومُ	Sunan Abi Dawud 1517
+c16	4	ref	عنهماا	عنهما	a letter typed twice
+c29	0	ref	نظر صحيح	انظر صحيح	a letter left out
+c31	0	ref	والدرامي	والدارمي	the imam al-Darimi
+c34	2	ref	ووفقه الذهبي	ووافقه الذهبي	as in the other references
+c41	0	ref	رواة ابن حبان	رواه ابن حبان	as in the other references
+c58	0	ref	سلمم	مسلم	Muslim's own page follows it
+c83	0	ref	ولاتلى	ولا تلا	two words; the verb is with a waw
+c101	0	ref	ومعني	ومعنى	both places
