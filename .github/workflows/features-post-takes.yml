@@ -25,7 +25,7 @@ jobs:
           - { kind: haraka2, skin: 1080x2400 }
           - { kind: qalqala, skin: 1080x2400 }
           - { kind: forgot60, skin: 1080x2400 }
-          - { kind: shafawi, skin: 1080x2400 }
+          - { kind: haraka3, skin: 1080x2400 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4

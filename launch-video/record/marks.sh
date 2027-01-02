@@ -43,26 +43,32 @@ for i in $(seq 1 40); do sleep 5; dump; at "ابدأ الاستماع" >/dev/nul
 # One start after another, each with the next recording; a picture and the texts of the screen when the app says something.
 IK=https://huggingface.co/datasets/MuazAhmad7/Surah_Ikhlas-Labeled_Dataset/resolve/main/data
 ik() { local n=0; for f in $*; do curl -fsSL --retry 4 -o /tmp/$f.wav $IK/$f.wav && { n=$((n+1)); mic $n 2.5 /tmp/$f.wav; note "mic$n = $f"; }; done; N=$n; }
-P=; W=50
+P=; W=40
 case $1 in
 haraka1) S="الإخلاص"; ik ID52V4F ID69V4F ID142V4F ID266V4F ID12V4F;;
 haraka2) S="الإخلاص"; ik ID14V4F ID15V4F ID38V4F ID90V4F ID26V4F;;
+haraka3) S="الإخلاص"; ik ID43V4F ID9V4F ID2V4F ID10V4F ID7V4F;;
 qalqala) S="الإخلاص"; ik ID1V2F ID2V2F ID8V2F ID9V2F ID12V2F ID14V2F ID16V2F ID17V2F;;
-forgot60) S="البقرة"; P="ص ٩"; W=110; N=1; pip install -q pyarrow requests; curl -fsSL -o /tmp/nl.parquet https://huggingface.co/datasets/nurlingo/quran-recitation-events/resolve/main/audio/train.parquet
+forgot60) S="البقرة"; P="ص ٩"; W=290; N=1; pip install -q pyarrow requests; curl -fsSL -o /tmp/nl.parquet https://huggingface.co/datasets/nurlingo/quran-recitation-events/resolve/main/audio/train.parquet
   python3 -c "
 import pyarrow.parquet as q
 for r in q.read_table('/tmp/nl.parquet').to_pylist():
     if r['case_id']=='train-042': open('/tmp/t42.flac','wb').write(r['audio']['bytes'])"
-  mic 1 2.5 /tmp/t42.flac 54.9 79.6;;
+  mic 1 2.5 /tmp/t42.flac 0 80;;
 shafawi) S="القدر"; N=3; W=70; U=/tmp/wa/user-study-recordings; k=0; for u in 12 07 03; do k=$((k+1)); mic $k 2.5 $U/user_$u/Tajweed__Idgham_Shafawi__T10_3__incorrect.wav; done;;
 esac
-tap "اختر السورة"; for i in $(seq 1 40); do dump; at "$S" >/dev/null && break; if [ $i -le 5 ]; then sw 540 1650 540 700 150; sleep 2; else sw 540 1500 540 900 700; sleep 1; fi
+pick() { # the surah, chosen from the list and checked
+for t in 1 2 3; do
+  tap "اختر السورة"; for i in $(seq 1 40); do dump; at "$S" >/dev/null && { sleep 2; dump; break; }; if [ $i -le 5 ]; then sw 540 1650 540 700 150; sleep 2; else sw 540 1500 540 900 700; sleep 1; fi
   [ "$S" = "القدر" ] && grep -q 'text="الهمزة"' /tmp/ui.xml && { sw 540 800 540 1500 700; sw 540 800 540 1500 700; sleep 1; }; done
-tap "$S"; sleep 3
+  adb shell input tap $(at "$S"); sleep 3; dump; grep -q "text=\"سورة $S\"" /tmp/ui.xml && break; note "picked another: $(grep -o 'text="سورة[^"]*"' /tmp/ui.xml | head -1)"
+done; }
+pick
 [ -n "$P" ] && { for i in $(seq 1 20); do dump; at "$P" >/dev/null && break; sw 300 437 900 437 500; sleep 1; done; tap "$P"; sleep 2; }
 shot ready
 D=/sdcard/Android/data/$PKG/files; adb shell mkdir -p $D; adb root; sleep 3; for f in /tmp/mic?.s16; do adb push $f $D/ >/dev/null; done; adb shell "chown \$(stat -c %u:%g /data/data/$PKG) $D $D/mic*.s16; chmod 666 $D/mic*.s16"
 for n in $(seq 1 $N); do
+  [ $n -gt 1 ] && { dump; grep -q "text=\"سورة $S\"" /tmp/ui.xml || pick; }
   for i in $(seq 1 12); do dump; if at "ابدأ الاستماع" >/dev/null; then adb shell input tap $(at "ابدأ الاستماع"); break; elif at "سمّع مرة أخرى" >/dev/null; then adb shell input tap $(at "سمّع مرة أخرى"); sleep 2; else sleep 2; fi; done
   note "start $n"; T=$(now); m=0; last=
   while [ $(( $(now)-T )) -lt $((W*1000)) ]; do dump; if at "اضغط الميكروفون وابدأ التلاوة" >/dev/null && [ $(( $(now)-T )) -gt 15000 ]; then break; fi
