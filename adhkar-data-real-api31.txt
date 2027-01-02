@@ -1,0 +1,14 @@
+ok: root, to read the app's files
+installed: versionName=1.18.0
+WRONG: before: the old words of the adhkar before sleep
+kept: 
+WRONG: 5 counted
+WRONG: the released app fetched the new file by itself from our repository
+WRONG: after the next start the new file is the one in use
+WRONG: the corrected words are on the screen
+ok: still 1.18.0
+WRONG: the counts are all there
+said twice more: 
+WRONG: nothing counted before is lost: 7
+WRONG: the statistics page opens with the total 7
+done
