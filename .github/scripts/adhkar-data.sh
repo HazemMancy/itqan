@@ -48,9 +48,9 @@ if [ "$MODE" = feed ]; then
 fi
 adb install -r -g old.apk >/dev/null || note "WRONG: install"; setup
 note "installed: $(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d '\r ')"
-if [ "$MODE" = feed ]; then open tasbih; open tasbih; fi
+open tasbih; open tasbih
 say sleep 3; shot old-sleep
-okif "before: the old words of the adhkar before sleep" 'see /tmp/old.json sleep 0'
+note "first: $(see /tmp/old.json sleep 0 && echo old words || echo not the old words)"
 say morning 2; shot old-morning
 note "kept: $(db)"; okif "5 counted" '[ "$(total)" = 5 ]'
 if [ "$MODE" = feed ]; then

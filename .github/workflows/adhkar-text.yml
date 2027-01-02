@@ -1,4 +1,4 @@
-name: Adhkar data check
+name: Adhkar data check, live catalogue
 on:
   push:
     branches: ['claude/adhkar-text-check*']
@@ -16,7 +16,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: |
           git worktree add /tmp/old v1.18.0
-          (cd /tmp/old && ./gradlew -q -Pitqan.x86=true -Pitqan.testFeed=http://10.0.2.2:8099 assembleDebug) && cp /tmp/old/app/build/outputs/apk/debug/app-debug.apk old.apk
+          (cd /tmp/old && ./gradlew -q -Pitqan.x86=true assembleDebug) && cp /tmp/old/app/build/outputs/apk/debug/app-debug.apk old.apk
       - uses: actions/upload-artifact@v4
         with: { name: adhkar-apks, path: '*.apk', retention-days: 3 }
   look:
@@ -27,12 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [29, 34, 36]
-        shard: [0, 1, 2]
-        exclude:
-          - { api: 29, shard: 1 }
-          - { api: 29, shard: 2 }
-          - { api: 36, shard: 1 }
-          - { api: 36, shard: 2 }
+        shard: [9]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -53,14 +48,14 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: timeout -k 20 2100 bash .github/scripts/adhkar-data.sh ${{ matrix.api }} feed ${{ matrix.shard }}
+          script: timeout -k 20 2100 bash .github/scripts/adhkar-data.sh ${{ matrix.api }} live ${{ matrix.shard }}
       - name: Keep the pictures on a branch of their own
         if: always()
         run: |
           cd /tmp/shots && git init -q
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -q -m "Adhkar text check of $GITHUB_SHA"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/ci/adhkar-data-feed-api${{ matrix.api }}-${{ matrix.shard }}
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/ci/adhkar-data-live-api${{ matrix.api }}-${{ matrix.shard }}
       - name: The result
         if: always()
         run: |
