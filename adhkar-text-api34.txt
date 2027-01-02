@@ -1,0 +1,24 @@
+1.18.0 kept: اعوذ بالله من …العلي العظيم=2;يجمع كفيه ثم ي…لك ثلاث مرات=3
+ok: 1.18.0 counted 5
+after the update: اعوذ بالله من …العلي العظيم=2;يجمع كفيه ثم ي…لك ثلاث مرات=3
+ok: the counts are all there after the update
+ok: the statistics show both with their corrected words and their counts
+said twice more: اعوذ بالله من …العلي العظيم=2;يجمع كفيه ثم ي…لك ثلاث مرات=3;يجمع كفيه ثم ي…لك ثلاث مرات=2
+ok: old and new counts of the dhikr before sleep are one: 5
+ok: morning: every dhikr and reference on the screen is the file's
+ok: evening: every dhikr and reference on the screen is the file's
+ok: waking: every dhikr and reference on the screen is the file's
+ok: sleep: every dhikr and reference on the screen is the file's
+ok: c28: every dhikr and reference on the screen is the file's
+ok: c16: every dhikr and reference on the screen is the file's
+ok: c19: every dhikr and reference on the screen is the file's
+ok: c21: every dhikr and reference on the screen is the file's
+ok: c24: every dhikr and reference on the screen is the file's
+ok: after_prayer: every dhikr and reference on the screen is the file's
+ok: c26: every dhikr and reference on the screen is the file's
+ok: c34: every dhikr and reference on the screen is the file's
+ok: c35: every dhikr and reference on the screen is the file's
+ok: c38: every dhikr and reference on the screen is the file's
+ok: c60: every dhikr and reference on the screen is the file's
+ok: c131: every dhikr and reference on the screen is the file's
+done
