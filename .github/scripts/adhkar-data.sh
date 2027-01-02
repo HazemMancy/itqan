@@ -48,7 +48,11 @@ if [ "$MODE" = feed ]; then
 fi
 adb install -r -g old.apk >/dev/null || note "WRONG: install"; setup
 note "installed: $(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d '\r ')"
-if [ "$MODE" = feed ]; then open tasbih; open tasbih; fi
+if [ "$MODE" = feed ]; then open tasbih; open tasbih; else
+  adb logcat -c; adb shell am start -W -n $PKG/$ACT | tee -a $LOG; for i in 1 2 3 4 5 6; do sleep 10; echo "$(adb shell pidof $PKG) $(adb shell dumpsys window | grep mCurrentFocus)" | tee -a $LOG; done; shot first
+  adb shell getprop ro.product.cpu.abilist | tee -a $LOG; adb shell dumpsys package $PKG | grep -i cpuabi | tee -a $LOG
+  adb logcat -d -b main,crash,system | grep -i "AndroidRuntime\|DEBUG  \|libc  \|houdini\|ndk_translation\|$PKG\|itqan" | tail -150 > $OUT/log-api$api.txt
+fi
 say sleep 3; shot old-sleep
 okif "before: the old words of the adhkar before sleep" 'see /tmp/old.json sleep 0'
 say morning 2; shot old-morning

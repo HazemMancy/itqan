@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [31, 34, 36]
+        api: [30, 33, 34, 36]
         shard: [9]
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: timeout -k 20 2100 bash .github/scripts/adhkar-data.sh ${{ matrix.api }} real ${{ matrix.shard }}
+          script: timeout -k 20 900 bash .github/scripts/adhkar-data.sh ${{ matrix.api }} real ${{ matrix.shard }}
       - name: Keep the pictures on a branch of their own
         if: always()
         run: |
