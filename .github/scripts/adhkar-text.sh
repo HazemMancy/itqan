@@ -15,7 +15,7 @@ open() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/$ACT --es i
 setup() { for p in POST_NOTIFICATIONS ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do adb shell pm grant $PKG android.permission.$p >/dev/null 2>&1; done
   adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1; adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1; adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1; }
 size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -n1); W=${size%x*}; H=${size#*x}
-say() { open "adhkar:$1"; local i; for i in $(seq 1 $2); do adb shell input tap $((W / 2)) $((H * 40 / 100)); sleep 0.6; done; sleep 1; }   # the first dhikr, $2 times
+say() { open "adhkar:$1"; local i; for i in $(seq 1 15); do dump; grep -q "يَؤُودُهُ\|يَنْفُثُ" /tmp/ui.xml && break; sleep 2; done; for i in $(seq 1 $2); do adb shell input tap $((W / 2)) $((H * 40 / 100)); sleep 0.6; done; sleep 1; }   # the first dhikr, $2 times
 db() { adb exec-out run-as $PKG cat databases/dhikr.db > /tmp/d.db; python3 - <<'P'
 import sqlite3
 d=sqlite3.connect('/tmp/d.db')
