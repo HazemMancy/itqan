@@ -1,0 +1,36 @@
+ok: root, to read the app's files
+installed: versionName=1.18.0
+Starting: Intent { cmp=com.hazem.itqan/.MainActivity }
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.hazem.itqan/.MainActivity
+WaitTime: 1341
+Complete
+   mCurrentFocus=Window{5f5d69e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mCurrentFocus=Window{2b0f00b u0 Application Not Responding: com.google.android.apps.nexuslauncher}
+   mCurrentFocus=Window{5f5d69e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mCurrentFocus=Window{2b0f00b u0 Application Not Responding: com.google.android.apps.nexuslauncher}
+   mCurrentFocus=Window{5f5d69e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mCurrentFocus=Window{2b0f00b u0 Application Not Responding: com.google.android.apps.nexuslauncher}
+   mCurrentFocus=Window{5f5d69e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mCurrentFocus=Window{2b0f00b u0 Application Not Responding: com.google.android.apps.nexuslauncher}
+   mCurrentFocus=Window{5f5d69e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mCurrentFocus=Window{2b0f00b u0 Application Not Responding: com.google.android.apps.nexuslauncher}
+   mCurrentFocus=Window{5f5d69e u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mCurrentFocus=Window{2b0f00b u0 Application Not Responding: com.google.android.apps.nexuslauncher}
+x86_64,arm64-v8a
+    primaryCpuAbi=arm64-v8a
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+WRONG: before: the old words of the adhkar before sleep
+kept: 
+WRONG: 5 counted
+WRONG: the released app fetched the new file by itself from our repository
+WRONG: after the next start the new file is the one in use
+WRONG: the corrected words are on the screen
+ok: still 1.18.0
+WRONG: the counts are all there
+said twice more: 
+WRONG: nothing counted before is lost: 7
+WRONG: the statistics page opens with the total 7
+done

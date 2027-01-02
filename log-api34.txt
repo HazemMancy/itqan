@@ -1,0 +1,146 @@
+01-02 12:09:56.891  1147  1147 D CarrierSvcBindHelper: onPackageAdded: com.hazem.itqan
+01-02 12:09:56.905   550  2363 V SplashScreenExceptionList: SplashScreen checking exception for package com.hazem.itqan (target sdk:35) -> false
+01-02 12:09:56.907   909   947 V WindowManagerShell: Transition requested: android.os.BinderProxy@3c13456 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.hazem.itqan/.MainActivity } baseActivity=ComponentInfo{com.hazem.itqan/com.hazem.itqan.MainActivity} topActivity=ComponentInfo{com.hazem.itqan/com.hazem.itqan.MainActivity} origActivity=null realActivity=ComponentInfo{com.hazem.itqan/com.hazem.itqan.MainActivity} numActivities=1 lastActiveTime=50816 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@7b9acd7} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{20249c4 com.hazem.itqan.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+01-02 12:09:56.924   550  2363 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.hazem.itqan/.MainActivity} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+01-02 12:09:56.950   550   564 D CoreBackPreview: Window{3383bb0 u0 Splash Screen com.hazem.itqan}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4f8fbf8, mPriority=0, mIsAnimationCallback=false}
+01-02 12:09:57.019  1147  1440 D ImsResolver: maybeAddedImsService, packageName: com.hazem.itqan
+01-02 12:09:57.060   550   578 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.hazem.itqan/com.hazem.itqan.widget.SalahWidgetProvider} won't be persisted.
+01-02 12:09:57.060   550   578 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.hazem.itqan/com.hazem.itqan.widget.LockWidgetProvider} won't be persisted.
+01-02 12:09:57.079   550   580 I ActivityManager: Start proc 4520:com.hazem.itqan/u0a192 for next-top-activity {com.hazem.itqan/com.hazem.itqan.MainActivity}
+01-02 12:09:57.137  1148  1189 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:09:57.166  4520  4520 I com.hazem.itqan: Using CollectorTypeCC GC.
+01-02 12:09:57.167  4520  4520 W com.hazem.itqan: Unexpected CPU variant for x86: x86_64.
+01-02 12:09:57.167  4520  4520 W com.hazem.itqan: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+01-02 12:09:57.236  4520  4520 I ndk_translation: Initialized NDK translation (aarch64), version 0.2.3
+01-02 12:09:57.672  4520  4520 E com.hazem.itqan: Not starting debugger since process cannot load the jdwp agent.
+01-02 12:09:57.694  1148  1189 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:09:57.695  1148  1189 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:09:57.762   550   578 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.hazem.itqan/com.hazem.itqan.widget.SalahWidgetProvider} won't be persisted.
+01-02 12:09:57.762   550   578 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.hazem.itqan/com.hazem.itqan.widget.LockWidgetProvider} won't be persisted.
+01-02 12:09:57.781   550   568 V WindowManager: Sent Transition #7 createdAt=01-02 12:09:56.902 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.hazem.itqan/.MainActivity } baseActivity=ComponentInfo{com.hazem.itqan/com.hazem.itqan.MainActivity} topActivity=ComponentInfo{com.hazem.itqan/com.hazem.itqan.MainActivity} origActivity=null realActivity=ComponentInfo{com.hazem.itqan/com.hazem.itqan.MainActivity} numActivities=1 lastActiveTime=50816 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{1dbc251 Task{303281 #8 type=standard A=10192:com.hazem.itqan}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{b6c9ab6 com.hazem.itqan.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+01-02 12:09:57.781   550   568 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{1dbc251 Task{303281 #8 type=standard A=10192:com.hazem.itqan}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x5c4c510 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{32583b7 Task{d592872 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x9b1d4eb sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+01-02 12:09:57.825  1148  1189 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:09:57.829  3289  3366 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:09:57.829  3289  3366 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:09:57.856  4520  4520 D nativeloader: Configuring clns-6 for other apk /data/app/~~v3WrYdU7qMUfAK-pLZs6Sg==/com.hazem.itqan-L8I7yfA6cuzhnvcov5Z43Q==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~v3WrYdU7qMUfAK-pLZs6Sg==/com.hazem.itqan-L8I7yfA6cuzhnvcov5Z43Q==/lib/arm64:/data/app/~~v3WrYdU7qMUfAK-pLZs6Sg==/com.hazem.itqan-L8I7yfA6cuzhnvcov5Z43Q==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.hazem.itqan
+01-02 12:09:57.871  4520  4520 V GraphicsEnvironment: ANGLE GameManagerService for com.hazem.itqan: false
+01-02 12:09:57.871  4520  4520 V GraphicsEnvironment: com.hazem.itqan is not listed in per-application setting
+01-02 12:09:57.945  4520  4520 W libc    : Access denied finding property "ro.hardware.chipname"
+01-02 12:09:57.949  4520  4520 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x8 in tid 4520 (com.hazem.itqan), pid 4520 (com.hazem.itqan)
+01-02 12:09:57.974  1148  1189 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:09:57.983   550   578 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.hazem.itqan/com.hazem.itqan.widget.SalahWidgetProvider} won't be persisted.
+01-02 12:09:57.983   550   578 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.hazem.itqan/com.hazem.itqan.widget.LockWidgetProvider} won't be persisted.
+01-02 12:09:58.165  4585  4585 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+01-02 12:09:58.165  4585  4585 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+01-02 12:09:58.165  4585  4585 F DEBUG   : Revision: '0'
+01-02 12:09:58.165  4585  4585 F DEBUG   : ABI: 'x86_64'
+01-02 12:09:58.165  4585  4585 F DEBUG   : Timestamp: 2027-01-02 12:09:58.002165784+0000
+01-02 12:09:58.165  4585  4585 F DEBUG   : Process uptime: 2s
+01-02 12:09:58.166  4585  4585 F DEBUG   : Cmdline: com.hazem.itqan
+01-02 12:09:58.166  4585  4585 F DEBUG   : pid: 4520, tid: 4520, name: com.hazem.itqan  >>> com.hazem.itqan <<<
+01-02 12:09:58.166  4585  4585 F DEBUG   : uid: 10192
+01-02 12:09:58.166  4585  4585 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000008
+01-02 12:09:58.166  4585  4585 F DEBUG   : Cause: null pointer dereference
+01-02 12:09:58.166  4585  4585 F DEBUG   :     rax 0000776fc7b251f8  rbx 00007772f4c00050  rcx 00007772e5d7921c  rdx 0000000000000002
+01-02 12:09:58.166  4585  4585 F DEBUG   :     r8  0000777035997f01  r9  0000000000000001  r10 0000000000000000  r11 0000000000000078
+01-02 12:09:58.166  4585  4585 F DEBUG   :     r12 0000000000000000  r13 0000000000000000  r14 0000000000000000  r15 0000000000000000
+01-02 12:09:58.166  4585  4585 F DEBUG   :     rdi 00007772f4c00050  rsi 0000776fdc2083b0
+01-02 12:09:58.166  4585  4585 F DEBUG   :     rbp 00007772f4c00050  rsp 00007ffe4b8b9750  rip 0000776fdc2084ef
+01-02 12:09:58.166  4585  4585 F DEBUG   : 1 total frames
+01-02 12:09:58.166  4585  4585 F DEBUG   : backtrace:
+01-02 12:09:58.166  4585  4585 F DEBUG   :       #00 pc 00000000003524ef  <anonymous:776fdbeb6000>
+01-02 12:09:58.237   550   991 I ActivityManager: Process com.hazem.itqan (pid 4520) has died: fg  TOP 
+01-02 12:09:58.337  4666  4666 I com.hazem.itqan: Using CollectorTypeCC GC.
+01-02 12:09:58.338  4666  4666 W com.hazem.itqan: Unexpected CPU variant for x86: x86_64.
+01-02 12:09:58.338  4666  4666 W com.hazem.itqan: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+01-02 12:09:58.367  4666  4666 I ndk_translation: Initialized NDK translation (aarch64), version 0.2.3
+01-02 12:09:58.368   550   580 I ActivityManager: Start proc 4666:com.hazem.itqan/u0a192 for top-activity {com.hazem.itqan/com.hazem.itqan.MainActivity}
+01-02 12:09:58.497  4666  4666 E com.hazem.itqan: Not starting debugger since process cannot load the jdwp agent.
+01-02 12:09:58.560  4666  4666 D nativeloader: Configuring clns-6 for other apk /data/app/~~v3WrYdU7qMUfAK-pLZs6Sg==/com.hazem.itqan-L8I7yfA6cuzhnvcov5Z43Q==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~v3WrYdU7qMUfAK-pLZs6Sg==/com.hazem.itqan-L8I7yfA6cuzhnvcov5Z43Q==/lib/arm64:/data/app/~~v3WrYdU7qMUfAK-pLZs6Sg==/com.hazem.itqan-L8I7yfA6cuzhnvcov5Z43Q==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.hazem.itqan
+01-02 12:09:58.665  4666  4666 V GraphicsEnvironment: ANGLE GameManagerService for com.hazem.itqan: false
+01-02 12:09:58.666  4666  4666 V GraphicsEnvironment: com.hazem.itqan is not listed in per-application setting
+01-02 12:09:58.772  1147  1147 D CarrierSvcBindHelper: onPackageModified: com.hazem.itqan
+01-02 12:09:58.775  4666  4666 W libc    : Access denied finding property "ro.hardware.chipname"
+01-02 12:09:58.777  4666  4666 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x8 in tid 4666 (com.hazem.itqan), pid 4666 (com.hazem.itqan)
+01-02 12:09:58.821  1147  1440 D ImsResolver: maybeAddedImsService, packageName: com.hazem.itqan
+01-02 12:09:58.876   550   578 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.hazem.itqan/com.hazem.itqan.widget.SalahWidgetProvider} won't be persisted.
+01-02 12:09:58.876   550   578 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.hazem.itqan/com.hazem.itqan.widget.LockWidgetProvider} won't be persisted.
+01-02 12:09:58.956  4732  4732 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+01-02 12:09:58.956  4732  4732 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+01-02 12:09:58.956  4732  4732 F DEBUG   : Revision: '0'
+01-02 12:09:58.957  4732  4732 F DEBUG   : ABI: 'x86_64'
+01-02 12:09:58.957  4732  4732 F DEBUG   : Timestamp: 2027-01-02 12:09:58.826541610+0000
+01-02 12:09:58.957  4732  4732 F DEBUG   : Process uptime: 1s
+01-02 12:09:58.957  4732  4732 F DEBUG   : Cmdline: com.hazem.itqan
+01-02 12:09:58.957  4732  4732 F DEBUG   : pid: 4666, tid: 4666, name: com.hazem.itqan  >>> com.hazem.itqan <<<
+01-02 12:09:58.957  4732  4732 F DEBUG   : uid: 10192
+01-02 12:09:58.957  4732  4732 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000008
+01-02 12:09:58.957  4732  4732 F DEBUG   : Cause: null pointer dereference
+01-02 12:09:58.957  4732  4732 F DEBUG   :     rax 0000776fc84a41f8  rbx 00007772f4c00050  rcx 00007772e5e0410c  rdx 0000000000000002
+01-02 12:09:58.957  4732  4732 F DEBUG   :     r8  0000777035997f01  r9  0000000000000001  r10 0000000000000000  r11 0000000000000078
+01-02 12:09:58.957  4732  4732 F DEBUG   :     r12 0000000000000000  r13 0000000000000000  r14 0000000000000000  r15 0000000000000000
+01-02 12:09:58.957  4732  4732 F DEBUG   :     rdi 00007772f4c00050  rsi 0000776fdc2081f0
+01-02 12:09:58.957  4732  4732 F DEBUG   :     rbp 00007772f4c00050  rsp 00007ffe4b8b9750  rip 0000776fdc20832f
+01-02 12:09:58.957  4732  4732 F DEBUG   : 1 total frames
+01-02 12:09:58.957  4732  4732 F DEBUG   : backtrace:
+01-02 12:09:58.957  4732  4732 F DEBUG   :       #00 pc 000000000035232f  <anonymous:776fdbeb6000>
+01-02 12:09:58.969   550   578 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.hazem.itqan/com.hazem.itqan.widget.SalahWidgetProvider} won't be persisted.
+01-02 12:09:58.969   550   578 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.hazem.itqan/com.hazem.itqan.widget.LockWidgetProvider} won't be persisted.
+01-02 12:09:58.973  1788  1788 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.hazem.itqan], userId:[0], reason:[package is added.].
+01-02 12:09:58.982   550  4776 W ActivityTaskManager:   Force finishing activity com.hazem.itqan/.MainActivity
+01-02 12:09:58.987   550   569 I ActivityManager: Showing crash dialog for package com.hazem.itqan u0
+01-02 12:09:59.015   550   623 I ActivityManager: Process com.hazem.itqan (pid 4666) has died: fg  TOP 
+01-02 12:09:59.026   550   569 W InputManager-JNI: Input channel object '89c5332 Application Error: com.hazem.itqan (client)' was disposed without first being removed with the input manager!
+01-02 12:09:59.065   550  4776 W ActivityManager: Ignoring remove of inactive process: ProcessRecord{79d43f7 0:com.hazem.itqan/u0a192}
+01-02 12:09:59.452   550   568 V WindowManager:     info={id=9 t=CLOSE f=0x10 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{32583b7 Task{d592872 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x9b1d4eb sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{1dbc251 Task{303281 #8 type=standard A=10192:com.hazem.itqan}}} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0x5c4c510 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{9426e42 token=android.os.Binder@895bc8d})/@0x74b777 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+01-02 12:09:59.485   550   571 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{58bc75a u0 com.hazem.itqan/.MainActivity t8 f} isExiting}
+01-02 12:09:59.499   550  2314 W InputManager-JNI: Input channel object '3383bb0 Splash Screen com.hazem.itqan (client)' was disposed without first being removed with the input manager!
+01-02 12:10:00.176  1788  1788 I AiAiEcho: AppFetcherImpl onPackageChanged com.hazem.itqan.
+01-02 12:10:00.183  1788  3161 I AiAiEcho: AppIndexer Package:[com.hazem.itqan] UserProfile:[0] Enabled:[true].
+01-02 12:10:00.183  1788  3161 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.hazem.itqan], userId:[0], reason:[package is updated.].
+01-02 12:10:00.585  3289  4573 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:00.585  3289  4573 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:01.323  3289  3358 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:01.323  3289  3358 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:02.398  3289  4573 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:02.398  3289  4573 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:03.400  1569  3678 I BlockstoreStorage: Clearing Blockstore Data for package com.hazem.itqan [CONTEXT service_id=258 ]
+01-02 12:10:04.195  3289  4573 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:04.195  3289  4573 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:05.255  3289  4573 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:05.256  3289  4573 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:09.653  1569  3576 W libc    : Access denied finding property "ro.hardware.chipname"
+01-02 12:10:09.691  3289  4976 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:09.691  3289  4976 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:09.837  1148  4378 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:09.929  1148  4378 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:09.934  1148  4378 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:10.151  3289  4210 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:10.151  3289  4210 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:10.527  3289  4976 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:10.538  3289  4976 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:11.998  1148  1183 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.023  1148  1185 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.027  1148  1183 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.132  1148  1185 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.226  1148  1183 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.275  1148  1183 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.275  1148  1183 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.297  1148  1183 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.716  1148  1185 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.763  1148  1185 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.763  1148  1185 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.775  1148  1185 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:12.833  1148  1185 W libc    : Access denied finding property "ro.vendor.aware_available"
+01-02 12:10:16.953  3289  4976 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:16.954  3289  4976 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:20.384  3289  4976 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:20.384  3289  4976 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:21.492  5622  5704 W libc    : Access denied finding property "ro.hardware.chipname"
+01-02 12:10:22.465  3289  5564 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:22.470  3289  5564 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:25.360  3289  5564 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:25.360  3289  5564 W libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:10:25.378  5622  5707 W libc    : Access denied finding property "ro.hardware.chipname"
+01-02 12:10:26.354  3289  5564 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:10:26.354  3289  5564 W libc    : Access denied finding property "service.adb.tls.port"
