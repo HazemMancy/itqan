@@ -1,5 +1,11 @@
 {
   "format": 1,
   "app": { "waitHours": 24, "stop": [] },
-  "items": {}
+  "items": {
+    "file:adhkar/adhkar.json": {
+      "schema": 1, "version": 2, "name": "adhkar-v2.json",
+      "urls": ["https://raw.githubusercontent.com/HazemMancy/itqan/resources/adhkar/v2/adhkar-v2.json"],
+      "bytes": 171560, "sha256": "9d534f60a370b50cf1b868ed8f524d7efcbd101a5e56713e990a939ef4f421ac"
+    }
+  }
 }
