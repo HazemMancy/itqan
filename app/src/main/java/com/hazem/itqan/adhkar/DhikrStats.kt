@@ -54,6 +54,31 @@ object DhikrStats {
         return sb.toString()
     }
 
+    /**
+     * The key a count goes under now. Until 1.18.1 the adhkar before sleep and after the prayer had «وَ النَّاسِ» as two
+     * words in Surat an-Nas; put right, their letters make another key, and what was said before belongs to it. Every other
+     * correction was in the tashkeel, which a key leaves out.
+     */
+    fun currentKey(key: String): String =
+        if (SPLIT in key && (key.startsWith("يجمع كفيه ثم ينفث") || key.endsWith("بعد كل صلاة"))) key.replace(SPLIT, "من الجنة والناس") else key
+
+    private const val SPLIT = "من الجنة و الناس"
+
+    /**
+     * What was kept, as the adhkar are written [now] (each key's writings in the app): the counts under today's keys, and the
+     * corrected words in place of the ones a dhikr was first said with. No count is lost or changed.
+     */
+    fun renewed(s: Snapshot, now: Map<String, List<String>>): Snapshot {
+        val counts =
+            if (s.counts.none { currentKey(it.key) != it.key }) s.counts
+            else s.counts.groupBy { it.day to currentKey(it.key) }.map { (k, list) -> Count(k.first, k.second, list.sumOf { it.n }) }
+        val texts = s.texts.entries.associate { (k, t) ->
+            val key = currentKey(k)
+            key to (now[key]?.let { if (t in it) t else it.first() } ?: t)
+        }
+        return s.copy(counts = counts, texts = texts)
+    }
+
     /** A dhikr the reader typed, cleaned: one line, no extra spaces, at most [MAX_OWN] characters; null when empty. */
     fun cleanOwn(text: String): String? {
         val t = text.replace(Regex("\\s+"), " ").trim().take(MAX_OWN).trim()

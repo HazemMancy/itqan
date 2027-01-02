@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.18.1
+
+- The Quran in the adhkar matches the King Fahd Complex's text, letter by letter and mark by mark: 113 words in 31 adhkar had a mark missing, a wrong one or a stray space, such as «شَاءَ» in Ayat al-Kursi, and are put right. Their spelling stays the adhkar's ordinary one. Among them the basmala before the three surahs now has its tashkeel.
+- The references under the adhkar have the spaces they missed around numbers and after stops (152 in 115 references). Their words are as they were.
+- What you counted stays: a corrected dhikr keeps its counts in the statistics, and shows its corrected words there.
+
 ## 1.18.0
 
 - Itqan keeps itself up to date from its own GitHub repository, with nothing to see or do. On Wi-Fi it finds a new version, downloads and checks it in the background, and installs it once the app has been closed for a while and the screen is off; never while you recite or listen, during a download, or near an adhan. The adhans, the prayer counter and the widgets come back by themselves. No window asks about updates any more, and none shows after one.

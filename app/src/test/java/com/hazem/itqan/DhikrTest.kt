@@ -114,4 +114,42 @@ class DhikrTest {
         // A file from before 1.9.8 has no dhikr part, and the counts on the phone stay.
         assertNull(Store.dhikrPart(Store.backup(data, "1.9.7")))
     }
+
+    /** A dhikr whose words were put right (1.18.1) keeps every count, and the statistics show its new words. */
+    @Test fun countsStayWithACorrectedDhikr() {
+        val items = Adhkar.parse(java.io.File("src/main/assets/adhkar/adhkar.json").readText()).flatMap { it.chapters }.associateBy { it.id }
+        val now = items.values.flatMap { it.items }.map { it.text }.distinct().groupBy { DhikrStats.key(it) }
+        val kursi = items.getValue(Adhkar.MORNING).items[0].text
+        val sleep = items.getValue(Adhkar.SLEEP).items[0].text
+        val prayer = items.getValue(Adhkar.AFTER_PRAYER).items[4].text
+        // As 1.18.0 wrote them.
+        val oldKursi = kursi.replace("شَاءَ", "شَاء").also { assertNotEquals(kursi, it) }
+        val oldSleep = sleep.replace("وَالنّ", "وَ النّ").also { assertNotEquals(sleep, it) }
+        val oldPrayer = prayer.replace("وَالنّ", "وَ النّ").also { assertNotEquals(prayer, it) }
+        assertEquals(DhikrStats.key(kursi), DhikrStats.key(oldKursi))
+        for ((new, old) in listOf(sleep to oldSleep, prayer to oldPrayer)) {
+            assertNotEquals(DhikrStats.key(new), DhikrStats.key(old))
+            assertEquals(DhikrStats.key(new), DhikrStats.currentKey(DhikrStats.key(old)))
+        }
+        val (a, b) = d("2027-01-01") to d("2027-01-02")
+        val s = DhikrStats.renewed(
+            DhikrStats.Snapshot(
+                counts = listOf(
+                    Count(a, DhikrStats.key(oldSleep), 3), Count(b, DhikrStats.key(oldSleep), 2), Count(b, DhikrStats.key(sleep), 1),
+                    Count(b, DhikrStats.key(oldKursi), 4), Count(b, "يا حي", 7),
+                ),
+                texts = mapOf(DhikrStats.key(oldSleep) to oldSleep, DhikrStats.key(oldKursi) to oldKursi, "يا حي" to "يا حي"),
+                own = listOf("يا حي"), running = mapOf("يا حي" to 7), selected = "يا حي",
+            ),
+            now,
+        )
+        assertEquals(17, s.counts.sumOf { it.n })
+        assertEquals(mapOf(a to 3, b to 3), s.counts.filter { it.key == DhikrStats.key(sleep) }.associate { it.day to it.n })
+        assertEquals(mapOf(DhikrStats.key(sleep) to sleep, DhikrStats.key(kursi) to kursi, "يا حي" to "يا حي"), s.texts)
+        assertEquals(listOf("يا حي"), s.own)
+        assertEquals(mapOf("يا حي" to 7), s.running)
+        assertEquals("يا حي", s.selected)
+        // Nothing of the reader's own, and no other dhikr, changes its key.
+        for (t in now.keys + DhikrStats.CHOICES.map { DhikrStats.key(it) } + "من الجنة و الناس") assertEquals(t, DhikrStats.currentKey(t))
+    }
 }

@@ -117,8 +117,16 @@ object DhikrLog {
 
     /** Everything kept, read in order after any taps still being written. */
     suspend fun snapshot(context: Context): DhikrStats.Snapshot = withContext(io) {
-        runCatching { read(db(context)) }.getOrDefault(DhikrStats.Snapshot())
+        runCatching { read(db(context)) }.getOrDefault(DhikrStats.Snapshot()).let { s ->
+            runCatching { DhikrStats.renewed(s, writings(context)) }.getOrDefault(s)
+        }
     }
+
+    /** How the app writes each dhikr of its pages now, by key. */
+    private fun writings(context: Context): Map<String, List<String>> = written ?: Adhkar.groups(context)
+        .flatMap { it.chapters }.flatMap { it.items }.map { it.text.trim() }.distinct().groupBy { DhikrStats.key(it) }.also { written = it }
+
+    @Volatile private var written: Map<String, List<String>>? = null
 
     private fun read(db: SQLiteDatabase): DhikrStats.Snapshot {
         val counts = ArrayList<DhikrStats.Count>()

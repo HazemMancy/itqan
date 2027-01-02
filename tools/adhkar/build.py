@@ -5,10 +5,14 @@ README puts in the public domain ("بدون رخصة استخدام، يحق ل�
 own footnotes, from rn0x/hisn_almuslim_json (hisn_almuslim.json). Only chapters of Hisn al-Muslim are kept, plus the
 Quranic ruqyah; morning and evening follow the book's chapter exactly (items the database adds are left out).
 
+The Quran in the adhkar is then put right from the app's own Hafs text (quran-corrections.tsv, checked by quran.py), and
+the spaces missing around the numbers and after the stops of the references are put in (spaced).
+
     python3 tools/adhkar/build.py azkar.json hisn_almuslim.json app/src/main/assets/adhkar/adhkar.json
 """
 import difflib
 import json
+import os
 import re
 import sys
 
@@ -236,6 +240,24 @@ def ref_of(pairs):
     return "؛ ".join(vs), "؛ ".join(rs)
 
 
+def spaced(ref):
+    """The spaces the copy of the footnotes lost: "562وصححه", "الترمذي3/ 142", "4/321،وصحح". Nothing else changes."""
+    ref = re.sub(r"(\d)(?=[ء-ي])", r"\1 ", ref)
+    ref = re.sub(r"(?<=[ء-ي])(?<!ص)(?<! و)(?=\d)", " ", ref)
+    return re.sub(r"([،؛:.])(?=[ء-ي«])|([،؛:])(?=\d)", lambda m: m.group() + " ", ref)
+
+
+def correct_quran(groups):
+    texts = {(c["id"], i): x for g in groups for c in g["categories"] for i, x in enumerate(c["items"])}
+    rows = [l.rstrip("\n").split("\t") for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "quran-corrections.tsv"), encoding="utf-8")
+            if l.strip() and not l.startswith("#")]
+    for chapter, i, ayah, at, before, after, _ in reversed(rows):   # from the end, so that the places still hold
+        x, at = texts[(chapter, int(i))], int(at)
+        if x["text"][at:at + len(before)] != before:
+            sys.exit(f"{chapter} {i}: {before} ({ayah}) isn't at {at} any more")
+        x["text"] = x["text"][:at] + after + x["text"][at + len(before):]
+
+
 out_cats = []
 problems = []
 for n, c in enumerate(cats):
@@ -289,6 +311,9 @@ groups = [{"id": g, "title": t, "titleEn": e, "categories": [c for c in out_cats
 for g in groups:
     for c in g["categories"]:
         del c["group"]
+        for x in c["items"]:
+            x["ref"] = spaced(x["ref"])
+correct_quran(groups)
 json.dump({"source": "حصن المسلم من أذكار الكتاب والسنة، سعيد بن علي بن وهف القحطاني", "groups": groups},
           open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 n_items = sum(len(c["items"]) for g in groups for c in g["categories"])
