@@ -1,0 +1,79 @@
+name: Features post takes
+
+# Records the released app (the APK of a v* release, as published) on an emulator for the launch video. Test branch only.
+on:
+  push:
+    branches: ['claude/features-post-takes']
+    paths: ['launch-video/record/marks.sh', '.github/workflows/features-post-takes.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: features-post-takes-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: haraka1, skin: 1080x2400 }
+          - { kind: haraka2, skin: 1080x2400 }
+          - { kind: qalqala, skin: 1080x2400 }
+          - { kind: forgot60, skin: 1080x2400 }
+          - { kind: shafawi, skin: 1080x2400 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: matrix.kind != 'official'
+        with:
+          ref: v1.18.0
+          path: rel
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: The app as released
+        if: matrix.kind == 'official'
+        run: |
+          curl -fsSL -o app.apk https://github.com/HazemMancy/itqan/releases/download/v1.18.0/itqan-1.18.0.apk
+          curl -fsSL https://github.com/HazemMancy/itqan/releases/download/v1.18.0/itqan-1.18.0.apk.sha256; sha256sum app.apk
+      - uses: gradle/actions/setup-gradle@v4
+        if: matrix.kind != 'official'
+      - name: The same released code, built for the emulator's processor
+        if: matrix.kind != 'official'
+        run: |
+          python3 launch-video/record/feed.py rel
+          (cd rel && ./gradlew -q -Pitqan.x86=true assembleRelease)
+          keytool -genkeypair -keystore t.jks -storepass android -keypass android -alias t -keyalg RSA -validity 30 -dname CN=t 2>/dev/null
+          bt=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          in=$(ls rel/app/build/outputs/apk/release/*.apk | head -1)
+          $bt/zipalign -p -f 4 "$in" al.apk && $bt/apksigner sign --ks t.jks --ks-pass pass:android --out app.apk al.apk
+      - name: Audio in and out
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q grpcio grpcio-tools
+          git clone -q --depth 1 https://github.com/walaw-aya/datasets /tmp/wa
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 6144M
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -allow-host-audio -skin ${{ matrix.skin }}
+          script: bash launch-video/record/marks.sh ${{ matrix.kind }}
+      - name: Keep the recordings on a branch of their own
+        if: always()
+        run: |
+          mkdir -p /tmp/rec && cd /tmp/rec && ls -la && git init -q && git checkout -q -b out && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "launch video recordings (${{ matrix.kind }})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:claude/features-post-out-${{ matrix.kind }}
