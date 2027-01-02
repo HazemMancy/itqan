@@ -1,0 +1,48 @@
+01-02 12:09:40.011  2988  3009 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:09:40.011  2988  3009 E libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:09:41.135   446   446 V installd: DexInv: --- END '/data/app/~~O1PO5PLhZ0Wb3a9UIbBbGg==/com.hazem.itqan-pOiPsumhWvuZI1HeZELj7A==/base.apk' (success) ---
+01-02 12:09:41.138   518   581 V BackupManagerService: [UserID:0] restoreAtInstall pkg=com.hazem.itqan token=1 restoreSet=0
+01-02 12:09:41.571  1810  1810 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.hazem.itqan flg=0x4000010 (has extras) }
+01-02 12:09:41.572  1935  1935 I MediaProvider: Invalidating LocalCallingIdentity cache for package com.hazem.itqan. Reason: package android.intent.action.PACKAGE_ADDED
+01-02 12:09:41.573   733   733 D AvrcpMediaPlayerList: Name of package changed: com.hazem.itqan
+01-02 12:09:41.766  2988  3067 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:09:41.766  2988  3067 E libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:09:43.081   518  2708 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.hazem.itqan/.MainActivity} from uid 0
+01-02 12:09:43.163   518   566 I ActivityManager: Start proc 4904:com.hazem.itqan/u0a167 for pre-top-activity {com.hazem.itqan/com.hazem.itqan.MainActivity}
+01-02 12:09:43.281  4904  4904 I ndk_translation: Initialized NDK translation (aarch64), version 0.2.2
+01-02 12:09:43.790  4904  4904 E libc    : Access denied finding property "ro.hardware.chipname"
+01-02 12:09:43.806  4904  4904 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x8 in tid 4904 (com.hazem.itqan), pid 4904 (com.hazem.itqan)
+01-02 12:09:43.999  5035  5035 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+01-02 12:09:43.999  5035  5035 F DEBUG   : Build fingerprint: 'google/sdk_gphone_x86_64/generic_x86_64_arm64:11/RSR1.240422.006/12134477:userdebug/dev-keys'
+01-02 12:09:43.999  5035  5035 F DEBUG   : Revision: '0'
+01-02 12:09:43.999  5035  5035 F DEBUG   : ABI: 'x86_64'
+01-02 12:09:43.999  5035  5035 F DEBUG   : Timestamp: 2027-01-02 12:09:43+0000
+01-02 12:09:43.999  5035  5035 F DEBUG   : pid: 4904, tid: 4904, name: com.hazem.itqan  >>> com.hazem.itqan <<<
+01-02 12:09:43.999  5035  5035 F DEBUG   : uid: 10167
+01-02 12:09:43.999  5035  5035 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x8
+01-02 12:09:43.999  5035  5035 F DEBUG   : Cause: null pointer dereference
+01-02 12:09:43.999  5035  5035 F DEBUG   :     rax 0000000000080000  rbx 0000000000000000  rcx 000000000074e3af  rdx 000074e3b2dfe720
+01-02 12:09:43.999  5035  5035 F DEBUG   :     r8  000074e8cda8710c  r9  0000000000000000  r10 0000000000000000  r11 0000000000000200
+01-02 12:09:43.999  5035  5035 F DEBUG   :     r12 0000000000000000  r13 000074e85da75790  r14 0000000000000000  r15 0000000000000000
+01-02 12:09:43.999  5035  5035 F DEBUG   :     rdi 0000000000000001  rsi 0000000000000000
+01-02 12:09:43.999  5035  5035 F DEBUG   :     rbp 000074ea9ddea050  rsp 00007ffccc7e1ff0  rip 000074e3b61985e7
+01-02 12:09:44.142  5035  5035 F DEBUG   : backtrace:
+01-02 12:09:44.142  5035  5035 F DEBUG   :       #00 pc 00000000003785e7  <anonymous:74e3b5e20000>
+01-02 12:09:44.453  2988  3009 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:09:44.453  2988  3009 E libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:09:44.570   518  5082 W ActivityTaskManager:   Force finishing activity com.hazem.itqan/.MainActivity
+01-02 12:09:44.806   518   696 I ActivityManager: Process com.hazem.itqan (pid 4904) has died: fg  TOP 
+01-02 12:09:45.075   518   559 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{a1ffcbf u0 com.hazem.itqan/.MainActivity t-1 f}}
+01-02 12:09:45.906  1212  4812 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.hazem.itqan flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+01-02 12:09:45.910  1212  4819 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.hazem.itqan flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+01-02 12:09:45.931  1450  4786 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.hazem.itqan flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+01-02 12:09:45.982  1450  4786 I ChromeSync: [Persistence,AffiliationManager] One of affiliation or grouping data for android://V4IMAdCaxmgFtNZzAzrviYGbOGO-O0vmIfJxRLVtu7drfhym-Gcr-lEbXFI-rf3Yw7y8YC9endXNJW97LXFULw==@com.hazem.itqan/ was not found. Marking affiliation data as stale...
+01-02 12:09:47.307  2988  3009 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-02 12:09:47.307  2988  3009 E libc    : Access denied finding property "service.adb.tls.port"
+01-02 12:09:48.098   439   439 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+01-02 12:09:48.401   518  2708 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.hazem.itqan flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+01-02 12:09:48.401   518   565 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.hazem.itqan flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+01-02 12:09:48.401   518   565 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.hazem.itqan flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+01-02 12:09:48.401   518   565 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.hazem.itqan flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+01-02 12:09:48.401   518   565 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.hazem.itqan flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+01-02 12:09:48.401   518   565 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.hazem.itqan flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
